@@ -91,6 +91,10 @@
     "motivo": "CNPJ não encontrado no cadastro da CVM",
     "data": "28/11/2026"
   },
+  "SANB11": {
+    "motivo": "faixa de lucro encontrada sem confiança: ano da projeção não encontrado",
+    "data": "28/11/2026"
+  },
   "SUZB3": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "26/11/2026"
