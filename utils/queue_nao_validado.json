@@ -75,6 +75,10 @@
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "28/11/2026"
   },
+  "MRVE3": {
+    "motivo": "faixa de lucro encontrada sem confiança: projeção para 2025, não para 2026",
+    "data": "29/11/2026"
+  },
   "MU": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes)",
     "data": "20/11/2026"
