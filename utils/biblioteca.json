@@ -75,6 +75,15 @@
       "valor_ajustado": 2.68
     }
   },
+  "PETR4": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 23:27",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, Form 6-K (demonstrações financeiras 3T26 em US$), demonstração de resultados)",
+      "link": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426005248/pbrfs3q26usd_6k.htm",
+      "pagina": "demonstração de resultados, p. 4",
+      "valor": 0.6
+    }
+  },
   "TSLA": {
     "lpa_atual": {
       "data_hora": "28/11/2026 12:31",
