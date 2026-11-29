@@ -480,6 +480,19 @@ def test_q4_release_do_repositorio_tem_panw_com_fonte():
     assert cfg["31/07/2026"]["lpa"] == -0.35 and cfg["31/07/2026"]["url"].startswith("https://")
 
 
+def test_regra_3_fonte_do_release_vai_pro_trimestre_nao_so_pro_topo(monkeypatch):
+    """Bug achado no PR #88 (29/11/2026): o override da REGRA 3 (q4_release.json) calculava o LPA certo,
+    mas o trimestre em si (gaap["trimestres"][i]) nunca recebia a fonte/url do release - só os campos
+    de topo q4_fonte/q4_url. contabil_ajustado() então caía no genérico "SEC 10-Q/10-K (GAAP)" pra esse
+    trimestre, perdendo a citação de que o valor vem do release (REGRA 3), não do cálculo padrão."""
+    monkeypatch.setattr(fg, "q4_release_cfg", lambda t: {
+        "31/07/2026": {"lpa": -0.35, "fonte": "PANW, release do 4T FY2026", "url": "https://panw.example/release"}})
+    c = fg.contabil_ajustado(fg.lpa_ttm_sec(_fatos_panw(), dt.date(2026, 11, 22), "PANW"), {})
+    q4 = next(t for t in c["trimestres"] if t["fim"] == "31/07/2026")
+    assert q4["url"] == "https://panw.example/release"
+    assert "PANW, release do 4T FY2026" in q4["fonte"] and "REGRA 3" in q4["fonte"]
+
+
 # ------------------------------------------------------------ issue #54: janela de 4 trimestres nunca retrocede
 # Trecho real do press release da NVIDIA (8-K Exhibit 99.1, Form 8-K de 17/11/2026, "q3fy27pr.htm"):
 # o 10-Q formal do 3T FY2027 (fim 25/10/2026) ainda não tinha sido protocolado na SEC nesse momento.
@@ -917,6 +930,30 @@ def test_contabil_br_grava_indicador_de_atualizacao_no_fim(tmp_path, monkeypatch
     assert dado["ultima_tentativa"] == "PDF não abriu"
 
 
+def test_aplicar_contabil_br_preserva_marcacao_manual_numa_leitura_ok(tmp_path, monkeypatch):
+    """Bug achado no PR #88 (29/11/2026): toda vez que a leitura dá "ok", carimbo_atualizacao()
+    reconstrói o registro do zero a partir do que foi lido agora - e como o robô nunca escreve
+    last_updated/updated_by/source_date/correcao (são marcação manual, de uma correção anterior),
+    elas desapareciam a cada ciclo, mesmo sem nenhuma regressão no LPA/lucro."""
+    arq = tmp_path / "br.json"
+    monkeypatch.setattr(fg, "ARQ_CONTABIL_BR", arq)
+    arq.write_text(json.dumps({"BBAS3": {
+        "status": "ok", "lpa_12m": 2.1813, "trimestres": [{"tri": "2T26"}, {"tri": "3T26"}],
+        "last_updated": "22/11/2026 às 11:35", "updated_by": "robo-claude-10h",
+        "source_date": "11/11/2026", "correcao": "22/11/2026: Regra 1 - contábil vira principal.",
+        "atualizado_em": "22/11 08:48", "trimestre_ref": "3T26", "trimestre_data": "set/26"}}),
+        encoding="utf-8")
+    novo_ok = {"status": "ok", "lpa_12m": 2.1813, "trimestres": [{"tri": "2T26"}, {"tri": "3T26"}]}
+    agora = dt.datetime(2026, 11, 29, 11, 55, tzinfo=dt.timezone.utc)
+    fg.aplicar_contabil_br([{"ticker": "BBAS3", "contabil_br": novo_ok}], agora=agora)
+    dado = json.loads(arq.read_text(encoding="utf-8"))["BBAS3"]
+    assert dado["last_updated"] == "22/11/2026 às 11:35"
+    assert dado["updated_by"] == "robo-claude-10h"
+    assert dado["source_date"] == "11/11/2026"
+    assert dado["correcao"] == "22/11/2026: Regra 1 - contábil vira principal."
+    assert dado["atualizado_em"] == "29/11 08:55"   # a data da leitura nova continua avançando normalmente
+
+
 def test_contabil_eua_grava_indicador_de_atualizacao_calculando_o_trimestre_pelo_fim():
     # EUA não tem "tri" (ex. "3T26") pronto, só "fim" (DD/MM/AAAA): o carimbo calcula o trimestre
     # a partir do mês, na mesma notação usada na B3, e "manter isso para todos" (ADM, AAPL etc.)
@@ -941,6 +978,25 @@ def test_contabil_eua_grava_indicador_e_pendente_nao_apaga_valor_bom(tmp_path, m
     dado = json.loads(arq.read_text(encoding="utf-8"))["ADM"]
     assert dado["atualizado_em"] == "17/11 18:32" and list(dado)[-1] == "trimestre_data"
     assert dado["ultima_tentativa"] == "só 3 trimestre(s) na SEC"
+
+
+def test_aplicar_contabil_preserva_marcacao_manual_numa_leitura_ok(tmp_path, monkeypatch):
+    """Mesmo bug do PR #88 (29/11/2026), mas pro lado EUA (contabil_sec.json) - caso real do TGT, que
+    perdeu last_updated/updated_by/source_date junto com a fonte REGRA 3 do seu 4T2025."""
+    arq = tmp_path / "sec.json"
+    monkeypatch.setattr(fg, "ARQ_CONTABIL", arq)
+    arq.write_text(json.dumps({"TGT": {
+        "status": "ok", "lpa_12m": 10.77, "trimestres": [{"fim": "31/01/2026"}, {"fim": "02/05/2026"}],
+        "last_updated": "27/11/2026 às 10:30", "updated_by": "robo-claude-10h",
+        "source_date": "18/11/2026", "atualizado_em": "27/11 10:30",
+        "trimestre_ref": "1T26", "trimestre_data": "mai/26"}}), encoding="utf-8")
+    novo_ok = {"status": "ok", "lpa_12m": 10.77, "trimestres": [{"fim": "31/01/2026"}, {"fim": "02/05/2026"}]}
+    agora = dt.datetime(2026, 11, 29, 11, 55, tzinfo=dt.timezone.utc)
+    fg.aplicar_contabil([{"ticker": "TGT", "contabil": novo_ok}], agora=agora)
+    dado = json.loads(arq.read_text(encoding="utf-8"))["TGT"]
+    assert dado["last_updated"] == "27/11/2026 às 10:30"
+    assert dado["updated_by"] == "robo-claude-10h"
+    assert dado["source_date"] == "18/11/2026"
 
 
 # ------------------------------------------------------------ fila pública de tickers novos

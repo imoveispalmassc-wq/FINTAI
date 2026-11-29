@@ -13,6 +13,10 @@ valor DIFERENTE no PR - isso seria o robô reescrevendo um número já revisado/
 não uma atualização legítima (atualização legítima é um PERÍODO NOVO, não uma mudança no período
 que já estava lá). Mudança de período (trimestre novo) nunca é regressão, mesmo que o valor numérico
 caia (ex.: LPA trimestral pode ser menor que o trimestre anterior - isso é dado real, não bug).
+Também cobre, DENTRO do registro de cada ticker, a marcação manual last_updated/updated_by/
+source_date/correcao - achado em 29/11/2026 (PR #88): essas 4 chaves nunca podem sumir, mesma regra
+já travada pro ttm_auto.py ("NUNCA apaga essas 3 marcações"), não detectado antes porque a trava
+mecânica só olhava campos numéricos e link/url no nível raiz.
 
 TRAVA 3 - REVISÃO CONTRA O DOCUMENTO OFICIAL: cada entrada tem que citar uma fonte oficial (RI da
 empresa, SEC EDGAR, CVM/RAD) com link - sem fonte oficial rastreável (ou achando uma fonte que
@@ -35,6 +39,13 @@ from __future__ import annotations
 FONTES_OFICIAIS_DOMINIOS = (
     "sec.gov", "cvm.gov.br", "rad.cvm.gov.br",
 )
+
+# marcação manual de revisão (ex.: correção de um ciclo anterior) - REGRA travada do TTM automático:
+# "o ttm_auto.py NUNCA apaga essas 3 marcações" (vale pra qualquer robô, não só o ttm_auto.py - achado
+# em 29/11/2026 quando o PR #88 apagou essas marcações de BBAS3/TGT sem a trava mecânica detectar,
+# porque ela só olhava campos numéricos e link/url no nível raiz do registro, não essas marcações
+# DENTRO do registro).
+CAMPOS_MARCACAO_MANUAL = ("last_updated", "updated_by", "source_date", "correcao")
 
 
 def _dominio(url: str) -> str:
@@ -96,6 +107,23 @@ def _diferenca_mesmo_periodo(ticker: str, campo: str | None, a: dict, d: dict) -
     return out
 
 
+def marcacoes_apagadas(antes: dict, depois: dict) -> list[dict]:
+    """TRAVA 2 (dentro do registro): last_updated/updated_by/source_date/correcao presentes no
+    registro em `antes` (o que já está no main) nunca podem sumir em `depois` (o que o PR propõe) -
+    mesmo princípio da TRAVA 1 (nada apaga marcação aprovada), mas pra campos DENTRO do registro de
+    cada ticker, não só pro ticker inteiro. Mudança de período não é desculpa: a marcação de quando/
+    quem revisou o registro não deve desaparecer nunca. Lista vazia = trava passou."""
+    achados = []
+    for ticker in sorted(set(antes) & set(depois)):
+        reg_antes, reg_depois = antes[ticker], depois[ticker]
+        if not isinstance(reg_antes, dict) or not isinstance(reg_depois, dict):
+            continue
+        for campo in CAMPOS_MARCACAO_MANUAL:
+            if campo in reg_antes and campo not in reg_depois:
+                achados.append({"ticker": ticker, "campo": campo, "valor_apagado": reg_antes[campo]})
+    return achados
+
+
 def fonte_oficial_rastreavel(registro: dict) -> bool:
     """TRAVA 3 (parte verificável sem rede): a entrada cita um link de domínio oficial reconhecido
     (SEC EDGAR, CVM/RAD) OU, pra RI de empresa (domínio não listado, cada empresa tem o seu), que
@@ -140,6 +168,9 @@ def revisar(antes: dict, depois: dict) -> dict:
     regredidos = valores_regredidos(antes, depois)
     if regredidos:
         falhas["TRAVA 2 - valor regredido"] = regredidos
+    apagadas = marcacoes_apagadas(antes, depois)
+    if apagadas:
+        falhas["TRAVA 2 - marcação apagada"] = apagadas
     sem_fonte = [t for t, reg in depois.items()
                  if isinstance(reg, dict) and t not in antes
                  and not (all(isinstance(v, dict) for v in reg.values()) and reg

@@ -1473,6 +1473,15 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
             inicio[fim] = nove[1] + dt.timedelta(days=1)
             q4[fim] = {"q4_calculado": calc, "q4_release": usado if rel else None, "q4_usado": usado,
                        "q4_fonte": (rel or {}).get("fonte"), "q4_url": (rel or {}).get("url")}
+            if rel:
+                # a fonte/url do release (REGRA 3) tem que ir pro próprio trimestre (gaap["trimestres"][i]),
+                # senão contabil_ajustado() cai no genérico "SEC 10-Q/10-K (GAAP)" - mesmo mecanismo já
+                # usado pelo trimestre extra da issue #54 (fonte_extra).
+                fonte_extra[fim] = {
+                    "fonte": f"{rel.get('fonte') or 'Release do período'} - REGRA 3 "
+                             f"(10-K - 9 meses daria {calc:.2f})",
+                    "url": rel.get("url", ""),
+                }
     if extra and extra.get("fim") not in tri:
         fim = extra["fim"]
         tri[fim] = (float(extra["val"]), extra.get("filed", ""), "PRESS_RELEASE")
@@ -1748,6 +1757,19 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
 BRASILIA = dt.timezone(dt.timedelta(hours=-3))       # Brasília não tem horário de verão
 MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 CAMPOS_ATUALIZACAO = ("atualizado_em", "trimestre_ref", "trimestre_data")
+# marcação manual de revisão (ex.: correção de um ciclo anterior) - nunca gerada por este robô, mas
+# também NUNCA apagada por ele: mesma regra já travada pro ttm_auto.py (CAMPOS_MARCACAO lá).
+CAMPOS_MARCACAO_MANUAL = ("last_updated", "updated_by", "source_date", "correcao")
+
+
+def _preservar_marcacoes(atual: dict, novo: dict) -> dict:
+    """Carrega pro `novo` registro qualquer marcação manual que já existia em `atual` e que a
+    computação deste ciclo não trouxe - sem isso, toda vez que o robô roda de novo (status "ok")
+    ele reescreve o registro inteiro a partir do zero e apaga essas marcações."""
+    for campo in CAMPOS_MARCACAO_MANUAL:
+        if campo in atual and campo not in novo:
+            novo[campo] = atual[campo]
+    return novo
 
 
 def carimbo_atualizacao(c: dict, agora: dt.datetime) -> dict:
@@ -1780,7 +1802,7 @@ def aplicar_contabil_br(plano: list[dict], agora: dt.datetime | None = None) -> 
             continue
         atual = tab.get(i["ticker"]) or {}
         if c.get("status") == "ok":
-            novo = carimbo_atualizacao(c, agora)
+            novo = _preservar_marcacoes(atual, carimbo_atualizacao(c, agora))
         elif atual.get("status") != "ok":
             novo = c
         else:
@@ -1805,7 +1827,7 @@ def aplicar_contabil(plano: list[dict], agora: dt.datetime | None = None) -> int
             continue
         atual = tab.get(i["ticker"]) or {}
         if c.get("status") == "ok":
-            novo = carimbo_atualizacao(c, agora)
+            novo = _preservar_marcacoes(atual, carimbo_atualizacao(c, agora))
         elif atual.get("status") != "ok":
             novo = c
         else:

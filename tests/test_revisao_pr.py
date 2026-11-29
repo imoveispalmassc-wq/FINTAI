@@ -2,6 +2,7 @@
 pode falhar pra mergear. Ver utils/revisao_pr.py para a explicação de cada uma."""
 from utils.revisao_pr import (
     fonte_oficial_rastreavel,
+    marcacoes_apagadas,
     revisar,
     tickers_removidos,
     tickers_trocados,
@@ -87,3 +88,30 @@ def test_revisar_falha_relata_o_motivo():
     assert v["passou"] is False
     assert "TRAVA 1 - ticker apagado" in v["falhas"]
     assert v["falhas"]["TRAVA 1 - ticker apagado"] == ["PETR4"]
+
+
+# ------------------------------------------------------------ TRAVA 2 (dentro do registro) - achada no PR #88
+# (29/11/2026): BBAS3/TGT perderam last_updated/updated_by/source_date/correcao sem a trava mecânica detectar,
+# porque ela só olhava campos numéricos e link/url no nível raiz do registro.
+def test_marcacoes_apagadas_detecta_perda_de_last_updated():
+    antes = {"TGT": {"lpa_12m": 10.77, "last_updated": "27/11/2026 às 10:30",
+                     "updated_by": "robo-claude-10h", "source_date": "18/11/2026"}}
+    depois = {"TGT": {"lpa_12m": 10.77}}
+    achados = marcacoes_apagadas(antes, depois)
+    campos = {a["campo"] for a in achados}
+    assert campos == {"last_updated", "updated_by", "source_date"}
+
+
+def test_marcacoes_apagadas_passa_quando_preservadas():
+    antes = {"TGT": {"lpa_12m": 10.77, "last_updated": "27/11/2026 às 10:30"}}
+    depois = {"TGT": {"lpa_12m": 10.77, "last_updated": "27/11/2026 às 10:30", "atualizado_em": "29/11 08:55"}}
+    assert marcacoes_apagadas(antes, depois) == []
+
+
+def test_revisar_falha_quando_pr_apaga_marcacao_mesmo_sem_regressao_numerica():
+    antes = {"BBAS3": {"lucro_12m": 4.39e9, "last_updated": "22/11/2026 às 11:35",
+                       "updated_by": "robo-claude-10h", "source_date": "11/11/2026", "correcao": "nota"}}
+    depois = {"BBAS3": {"lucro_12m": 4.39e9}}  # mesmo valor numérico, só a marcação sumiu
+    v = revisar(antes, depois)
+    assert v["passou"] is False
+    assert "TRAVA 2 - marcação apagada" in v["falhas"]
