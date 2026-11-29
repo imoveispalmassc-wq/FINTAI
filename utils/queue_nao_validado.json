@@ -63,6 +63,10 @@
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
     "data": "21/11/2026"
   },
+  "JHSF3": {
+    "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
+    "data": "29/11/2026"
+  },
   "KLBN4": {
     "motivo": "CNPJ não encontrado no cadastro da CVM",
     "data": "26/11/2026"
