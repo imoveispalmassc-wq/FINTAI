@@ -8,6 +8,25 @@
       "valor": 2.02
     }
   },
+  "ADM": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:19",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 8-K EX-99.1 (Release 3T26))",
+      "link": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000054/adm-ex991_20260930xq3.htm",
+      "pagina": "Release 3T26, pp. 10 e 15",
+      "valor": 1.7,
+      "valor_ajustado": 1.77
+    }
+  },
+  "AMZN": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:31",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC, release 3T26 (8-K EX-99.1, Amazon.com Announces Third Quarter Results))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000038/amzn-20260930xex991.htm",
+      "pagina": "Consolidated Statements of Operations e Supplemental Financial Information",
+      "valor": 1.89
+    }
+  },
   "B3SA3": {
     "lpa_atual": {
       "data_hora": "28/11/2026 12:26",
@@ -27,6 +46,35 @@
       "valor": 0.21
     }
   },
+  "GOOGL": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:30",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, release 3T26 (8-K EX-99.1))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000080/googexhibit991q32026.htm",
+      "pagina": "Consolidated Statements of Income",
+      "valor": 2.12
+    }
+  },
+  "MSFT": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:28",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC 10-Q 3T26 (trimestre encerrado em 31/03/2026); RI FY26 Q3, Income Statements e reconciliação GAAP/non-GAAP (8-K EX-99.1))",
+      "link": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191507/msft-20260331.htm",
+      "pagina": "SEC 10-Q, p. 3",
+      "valor": 4.27,
+      "valor_ajustado": 4.27
+    }
+  },
+  "NVDA": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:23",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, Earnings release 3T FY27 (q3fy27pr))",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000088/q3fy27pr.htm",
+      "pagina": "Earnings release 3T FY27, resumo e reconciliação GAAP/non-GAAP (sem paginação indicada)",
+      "valor": 2.7,
+      "valor_ajustado": 2.68
+    }
+  },
   "TSLA": {
     "lpa_atual": {
       "data_hora": "28/11/2026 12:31",
@@ -37,6 +85,15 @@
       "valor_ajustado": 0.48
     }
   },
+  "VALE3": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:26",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC, relatório 3T26 (6-K arquivado em 2026-10-30))",
+      "link": "https://www.sec.gov/Archives/edgar/data/917851/000129281426005058/vale20261029_6k.htm",
+      "pagina": "p. 24",
+      "valor": 0.29
+    }
+  },
   "WEGE3": {
     "lpa_atual": {
       "data_hora": "28/11/2026 12:26",
@@ -44,6 +101,16 @@
       "link": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/b24337ad-54ab-6c14-441a-a1162a7e8ef9?origin=2",
       "pagina": "Anexo I (trimestral) e Anexo II (acumulado), p. 10–11",
       "valor": 0.39687
+    }
+  },
+  "XP": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 12:22",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR – XP Inc. 6-K EX-99.1 (demonstrações financeiras 3T26, filed 2026-11-16); EPS ajustado: release 3T26 (6-K EX-99.1))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1787425/000095010326017562/dp256944_ex9901.htm",
+      "pagina": "Demonstrações, p. 5 e nota 26, p. 49; Release, p. 2 e 9",
+      "valor": 2.6884,
+      "valor_ajustado": 2.69
     }
   }
 }
