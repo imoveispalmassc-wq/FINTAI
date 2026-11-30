@@ -39,6 +39,10 @@
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "21/11/2026"
   },
+  "CURY3": {
+    "motivo": "faixa de lucro encontrada sem confiança: ano da projeção não encontrado",
+    "data": "30/11/2026"
+  },
   "CYRE3": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "29/11/2026"
