@@ -74,7 +74,6 @@ except Exception:
     _cookies = {}
 salva_cookie = _cookies.get(COOKIE_LISTA) or ""
 
-
 def gravar_cookie_pendente() -> None:
     """Grava/apaga o cookie da lista se o botão "Salvar na lista" marcou algo pendente.
     Chamado no corpo da página E dentro de painel() (o botão fica num st.fragment,
@@ -91,7 +90,6 @@ def gravar_cookie_pendente() -> None:
             cookie.delete(COOKIE_LISTA, key=f"del_lista_{time.time_ns()}")
     except Exception:
         pass
-
 
 utils.seo.aplicar_meta_og()
 
@@ -687,7 +685,7 @@ def resumo(tickers: list[str]):
                 decisao, oport_ate, cara_acima = p["decisao"], z.oportunidade_ate, z.cara_acima
             return {
                 "Ticker": t, "Preço": preco, "Zona": decisao["zona"],
-                "Oportunidade até": oport_ate, "Cara acima de": cara_acima,
+                "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
