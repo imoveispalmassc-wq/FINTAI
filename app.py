@@ -842,13 +842,13 @@ def resumo(tickers: list[str]):
             preco = cot["preco"] if not cot.get("erro", True) and cot.get("preco") is not None else p["preco"]
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             return {
-                "Ticker": t, "Preço": preco, "Estado": p["decisao"]["codigo"], "Zona": p["decisao"]["zona"],
+          "Ticker": t, "Preço": preco, "Zona": p["decisao"]["zona"],
                 "Oportunidade até": z.oportunidade_ate, "Cara acima de": z.cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
         except Exception as e:
-            return {"Ticker": t, "Estado": f"Erro: {e}"}
+            return {"Ticker": t, "Zona": f"Erro: {e}"}
 
     # cada pacote(ticker) é I/O (Yahoo Finance) e independente dos outros: paralelo em vez de 1 por vez
     with st.spinner("Calculando o comparativo..."):
