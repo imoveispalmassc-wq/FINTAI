@@ -52,6 +52,41 @@ from utils.percentile import zonas
 
 LOGO = Path(__file__).parent / "assets" / "logo.png"
 st.set_page_config(page_title="FINTAI", page_icon=str(LOGO), layout="wide")
+
+# Lista por usuário: salva no navegador da pessoa (localStorage), não no código.
+# Cada celular/computador lembra só a própria lista. Sem login, sem ver a lista do outro.
+st.components.v1.html("""
+<script>
+(function(){
+  const KEY = 'fintai_lista';
+  const params = new URLSearchParams(window.location.search);
+  const w = params.get('w');
+  if (w) {
+    try { localStorage.setItem(KEY, w); } catch(e){}
+  } else {
+    let salva = null;
+    try { salva = localStorage.getItem(KEY); } catch(e){}
+    if (salva) {
+      params.set('w', salva);
+      window.location.search = params.toString();
+    }
+  }
+  let ultimo = window.location.search;
+  setInterval(function(){
+    if (window.location.search !== ultimo) {
+      ultimo = window.location.search;
+      const p = new URLSearchParams(ultimo);
+      const nw = p.get('w');
+      try {
+        if (nw) localStorage.setItem(KEY, nw);
+        else localStorage.removeItem(KEY);
+      } catch(e){}
+    }
+  }, 500);
+})();
+</script>
+""", height=0)
+
 # Preview do link no WhatsApp/Telegram/Twitter: o st.set_page_config acima só muda o <title> depois
 # que o JavaScript do Streamlit termina de carregar - o WhatsApp nunca executa JavaScript, então lê
 # sempre o HTML estático original (<title>Streamlit</title>, sem nenhuma meta tag). Ver utils/seo.py
