@@ -70,11 +70,10 @@ def _versao_deploy() -> str:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=raiz, capture_output=True,
                              text=True, timeout=3).stdout.strip()
         branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=raiz,
-                                capture_output=True, text=True, timeout=3).stdout.strip()
+                                capture_output=True, timeout=3).stdout.strip()
         return f"{branch}@{sha}" if sha else "desconhecido"
     except Exception:  # noqa: BLE001
         return "desconhecido"
-
 
 VERSAO_DEPLOY = _versao_deploy()
 MAX_TICKERS = 20          # limite de ações no comparativo, para manter a busca rápida
@@ -108,7 +107,6 @@ CSS = """
 _PASTA = Path(__file__).parent / "tela"
 _CSS_DETALHE = (_PASTA / "detalhe.css").read_text(encoding="utf-8")
 
-
 def _js_com_marca_de_build(caminho: Path) -> str:
     """Prefixa o JS do componente com um marcador do commit em execução
     (window.FINTAI_BUILD) - prova objetiva, inspecionável no console do navegador
@@ -120,7 +118,6 @@ def _js_com_marca_de_build(caminho: Path) -> str:
     esperado - se este marcador mostrar um commit antigo, o problema é a implantação
     (reboot não pegou o main novo / aba antiga sem refresh), não o código."""
     return f"window.FINTAI_BUILD = {VERSAO_DEPLOY!r};\n" + caminho.read_text(encoding="utf-8")
-
 
 tela_detalhe = st.components.v2.component(
     "fintai_detalhe",
@@ -135,11 +132,9 @@ tela_detalhe_fundo = st.components.v2.component(
     js=_js_com_marca_de_build(_PASTA / "detalhe_fundo.js"),
 )
 
-
 def curto(ticker: str) -> str:
     """PETR4.SA -> PETR4 (como o usuário digita)."""
     return ticker[:-3] if ticker.endswith(".SA") else ticker
-
 
 # ------------------------------------------------------------ dados
 def _linha(df, nomes):
@@ -153,7 +148,6 @@ def _linha(df, nomes):
                 s.index = pd.to_datetime(s.index)
                 return s.sort_index().astype(float)
     return None
-
 
 @st.cache_data(ttl=60, show_spinner=False)   # mesmo ritmo do fragment de painel(): cotação mais dinâmica
 def baixar(ticker: str) -> dict:
@@ -184,7 +178,6 @@ def baixar(ticker: str) -> dict:
         d["intraday"][chave] = tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
     return d
 
-
 @st.cache_data(ttl=900, show_spinner=False)   # mesmo ritmo da cotação da ação (atraso de ~15 min)
 def baixar_indice(simbolos: tuple[str, ...]):
     """Fechamentos do índice de referência (tenta os símbolos na ordem). Devolve (série, símbolo usado)."""
@@ -199,7 +192,6 @@ def baixar_indice(simbolos: tuple[str, ...]):
         except Exception:
             continue
     return None, None
-
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     """Preço e variação % do dia de cada ticker a partir de um só DataFrame do yf.download.
@@ -221,7 +213,6 @@ def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str,
         except (KeyError, IndexError, ValueError, TypeError):
             continue   # este ticker fica "Cotação indisponível"; os demais seguem normalmente
     return dados
-
 
 def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
     """Preço e variação % do dia de vários tickers num ÚNICO request em lote ao Yahoo Finance
@@ -250,12 +241,10 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
     cache[chave] = {"quando": agora, "dados": dados}
     return dados
 
-
 # muda quando o código dos cálculos muda: um deploy novo não reaproveita resultado antigo do cache
 VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
     utils.percentile, utils.formato)) + open(__file__, "rb").read()).hexdigest()[:10]
-
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def brasil(dia: str, versao: str = "") -> dict:
@@ -268,17 +257,14 @@ def brasil(dia: str, versao: str = "") -> dict:
         raise BrasilIncompleto(r)
     return r
 
-
 class BrasilIncompleto(Exception):
     pass
-
 
 def brasil_ou_parcial(dia: str) -> dict:
     try:
         return brasil(dia, VERSAO_CALCULO)
     except BrasilIncompleto as e:
         return e.args[0]
-
 
 def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str, dict]:
     usados = {}
@@ -346,7 +332,6 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
     renda_fixa = {k: todos[k] for k in ("cdi", "selic")} if ticker.endswith(".SA") else {}
     return {k: todos[k] for k in ordem}, padrao, renda_fixa
 
-
 @st.cache_data(ttl=86400, show_spinner=False)   # lista de ~10 mil tickers da SEC: a mesma pra
 def _tickers_sec_cache(cab: dict) -> dict:      # qualquer ticker, baixa 1x por dia (não a cada ticker digitado)
     import utils.fetch_guidance as fg
@@ -354,7 +339,6 @@ def _tickers_sec_cache(cab: dict) -> dict:      # qualquer ticker, baixa 1x por 
         return fg.tickers_sec(cab)
     except Exception:
         return {}
-
 
 @st.cache_data(ttl=86400, show_spinner=False)   # 10-K/10-Q não mudam mais que 1x por trimestre
 def lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
@@ -384,7 +368,6 @@ def lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
         return anos, ("SEC OK" if anos else "SEC sem o dado de lucro por ação pra esse ticker")
     except Exception as e:
         return [], f"SEC falhou ({e})"
-
 
 @st.cache_data(ttl=86400, show_spinner=False)   # earnings release não muda mais que 1x por trimestre
 def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
@@ -433,7 +416,6 @@ def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
     except Exception:
         return None
 
-
 @st.cache_data(ttl=86400, show_spinner=False)   # ações/lucro/dividendo só mudam com balanço novo
 def dados_fixos_fonte(ticker: str) -> dict:
     """Fundamentos fixos (Issue #29, utils/dados_fixos.py): ações, lucro e dividendo de 12 meses,
@@ -446,7 +428,6 @@ def dados_fixos_fonte(ticker: str) -> dict:
         return utils.dados_fixos.obter(ticker, dt.date.today(), None)
     except Exception as e:  # noqa: BLE001 - nunca derruba a tela por falha na fonte oficial
         return {"status": "nao_encontrado", "mensagem": utils.dados_fixos.MENSAGEM_NAO_ENCONTRADO, "motivo": str(e)}
-
 
 @st.cache_data(ttl=60, show_spinner=False)   # mesmo ritmo de baixar() e do fragment: cotação mais dinâmica
 def pacote(ticker: str, versao: str = "") -> dict:
@@ -488,12 +469,10 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
     return dados
 
-
 # ------------------------------------------------------------ fila pública de tickers novos
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"
 ARQ_NAO_VALIDADO = Path(__file__).parent / "utils" / "queue_nao_validado.json"
 ARQ_OUTLOOK_TRI = Path(__file__).parent / "utils" / "guidance_trimestral_eua.json"
-
 
 @st.cache_data(ttl=900, show_spinner=False)   # mesmo ritmo do robô: recarrega a cada deploy/restart
 def _estado_fila() -> tuple[set[str], set[str], set[str]]:
@@ -509,13 +488,11 @@ def _estado_fila() -> tuple[set[str], set[str], set[str]]:
     com_trimestral = {t.upper() for t in ler(ARQ_OUTLOOK_TRI, {})}
     return registrados, nao_validados, com_trimestral
 
-
 @st.cache_data(ttl=3600, show_spinner=False)   # 1 pedido por ticker novo por hora (por instância do app)
 def _pedir_na_fila(ticker_curto: str) -> bool:
     import utils.fila_github as fila
     token = st.secrets.get("GITHUB_QUEUE_TOKEN") if hasattr(st, "secrets") else None
     return fila.pedir_ticker(ticker_curto, token)
-
 
 def aviso_guidance_pendente(ticker: str) -> str | None:
     """Ticker com preço válido do Yahoo, mas ainda fora de guidance_tickers.json e de
@@ -539,7 +516,6 @@ def aviso_guidance_pendente(ticker: str) -> str | None:
         _pedir_na_fila(curto_t)
     return f"Guidance ANUAL de {curto_t} ainda não verificado — vamos checar hoje à noite."
 
-
 # ------------------------------------------------------------ lista e compartilhar
 def alternar_lista(ticker: str):
     lista = st.session_state["lista"]
@@ -552,17 +528,14 @@ def alternar_lista(ticker: str):
     elif "w" in st.query_params:
         del st.query_params["w"]
 
-
 def abrir_lista():
     st.session_state["tickers"] = ", ".join(curto(t) for t in st.session_state["lista"])
-
 
 def endereco_do_app() -> str:
     try:
         return st.context.url.split("?")[0]
     except Exception:
         return ""
-
 
 def barra_de_acoes(ticker: str):
     salvo = ticker in st.session_state["lista"]
@@ -581,7 +554,6 @@ def barra_de_acoes(ticker: str):
                                url="https://wa.me/?text=" + quote(f"{curto(ticker)} no FINTAI: {link}"))
             else:
                 st.caption(f"Copie o endereço desta página e acrescente ?t={curto(ticker)} ao final.")
-
 
 def _pontos_trimestres_ttm(dados: dict) -> dict | None:
     """Últimos 4 trimestres que compõem o LPA contábil TTM (card "Últimos 4 trimestres (TTM)",
@@ -627,7 +599,6 @@ def _pontos_trimestres_ttm(dados: dict) -> dict | None:
         return None
     return {"linhas": linhas, "total": round(sum(l["valor"] for l in linhas), 4)}
 
-
 def _pontos_lpa_grafico(dados: dict) -> list[dict]:
     """Pontos pro gráfico nativo "Lucro por ação - Evolução" (components/lpa_chart.py) - mesmos
     anos/guidance que o card de texto "Lucro por ação" (dentro de `tela_detalhe`) já mostra, sem
@@ -667,17 +638,14 @@ def _pontos_lpa_grafico(dados: dict) -> list[dict]:
 
     return pontos
 
-
 _NOME_CURTO_COMPARADOR = {"S&P 500": "S&P", "S&P 500 (sem dividendos)": "S&P s/div",
                           "Ibovespa": "Ibov", "Poupança": "Poup."}
-
 
 def _ret_fmt(v) -> str:
     """Mesma regra de casas decimais do `ret()` em tela/detalhe.js: 0 casas acima de 100%, 1 abaixo."""
     if v is None:
         return "—"
     return utils.formato.pct(v, 0 if abs(v) >= 100 else 1)
-
 
 def _retorno_bloco(dados: dict, ticker: str) -> None:
     """Card "Retorno acumulado" - gráfico nativo (components/retorno_chart.py), MESMA regra do
@@ -798,7 +766,6 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
     st.caption(f"{porque}Retorno passado não garante retorno futuro.")
     st.caption(f"Fonte: Yahoo Finance - Dados até {dados.get('data', '')}.")
 
-
 # ------------------------------------------------------------ telas
 @st.fragment(run_every=60)   # atualiza a cotação sozinho a cada 60s, sem recarregar a página (mantém a rolagem)
 def painel(ticker: str):
@@ -828,7 +795,6 @@ def painel(ticker: str):
     # gráfico de LPA (27/11/2026): mesma regra, gráfico nativo, nenhuma barra em div/CSS.
     _retorno_bloco(dados, ticker)
 
-
 def resumo(tickers: list[str]):
     if not tickers:
         return
@@ -837,13 +803,21 @@ def resumo(tickers: list[str]):
     def calcular_linha(t: str) -> dict:
         try:
             p = pacote(t, VERSAO_CALCULO)
-            z = zonas(p["min52"], p["max52"])
             cot = cotacoes.get(t, {})
             preco = cot["preco"] if not cot.get("erro", True) and cot.get("preco") is not None else p["preco"]
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
+            # CORREÇÃO Issue #98: Comparativo usa a MESMA regra de Faixa da tela de detalhe.
+            # Antes usava sempre zonas(min52, max52). Agora: se tem conservadorFaixa
+            # (preço médio de 1 ano), usa ela; se não tem, cai pra 52 semanas igual ao detalhe.
+            cf_ = p.get("conservadorFaixa")
+            if cf_:   # preço médio de 1 ano, mesma regra da tela de detalhe
+                decisao, oport_ate, cara_acima = cf_["decisao"], cf_["oportunidadeAte"], cf_["caroAcima"]
+            else:     # sem 1 ano de histórico: 52 semanas, igual à tela
+                z = zonas(p["min52"], p["max52"])
+                decisao, oport_ate, cara_acima = p["decisao"], z.oportunidade_ate, z.cara_acima
             return {
-          "Ticker": t, "Preço": preco, "Zona": p["decisao"]["zona"],
-                "Oportunidade até": z.oportunidade_ate, "Cara acima de": z.cara_acima,
+          "Ticker": t, "Preço": preco, "Zona": decisao["zona"],
+                "Oportunidade até": oport_ate, "Cara acima de": cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
@@ -856,7 +830,6 @@ def resumo(tickers: list[str]):
             linhas = list(executor.map(calcular_linha, tickers))
     df = pd.DataFrame(linhas).set_index("Ticker")
     st.dataframe(df.style.format(precision=2, na_rep="—"), width="stretch")
-
 
 # ------------------------------------------------------------ página
 st.markdown(CSS, unsafe_allow_html=True)
