@@ -18,6 +18,7 @@ from urllib.parse import quote
 import pandas as pd
 import streamlit as st
 import yfinance as yf
+from extra_streamlit_components import CookieManager
 
 import calculos
 import components.lpa_chart
@@ -47,35 +48,28 @@ from utils.percentile import zonas
 LOGO = Path(__file__).parent / "assets" / "logo.png"
 st.set_page_config(page_title="FINTAI", page_icon=str(LOGO), layout="wide")
 
-# Lista por usuário: salva no navegador da pessoa (localStorage), não no código.
-# st.html (não components.v1.html) porque o components roda em iframe
-# isolado e não enxerga o localStorage da página - era o bug que fazia
-# abrir vazio mesmo depois de salvar, no app salvo na tela inicial.
-# O app sempre abre pelo ícone, sempre o link limpo, sem ?w=. O que faz
-# a lista voltar é o localStorage do celular da pessoa.
+# ============================================================
+# LISTA POR PESSOA - VIA COOKIE
+# Sempre abre pelo aplicativo salvo na tela inicial.
+# O cookie fica salvo no celular da pessoa, sobrevive ao fechar
+# o aplicativo. Cada celular tem o cookie dele.
+# Quem nunca salvou abre vazio. Ninguém vê a lista do outro.
+# NÃO usa localStorage via JS: o Streamlit corta o <script>
+# no st.html e isola no iframe no components.v1.html.
+# ============================================================
+cookie = CookieManager()
+
+# Lê o cookie na abertura, se a URL tá limpa (ícone da tela inicial)
+# Sem flag de "já li": o CookieManager devolve None no primeiro
+# render e o valor de verdade só no segundo. Se marcar como lido
+# no primeiro, ele nunca lê o valor real e abre vazio sempre.
 try:
-    st.html("""
-<script>
-(function(){
-  const KEY = 'fintai_lista';
-  const params = new URLSearchParams(window.location.search);
-  const w = params.get('w');
-  if (w) {
-    try { localStorage.setItem(KEY, w); } catch(e){}
-  } else {
-    let salva = null;
-    try { salva = localStorage.getItem(KEY); } catch(e){}
-    if (salva) {
-      params.set('w', salva);
-      params.set('t', salva);
-      window.location.search = params.toString();
-    }
-  }
-})();
-</script>
-""")
+    salva_cookie = cookie.get(cookie="fintai_lista")
 except Exception:
-    pass
+    salva_cookie = None
+if salva_cookie and not st.query_params.get("w"):
+    st.query_params["w"] = salva_cookie
+    st.rerun()
 
 utils.seo.aplicar_meta_og()
 
@@ -444,9 +438,19 @@ def alternar_lista(ticker: str):
     else:
         lista.append(ticker)
     if lista:
-        st.query_params["w"] = ",".join(curto(t) for t in lista)
-    elif "w" in st.query_params:
-        del st.query_params["w"]
+        valor = ",".join(curto(t) for t in lista)
+        st.query_params["w"] = valor
+        try:
+            cookie.set("fintai_lista", valor, max_age=365*24*60*60)
+        except Exception:
+            pass
+    else:
+        if "w" in st.query_params:
+            del st.query_params["w"]
+        try:
+            cookie.delete("fintai_lista")
+        except Exception:
+            pass
 
 def abrir_lista():
     st.session_state["tickers"] = ", ".join(curto(t) for t in st.session_state["lista"])
