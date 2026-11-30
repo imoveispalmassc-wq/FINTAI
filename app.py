@@ -50,26 +50,48 @@ st.set_page_config(page_title="FINTAI", page_icon=str(LOGO), layout="wide")
 
 # ============================================================
 # LISTA POR PESSOA - VIA COOKIE
-# Sempre abre pelo aplicativo salvo na tela inicial.
-# O cookie fica salvo no celular da pessoa, sobrevive ao fechar
-# o aplicativo. Cada celular tem o cookie dele.
-# Quem nunca salvou abre vazio. Ninguém vê a lista do outro.
-# NÃO usa localStorage via JS: o Streamlit corta o <script>
-# no st.html e isola no iframe no components.v1.html.
+# O cookie fica salvo no navegador/celular da pessoa e sobrevive ao
+# fechar o aplicativo. Cada aparelho tem o seu. Quem nunca salvou
+# abre vazio. Ninguém vê a lista do outro.
+#
+# 3 cuidados (era por isso que a lista sumia):
+# 1. O CookieManager devolve {} na 1ª execução e o valor real só na
+#    2ª. A lista em session_state é carregada do cookie quando ele
+#    chega (flag _lista_do_cookie), não só na 1ª execução.
+# 2. cookie.set() desenha um componente: chamado dentro do on_click
+#    do botão ele nunca chega ao navegador. O botão só marca
+#    "_cookie_pendente" e a gravação real acontece no corpo da página
+#    (gravar_cookie_pendente()).
+# 3. Validade por expires_at (datetime), aceito em todas as versões da
+#    biblioteca. Antes ia max_age, que nem toda versão aceita: dava
+#    erro, o "except: pass" escondia, e o cookie nunca era gravado.
 # ============================================================
-cookie = CookieManager()
-
-# Lê o cookie na abertura, se a URL tá limpa (ícone da tela inicial)
-# Sem flag de "já li": o CookieManager devolve None no primeiro
-# render e o valor de verdade só no segundo. Se marcar como lido
-# no primeiro, ele nunca lê o valor real e abre vazio sempre.
+COOKIE_LISTA = "fintai_lista"
+cookie = CookieManager(key="fintai_cookies")
 try:
-    salva_cookie = cookie.get(cookie="fintai_lista")
+    _cookies = cookie.get_all() or {}
 except Exception:
-    salva_cookie = None
-if salva_cookie and not st.query_params.get("w"):
-    st.query_params["w"] = salva_cookie
-    st.rerun()
+    _cookies = {}
+salva_cookie = _cookies.get(COOKIE_LISTA) or ""
+
+
+def gravar_cookie_pendente() -> None:
+    """Grava/apaga o cookie da lista se o botão "Salvar na lista" marcou algo pendente.
+    Chamado no corpo da página E dentro de painel() (o botão fica num st.fragment,
+    então o clique só reroda o fragmento, não a página inteira)."""
+    if "_cookie_pendente" not in st.session_state:
+        return
+    valor = st.session_state.pop("_cookie_pendente")
+    try:
+        if valor:
+            cookie.set(COOKIE_LISTA, valor,
+                       expires_at=dt.datetime.now() + dt.timedelta(days=365),
+                       key=f"set_lista_{time.time_ns()}")
+        else:
+            cookie.delete(COOKIE_LISTA, key=f"del_lista_{time.time_ns()}")
+    except Exception:
+        pass
+
 
 utils.seo.aplicar_meta_og()
 
@@ -79,7 +101,7 @@ def _versao_deploy() -> str:
         sha = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=raiz, capture_output=True,
                              text=True, timeout=3).stdout.strip()
         branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=raiz,
-                                capture_output=True, timeout=3).stdout.strip()
+                                capture_output=True, text=True, timeout=3).stdout.strip()
         return f"{branch}@{sha}" if sha else "desconhecido"
     except Exception:
         return "desconhecido"
@@ -432,25 +454,19 @@ def aviso_guidance_pendente(ticker: str) -> str | None:
     return f"Guidance ANUAL de {curto_t} ainda não verificado — vamos checar hoje à noite."
 
 def alternar_lista(ticker: str):
+    """Callback do botão: só atualiza a lista e marca o cookie como pendente.
+    A gravação de verdade é feita por gravar_cookie_pendente(), fora do callback."""
     lista = st.session_state["lista"]
     if ticker in lista:
         lista.remove(ticker)
     else:
         lista.append(ticker)
-    if lista:
-        valor = ",".join(curto(t) for t in lista)
+    valor = ",".join(curto(t) for t in lista)
+    if valor:
         st.query_params["w"] = valor
-        try:
-            cookie.set("fintai_lista", valor, max_age=365*24*60*60)
-        except Exception:
-            pass
-    else:
-        if "w" in st.query_params:
-            del st.query_params["w"]
-        try:
-            cookie.delete("fintai_lista")
-        except Exception:
-            pass
+    elif "w" in st.query_params:
+        del st.query_params["w"]
+    st.session_state["_cookie_pendente"] = valor   # "" = apagar o cookie
 
 def abrir_lista():
     st.session_state["tickers"] = ", ".join(curto(t) for t in st.session_state["lista"])
@@ -636,6 +652,8 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
 
 @st.fragment(run_every=60)
 def painel(ticker: str):
+    # o clique em "Salvar na lista" só reroda este fragmento: grava o cookie aqui também
+    gravar_cookie_pendente()
     with st.spinner(f"Buscando {ticker}..."):
         dados = pacote(ticker, VERSAO_CALCULO)
     barra_de_acoes(ticker)
@@ -668,7 +686,7 @@ def resumo(tickers: list[str]):
                 z = zonas(p["min52"], p["max52"])
                 decisao, oport_ate, cara_acima = p["decisao"], z.oportunidade_ate, z.cara_acima
             return {
-          "Ticker": t, "Preço": preco, "Zona": decisao["zona"],
+                "Ticker": t, "Preço": preco, "Zona": decisao["zona"],
                 "Oportunidade até": oport_ate, "Cara acima de": cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
@@ -690,14 +708,31 @@ st.markdown(
 )
 
 if "lista" not in st.session_state:
-    salvos = st.query_params.get("w", "")
+    salvos = st.query_params.get("w", "") or salva_cookie
     st.session_state["lista"] = list(dict.fromkeys(
         normalizar_ticker(t) for t in salvos.split(",") if t.strip()))
+    if st.session_state["lista"]:
+        st.session_state["_lista_do_cookie"] = True
+
+# O cookie só chega na 2ª execução: quando ele chegar, carrega a lista salva
+# (uma vez só por sessão, pra não desfazer o que a pessoa mudar depois).
+if salva_cookie and not st.session_state.get("_lista_do_cookie"):
+    st.session_state["_lista_do_cookie"] = True
+    st.session_state["lista"] = list(dict.fromkeys(
+        normalizar_ticker(t) for t in salva_cookie.split(",") if t.strip()))
+    if not st.query_params.get("w"):
+        st.query_params["w"] = salva_cookie
+    if not st.session_state.get("tickers"):
+        st.session_state["tickers"] = salva_cookie
+
 if "tickers" not in st.session_state:
     # VAZIO de propósito: sem PETR4, AAPL fixo pra ninguém.
     salvos_w = st.query_params.get("w", "")
     salvos_t = st.query_params.get("t", "")
     st.session_state["tickers"] = salvos_t or salvos_w or ""
+
+# grava o cookie se o botão "Salvar na lista" marcou algo nesta execução
+gravar_cookie_pendente()
 
 entrada = st.text_input(
     "Tickers", key="tickers",
