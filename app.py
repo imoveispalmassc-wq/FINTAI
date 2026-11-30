@@ -55,11 +55,16 @@ st.set_page_config(page_title="FINTAI", page_icon=str(LOGO), layout="wide")
 
 # Lista por usuário: salva no navegador da pessoa (localStorage), não no código.
 # Cada celular/computador lembra só a própria lista. Sem login, sem ver a lista do outro.
+# Usa window.parent porque o components.v1.html roda dentro de um iframe -
+# window.location aqui seria do iframe, não da página do app. Era esse o bug
+# que fazia sempre voltar para PETR4, AAPL.
 st.components.v1.html("""
 <script>
 (function(){
   const KEY = 'fintai_lista';
-  const params = new URLSearchParams(window.location.search);
+  let topWin = window;
+  try { if (window.parent && window.parent.location.search !== undefined) topWin = window.parent; } catch(e){}
+  const params = new URLSearchParams(topWin.location.search);
   const w = params.get('w');
   if (w) {
     try { localStorage.setItem(KEY, w); } catch(e){}
@@ -68,21 +73,9 @@ st.components.v1.html("""
     try { salva = localStorage.getItem(KEY); } catch(e){}
     if (salva) {
       params.set('w', salva);
-      window.location.search = params.toString();
+      try { topWin.location.search = params.toString(); } catch(e){}
     }
   }
-  let ultimo = window.location.search;
-  setInterval(function(){
-    if (window.location.search !== ultimo) {
-      ultimo = window.location.search;
-      const p = new URLSearchParams(ultimo);
-      const nw = p.get('w');
-      try {
-        if (nw) localStorage.setItem(KEY, nw);
-        else localStorage.removeItem(KEY);
-      } catch(e){}
-    }
-  }, 500);
 })();
 </script>
 """, height=0)
@@ -880,12 +873,16 @@ if "lista" not in st.session_state:
     st.session_state["lista"] = list(dict.fromkeys(
         normalizar_ticker(t) for t in salvos.split(",") if t.strip()))
 if "tickers" not in st.session_state:
-    st.session_state["tickers"] = st.query_params.get("t", "PETR4, AAPL")
+    # VAZIO de propósito: sem PETR4, AAPL fixo pra ninguém.
+    # Se tem lista salva (?w=), abre ela. Se não tem, abre vazio.
+    salvos_w = st.query_params.get("w", "")
+    salvos_t = st.query_params.get("t", "")
+    st.session_state["tickers"] = salvos_t or salvos_w or ""
 
 entrada = st.text_input(
     "Tickers", key="tickers",
     help="Separe por vírgula. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
-    placeholder="PETR4, AAPL, MSFT",
+    placeholder="Ex: PETR4, VALE3, AAPL",
 )
 tickers = list(dict.fromkeys(normalizar_ticker(t) for t in entrada.split(",") if t.strip()))
 if len(tickers) > MAX_TICKERS:
@@ -900,7 +897,10 @@ if not tickers:
     st.info("Digite pelo menos um ticker.")
     st.stop()
 
-st.query_params["t"] = ",".join(curto(t) for t in tickers)
+if tickers:
+    st.query_params["t"] = ",".join(curto(t) for t in tickers)
+elif "t" in st.query_params:
+    del st.query_params["t"]
 
 if len(tickers) > 1:
     st.subheader("Comparativo")
