@@ -2,7 +2,7 @@ name: TTM diário (catch-up automático)
 
 on:
   schedule:
-    - cron: "0 10 * * *"   # 10:00 UTC = 07:00 Brasília, todos os dias
+    - cron: "0 10 * * *"
   workflow_dispatch:
     inputs:
       hoje:
@@ -13,7 +13,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  issues: write    # Issue #48, item 9: aviso automático "Divergência: TICKER - Salvo: X / Novo: Y"
+  issues: write
 
 concurrency:
   group: ttm-diario
@@ -31,29 +31,22 @@ jobs:
       - name: Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: "3.12"
 
       - name: Dependências
         run: pip install -r requirements.txt pytest || pip install requests numpy pandas yfinance pytest
 
-      # REGRA 6 (travada): pytest antes de qualquer PR
       - name: Testes (python -m pytest)
         run: python -m pytest -q
 
-      # Se este passo falhar, os passos seguintes não rodam:
-      # last_run.json NÃO é atualizado e o próximo dia reprocessa os dias perdidos.
       - name: Calcular TTM
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
           FINTAI_HOJE: ${{ github.event.inputs.hoje }}
-          # Issue #48, item 9: TTM diferente do já salvo -> o robô mesmo abre a Issue de
-          # divergência (label "divergencia"); GITHUB_TOKEN padrão do Actions, só Issues: write.
           GITHUB_TOKEN: ${{ github.token }}
         run: python utils/ttm_auto.py
 
-      # REGRA 6 (travada): atualização automática NUNCA vai direto para a main - sempre PR para revisão
-      # (sempre o mesmo ramo, recriado a partir da main a cada execução: o PR aberto é atualizado, não duplicado)
       - name: Abrir/atualizar pull request do TTM
         if: success()
         env:
