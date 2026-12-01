@@ -1,0 +1,36 @@
+name: Testes
+
+# Roda o pytest a cada commit e a cada PR - inclusive arquivo editado pela web no GitHub.
+# Resultado aparece como ✅ / ❌ ao lado do commit (aba "Actions" e na lista de commits).
+# Não grava nada no repositório e não usa nenhum Secret nem API paga.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # app.py usa f-string aninhada que só funciona no 3.12+
+          cache: pip
+
+      - name: Dependências
+        run: pip install -r requirements.txt -r requirements-guidance.txt pytest
+
+      - name: Testes (python -m pytest)
+        run: python -m pytest -q
