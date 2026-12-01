@@ -24,6 +24,7 @@ import calculos
 import components.lpa_chart
 import components.retorno_chart
 import tela.dados
+import utils.banco
 import utils.benchmarks
 import utils.dados_fixos
 import utils.fetch_guidance
@@ -35,7 +36,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.formato, utils.percentile, utils.signals, utils.benchmarks, utils.lynch, utils.override,
+for _modulo in (utils.formato, utils.banco, utils.percentile, utils.signals, utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
                 components.retorno_chart, calculos, tela.dados):
     importlib.reload(_modulo)
@@ -235,7 +236,7 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
 
 VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
-    utils.percentile, utils.formato)) + open(__file__, "rb").read()).hexdigest()[:10]
+    utils.percentile, utils.formato, utils.banco)) + open(__file__, "rb").read()).hexdigest()[:10]
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def brasil(dia: str, versao: str = "") -> dict:
@@ -411,6 +412,8 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "atualizacao": tela.dados.atualizacao_contabil(ao_vivo),
                 "proximoAnuncio": tela.dados.proximo_anuncio_info(d["info"]) or ao_vivo.get("proximo_anuncio") or ""}}
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
+    # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
+    dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}
     return dados
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"

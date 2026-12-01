@@ -38,6 +38,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 4 travas dos PRs automáticos |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
+| `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `tools/gerar_demo.py` → `docs/index.html` | Página de exemplo estática (GitHub Pages) |
 | `.github/workflows/` | Robôs (guidance, TTM, fila de tickers, biblioteca, divergência, resumo semanal) |
 
@@ -212,6 +213,11 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   variação. Usa sentinela + `IntersectionObserver` (não evento de scroll) e desconta a barra do Streamlit.
 - Gráficos de barra: SÓ `components/lpa_chart.py` e `components/retorno_chart.py` (Altair nativo).
   Proibido desenhar barra com div/CSS, altura em pixel ou barras empilhadas.
+- Resumo do topo: logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em
+  `tela/detalhe.js`), com os MESMOS valores do card "Indicadores"; item sem dado não entra.
+- Seções recolhíveis (Fundamentos, Indicadores, Banco): tocar no título abre/fecha. No celular
+  (até 640px) começam fechadas, mostrando só título + subtítulo; no computador, abertas. A escolha
+  fica guardada na sessão. Só esconde/mostra; nenhum número, cálculo ou cor muda.
 
 ### 5.2 Comparativo (`resumo()` em `app.py`)
 - Usa EXATAMENTE a mesma regra de Faixa da tela de detalhe: `conservadorFaixa` (âncora de 1 ano)
@@ -235,6 +241,22 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
   guardar nada sensível em cookie.
+
+### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
+- Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
+  lista de tickers. Não banco (ex.: PETR4, B3SA3): `d.banco = None`, nada aparece.
+- Fica logo abaixo de "Indicadores", nos modos Conservador e Crescimento (some no Quantitativo).
+- Ordem fixa: Inadimplência 90 dias → PDD / Provisão → Custo do crédito → Índice de cobertura →
+  Carteira de crédito (total e por segmento) → Margem financeira → Índice de Basileia → Capital principal.
+- Valores só de `utils/banco.json` (o módulo não busca na rede nem calcula). Cada linha exige
+  valor CONTÁBIL numérico + `fonte` + `link` https de domínio oficial (sec.gov, cvm.gov.br,
+  b3.com.br ou o `ri` cadastrado para o ticker) + `pagina`. Faltou algo: a linha some.
+- Ajustado só em `valor_ajustado`, mostrado como `[Ajustado]` abaixo do contábil; linha só com
+  ajustado some.
+- Banco sem nenhuma linha com fonte: o bloco mostra só o aviso de que ainda não há indicador com
+  fonte oficial confirmada (nunca número).
+- Sem cor nova, selo, preço justo, backtest ou recomendação. Teste: `tests/test_banco.py`
+  (inclui trava que falha se `banco.json` tiver linha sem fonte completa).
 
 ---
 
@@ -277,7 +299,8 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 
 ## 8. Antes de publicar
 
-1. `python -m pytest` precisa passar.
+1. `python -m pytest` precisa passar. O workflow `.github/workflows/testes.yml` roda sozinho a cada
+   commit e PR (Python 3.12): ❌ ao lado do commit = algo quebrou, corrigir antes de seguir.
 2. Mudou `tela/detalhe.*`? Rodar `python tools/gerar_demo.py` para atualizar `docs/index.html`.
 3. Módulo novo com `from outro_modulo import ...` entra na lista de `importlib.reload` de `app.py`
    DEPOIS do módulo de quem importa (teste em `tests/test_app_reload.py`).
