@@ -226,7 +226,7 @@ function montar(root, d) {
         ${tem(L.valorAjustado) ? `<div class="nota" style="opacity:.85"><span>[Ajustado]</span><span class="num">${fmt(L.valorAjustado, L.unidade)}</span></div>` : ''}
         ${(L.segmentos || []).map(s => `<div class="nota"><span>· ${esc(s.nome)}</span><span class="num">${fmt(s.valor, L.unidade)}</span></div>`).join('')}
       </div>
-      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>, ${esc(L.pagina)}</div>`).join('')
+      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>${L.pagina && L.pagina !== L.fonte ? `, ${esc(L.pagina)}` : ''}</div>`).join('')
       : `<div class="nota" style="margin-top:8px">Nenhum indicador de banco com fonte oficial confirmada (RI, SEC, CVM ou B3) para ${esc(d.ticker)} ainda.</div>`;
     el.innerHTML = `<h2>Banco</h2>
       <div class="sub">Indicadores de banco · valores contábeis · só com fonte oficial e página</div>
