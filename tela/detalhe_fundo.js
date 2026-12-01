@@ -209,18 +209,70 @@ function montar(root, d) {
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
   })($('indicadores'));
 
+  /* ---------------- banco (utils/banco.py): só aparece quando d.banco existe (ticker classificado
+     como banco pelo Yahoo). Cada linha já chega validada do Python (valor contábil + fonte + link
+     oficial + página) - aqui só desenha, nenhuma conta nova. Linha sem fonte nem chega aqui.
+     Reusa só classes existentes (.lista-v, .nota): sem cor nova, sem selo, sem recomendação. */
+  (function Banco(el) {
+    if (!el) return;
+    const B = d.banco;
+    if (!B) { el.hidden = true; el.innerHTML = ''; return; }
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (v, u) => u === '%' ? `${f(v, 2)}%` : (u === 'R$' || u === 'US$') ? `${u} ${qtd(v)}` : `${f(v, 2)}${u ? ` ${esc(u)}` : ''}`;
+    const linhas = B.linhas || [];
+    const corpo = linhas.length ? linhas.map(L => `
+      <div class="lista-v" style="margin:10px 0 4px">
+        <div><span>${esc(L.rotulo)}${L.periodo ? ` <span class="nota">(${esc(L.periodo)})</span>` : ''}</span><b class="num">${fmt(L.valor, L.unidade)}</b></div>
+        ${tem(L.valorAjustado) ? `<div class="nota" style="opacity:.85"><span>[Ajustado]</span><span class="num">${fmt(L.valorAjustado, L.unidade)}</span></div>` : ''}
+        ${(L.segmentos || []).map(s => `<div class="nota"><span>· ${esc(s.nome)}</span><span class="num">${fmt(s.valor, L.unidade)}</span></div>`).join('')}
+      </div>
+      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>, ${esc(L.pagina)}</div>`).join('')
+      : `<div class="nota" style="margin-top:8px">Nenhum indicador de banco com fonte oficial confirmada (RI, SEC, CVM ou B3) para ${esc(d.ticker)} ainda.</div>`;
+    el.innerHTML = `<h2>Banco</h2>
+      <div class="sub">Indicadores de banco · valores contábeis · só com fonte oficial e página</div>
+      ${corpo}`;
+    el.hidden = false;
+  })($('banco'));
+
   /* ---------------- retorno acumulado: MOVIDO pra fora deste componente (27/11/2026) - vira
      bloco nativo do Streamlit (components/retorno_chart.py + app._retorno_bloco), mesma regra do
      gráfico de LPA (nenhuma barra desenhada com div/CSS). Ver nota no topo deste arquivo. */
+
+  /* ---------------- seções recolhíveis (conforto no celular): tocar no título abre/fecha a seção.
+     Tela estreita (celular, até 640px): começa FECHADA, mostrando só o título e a linha de
+     subtítulo; tela larga: começa aberta, como sempre foi. A escolha da pessoa fica guardada na
+     sessão (sessionStorage). Só esconde/mostra - nenhum número, cálculo ou cor muda. */
+  const estreito = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
+  ['fundamentos', 'indicadores', 'banco'].forEach(id => {
+    const el = $(id);
+    const h = el && el.querySelector(':scope > h2');
+    if (!h) return;
+    let aberto = !estreito;
+    try { const s = sessionStorage.getItem('fintai-rec-' + id); if (s !== null) aberto = s === '1'; } catch (e) { /* sem armazenamento */ }
+    h.classList.add('rec-t'); h.setAttribute('role', 'button'); h.tabIndex = 0;
+    const aplicar = () => { el.classList.toggle('recolhida', !aberto); h.setAttribute('aria-expanded', String(aberto)); };
+    const alternar = () => {
+      aberto = !aberto;
+      try { sessionStorage.setItem('fintai-rec-' + id, aberto ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+      aplicar();
+    };
+    h.onclick = alternar;
+    h.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar(); } };
+    aplicar();
+  });
 
   /* ---------------- sincronia de modo (NOVO, só nesta 2ª metade): os botões CONSERVADOR/
      CRESCIMENTO/QUANTITATIVO ficam todos na 1ª metade (tela/detalhe.js) - esta metade não tem
      como saber sozinha quando o modo muda. Lê o modo salvo ao montar (mesma chave usada lá) e
      escuta o evento que a 1ª metade dispara a cada clique de aba, aplicando a MESMA regra SECOES
      que esses 3 cards já tinham (fundamentos/indicadores/retorno somem no modo Quantitativo). */
-  const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'] };
+  const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], banco: ['graham', 'lynch'] };
   function aplicarModo(modo) {
-    Object.entries(SECOES_FUNDO).forEach(([id, modos]) => { const el = $(id); if (el) el.hidden = !modos.includes(modo); });
+    Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
+      const el = $(id);
+      // "banco" nunca aparece para quem não é banco, qualquer que seja o modo
+      if (el) el.hidden = !modos.includes(modo) || (id === 'banco' && !d.banco);
+    });
   }
   let modoInicial = 'graham';
   try { modoInicial = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }

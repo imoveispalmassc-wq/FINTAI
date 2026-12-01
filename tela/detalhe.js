@@ -235,6 +235,19 @@ function montar(root, d) {
   if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'graham';
   let aoMudarModo = () => {};
 
+  /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
+     os MESMOS valores do card "Indicadores" (d.pl, d.dividendo / d.preco, d.lpa), nenhuma conta
+     nova. Item sem dado simplesmente não entra; sem nenhum, a linha não aparece. */
+  function resumoTopo() {
+    const dyTopo = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+    const itens = [
+      tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
+      tem(dyTopo) ? `DY <b>${f(dyTopo)}%</b>` : null,
+      tem(d.lpa) ? `LPA <b>${din(d.lpa)}</b>` : null,
+    ].filter(Boolean);
+    return itens.length ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '';
+  }
+
   function renderDecisao() {
     const el = $('decisao');
     // O badge e o texto desta função nunca usam palavra de julgamento ("Oportunidade"/"Evitar")
@@ -290,6 +303,7 @@ function montar(root, d) {
       ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">After Market: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora}` : ''}</div>` : ''}
       <div><span class="badge ${classe}" id="d-rotulo"></span></div>
       <div class="ponto" id="d-texto"></div>
+      ${resumoTopo()}
       ${extra}
     </div>`;
     el.firstElementChild.insertBefore(nome, el.firstElementChild.children[1]);
