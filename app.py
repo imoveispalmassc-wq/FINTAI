@@ -120,7 +120,7 @@ CSS = """
 .marca img { height:2.8rem; width:2.8rem; border-radius:22%; }
 .marca span { color:#8c99b0; font-size:.95rem; }
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
-.st-key-lpa_evolucao_bloco { margin-top: -4.4rem; }
+div[class*="st-key-lpa_evolucao_bloco"] { margin-top: -4.4rem; }
 </style>
 """
 
@@ -664,7 +664,7 @@ def painel(ticker: str):
     tela_detalhe(data={"dados": dados}, key=f"tela_{ticker}")
     pontos_lpa = _pontos_lpa_grafico(dados)
     if pontos_lpa:
-        with st.container(key="lpa_evolucao_bloco"):
+        with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):
             st.subheader("Lucro por ação - Evolução")
             components.lpa_chart.render_lpa_chart(pontos_lpa)
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
