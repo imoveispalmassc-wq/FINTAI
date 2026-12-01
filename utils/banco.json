@@ -1,1 +1,58 @@
-{}
+{
+  "BBAS3": {
+    "ri": ["bb.com.br", "mziq.com"],
+    "indicadores": {
+      "inadimplencia_90d": {
+        "valor": 6.08,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "LINK_OFICIAL_AQUI",
+        "pagina": "p. XX"
+      },
+      "custo_credito": {
+        "valor": 21200000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "LINK_OFICIAL_AQUI",
+        "pagina": "p. XX"
+      },
+      "indice_cobertura": {
+        "valor": 137.8,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "LINK_OFICIAL_AQUI",
+        "pagina": "p. XX"
+      },
+      "carteira_credito": {
+        "valor": 1300000000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "LINK_OFICIAL_AQUI",
+        "pagina": "p. XX",
+        "segmentos": [
+          { "nome": "Agronegócio", "valor": 403600000000 }
+        ]
+      },
+      "basileia": {
+        "valor": 13.45,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "LINK_OFICIAL_AQUI",
+        "pagina": "p. XX"
+      },
+      "capital_principal": {
+        "valor": 10.8,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "LINK_OFICIAL_AQUI",
+        "pagina": "p. XX"
+      }
+    }
+  }
+}
