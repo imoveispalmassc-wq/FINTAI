@@ -1,0 +1,89 @@
+"""Bloco "Banco" (utils/banco.py): só para banco, só com fonte oficial + página, contábil principal.
+
+Os valores numéricos abaixo são FICTÍCIOS de propósito (só exercitam a lógica de mostrar/esconder
+linha) - não são dados do Banco do Brasil e nunca devem ser copiados para utils/banco.json."""
+import json
+from pathlib import Path
+
+from utils.banco import INDICADORES, bloco_banco, eh_banco, linha_valida, montar_bloco
+
+INFO_BBAS3 = {"sector": "Financial Services", "industry": "Banks - Regional"}   # forma do Yahoo
+INFO_PETR4 = {"sector": "Energy", "industry": "Oil & Gas Integrated"}
+INFO_B3SA3 = {"sector": "Financial Services", "industry": "Financial Data & Stock Exchanges"}
+
+RI_BB = ["bb.com.br", "mziq.com"]
+LINK_RI = "https://ri.bb.com.br/documento-ficticio.pdf"
+
+
+def _linha(valor=1.0, **extra):
+    return {"valor": valor, "unidade": "%", "periodo": "3T26", "fonte": "Documento de teste",
+            "link": LINK_RI, "pagina": "p. 1", **extra}
+
+
+def test_eh_banco_pelo_setor_do_yahoo():
+    assert eh_banco(INFO_BBAS3)
+    assert eh_banco({"industry": "Banks—Diversified"})
+    assert eh_banco({"industryKey": "banks-regional"})
+    assert not eh_banco(INFO_PETR4)
+    assert not eh_banco(INFO_B3SA3)        # financeiro, mas não é banco
+    assert not eh_banco({})
+    assert not eh_banco(None)
+
+
+def test_petr4_nao_mostra_bloco_de_banco():
+    assert bloco_banco("PETR4", INFO_PETR4, dados={"PETR4": {"indicadores": {"basileia": _linha()}}}) is None
+
+
+def test_bbas3_sem_dado_com_fonte_mostra_bloco_vazio_nunca_numero():
+    b = bloco_banco("BBAS3", INFO_BBAS3, dados={})
+    assert b == {"linhas": []}
+
+
+def test_bbas3_linhas_na_ordem_fixa():
+    inds = {chave: _linha(float(i)) for i, (chave, _) in enumerate(reversed(INDICADORES))}
+    b = bloco_banco("BBAS3", INFO_BBAS3, dados={"BBAS3": {"ri": RI_BB, "indicadores": inds}})
+    assert [l["chave"] for l in b["linhas"]] == [c for c, _ in INDICADORES]
+    assert [l["rotulo"] for l in b["linhas"]][:3] == ["Inadimplência 90 dias", "PDD / Provisão", "Custo do crédito"]
+
+
+def test_linha_sem_fonte_link_ou_pagina_some():
+    assert not linha_valida(_linha(fonte=""), RI_BB)
+    assert not linha_valida(_linha(pagina=""), RI_BB)
+    assert not linha_valida(_linha(link=""), RI_BB)
+    assert not linha_valida(_linha(valor=None), RI_BB)
+    assert not linha_valida(_linha(valor="3,5"), RI_BB)          # texto não é número
+    assert linha_valida(_linha(), RI_BB)
+
+
+def test_link_so_de_dominio_oficial():
+    assert linha_valida(_linha(link="https://www.sec.gov/Archives/x.htm"), [])
+    assert linha_valida(_linha(link="https://www.rad.cvm.gov.br/x"), [])
+    assert linha_valida(_linha(link="https://www.b3.com.br/x"), [])
+    assert not linha_valida(_linha(link="https://www.investing.com/x"), RI_BB)   # agregador
+    assert not linha_valida(_linha(link="https://noticia.com/bb.com.br"), RI_BB)  # domínio falso
+    assert not linha_valida(_linha(link="http://ri.bb.com.br/x"), RI_BB)         # sem https
+    assert not linha_valida(_linha(), [])                    # RI não cadastrado p/ o ticker
+
+
+def test_contabil_principal_ajustado_so_a_parte():
+    so_ajustado = {"basileia": {**_linha(), "valor": None, "valor_ajustado": 2.0}}
+    assert montar_bloco({"ri": RI_BB, "indicadores": so_ajustado})["linhas"] == []
+    ambos = {"basileia": _linha(1.0, valor_ajustado=2.0)}
+    linha = montar_bloco({"ri": RI_BB, "indicadores": ambos})["linhas"][0]
+    assert linha["valor"] == 1.0 and linha["valorAjustado"] == 2.0
+
+
+def test_segmentos_da_carteira_so_com_nome_e_valor():
+    reg = {"ri": RI_BB, "indicadores": {"carteira_credito": _linha(100.0, unidade="R$", segmentos=[
+        {"nome": "Segmento A", "valor": 60.0}, {"nome": "", "valor": 10.0}, {"nome": "Segmento B", "valor": None}])}}
+    linha = montar_bloco(reg)["linhas"][0]
+    assert linha["segmentos"] == [{"nome": "Segmento A", "valor": 60.0}]
+
+
+def test_banco_json_versionado_nao_tem_linha_sem_fonte():
+    """Trava para o arquivo real: tudo que estiver gravado em utils/banco.json precisa passar na
+    validação (senão é um número sem fonte esperando para aparecer)."""
+    base = json.loads((Path(__file__).parent.parent / "utils" / "banco.json").read_text(encoding="utf-8"))
+    for ticker, reg in base.items():
+        for chave, r in (reg.get("indicadores") or {}).items():
+            assert linha_valida(r, reg.get("ri") or []), f"{ticker}.{chave} sem fonte oficial completa"
