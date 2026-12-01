@@ -1,0 +1,42 @@
+name: Achar páginas no PDF oficial (só leitura)
+
+# Abre o documento oficial na CVM (ex.: Análise do Desempenho 3T26 do BB) e mostra, no resumo da
+# execução, em que página aparece cada número do bloco "Banco", com o trecho do PDF.
+# NÃO grava nada no repositório e não usa Secret nem API paga. Só roda quando você manda (Run workflow).
+on:
+  workflow_dispatch:
+    inputs:
+      ticker:
+        description: "Ticker"
+        default: "BBAS3"
+      cnpj:
+        description: "CNPJ da empresa"
+        default: "00.000.000/0001-91"
+      desde:
+        description: "Documentos entregues a partir de (AAAA-MM-DD)"
+        default: "2026-11-01"
+      link:
+        description: "Opcional: link direto do PDF (pula a busca automática)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  achar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Dependências
+        run: pip install -r requirements-guidance.txt
+      - name: Procurar páginas
+        run: >
+          python tools/achar_paginas_pdf.py
+          --ticker "${{ inputs.ticker }}" --cnpj "${{ inputs.cnpj }}"
+          --desde "${{ inputs.desde }}" --link "${{ inputs.link }}"
