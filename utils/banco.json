@@ -8,7 +8,7 @@
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26"
+        "pagina": null
       },
       "custo_credito": {
         "valor": 21234000000,
@@ -16,7 +16,8 @@
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26"
+        "pagina": null,
+        "exibir_como": "R$ 21,23 bi"
       },
       "indice_cobertura": {
         "valor": 137.8,
@@ -24,7 +25,7 @@
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26"
+        "pagina": null
       },
       "carteira_credito": {
         "valor": 1300000000000,
@@ -32,9 +33,10 @@
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26",
+        "pagina": null,
+        "exibir_como": "R$ 1,30 tri",
         "segmentos": [
-          { "nome": "Agronegócio", "valor": 403600000000 }
+          { "nome": "Agronegócio", "valor": 403600000000, "exibir_como": "R$ 403,6 bi" }
         ]
       },
       "margem_financeira": {
@@ -43,7 +45,8 @@
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26"
+        "pagina": null,
+        "exibir_como": "R$ 26,00 bi"
       },
       "basileia": {
         "valor": 13.45,
