@@ -219,7 +219,7 @@ function montar(root, d) {
     if (!B) { el.hidden = true; el.innerHTML = ''; return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const fmt = (v, u) => u === '%' ? `${f(v, 2)}%` : (u === 'R$' || u === 'US$') ? `${u} ${qtd(v)}` : `${f(v, 2)}${u ? ` ${esc(u)}` : ''}`;
-    const linhas = B.linhas || [];
+    const linhas = [...new Map((B.linhas || []).map(L => [`${L.rotulo}|${L.fonte}|${L.pagina}|${L.valor}`, L])).values()];
     const corpo = linhas.length ? linhas.map(L => `
       <div class="lista-v" style="margin:10px 0 4px">
         <div><span>${esc(L.rotulo)}${L.periodo ? ` <span class="nota">(${esc(L.periodo)})</span>` : ''}</span><b class="num">${fmt(L.valor, L.unidade)}</b></div>
