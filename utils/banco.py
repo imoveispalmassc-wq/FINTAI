@@ -88,6 +88,14 @@ def linha_valida(registro: dict | None, ri: list[str]) -> bool:
         return False
     return _dominio_oficial(str(registro.get("link") or ""), ri)
 
+def texto_fonte(fonte: str, pagina: str) -> str:
+    """FIX duplicata: se fonte == pagina, mostra só 1 vez. Ex: 'Análise...' / 'Análise...' -> 'Análise...'"""
+    f = str(fonte or "").strip()
+    p = str(pagina or "").strip()
+    if not p or p == f:
+        return f
+    return f"{f}, {p}"
+
 def _segmentos(registro: dict) -> list[dict]:
     saida = []
     for s in registro.get("segmentos") or []:
@@ -104,10 +112,13 @@ def montar_bloco(registro_ticker: dict | None) -> dict:
         r = inds.get(chave)
         if not linha_valida(r, ri):
             continue
+        fonte = str(r["fonte"]).strip()
+        pagina = str(r["pagina"]).strip()
         linha = {
             "chave": chave, "rotulo": rotulo, "valor": float(r["valor"]),
             "unidade": str(r.get("unidade") or ""), "periodo": str(r.get("periodo") or ""),
-            "fonte": str(r["fonte"]).strip(), "link": str(r["link"]), "pagina": str(r["pagina"]).strip(),
+            "fonte": fonte, "link": str(r["link"]), "pagina": pagina,
+            "textoFonte": texto_fonte(fonte, pagina),
         }
         if _numero(r.get("valor_ajustado")):
             linha["valorAjustado"] = float(r["valor_ajustado"])
