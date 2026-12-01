@@ -75,11 +75,6 @@ def _dominio_oficial(link: str, ri: list[str]) -> bool:
         u = urlparse(link)
     except ValueError:
         return False
-    host = ""
-    try:
-        u = urlparse(link)
-    except ValueError:
-        return False
     if u.scheme != "https" or not u.hostname:
         return False
     host = u.hostname.lower()
@@ -118,16 +113,10 @@ def montar_bloco(registro_ticker: dict | None) -> dict:
         r = inds.get(chave)
         if not linha_valida(r, ri):
             continue
-        fonte = str(r["fonte"]).strip()
-        pagina = str(r["pagina"]).strip()
-        # CORREÇÃO DUPLICAÇÃO: se pagina == fonte, não manda pagina pra tela,
-        # senão o JS junta "fonte, pagina" e mostra 2x. Mantém a validação acima.
-        if pagina == fonte:
-            pagina = ""
         linha = {
             "chave": chave, "rotulo": rotulo, "valor": float(r["valor"]),
             "unidade": str(r.get("unidade") or ""), "periodo": str(r.get("periodo") or ""),
-            "fonte": fonte, "link": str(r["link"]), "pagina": pagina,
+            "fonte": str(r["fonte"]).strip(), "link": str(r["link"]), "pagina": str(r["pagina"]).strip(),
         }
         if _numero(r.get("valor_ajustado")):
             linha["valorAjustado"] = float(r["valor_ajustado"])
