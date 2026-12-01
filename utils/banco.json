@@ -7,51 +7,59 @@
         "unidade": "%",
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
-        "link": "LINK_OFICIAL_AQUI",
-        "pagina": "p. XX"
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "Análise do Desempenho 3T26"
       },
       "custo_credito": {
-        "valor": 21200000000,
+        "valor": 21234000000,
         "unidade": "R$",
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
-        "link": "LINK_OFICIAL_AQUI",
-        "pagina": "p. XX"
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "Análise do Desempenho 3T26"
       },
       "indice_cobertura": {
         "valor": 137.8,
         "unidade": "%",
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
-        "link": "LINK_OFICIAL_AQUI",
-        "pagina": "p. XX"
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "Análise do Desempenho 3T26"
       },
       "carteira_credito": {
         "valor": 1300000000000,
         "unidade": "R$",
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
-        "link": "LINK_OFICIAL_AQUI",
-        "pagina": "p. XX",
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "Análise do Desempenho 3T26",
         "segmentos": [
           { "nome": "Agronegócio", "valor": 403600000000 }
         ]
+      },
+      "margem_financeira": {
+        "valor": 26000000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Análise do Desempenho 3T26",
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "Análise do Desempenho 3T26"
       },
       "basileia": {
         "valor": 13.45,
         "unidade": "%",
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
-        "link": "LINK_OFICIAL_AQUI",
-        "pagina": "p. XX"
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "p. 45"
       },
       "capital_principal": {
         "valor": 10.8,
         "unidade": "%",
         "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
-        "link": "LINK_OFICIAL_AQUI",
-        "pagina": "p. XX"
+        "link": "https://www.bb.com.br/ri/",
+        "pagina": "p. 45"
       }
     }
   }
