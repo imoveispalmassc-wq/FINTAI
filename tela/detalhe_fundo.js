@@ -38,7 +38,6 @@ function passoBonito(x) {
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
   const din = (v, casas = 2) => tem(v) ? `${d.moeda} ${f(v, casas)}` : '—';
-  // bolinha de atualização (verde <2h, amarelo <24h, vermelho 24h+) - mesma função de tela/detalhe.js
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
     const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
@@ -51,8 +50,6 @@ function montar(root, d) {
   const dy = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
   const naoPagadora = tem(dy) && dy < 0.5;
 
-  /* ---------------- folha "Ver como calculamos" - modal PRÓPRIO desta metade (componente
-     separado, shadow root separado de tela/detalhe.js), usado só pelo card "Indicadores" aqui */
   function abrirFolha(titulo, html) {
     $('folha-t').textContent = titulo; $('folha-c').innerHTML = html; $('fundo').hidden = false; $('folha-x').focus();
   }
@@ -66,18 +63,11 @@ function montar(root, d) {
     if (b && FOLHAS[b.dataset.folha]) { const [t, h] = FOLHAS[b.dataset.folha](); abrirFolha(t, h); }
   };
 
-  /* ---------------- fundamentos (issue #47, itens 12 e 14: bloco único "Lucro e Preço vs Lucro",
-     sem selo "Favorável"/"Desfavorável" (isso é só o Selo de Fundamentos do item 11, lá na Faixa
-     de preço) e sem "Ver como calculamos"/texto gigante. REGRA TRAVADA: 1 LPA só no app = LPA
-     CONTÁBIL TTM; ajustado só como [Ajustado] extra, nunca no cálculo principal. Linha sem dado
-     nunca aparece como "Sem dado" - some. */
   (function Fundamentals(el) {
     const prejuizo = tem(d.lpa) && d.lpa <= 0;
-    // LPA ajustado: só informativo, nunca no cálculo (REGRA TRAVADA)
     const lpaAjustado = d.baseLpa === 'últimos 4 trimestres' && tem(d.lpa) && d.lpa > 0 && tem(d.lpaAgora) && d.lpaAgora > 0
       && Math.abs(d.lpaAgora / d.lpa - 1) > 0.10 ? d.lpaAgora : null;
     const plAjustado = tem(lpaAjustado) ? d.preco / lpaAjustado : null;
-    // Visão do ano: início do ano (guidance congelado) | contábil 12 meses | previsão atual (guidance ou consenso)
     const Fp = d.consensoAno || {}, G0 = d.guidance, GI = d.guidanceInicial || {};
     const anoPrev = (G0 && G0.periodo) || (d.lpaAnos && d.lpaAnos.length ? d.lpaAnos[d.lpaAnos.length - 1].ano + 1 : null);
     const lpaCons = tem(Fp.lpa) && Fp.lpa > 0 ? Fp.lpa : null;
@@ -89,13 +79,6 @@ function montar(root, d) {
     const fonteLinha = (() => { const S = d.lpaSec && d.lpaSec.status === 'ok' ? d.lpaSec : null;
       if (S && S.trimestres && S.trimestres.length) return `Fonte: ${d.lpaFonte || 'Yahoo Finance'} · release XTXX · ${d.balanco && d.balanco.data ? d.balanco.data : ''}`;
       return d.lpaFonte ? `Fonte: ${d.lpaFonte}` : ''; })();
-
-    // HIERARQUIA DO LPA (27/11/2026, a pedido do usuário): TTM é o único LPA que entra no cálculo
-    // de P/L (REGRA TRAVADA acima) - os outros 3 valores (início do ano, previsão atual, ajustado)
-    // são só referência/contexto, nunca o LPA usado. Por isso TTM fica em destaque na própria linha
-    // do cálculo (acima), e os outros 3 viram 1 única linha pequena/cinza, sem o peso visual de
-    // linhas separadas em negrito - "Início do ano" é o guidance CONGELADO no começo do ano fiscal
-    // (não muda); "Contábil 12 meses (TTM)" acima é o que realmente atualiza a cada balanço.
     const contexto = [
       lpaIni ? `Início do ano ${din(lpaIni)}${GI.ano ? ` (${GI.ano})` : ''}` : null,
       tem(lpaPrev) ? `Previsão atual${anoPrev ? ` (${anoPrev})` : ''} ${din(lpaPrev)}${lpaGuia ? ' · guidance' : lpaCons ? ' · consenso' : ''}` : null,
@@ -105,12 +88,6 @@ function montar(root, d) {
       tem(d.lpaMedia5a) ? `5 anos ${din(d.lpaMedia5a)}` : null,
       tem(d.lpaMedia10a) ? `10 anos ${din(d.lpaMedia10a)}` : null,
     ].filter(Boolean);
-
-    // Dividendos (item 14, unificado 27/11/2026): ANTES o mesmo dividendo aparecia em 3 lugares
-    // com 3 valores diferentes (pago/declarado/projetado) sem dizer qual era qual - parecia erro.
-    // Agora as 3 linhas ficam juntas, nomeadas, só aqui - "Indicadores" não repete mais o valor
-    // bruto do dividendo (só o Dividend Yield, uma conta diferente). DF = utils.dados_fixos (CVM,
-    // declarado); d.dividendo = Yahoo (pago); d.guidance.dividendo = projeção da empresa.
     const DF = d.dadosFixos, temDF = DF && DF.status === 'ok';
     const cortou = tem(d.dividendo12Atras) && d.dividendo12Atras > 0 && d.dividendo < d.dividendo12Atras * 0.95;
     const linhasDiv = [
@@ -124,13 +101,10 @@ function montar(root, d) {
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
-    // UMA única nota explicando os 3 métodos do dividendo (antes repetida, com texto diferente,
-    // em 3 cards - unificado 27/11/2026 a pedido do usuário).
     const notaDiv = 'Pago = dinheiro que caiu na sua conta nos últimos 365 dias corridos (Yahoo Finance). '
       + 'Declarado = valor aprovado pela empresa, somado dos últimos 4 trimestres na CVM.'
       + (d.guidance && tem(d.guidance.dividendo) ? ' Projetado = estimativa da empresa pro ano em curso, ainda não paga nem declarada.' : '')
       + ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.';
-
     el.innerHTML = `<h2>Lucro e Preço vs Lucro</h2>
       <div class="pilha">
         <div class="card">
@@ -153,15 +127,10 @@ function montar(root, d) {
       </div>`;
   })($('fundamentos'));
 
-  /* ---------------- indicadores */
   (function Indicators(el) {
     const difPL = tem(d.pl) && tem(d.plMedio12) && d.plMedio12 > 0 ? (d.pl / d.plMedio12 - 1) * 100 : null;
     const q = qtd(d.acoes);
     const medioSub = { trimestral: 'com o LPA de cada trimestre', contabil: 'com o lucro contábil de cada balanço', simplificado: 'preço médio do ano ÷ LPA atual' }[d.plMetodo] || '';
-    // Campos que só existiam no bloco "Dados fixos" (removido, unificação de 27/11/2026) -
-    // utils.dados_fixos.buscar_fixos_br continua a camada de dados interna (contabil_br.json /
-    // contabil_br_config.json), só não tem mais seção própria: Ações em circulação, Lucro líquido
-    // do período, fonte CVM e data de encerramento migraram pra cá.
     const DF = d.dadosFixos;
     const temDF = DF && DF.status === 'ok';
     const fonteDF = temDF ? `${DF.fonteOficial || 'CVM'} · balanço de ${DF.dataUltimoBalanco || '—'}.` : '';
@@ -171,17 +140,10 @@ function montar(root, d) {
       c('P/L atual', tem(d.pl) ? f(d.pl) : null, tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : '', `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
       c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}`),
-      // Dividendo anual (pago/declarado/projetado) unificado no card "Dividendos" (bloco "Lucro e
-      // Preço vs Lucro" acima, 27/11/2026) - aqui só o Dividend Yield, uma conta diferente (não
-      // duplica o valor bruto do dividendo).
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(d.dividendo)} / ${f(d.preco)}` : '', `Quanto o dividendo representa sobre o preço. ${f(d.dividendo)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, 'declarado na CVM', `Lucro líquido total da empresa nos últimos 4 trimestres declarados na CVM. Fonte: ${fonteDF}`),
     ];
-    // P/VP, Payout, ROE (Issue #35) - só existiam no bloco "Dados fixos" removido; reusam o
-    // MESMO cálculo já feito em utils.dados_fixos.calcular_indicadores (d.dadosFixos.pvp/payout/
-    // roe), nenhuma conta nova aqui. Ao contrário dos cartões acima, um card sem dado aqui SOME
-    // (não mostra "Dados indisponíveis") - são indicadores extra, opcionais, não o núcleo da tela.
     const cartoesExtra = [
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
@@ -209,10 +171,7 @@ function montar(root, d) {
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
   })($('indicadores'));
 
-  /* ---------------- banco (utils/banco.py): só aparece quando d.banco existe (ticker classificado
-     como banco pelo Yahoo). Cada linha já chega validada do Python (valor contábil + fonte + link
-     oficial + página) - aqui só desenha, nenhuma conta nova. Linha sem fonte nem chega aqui.
-     Reusa só classes existentes (.lista-v, .nota): sem cor nova, sem selo, sem recomendação. */
+  /* ---------------- banco (utils/banco.py) - FIX duplicata aqui, na hora de desenhar */
   (function Banco(el) {
     if (!el) return;
     const B = d.banco;
@@ -226,7 +185,7 @@ function montar(root, d) {
         ${tem(L.valorAjustado) ? `<div class="nota" style="opacity:.85"><span>[Ajustado]</span><span class="num">${fmt(L.valorAjustado, L.unidade)}</span></div>` : ''}
         ${(L.segmentos || []).map(s => `<div class="nota"><span>· ${esc(s.nome)}</span><span class="num">${fmt(s.valor, L.unidade)}</span></div>`).join('')}
       </div>
-      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>${L.pagina && L.pagina !== L.fonte ? `, ${esc(L.pagina)}` : ''}</div>`).join('')
+      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>${L.pagina && L.pagina !== L.fonte && !L.fonte.includes(L.pagina) ? `, ${esc(L.pagina)}` : ''}</div>`).join('')
       : `<div class="nota" style="margin-top:8px">Nenhum indicador de banco com fonte oficial confirmada (RI, SEC, CVM ou B3) para ${esc(d.ticker)} ainda.</div>`;
     el.innerHTML = `<h2>Banco</h2>
       <div class="sub">Indicadores de banco · valores contábeis · só com fonte oficial e página</div>
@@ -234,14 +193,6 @@ function montar(root, d) {
     el.hidden = false;
   })($('banco'));
 
-  /* ---------------- retorno acumulado: MOVIDO pra fora deste componente (27/11/2026) - vira
-     bloco nativo do Streamlit (components/retorno_chart.py + app._retorno_bloco), mesma regra do
-     gráfico de LPA (nenhuma barra desenhada com div/CSS). Ver nota no topo deste arquivo. */
-
-  /* ---------------- seções recolhíveis (conforto no celular): tocar no título abre/fecha a seção.
-     Tela estreita (celular, até 640px): começa FECHADA, mostrando só o título e a linha de
-     subtítulo; tela larga: começa aberta, como sempre foi. A escolha da pessoa fica guardada na
-     sessão (sessionStorage). Só esconde/mostra - nenhum número, cálculo ou cor muda. */
   const estreito = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
   ['fundamentos', 'indicadores', 'banco'].forEach(id => {
     const el = $(id);
@@ -261,16 +212,10 @@ function montar(root, d) {
     aplicar();
   });
 
-  /* ---------------- sincronia de modo (NOVO, só nesta 2ª metade): os botões CONSERVADOR/
-     CRESCIMENTO/QUANTITATIVO ficam todos na 1ª metade (tela/detalhe.js) - esta metade não tem
-     como saber sozinha quando o modo muda. Lê o modo salvo ao montar (mesma chave usada lá) e
-     escuta o evento que a 1ª metade dispara a cada clique de aba, aplicando a MESMA regra SECOES
-     que esses 3 cards já tinham (fundamentos/indicadores/retorno somem no modo Quantitativo). */
   const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], banco: ['graham', 'lynch'] };
   function aplicarModo(modo) {
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);
-      // "banco" nunca aparece para quem não é banco, qualquer que seja o modo
       if (el) el.hidden = !modos.includes(modo) || (id === 'banco' && !d.banco);
     });
   }
