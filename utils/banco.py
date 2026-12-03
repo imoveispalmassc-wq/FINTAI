@@ -22,6 +22,7 @@ REGRAS TRAVADAS (mesmas do resto do projeto - ver CLAUDE.md, seções 2 e 6):
   escondida.
 - Nada de recomendação, preço justo ou backtest: só o número, a unidade, o período e a fonte.
 """
+
 from __future__ import annotations
 
 import json
@@ -29,6 +30,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ARQ_BANCO = Path(__file__).parent / "banco.json"
+
 DOMINIOS_OFICIAIS = ("sec.gov", "cvm.gov.br", "b3.com.br")
 
 INDICADORES = (
@@ -42,25 +44,11 @@ INDICADORES = (
     ("capital_principal", "Capital principal"),
 )
 
-def _ticker_curto(ticker: str) -> str:
-    """BBAS3.SA -> BBAS3, bbas3 -> BBAS3. O JSON só tem ticker curto."""
-    t = str(ticker or "").strip().upper()
-    if t.endswith(".SA"):
-        t = t[:-3]
-    return t
-
 def eh_banco(info: dict | None) -> bool:
-    """True se o Yahoo classifica o ativo como banco. Só pelo dado do próprio ativo."""
     if not info:
         return False
     industria = str(info.get("industry") or info.get("industryKey") or "").lower()
-    if industria.startswith("banks"):
-        return True
-    setor = str(info.get("sector") or info.get("sectorKey") or "").lower()
-    nome = str(info.get("longName") or info.get("shortName") or "").lower()
-    if "bank" in industria or "banco" in nome:
-        return True
-    return False
+    return industria.startswith("banks")
 
 def _dominio_oficial(link: str, ri: list[str]) -> bool:
     try:
@@ -85,14 +73,6 @@ def linha_valida(registro: dict | None, ri: list[str]) -> bool:
         return False
     return _dominio_oficial(str(registro.get("link") or ""), ri)
 
-def texto_fonte(fonte: str, pagina: str) -> str:
-    """FIX duplicata: se pagina já está dentro da fonte, mostra só 1 vez."""
-    f = str(fonte or "").strip()
-    p = str(pagina or "").strip()
-    if not p or p == f or p in f:
-        return f
-    return f"{f}, {p}"
-
 def _segmentos(registro: dict) -> list[dict]:
     saida = []
     for s in registro.get("segmentos") or []:
@@ -111,11 +91,14 @@ def montar_bloco(registro_ticker: dict | None) -> dict:
             continue
         fonte = str(r["fonte"]).strip()
         pagina = str(r["pagina"]).strip()
+        # CORREÇÃO DUPLICAÇÃO: se pagina == fonte, não manda pagina pra tela,
+        # senão o JS junta "fonte, pagina" e mostra 2x. Mantém a validação acima.
+        if pagina == fonte:
+            pagina = ""
         linha = {
             "chave": chave, "rotulo": rotulo, "valor": float(r["valor"]),
             "unidade": str(r.get("unidade") or ""), "periodo": str(r.get("periodo") or ""),
             "fonte": fonte, "link": str(r["link"]), "pagina": pagina,
-            "textoFonte": texto_fonte(fonte, pagina),
         }
         if _numero(r.get("valor_ajustado")):
             linha["valorAjustado"] = float(r["valor_ajustado"])
@@ -136,6 +119,5 @@ def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None)
     if not eh_banco(info):
         return None
     base = carregar() if dados is None else dados
-    chave = _ticker_curto(ticker_curto)
-    reg = base.get(chave) or base.get(str(ticker_curto or "").strip().upper())
-    return montar_bloco(reg)
+    return montar_bloco(base.get(ticker_curto.upper()))
+    
