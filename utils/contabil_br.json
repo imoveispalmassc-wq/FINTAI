@@ -147,5 +147,101 @@
     "atualizado_em": "22/11 08:48",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
+  },
+  "VALE3": {
+    "status": "aguardando_confirmacao",
+    "base": "contábil",
+    "lucro_12m": null,
+    "acoes": 4490000000.0,
+    "lpa_12m": null,
+    "trimestres": [
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": null,
+        "fonte": "Vale, ITR 3T26 / 6-K - Lucro líquido atribuível aos acionistas (contábil)",
+        "data": "29/10/2026",
+        "url": "",
+        "leitura": "Busca refinada confirmou 3T26 em US$ 1,255 bi no release. Valor em R$ da DRE da CVM ainda a confirmar - NÃO converter release em US$ direto, usar DRE CVM em R$.",
+        "lucro_usd": 1255000000.0,
+        "observacao": "Pendente: preencher lucro em R$ da DRE CVM + 4T25, 1T26, 2T26 em R$."
+      }
+    ],
+    "fonte": "Vale, ITR CVM + 6-K SEC - Lucro líquido atribuível (contábil)",
+    "data": "29/10/2026",
+    "atualizado": "03/12/2026",
+    "nota_ajustado": "Nunca usar lucro proforma / ajustado como principal. Principal é sempre o contábil atribuível.",
+    "trimestre_ref": "3T26",
+    "trimestre_data": "set/26",
+    "last_updated": "03/12/2026 às 10:00",
+    "updated_by": "busca-refinada",
+    "source_date": "29/10/2026"
+  },
+  "WEGE3": {
+    "status": "aguardando_confirmacao",
+    "base": "contábil",
+    "lucro_12m": null,
+    "acoes": 4200000000.0,
+    "lpa_12m": null,
+    "trimestres": [
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1560000000.0,
+        "fonte": "WEG, Release 2T26 - Lucro líquido consolidado (contábil)",
+        "data": "2026-07-01",
+        "url": "",
+        "leitura": "Busca refinada: 2T26 R$ 1,56 bi"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1665000000.0,
+        "fonte": "WEG, Release 3T26 - Lucro líquido consolidado (contábil)",
+        "data": "21/10/2026",
+        "url": "",
+        "leitura": "Busca refinada: 3T26 R$ 1,665 bi, receita R$ 10,86 bi"
+      }
+    ],
+    "fonte": "WEG, ITR CVM + Release RI - Lucro líquido consolidado (contábil)",
+    "data": "21/10/2026",
+    "atualizado": "03/12/2026",
+    "nota_ajustado": "WEG não tem ajuste relevante - usar sempre o consolidado contábil.",
+    "trimestre_ref": "3T26",
+    "trimestre_data": "set/26",
+    "last_updated": "03/12/2026 às 10:00",
+    "updated_by": "busca-refinada",
+    "source_date": "21/10/2026",
+    "observacao": "Pendente: preencher 4T25 e 1T26 da DRE CVM para fechar os 4 trimestres. Até lá o ttm_auto.py usa a DRE da CVM."
+  },
+  "B3SA3": {
+    "status": "aguardando_confirmacao",
+    "base": "contábil",
+    "lucro_12m": null,
+    "acoes": 4810000000.0,
+    "lpa_12m": null,
+    "trimestres": [
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1626000000.0,
+        "fonte": "B3, Demonstrações Financeiras 3T26 - Lucro líquido CONTÁBIL",
+        "data": "12/11/2026",
+        "url": "",
+        "leitura": "Busca refinada: contábil R$ 1,626 bi. Recorrente R$ 1,38 bi é SÓ NOTA, nunca principal.",
+        "lucro_ajustado": 1380000000.0,
+        "lucro_recorrente": 1380000000.0
+      }
+    ],
+    "fonte": "B3, ITR CVM + Release RI - Lucro líquido CONTÁBIL",
+    "data": "12/11/2026",
+    "atualizado": "03/12/2026",
+    "nota_ajustado": "Lucro recorrente R$ 1,38 bi em 3T26 só como nota; a tela usa o contábil R$ 1,626 bi.",
+    "trimestre_ref": "3T26",
+    "trimestre_data": "set/26",
+    "last_updated": "03/12/2026 às 10:00",
+    "updated_by": "busca-refinada",
+    "source_date": "12/11/2026",
+    "observacao": "Pendente: preencher 4T25, 1T26, 2T26 CONTÁBEIS da DRE CVM. Até lá o ttm_auto.py usa a DRE da CVM."
   }
 }
