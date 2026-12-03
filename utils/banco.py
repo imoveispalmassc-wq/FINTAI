@@ -56,13 +56,10 @@ def eh_banco(info: dict | None) -> bool:
     industria = str(info.get("industry") or info.get("industryKey") or "").lower()
     if industria.startswith("banks"):
         return True
-    # Fallback: Yahoo às vezes vem sem industry, mas com sector + nome
     setor = str(info.get("sector") or info.get("sectorKey") or "").lower()
     nome = str(info.get("longName") or info.get("shortName") or "").lower()
     if "bank" in industria or "banco" in nome:
         return True
-    # Ex: sector=Financial Services + industry vazia, mas nome contém "banco" - já coberto acima
-    # Não usar sector sozinho, senão toda financeira vira banco
     return False
 
 def _dominio_oficial(link: str, ri: list[str]) -> bool:
@@ -89,11 +86,7 @@ def linha_valida(registro: dict | None, ri: list[str]) -> bool:
     return _dominio_oficial(str(registro.get("link") or ""), ri)
 
 def texto_fonte(fonte: str, pagina: str) -> str:
-    """FIX duplicata: se pagina já está dentro da fonte, mostra só 1 vez.
-    Ex: 'Bradesco - Análise...' / 'Análise...' -> 'Bradesco - Análise...'
-    Ex: 'Análise...' / 'Análise...' -> 'Análise...'
-    Ex: 'Análise...' / 'p. 45' -> 'Análise..., p. 45'
-    """
+    """FIX duplicata: se pagina já está dentro da fonte, mostra só 1 vez."""
     f = str(fonte or "").strip()
     p = str(pagina or "").strip()
     if not p or p == f or p in f:
@@ -143,7 +136,6 @@ def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None)
     if not eh_banco(info):
         return None
     base = carregar() if dados is None else dados
-    # CORREÇÃO: aceita BBAS3.SA ou BBAS3, procura nas 2 chaves
     chave = _ticker_curto(ticker_curto)
     reg = base.get(chave) or base.get(str(ticker_curto or "").strip().upper())
     return montar_bloco(reg)
