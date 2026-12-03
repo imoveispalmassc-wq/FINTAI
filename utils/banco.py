@@ -89,10 +89,14 @@ def linha_valida(registro: dict | None, ri: list[str]) -> bool:
     return _dominio_oficial(str(registro.get("link") or ""), ri)
 
 def texto_fonte(fonte: str, pagina: str) -> str:
-    """FIX duplicata: se fonte == pagina, mostra só 1 vez. Ex: 'Análise...' / 'Análise...' -> 'Análise...'"""
+    """FIX duplicata: se pagina já está dentro da fonte, mostra só 1 vez.
+    Ex: 'Bradesco - Análise...' / 'Análise...' -> 'Bradesco - Análise...'
+    Ex: 'Análise...' / 'Análise...' -> 'Análise...'
+    Ex: 'Análise...' / 'p. 45' -> 'Análise..., p. 45'
+    """
     f = str(fonte or "").strip()
     p = str(pagina or "").strip()
-    if not p or p == f:
+    if not p or p == f or p in f:
         return f
     return f"{f}, {p}"
 
