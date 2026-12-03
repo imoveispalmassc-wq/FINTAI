@@ -39,37 +39,38 @@ jobs:
       - name: Testes (python -m pytest)
         run: python -m pytest -q
 
-      - name: Calcular TTM
+      - name: Calcular TTM - Executor
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
           FINTAI_HOJE: ${{ github.event.inputs.hoje }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: python utils/ttm_auto.py
-
-      # ===== NOVA REGRA: Seção 6.1 do CLAUDE.md - Revisão cruzada =====
-      # Executor já fez o cálculo acima. Agora:
-      # Ciclo 1: Revisor refaz as contas críticas sem copiar o Executor
-      # Ciclo 2: Troca de papéis - Revisor refaz do zero, Executor vira Revisor
-      # Decisor: só decide, não calcula. Se discordar, TRAVA o PR em DRAFT.
+        run: |
+          set -e
+          python utils/ttm_auto.py
+          echo "Executor OK - cálculo feito"
 
       - name: Revisão cruzada - Ciclo 1 (Revisor)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python utils/revisao_pr.py --ciclo 1 --base origin/main || python utils/revisao_pr.py --base origin/main
+        run: |
+          set -e
+          python utils/revisao_pr.py --ciclo 1 --base origin/main
+          echo "Ciclo 1 OK - Revisor conferiu"
 
       - name: Revisão cruzada - Ciclo 2 (Troca de papéis)
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python utils/revisao_pr.py --ciclo 2 --base origin/main || python utils/revisao_pr.py --base origin/main
+        run: |
+          set -e
+          python utils/revisao_pr.py --ciclo 2 --base origin/main
+          echo "Ciclo 2 OK - Troca de papéis conferiu"
 
       - name: Decisor - 4 travas + decisão final
-        id: decisor
         run: |
-          echo "Decisor: lê os 2 ciclos + 4 travas da Seção 6 do CLAUDE.md"
-          echo "Se os 2 ciclos concordarem e as 4 travas passarem -> aprova"
-          echo "Se discordarem em qualquer ticker -> TRAVA o PR em DRAFT"
-          python utils/revisao_pr.py --decisor --base origin/main || echo "DECISAO=DRAFT" >> $GITHUB_ENV
+          set -e
+          python utils/revisao_pr.py --decisor --base origin/main
+          echo "Decisor OK - 2 ciclos concordam + 4 travas passaram"
 
       - name: Abrir/atualizar pull request do TTM
         if: success()
@@ -83,18 +84,16 @@ jobs:
           fi
           git fetch origin main
           python tools/resumo_ttm_pr.py --base origin/main --saida /tmp/pr_ttm.md
-          # Adiciona registro da revisão cruzada no corpo do PR
           {
             echo ""
             echo "---"
             echo "## Revisão cruzada (Seção 6.1 do CLAUDE.md)"
             echo ""
-            echo "- Executor: ttm_auto.py (Ciclo 0)"
-            echo "- Revisor Ciclo 1: utils/revisao_pr.py --ciclo 1"
-            echo "- Revisor Ciclo 2 (troca de papéis): utils/revisao_pr.py --ciclo 2"
-            echo "- Decisor: utils/revisao_pr.py --decisor (só decide, não calcula)"
-            echo "- Divergência > 0,02 no LPA ou em trimestre/fonte/período exige nota explicando a causa"
-            echo "- Se houver divergência: PR fica em DRAFT e chama o usuário fora do PR"
+            echo "- Executor: ttm_auto.py"
+            echo "- Revisor Ciclo 1: utils/revisao_pr.py --ciclo 1 - OK"
+            echo "- Revisor Ciclo 2 (troca): utils/revisao_pr.py --ciclo 2 - OK"
+            echo "- Decisor: utils/revisao_pr.py --decisor - OK"
+            echo "- Se qualquer passo acima falhasse, este PR NÃO seria aberto"
           } >> /tmp/pr_ttm.md
           mkdir -p /tmp/ttm && cp $arquivos /tmp/ttm/
           git config user.name  "fintai-bot"
