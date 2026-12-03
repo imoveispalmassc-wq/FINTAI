@@ -8,7 +8,7 @@ Uso:
     python utils/ttm_auto.py --dir caminho/para/utils
 
 Regras principais
------------------
+
 * Lê a lista de tickers de utils/guidance_tickers.json (nunca lista fixa).
 * Lê utils/last_run.json; se não existir, cria com hoje - 7 dias.
 * Processa CADA dia de last_run+1 até hoje (inclusive) e CADA ticker.
@@ -23,7 +23,7 @@ Regras principais
   erro. Se falhar, o próximo dia reprocessa os dias perdidos (catch-up).
 
 Variáveis de ambiente
----------------------
+
 SEC_USER_AGENT  obrigatório para a SEC (ex.: "FINTAI seu-email@dominio.com")
 BRAPI_TOKEN     opcional (fallback de cotação BR / dólar)
 FINTAI_HOJE     opcional, força a data de "hoje" (YYYY-MM-DD) para testes
@@ -96,6 +96,37 @@ ATIVOS: dict[str, dict[str, Any]] = {
         "lpa_tipo": "lucro_contabil_div_acoes",
         "ri": ["mziq.com", "bb.com.br"],
     },
+    # --- CORRIGIDO 03/12/2026: VALE3 / WEGE3 / B3SA3 - busca refinada CVM ---
+    # Antes caíam em regra="pendente" porque não estavam no ATIVOS.
+    # CVM já traz em BRL, então sem conversão USD. B3SA3 usa lucro CONTÁBIL,
+    # nunca recorrente - travado via contabil_br.json com base="contábil".
+    "VALE3": {
+        "mercado": "BR",
+        "regra": "cvm",
+        "cnpj": "33.592.510/0001-54",
+        "acoes": 4.49e9,    # ~4,49 bi ações - confirmar no último ITR
+        "yahoo": "VALE3.SA",
+        "lpa_tipo": "lucro_atribuivel_div_acoes",
+        "ri": ["vale.com", "mziq.com"],
+    },
+    "WEGE3": {
+        "mercado": "BR",
+        "regra": "cvm",
+        "cnpj": "84.429.695/0001-11",
+        "acoes": 4.20e9,    # ~4,20 bi ações
+        "yahoo": "WEGE3.SA",
+        "lpa_tipo": "lucro_contabil_div_acoes",
+        "ri": ["ri.weg.net", "mziq.com"],
+    },
+    "B3SA3": {
+        "mercado": "BR",
+        "regra": "cvm",
+        "cnpj": "09.346.601/0001-25",
+        "acoes": 4.81e9,    # ~4,81 bi ações - confirmar, tem recompra
+        "yahoo": "B3SA3.SA",
+        "lpa_tipo": "lucro_contabil_div_acoes",
+        "ri": ["ri.b3.com.br", "mziq.com"],
+    },
 }
 
 TAGS_LUCRO_PADRAO = ["NetIncomeLoss"]
@@ -117,10 +148,8 @@ ITENS_8K_GUIDANCE = {"2.02", "7.01"}
 # novo, o trimestre divulgado ainda não chegou ao XBRL/CVM -> pendente.
 JANELA_TRIMESTRE_DIAS = 100
 
-
 class ErroRede(Exception):
     """Falha transitória (rede/servidor). Faz a execução falhar -> catch-up amanhã."""
-
 
 # ---------------------------------------------------------------------------
 # Utilidades de data / arquivos
@@ -129,13 +158,11 @@ class ErroRede(Exception):
 def _d(s: str) -> date:
     return date.fromisoformat(s[:10])
 
-
 def hoje_brasilia() -> date:
     forcado = os.environ.get("FINTAI_HOJE")
     if forcado:
         return _d(forcado)
     return datetime.now(TZ_BR).date()
-
 
 def dias_faltantes(last_run: date, hoje: date) -> list[date]:
     """Dias de last_run+1 até hoje, inclusive. Vazio se já rodou hoje."""
@@ -146,13 +173,11 @@ def dias_faltantes(last_run: date, hoje: date) -> list[date]:
         d += timedelta(days=1)
     return dias
 
-
 def ler_json(caminho: Path, padrao: Any) -> Any:
     if not caminho.exists():
         return padrao
     with caminho.open(encoding="utf-8") as f:
         return json.load(f)
-
 
 def gravar_json_atomico(caminho: Path, dados: Any) -> None:
     tmp = caminho.with_suffix(caminho.suffix + ".tmp")
@@ -160,7 +185,6 @@ def gravar_json_atomico(caminho: Path, dados: Any) -> None:
         json.dump(dados, f, ensure_ascii=False, indent=2)
         f.write("\n")
     tmp.replace(caminho)
-
 
 def ler_last_run(caminho: Path, hoje: date) -> date:
     """Lê last_run.json. Se não existir, cria com hoje - 7 dias."""
@@ -172,7 +196,6 @@ def ler_last_run(caminho: Path, hoje: date) -> date:
     dados = ler_json(caminho, {})
     return _d(dados["last_run"])
 
-
 def link_oficial_valido(link: str | None, extras: tuple | list = ()) -> bool:
     """SEC/CVM sempre; `extras` = domínios do RI da própria empresa (config "ri")."""
     if not link:
@@ -182,7 +205,6 @@ def link_oficial_valido(link: str | None, extras: tuple | list = ()) -> bool:
         return False
     host = m.group(1).lower()
     return any(host == dom or host.endswith("." + dom) for dom in (*DOMINIOS_OFICIAIS, *extras))
-
 
 def q4_release(ticker: str) -> dict:
     """REGRA 3: 4º tri divulgado explicitamente no release, {"YYYY-MM-DD": lpa} (arquivo usa DD/MM/AAAA)."""
@@ -197,14 +219,11 @@ def q4_release(ticker: str) -> dict:
             saida[f"{a}-{m_}-{d}"] = float(v["lpa"])
     return saida
 
-
 def _num(txt: str) -> float:
     return float(txt.replace(",", ""))
 
-
 def _num_br(txt: str) -> float:
     return float(txt.replace(".", "").replace(",", "."))
-
 
 def _html_para_texto(html: str) -> str:
     html = re.sub(r"(?is)<(script|style).*?</\1>", " ", html)
@@ -213,7 +232,6 @@ def _html_para_texto(html: str) -> str:
     texto = unescape(re.sub(r"<[^>]+>", " ", html))
     texto = texto.replace("\xa0", " ")
     return re.sub(r"[ \t]+", " ", texto)
-
 
 # ---------------------------------------------------------------------------
 # Rede (camada isolada para os testes conseguirem simular)
@@ -267,14 +285,12 @@ class Rede:
         r = self._get(url, headers, timeout=180)
         return None if r is None else r.content
 
-
 # ---------------------------------------------------------------------------
 # Trimestres a partir de fatos com período (XBRL ou CVM)
 # ---------------------------------------------------------------------------
 
 def _dur(f: dict) -> int:
     return (_d(f["end"]) - _d(f["start"])).days
-
 
 def trimestres_de_fatos(fatos: list[dict]) -> list[dict]:
     """
@@ -324,7 +340,6 @@ def trimestres_de_fatos(fatos: list[dict]) -> list[dict]:
 
     return sorted(tri.values(), key=lambda x: x["end"])
 
-
 def ultimos_4_consecutivos(tri: list[dict]) -> list[dict] | None:
     if len(tri) < 4:
         return None
@@ -334,7 +349,6 @@ def ultimos_4_consecutivos(tri: list[dict]) -> list[dict] | None:
         if not (0 <= gap <= 8):
             return None
     return ult
-
 
 # ---------------------------------------------------------------------------
 # Fontes oficiais + cotações
@@ -816,14 +830,12 @@ class Fontes:
                     "usd_brl_fonte": "Brapi (cotação atual)"}
         return None
 
-
 # ---------------------------------------------------------------------------
 # Helpers de extração
 # ---------------------------------------------------------------------------
 
 _ORD = {"first": 1, "second": 2, "third": 3, "fourth": 4}
 _FIM_TRI = {1: "03-31", 2: "06-30", 3: "09-30", 4: "12-31"}
-
 
 def _extrair_xp(texto: str) -> dict | None:
     """Extrai trimestre, lucro ajustado (R$ mi) e LPA diluído ajustado (R$) do release da XP."""
@@ -849,7 +861,6 @@ def _extrair_xp(texto: str) -> dict | None:
             "lpa": float(lpa.group(1)),
             "lucro_contabil": _num(contabil.group(1)) * 1e6 if contabil else None}
 
-
 def _valor_no_contexto(texto: str, valor: float, termos: list[str], raio: int = 400) -> bool:
     alvo = f"{valor:.2f}"
     for m in re.finditer(re.escape(alvo), texto):
@@ -857,7 +868,6 @@ def _valor_no_contexto(texto: str, valor: float, termos: list[str], raio: int = 
         if all(t.lower() in trecho.lower() for t in termos):
             return True
     return False
-
 
 def _fatos_cvm(linhas: list[dict]) -> list[dict]:
     """Converte linhas da DRE da CVM (conta 3.11.01) em fatos {start,end,val,filed}."""
@@ -882,7 +892,6 @@ def _fatos_cvm(linhas: list[dict]) -> list[dict]:
                       "filed": r.get("VERSAO", "0")})
     return fatos
 
-
 # ---------------------------------------------------------------------------
 # Registro de saída
 # ---------------------------------------------------------------------------
@@ -892,7 +901,6 @@ def vazio(status: str, pendencia: str | None = None) -> dict:
             "lpa_tipo": None, "trimestres": [], "derivados": [], "fonte": None,
             "link_oficial": None, "status": status,
             "pendencias": [pendencia] if pendencia else []}
-
 
 def contabil_release(ticker: str) -> dict | None:
     """TTM da B3 a partir do contábil lido no release de resultados (contabil_br.json), se estiver ok e na base
@@ -915,14 +923,12 @@ def contabil_release(ticker: str) -> dict | None:
         res["lpa_ajustado"] = c.get("lpa_ajustado")
     return res
 
-
 def config_ativo(ticker: str) -> dict:
     if ticker in ATIVOS:
         return ATIVOS[ticker]
     if ticker[-1:].isdigit():
         return {"mercado": "BR", "regra": "pendente", "yahoo": f"{ticker}.SA"}
     return {"mercado": "EUA", "regra": "xbrl"}
-
 
 CAMPOS_TTM = ("lucro_ttm", "lucro_moeda", "lpa_ttm", "lpa_moeda", "lpa_tipo", "lpa_limpo",
               "receita_guidance", "trimestres", "derivados", "fonte", "link_oficial",
@@ -936,7 +942,6 @@ CAMPOS_TTM = ("lucro_ttm", "lucro_moeda", "lpa_ttm", "lpa_moeda", "lpa_tipo", "l
 CAMPOS_MARCACAO = ("last_updated", "updated_by", "source_date")
 
 CAMPOS_NUMERICOS_OFICIAIS = ("lucro_ttm", "lpa_ttm", "lpa_limpo", "receita_guidance")
-
 
 def validar_registro(reg: dict) -> dict:
     """Nenhum número oficial sem link SEC/CVM: se o link faltar, zera o campo e marca pendente."""
@@ -960,14 +965,12 @@ def validar_registro(reg: dict) -> dict:
         reg["link_oficial"] = None
     return reg
 
-
 def cotacao_verificada(reg: dict) -> bool:
     """REGRA 4 (travada): cotação copiada de outro robô, estimada ou sem fonte não é verificada."""
     fonte = str(reg.get("preco_fonte") or "")
     return reg.get("preco") is not None and bool(fonte) and "COPIADO" not in fonte.upper() \
         and "NÃO VERIFICAD" not in fonte.upper() and "ESTIMAD" not in fonte.upper() \
         and reg.get("preco_verificado") is not False
-
 
 def status_pl(reg: dict) -> str:
     if not cotacao_verificada(reg):
@@ -977,7 +980,6 @@ def status_pl(reg: dict) -> str:
     if reg["lpa_ttm"] <= 0:
         return "P/L negativo (n/s)"
     return "ok" if reg.get("pl") is not None else "sem câmbio"
-
 
 def calcular_pl(reg: dict, usd_brl: float | None) -> tuple[float | None, str | None]:
     lpa, preco = reg.get("lpa_ttm"), reg.get("preco")
@@ -996,16 +998,13 @@ def calcular_pl(reg: dict, usd_brl: float | None) -> tuple[float | None, str | N
         return None, f"P/L negativo (n/s): LPA {lpa}"
     return round(preco / lpa, 2), None
 
-
 def _data_br_iso(iso: str) -> str:
     return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
-
 
 def _precisa_recalcular(prev: dict | None, docs: list[dict]) -> bool:
     if docs or prev is None:
         return True
     return str(prev.get("status", "")).startswith("PENDENTE")
-
 
 def _marcar_lag(ttm: dict, docs: list[dict]) -> None:
     """Documento novo, mas o trimestre ainda não está no XBRL/CVM -> pendente."""
@@ -1021,7 +1020,6 @@ def _marcar_lag(ttm: dict, docs: list[dict]) -> None:
                 f"{prefixo}: {doc['form']} de {doc['data']} ainda não refletido nos dados "
                 f"estruturados; TTM vai até {ultimo.isoformat()}.")
             return
-
 
 def _avisar_divergencia_ttm(ticker: str, prev: dict, ttm: dict, docs: list[dict]) -> None:
     """Issue #48, item 9: LPA TTM recalculado por um documento novo é diferente do que já estava
@@ -1040,7 +1038,6 @@ def _avisar_divergencia_ttm(ticker: str, prev: dict, ttm: dict, docs: list[dict]
     except Exception as e:  # noqa: BLE001
         print(f"AVISO: não consegui abrir a issue de divergência de {ticker} ({e.__class__.__name__}: {e})",
               file=sys.stderr)
-
 
 # ---------------------------------------------------------------------------
 # Execução principal
@@ -1158,7 +1155,6 @@ def executar(base: Path, hoje: date, fontes: Any) -> int:
     print(f"OK: {len(novos)} registros gravados; last_run = {hoje.isoformat()}.")
     return 0
 
-
 def main() -> int:
     ap = argparse.ArgumentParser(description="FINTAI - TTM diário com catch-up")
     ap.add_argument("--hoje", help="Data de hoje (YYYY-MM-DD). Padrão: hoje em Brasília.")
@@ -1174,7 +1170,6 @@ def main() -> int:
         print("ERRO: instale requests (pip install requests).", file=sys.stderr)
         return 1
     return executar(Path(args.dir), hoje, fontes)
-
 
 if __name__ == "__main__":
     sys.exit(main())
