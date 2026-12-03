@@ -1,4 +1,8 @@
 {
+  "ALOS3": {
+    "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
+    "data": "03/12/2026"
+  },
   "AMD": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
     "data": "20/11/2026"
