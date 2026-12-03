@@ -65,5 +65,69 @@
         "pagina": "p. 45"
       }
     }
+  },
+  "BBDC4": {
+    "ri": ["bradescori.com.br"],
+    "indicadores": {
+      "inadimplencia_90d": {
+        "valor": 4.6,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26"
+      },
+      "custo_credito": {
+        "valor": 10600000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26",
+        "exibir_como": "R$ 10,60 bi"
+      },
+      "indice_cobertura": {
+        "valor": 143.0,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26"
+      },
+      "carteira_credito": {
+        "valor": 1149500000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26",
+        "exibir_como": "R$ 1,15 tri"
+      },
+      "margem_financeira": {
+        "valor": 21370000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26",
+        "exibir_como": "R$ 21,37 bi"
+      },
+      "basileia": {
+        "valor": 16.0,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26"
+      },
+      "capital_principal": {
+        "valor": 12.1,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Bradesco - Análise do Desempenho 3T26",
+        "link": "https://www.bradescori.com.br/",
+        "pagina": "Análise do Desempenho 3T26"
+      }
+    }
   }
 }
