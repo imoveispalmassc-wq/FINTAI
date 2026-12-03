@@ -281,6 +281,27 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 - Divergência: robô que acha número diferente do salvo abre Issue "Divergência: TICKER"; a revisão
   reusa as mesmas 4 travas.
 
+### 6.1 Revisão cruzada: um revisa o outro, no final um decide
+
+- Nenhum cálculo de LPA / TTM / contábil é aprovado por quem o fez. Todo PR automático passa
+  obrigatoriamente por Executor → Revisor → troca de papéis → Decisor.
+- **Passo 1 - Executor:** faz o cálculo do zero seguindo as seções 2.4, 3.7 e 3.8, com fonte
+  oficial, `last_updated`, `updated_by` e `source_date`.
+- **Passo 2 - Revisor:** revisa o trabalho do Executor SEM copiar o raciocínio dele. Refaz as
+  contas críticas (soma dos 4 trimestres, regra do 4º tri, contínuas vs total, cotação para o P/L)
+  e confere fonte por fonte. Aponta divergência com valor, fonte e página.
+- **Passo 3 - Troca de papéis:** o Revisor refaz o cálculo do zero e o Executor vira Revisor.
+  O segundo ciclo pega erro que o primeiro deixou passar. Não vale "confere, está igual".
+- **Passo 4 - Decisor:** não calcula nada, só decide. Lê os 2 ciclos de revisão + as 4 travas
+  da seção 6. Se os 2 ciclos concordarem e as 4 travas passarem → aprova. Se discordarem em
+  qualquer ticker → TRAVA o PR inteiro, deixa em DRAFT e chama o usuário fora do PR.
+- O Revisor nunca aprova o próprio cálculo. O Decisor nunca é o mesmo agente do Passo 1 ou 2
+  naquele PR.
+- Divergência entre Executor e Revisor > 0,02 no LPA, ou qualquer divergência em trimestre,
+  fonte ou período, exige nota explicando a causa antes de aprovar.
+- O resultado da revisão fica registrado no PR: quem foi Executor, quem foi Revisor, quem
+  decidiu, e quais tickers divergiram e como foram resolvidos.
+
 ---
 
 ## 7. Limitações conhecidas
