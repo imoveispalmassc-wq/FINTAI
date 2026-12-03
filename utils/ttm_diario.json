@@ -12748,7 +12748,7 @@
     "pl": 39.15,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -12803,7 +12803,7 @@
     "pl": 29.96,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -12858,7 +12858,7 @@
     "pl": 13.23,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -12913,28 +12913,33 @@
     "pl": 21.22,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
     "ticker": "B3SA3",
     "mercado": "BR",
-    "lucro_ttm": null,
-    "lucro_moeda": null,
-    "lpa_ttm": null,
-    "lpa_moeda": null,
-    "lpa_tipo": null,
+    "lucro_ttm": 5710039000.0,
+    "lucro_moeda": "BRL",
+    "lpa_ttm": 1.1871,
+    "lpa_moeda": "BRL",
+    "lpa_tipo": "lucro_contabil_div_acoes",
     "lpa_limpo": null,
     "receita_guidance": null,
-    "trimestres": [],
-    "derivados": [],
-    "fonte": null,
-    "link_oficial": null,
-    "link_lucro": null,
-    "status": "PENDENTE_CONFIG",
-    "pendencias": [
-      "B3SA3: ativo sem configuração (CNPJ/CIK)."
+    "trimestres": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
     ],
+    "derivados": [
+      "2025-12-31"
+    ],
+    "fonte": "CVM ITR/DFP DRE 3.11.01 ÷ 4.81 bi ações",
+    "link_oficial": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162472",
+    "link_lucro": null,
+    "status": "ATUALIZADO",
+    "pendencias": [],
     "lpa_ajustado": null,
     "lucro_ajustado": null,
     "tem_descontinuadas": null,
@@ -12948,8 +12953,8 @@
     "soma_trimestres": null,
     "lucro_cvm": null,
     "divergencia_cvm": null,
-    "last_updated": "22/11/2026 às 11:00",
-    "updated_by": "robo-claude-10h",
+    "last_updated": "03/12/2026 às 00:55",
+    "updated_by": "ttm_auto.py",
     "source_date": "12/11/2026",
     "origem_ttm": "RETENTATIVA_PENDENTE",
     "documentos_novos": [],
@@ -12960,10 +12965,10 @@
     "usd_brl": 5.5686,
     "usd_brl_data": "2026-12-01",
     "usd_brl_fonte": "BCB SGS 1",
-    "pl": null,
-    "pl_status": "LPA GAAP indisponível",
+    "pl": 13.94,
+    "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13018,7 +13023,7 @@
     "pl": 7.86,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13073,7 +13078,7 @@
     "pl": 15.66,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13128,7 +13133,7 @@
     "pl": 23.07,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13181,7 +13186,7 @@
     "pl": null,
     "pl_status": "LPA GAAP indisponível",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13236,7 +13241,7 @@
     "pl": 22.1,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13291,7 +13296,7 @@
     "pl": 24.82,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13344,7 +13349,7 @@
     "pl": 16.83,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13397,7 +13402,7 @@
     "pl": 651.75,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13452,7 +13457,7 @@
     "pl": 3.84,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13507,7 +13512,7 @@
     "pl": 15.9,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13562,28 +13567,33 @@
     "pl": 466.44,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
     "ticker": "VALE3",
     "mercado": "BR",
-    "lucro_ttm": null,
-    "lucro_moeda": null,
-    "lpa_ttm": null,
-    "lpa_moeda": null,
-    "lpa_tipo": null,
+    "lucro_ttm": 2188000000.0,
+    "lucro_moeda": "BRL",
+    "lpa_ttm": 0.4873,
+    "lpa_moeda": "BRL",
+    "lpa_tipo": "lucro_atribuivel_div_acoes",
     "lpa_limpo": null,
     "receita_guidance": null,
-    "trimestres": [],
-    "derivados": [],
-    "fonte": null,
-    "link_oficial": null,
-    "link_lucro": null,
-    "status": "PENDENTE_CONFIG",
-    "pendencias": [
-      "VALE3: ativo sem configuração (CNPJ/CIK)."
+    "trimestres": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
     ],
+    "derivados": [
+      "2025-12-31"
+    ],
+    "fonte": "CVM ITR/DFP DRE 3.11.01 ÷ 4.49 bi ações",
+    "link_oficial": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161911",
+    "link_lucro": null,
+    "status": "ATUALIZADO",
+    "pendencias": [],
     "lpa_ajustado": null,
     "lucro_ajustado": null,
     "tem_descontinuadas": null,
@@ -13597,8 +13607,8 @@
     "soma_trimestres": null,
     "lucro_cvm": null,
     "divergencia_cvm": null,
-    "last_updated": "22/11/2026 às 11:00",
-    "updated_by": "robo-claude-10h",
+    "last_updated": "03/12/2026 às 00:55",
+    "updated_by": "ttm_auto.py",
     "source_date": "29/10/2026",
     "origem_ttm": "RETENTATIVA_PENDENTE",
     "documentos_novos": [],
@@ -13609,31 +13619,36 @@
     "usd_brl": 5.5686,
     "usd_brl_data": "2026-12-01",
     "usd_brl_fonte": "BCB SGS 1",
-    "pl": null,
-    "pl_status": "LPA GAAP indisponível",
+    "pl": 117.16,
+    "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
     "ticker": "WEGE3",
     "mercado": "BR",
-    "lucro_ttm": null,
-    "lucro_moeda": null,
-    "lpa_ttm": null,
-    "lpa_moeda": null,
-    "lpa_tipo": null,
+    "lucro_ttm": 6268804000.0,
+    "lucro_moeda": "BRL",
+    "lpa_ttm": 1.4926,
+    "lpa_moeda": "BRL",
+    "lpa_tipo": "lucro_contabil_div_acoes",
     "lpa_limpo": null,
     "receita_guidance": null,
-    "trimestres": [],
-    "derivados": [],
-    "fonte": null,
-    "link_oficial": null,
-    "link_lucro": null,
-    "status": "PENDENTE_CONFIG",
-    "pendencias": [
-      "WEGE3: ativo sem configuração (CNPJ/CIK)."
+    "trimestres": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
     ],
+    "derivados": [
+      "2025-12-31"
+    ],
+    "fonte": "CVM ITR/DFP DRE 3.11.01 ÷ 4.20 bi ações",
+    "link_oficial": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161774",
+    "link_lucro": null,
+    "status": "ATUALIZADO",
+    "pendencias": [],
     "lpa_ajustado": null,
     "lucro_ajustado": null,
     "tem_descontinuadas": null,
@@ -13647,8 +13662,8 @@
     "soma_trimestres": null,
     "lucro_cvm": null,
     "divergencia_cvm": null,
-    "last_updated": "22/11/2026 às 11:00",
-    "updated_by": "robo-claude-10h",
+    "last_updated": "03/12/2026 às 00:55",
+    "updated_by": "ttm_auto.py",
     "source_date": "21/10/2026",
     "origem_ttm": "RETENTATIVA_PENDENTE",
     "documentos_novos": [],
@@ -13659,10 +13674,10 @@
     "usd_brl": 5.5686,
     "usd_brl_data": "2026-12-01",
     "usd_brl_fonte": "BCB SGS 1",
-    "pl": null,
-    "pl_status": "LPA GAAP indisponível",
+    "pl": 33.17,
+    "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-02",
@@ -13715,7 +13730,7 @@
     "pl": null,
     "pl_status": "LPA GAAP indisponível",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -13770,7 +13785,7 @@
     "pl": 39.12,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -13825,7 +13840,7 @@
     "pl": 29.48,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -13880,7 +13895,7 @@
     "pl": 13.12,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -13935,28 +13950,33 @@
     "pl": 21.22,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
     "ticker": "B3SA3",
     "mercado": "BR",
-    "lucro_ttm": null,
-    "lucro_moeda": null,
-    "lpa_ttm": null,
-    "lpa_moeda": null,
-    "lpa_tipo": null,
+    "lucro_ttm": 5710039000.0,
+    "lucro_moeda": "BRL",
+    "lpa_ttm": 1.1871,
+    "lpa_moeda": "BRL",
+    "lpa_tipo": "lucro_contabil_div_acoes",
     "lpa_limpo": null,
     "receita_guidance": null,
-    "trimestres": [],
-    "derivados": [],
-    "fonte": null,
-    "link_oficial": null,
-    "link_lucro": null,
-    "status": "PENDENTE_CONFIG",
-    "pendencias": [
-      "B3SA3: ativo sem configuração (CNPJ/CIK)."
+    "trimestres": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
     ],
+    "derivados": [
+      "2025-12-31"
+    ],
+    "fonte": "CVM ITR/DFP DRE 3.11.01 ÷ 4.81 bi ações",
+    "link_oficial": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162472",
+    "link_lucro": null,
+    "status": "SEM_NOVO_DOCUMENTO",
+    "pendencias": [],
     "lpa_ajustado": null,
     "lucro_ajustado": null,
     "tem_descontinuadas": null,
@@ -13970,10 +13990,10 @@
     "soma_trimestres": null,
     "lucro_cvm": null,
     "divergencia_cvm": null,
-    "last_updated": "22/11/2026 às 11:00",
-    "updated_by": "robo-claude-10h",
+    "last_updated": "03/12/2026 às 00:55",
+    "updated_by": "ttm_auto.py",
     "source_date": "12/11/2026",
-    "origem_ttm": "RETENTATIVA_PENDENTE",
+    "origem_ttm": "MANTIDO_TTM_ANTERIOR",
     "documentos_novos": [],
     "preco": 16.55,
     "preco_data": "2026-12-01",
@@ -13982,10 +14002,10 @@
     "usd_brl": 5.5912,
     "usd_brl_data": "2026-12-02",
     "usd_brl_fonte": "BCB SGS 1",
-    "pl": null,
-    "pl_status": "LPA GAAP indisponível",
+    "pl": 13.94,
+    "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14040,7 +14060,7 @@
     "pl": 7.86,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14095,7 +14115,7 @@
     "pl": 15.22,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14150,7 +14170,7 @@
     "pl": 23.0,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14203,7 +14223,7 @@
     "pl": null,
     "pl_status": "LPA GAAP indisponível",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14258,7 +14278,7 @@
     "pl": 22.04,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14313,7 +14333,7 @@
     "pl": 24.87,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14366,7 +14386,7 @@
     "pl": 16.3,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14419,7 +14439,7 @@
     "pl": 663.25,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14474,7 +14494,7 @@
     "pl": 3.84,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14529,7 +14549,7 @@
     "pl": 16.37,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14584,28 +14604,33 @@
     "pl": 466.58,
     "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
     "ticker": "VALE3",
     "mercado": "BR",
-    "lucro_ttm": null,
-    "lucro_moeda": null,
-    "lpa_ttm": null,
-    "lpa_moeda": null,
-    "lpa_tipo": null,
+    "lucro_ttm": 2188000000.0,
+    "lucro_moeda": "BRL",
+    "lpa_ttm": 0.4873,
+    "lpa_moeda": "BRL",
+    "lpa_tipo": "lucro_atribuivel_div_acoes",
     "lpa_limpo": null,
     "receita_guidance": null,
-    "trimestres": [],
-    "derivados": [],
-    "fonte": null,
-    "link_oficial": null,
-    "link_lucro": null,
-    "status": "PENDENTE_CONFIG",
-    "pendencias": [
-      "VALE3: ativo sem configuração (CNPJ/CIK)."
+    "trimestres": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
     ],
+    "derivados": [
+      "2025-12-31"
+    ],
+    "fonte": "CVM ITR/DFP DRE 3.11.01 ÷ 4.49 bi ações",
+    "link_oficial": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161911",
+    "link_lucro": null,
+    "status": "SEM_NOVO_DOCUMENTO",
+    "pendencias": [],
     "lpa_ajustado": null,
     "lucro_ajustado": null,
     "tem_descontinuadas": null,
@@ -14619,10 +14644,10 @@
     "soma_trimestres": null,
     "lucro_cvm": null,
     "divergencia_cvm": null,
-    "last_updated": "22/11/2026 às 11:00",
-    "updated_by": "robo-claude-10h",
+    "last_updated": "03/12/2026 às 00:55",
+    "updated_by": "ttm_auto.py",
     "source_date": "29/10/2026",
-    "origem_ttm": "RETENTATIVA_PENDENTE",
+    "origem_ttm": "MANTIDO_TTM_ANTERIOR",
     "documentos_novos": [],
     "preco": 57.09,
     "preco_data": "2026-12-01",
@@ -14631,31 +14656,36 @@
     "usd_brl": 5.5912,
     "usd_brl_data": "2026-12-02",
     "usd_brl_fonte": "BCB SGS 1",
-    "pl": null,
-    "pl_status": "LPA GAAP indisponível",
+    "pl": 117.16,
+    "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
     "ticker": "WEGE3",
     "mercado": "BR",
-    "lucro_ttm": null,
-    "lucro_moeda": null,
-    "lpa_ttm": null,
-    "lpa_moeda": null,
-    "lpa_tipo": null,
+    "lucro_ttm": 6268804000.0,
+    "lucro_moeda": "BRL",
+    "lpa_ttm": 1.4926,
+    "lpa_moeda": "BRL",
+    "lpa_tipo": "lucro_contabil_div_acoes",
     "lpa_limpo": null,
     "receita_guidance": null,
-    "trimestres": [],
-    "derivados": [],
-    "fonte": null,
-    "link_oficial": null,
-    "link_lucro": null,
-    "status": "PENDENTE_CONFIG",
-    "pendencias": [
-      "WEGE3: ativo sem configuração (CNPJ/CIK)."
+    "trimestres": [
+      "2025-12-31",
+      "2026-03-31",
+      "2026-06-30",
+      "2026-09-30"
     ],
+    "derivados": [
+      "2025-12-31"
+    ],
+    "fonte": "CVM ITR/DFP DRE 3.11.01 ÷ 4.20 bi ações",
+    "link_oficial": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161774",
+    "link_lucro": null,
+    "status": "SEM_NOVO_DOCUMENTO",
+    "pendencias": [],
     "lpa_ajustado": null,
     "lucro_ajustado": null,
     "tem_descontinuadas": null,
@@ -14669,10 +14699,10 @@
     "soma_trimestres": null,
     "lucro_cvm": null,
     "divergencia_cvm": null,
-    "last_updated": "22/11/2026 às 11:00",
-    "updated_by": "robo-claude-10h",
+    "last_updated": "03/12/2026 às 00:55",
+    "updated_by": "ttm_auto.py",
     "source_date": "21/10/2026",
-    "origem_ttm": "RETENTATIVA_PENDENTE",
+    "origem_ttm": "MANTIDO_TTM_ANTERIOR",
     "documentos_novos": [],
     "preco": 49.51,
     "preco_data": "2026-12-01",
@@ -14681,10 +14711,10 @@
     "usd_brl": 5.5912,
     "usd_brl_data": "2026-12-02",
     "usd_brl_fonte": "BCB SGS 1",
-    "pl": null,
-    "pl_status": "LPA GAAP indisponível",
+    "pl": 33.17,
+    "pl_status": "ok",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   },
   {
     "data": "2026-12-03",
@@ -14737,6 +14767,6 @@
     "pl": null,
     "pl_status": "LPA GAAP indisponível",
     "dias_catchup": 2,
-    "gerado_em": "2026-12-03T03:22:34+00:00"
+    "gerado_em": "2026-12-03T03:55:22+00:00"
   }
 ]
