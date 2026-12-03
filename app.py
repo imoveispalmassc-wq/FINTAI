@@ -670,6 +670,21 @@ def painel(ticker: str):
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
     _retorno_bloco(dados, ticker)
 
+def _zona_comparativo(p: dict) -> tuple:
+    """Zona/limites do quadro Comparativo, na MESMA fonte de verdade do card individual (modo
+    Conservador, padrão da tela): Faixa de preço por valuation (conservadorFaixa) quando o ticker
+    tem 1 ano de histórico de preço; sem isso, a própria tela cai pra faixa de 52 semanas
+    (p["decisao"]) como alternativa visual - mesmo fallback já usado em tela/detalhe.js
+    (renderDecisao, modo 'graham'). Extraído de calcular_linha() só pra ficar testável (mesmo padrão
+    de _pontos_lpa_grafico/_pontos_trimestres_ttm) - nenhum comportamento mudou. Devolve
+    (decisao, oportunidade_ate, cara_acima)."""
+    cf_ = p.get("conservadorFaixa")
+    if cf_:
+        return cf_["decisao"], cf_["oportunidadeAte"], cf_["caroAcima"]
+    z = zonas(p["min52"], p["max52"])
+    return p["decisao"], z.oportunidade_ate, z.cara_acima
+
+
 def resumo(tickers: list[str]):
     if not tickers:
         return
@@ -680,12 +695,7 @@ def resumo(tickers: list[str]):
             cot = cotacoes.get(t, {})
             preco = cot["preco"] if not cot.get("erro", True) and cot.get("preco") is not None else p["preco"]
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
-            cf_ = p.get("conservadorFaixa")
-            if cf_:
-                decisao, oport_ate, cara_acima = cf_["decisao"], cf_["oportunidadeAte"], cf_["caroAcima"]
-            else:
-                z = zonas(p["min52"], p["max52"])
-                decisao, oport_ate, cara_acima = p["decisao"], z.oportunidade_ate, z.cara_acima
+            decisao, oport_ate, cara_acima = _zona_comparativo(p)
             return {
                 "Ticker": t, "Preço": preco, "Zona": decisao["zona"],
                 "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
