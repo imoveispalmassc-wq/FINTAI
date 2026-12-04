@@ -136,7 +136,10 @@ def fonte_oficial_rastreavel(registro: dict) -> bool:
 def _chave_dedup(registro: dict) -> tuple | None:
     link = registro.get("link") or registro.get("url")
     valor = registro.get("valor") if "valor" in registro else registro.get("lpa_ttm") or registro.get("lpa")
-    if not link or valor is None:
+    # "valor" em formato de série (ex.: biblioteca.json, {"periodoAtual": ..., "serie": {...}}) não
+    # é hashable e não tem sentido comparar por igualdade de dict/list pra achar troca de ticker -
+    # fica fora da checagem (achado rodando a TRAVA 4 contra SANB11 pela 1a vez, PR #138).
+    if not link or valor is None or isinstance(valor, (dict, list)):
         return None
     return (link, valor)
 
