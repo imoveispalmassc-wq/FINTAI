@@ -70,6 +70,19 @@ def test_trava4_mesmo_link_valores_diferentes_nao_e_troca():
     assert tickers_trocados(depois) == []
 
 
+def test_trava4_valor_em_serie_dict_nao_quebra_nem_conta_como_troca():
+    # biblioteca.json guarda série trimestral como "valor": {"periodoAtual": ..., "serie": {...}} -
+    # não é hashable e não faz sentido comparar por igualdade de dict pra achar troca de ticker
+    # (achado rodando contra SANB11 pela 1a vez, PR #138: TypeError: unhashable type: 'dict').
+    depois = {
+        "SANB11": {"banco_roe": {"link": "https://rad.cvm.gov.br/x",
+                                  "valor": {"periodoAtual": "3T26", "serie": {"3T26": 17.0}}}},
+        "ITUB4": {"banco_roe": {"link": "https://rad.cvm.gov.br/y",
+                                 "valor": {"periodoAtual": "3T26", "serie": {"3T26": 21.0}}}},
+    }
+    assert tickers_trocados(depois) == []
+
+
 def test_revisar_passa_nas_4_travas():
     antes = {"BBAS3": {"lpa_atual": {"periodo": "3T26", "valor": 0.21, "link": "https://sec.gov/x"}}}
     depois = {
