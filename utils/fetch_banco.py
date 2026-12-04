@@ -42,6 +42,7 @@ import json
 import logging
 import os
 import re
+import time
 from pathlib import Path
 
 from utils.banco import INDICADORES
@@ -258,21 +259,90 @@ def extrair_campos_banco_revisado(pdf: bytes, texto: str, ticker: str, *, chamar
     return final
 
 
+_RE_TIPO_RELEASE = re.compile(r"press-?release|release\s+de\s+resultados|informe\s+de\s+resultados", re.I)
+_RE_TIPO_INGLES = re.compile(r"ingl[êe]s|english", re.I)
+
+
+def _prioridade_doc(d: dict) -> tuple[int, int]:
+    """Quanto MENOR, melhor. Release de resultados (narrativo, texto corrido) antes de apresentação
+    a analistas (slide, menos texto); português antes de inglês."""
+    alvo = f"{d.get('tipo', '')} {d.get('assunto', '')}"
+    return (0 if _RE_TIPO_RELEASE.search(alvo) else 1, 1 if _RE_TIPO_INGLES.search(alvo) else 0)
+
+
+_RE_TRIMESTRE_DOC = re.compile(r"\b([1-4][TQ]\d{2})\b", re.I)
+
+
+def _trimestre_do_doc(d: dict) -> str | None:
+    """Trimestre (ex. "3T26") que o documento cobre, lido do próprio assunto/tipo - nunca da data
+    de entrega (a mesma data serve pra 4 documentos variantes do MESMO trimestre; e o mesmo
+    trimestre pode ter mais de uma data, ex. reapresentação/correção). Normaliza "Q" (documento em
+    inglês, ex. "2Q26") pra "T" (achado em 04/12/2026 com SANB11: "Release de Resultados 2T26" e
+    "Earnings_Release 2Q26" são o MESMO trimestre e tinham virado 2 grupos diferentes)."""
+    m = _RE_TRIMESTRE_DOC.search(f"{d.get('assunto', '')} {d.get('tipo', '')}")
+    return m.group(1).upper().replace("Q", "T") if m else None
+
+
+def _escolher_documentos_por_trimestre(docs: list[dict], max_trimestres: int) -> list[dict]:
+    """Percorre `docs` (já do mais novo pro mais antigo) e escolhe só 1 documento por TRIMESTRE
+    (achado em 04/12/2026 com SANB11: apresentação PT, apresentação EN, release PT e release EN do
+    MESMO trimestre - sem isso, os primeiros documentos podiam ser 4 versões do mesmo trimestre e
+    o robô nunca chegava nos trimestres mais antigos). Documento sem trimestre identificável no
+    assunto/tipo é ignorado (nunca arrisca juntar 2 trimestres diferentes num só). Entre variantes
+    do MESMO trimestre, fica com a de maior prioridade (`_prioridade_doc`: release em português
+    primeiro). Para de procurar assim que tiver `max_trimestres` trimestres DIFERENTES - não
+    processa a lista inteira."""
+    escolhidos: dict[str, dict] = {}
+    ordem: list[str] = []
+    for d in docs:
+        trimestre = _trimestre_do_doc(d)
+        if not trimestre:
+            continue
+        if trimestre not in escolhidos:
+            if len(ordem) >= max_trimestres:
+                break  # já achamos os trimestres pedidos; este é de um trimestre novo, além deles
+            ordem.append(trimestre)
+            escolhidos[trimestre] = d
+        elif _prioridade_doc(d) < _prioridade_doc(escolhidos[trimestre]):
+            escolhidos[trimestre] = d
+    return [escolhidos[t] for t in ordem]
+
+
+def _baixar_com_retry(link: str, baixar_fn, *, tentativas: int = 3, espera: float = 1.5, dormir=time.sleep) -> bytes:
+    """A CVM às vezes devolve uma página de erro HTML no lugar do PDF numa tentativa isolada
+    (achado em 04/12/2026 com SANB11: o MESMO link funcionou numa chamada e falhou na seguinte,
+    poucos segundos depois) - `baixar_fn` (`_baixar_pdf`) já trata HTML como falha (levanta
+    ValueError), nunca como documento válido; aqui só tenta de novo antes de desistir do
+    documento, até `tentativas` vezes."""
+    erro = None
+    for tentativa in range(tentativas):
+        try:
+            return baixar_fn(link)
+        except Exception as e:  # noqa: BLE001
+            erro = e
+            if tentativa < tentativas - 1:
+                dormir(espera)
+    raise erro
+
+
 def localizar_releases_br(ticker: str, hoje: dt.date, *, cnpj: str | None = None, max_docs: int = 4,
-                          documentos_fn=documentos_cvm, baixar_fn=_baixar_pdf, texto_fn=_texto_pdf) -> list[dict]:
-    """Últimos `max_docs` releases/relatórios de resultado da empresa na CVM (IPE), com PDF e texto
-    já baixados. `cnpj` pode vir pronto (evita rebuscar); senão é descoberto por `cnpj_do_ticker`."""
+                          documentos_fn=documentos_cvm, baixar_fn=_baixar_pdf, texto_fn=_texto_pdf,
+                          dormir=time.sleep) -> list[dict]:
+    """Até `max_docs` TRIMESTRES diferentes (ver `_escolher_documentos_por_trimestre`) de
+    releases/relatórios de resultado da empresa na CVM (IPE), com PDF e texto já baixados (com
+    retry de 3 tentativas, ver `_baixar_com_retry`). `cnpj` pode vir pronto (evita rebuscar); senão
+    é descoberto por `cnpj_do_ticker`."""
     if cnpj is None:
         achado = cnpj_do_ticker(ticker, hoje)
         if not achado:
             log.warning("banco automático: CNPJ de %s não encontrado na CVM", ticker)
             return []
         cnpj = achado[0]
-    docs = documentos_fn(cnpj, hoje)[:max_docs]
+    docs = _escolher_documentos_por_trimestre(documentos_fn(cnpj, hoje), max_docs)
     resultado = []
     for d in docs:
         try:
-            pdf = baixar_fn(d["link"])
+            pdf = _baixar_com_retry(d["link"], baixar_fn, dormir=dormir)
             texto = texto_fn(pdf)
         except Exception as e:  # noqa: BLE001
             log.warning("banco automático: não consegui ler %s (%s: %s)", d["link"], e.__class__.__name__, e)
