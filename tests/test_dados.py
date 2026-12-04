@@ -653,3 +653,104 @@ def test_fundamentos_selo_sem_ticker_curto_nem_info_fica_igual_a_antes():
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3)
     assert s is not None
     assert s["motivos"] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
+
+
+# ---------------- "Por que está em alerta?": prova.inadimplencia (04/12/2026, follow-up PR #113,
+# evoluído pra série de 4 trimestres com barras) ----------------
+
+def _biblioteca_inadimplencia_serie(*, omitir_tri=None, tri_sem_link=None):
+    """4 trimestres completos (4T25/1T26/2T26/3T26) na janela travada - mesmos valores oficiais
+    usados em utils/biblioteca.json (BBAS3): 5,17% / 5,05% / 5,61% / 6,08%, cada um com sua própria
+    fonte/link/página. `omitir_tri` tira um trimestre inteiro da série; `tri_sem_link` deixa um
+    trimestre sem link (fonte incompleta) - os 2 simulam "sem os 4 pontos completos"."""
+    serie = {
+        "4T25": {"fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (INAD+90d)",
+                 "link": "https://www.rad.cvm.gov.br/4t25.pdf", "pagina": "p. 14", "valor": 5.17},
+        "1T26": {"fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (INAD+90d)",
+                 "link": "https://www.rad.cvm.gov.br/1t26.pdf", "pagina": "p. 13", "valor": 5.05},
+        "2T26": {"fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (INAD+90d)",
+                 "link": "https://www.rad.cvm.gov.br/2t26.pdf", "pagina": "p. 13", "valor": 5.61},
+        "3T26": {"fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+                 "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13", "valor": 6.08},
+    }
+    if omitir_tri:
+        serie.pop(omitir_tri, None)
+    if tri_sem_link:
+        serie[tri_sem_link] = {**serie[tri_sem_link], "link": ""}
+    reg = {"valor": {"periodo": "3T26", "unidade": "%", "valor": 6.08, "serie": serie},
+          "data_hora": "04/12/2026 02:22",
+          "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+          "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13"}
+    return {"BBAS3": {"banco_inadimplencia_90d": reg}}
+
+
+def test_fundamentos_selo_prova_inadimplencia_banco_com_serie_completa_mostra_barras():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia_serie())
+    assert s is not None
+    prova = s["prova"]["inadimplencia"]
+    assert prova["pontos"] == [
+        {"label": "4T25", "valor": 5.17}, {"label": "1T26", "valor": 5.05},
+        {"label": "2T26", "valor": 5.61}, {"label": "3T26", "valor": 6.08},
+    ]
+    assert prova["somaAntes"] == 5.17 + 5.05
+    assert prova["somaDepois"] == 5.61 + 6.08
+    # inadimplência subindo (soma dos 2 últimos > soma dos 2 primeiros) - o alerta que importa
+    assert prova["subindo"] is True
+    assert prova["caindo"] is False
+
+
+def test_fundamentos_selo_prova_inadimplencia_sem_serie_cai_pro_bloco_de_texto():
+    """Registro antigo (ponto único, sem valor.serie) - fallback pro bloco de texto, igual antes
+    da evolução pra barras; não tem "pontos"/"caindo" (nunca inventa série pra forçar gráfico)."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia())
+    assert s is not None
+    prova = s["prova"]["inadimplencia"]
+    assert prova == {
+        "valor": 6.08, "tri": "3T26",
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+        "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13",
+    }
+    assert "pontos" not in prova and "caindo" not in prova
+
+
+def test_fundamentos_selo_prova_inadimplencia_serie_com_trimestre_faltando_cai_pro_texto():
+    """3 pontos só (1 trimestre faltando na série) não é suficiente pra _tendencia_detalhe (precisa
+    de 4) - cai pro bloco de texto (ponto mais recente), nunca completa com um 4º ponto inventado."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia_serie(omitir_tri="4T25"))
+    assert s is not None
+    prova = s["prova"]["inadimplencia"]
+    assert "pontos" not in prova
+    assert prova["valor"] == 6.08 and prova["tri"] == "3T26"
+
+
+def test_fundamentos_selo_prova_inadimplencia_ponto_da_serie_sem_fonte_e_descartado():
+    """Trimestre com fonte incompleta (sem link) dentro da série é descartado, nunca usa a fonte de
+    outro trimestre - sobra 3 pontos válidos, insuficiente pra barras, cai pro texto."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia_serie(tri_sem_link="1T26"))
+    assert s is not None
+    assert "pontos" not in s["prova"]["inadimplencia"]
+
+
+def test_fundamentos_selo_prova_inadimplencia_nao_banco_e_none():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="PETR4", info=INFO_PETR4,
+                          dados_biblioteca={"PETR4": {"banco_inadimplencia_90d": _biblioteca_inadimplencia_serie()["BBAS3"]["banco_inadimplencia_90d"]}})
+    assert s is not None
+    assert s["prova"]["inadimplencia"] is None
+
+
+def test_fundamentos_selo_prova_inadimplencia_sem_fonte_completa_e_none():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia(fonte="incompleta"))
+    assert s is not None
+    assert s["prova"]["inadimplencia"] is None
+
+
+def test_fundamentos_selo_prova_inadimplencia_sem_dado_na_biblioteca_e_none():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca={})
+    assert s is not None
+    assert s["prova"]["inadimplencia"] is None
