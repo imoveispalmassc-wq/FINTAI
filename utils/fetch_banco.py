@@ -113,14 +113,19 @@ _ESQUEMA_BANCO = {
     "type": "object",
     "properties": {
         campo: {
-            "type": ["object", "null"],
-            "properties": {
-                "valor": {"type": ["number", "string"]},
-                "trecho": {"type": "string"},
-                "pagina": {"type": "string"},
-            },
-            "required": ["valor", "trecho", "pagina"],
-            "additionalProperties": False,
+            "anyOf": [
+                {"type": "null"},
+                {
+                    "type": "object",
+                    "properties": {
+                        "valor": {"anyOf": [{"type": "number"}, {"type": "string"}]},
+                        "trecho": {"type": "string"},
+                        "pagina": {"type": "string"},
+                    },
+                    "required": ["valor", "trecho", "pagina"],
+                    "additionalProperties": False,
+                },
+            ]
         }
         for campo in CAMPOS
     },
