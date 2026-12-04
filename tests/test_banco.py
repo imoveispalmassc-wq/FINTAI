@@ -46,6 +46,17 @@ def test_bbas3_linhas_na_ordem_fixa():
     assert [l["rotulo"] for l in b["linhas"]][:3] == ["Inadimplência 90 dias", "PDD / Provisão", "Custo do crédito"]
 
 
+def test_bloco_le_indicadores_sem_wrapper_indicadores():
+    # robô de banco automático (fetch_banco.py) gravou o registro do SANB11 sem o wrapper
+    # "indicadores" (bug achado em produção depois do PR #138: valores com fonte+link+página
+    # corretos em banco.json, mas a seção Banco aparecia vazia porque montar_bloco só lia
+    # reg["indicadores"]). montar_bloco tem que aceitar os 2 formatos.
+    inds = {chave: _linha(float(i), link="https://www.rad.cvm.gov.br/doc-ficticio")
+            for i, (chave, _) in enumerate(INDICADORES)}
+    b = bloco_banco("SANB11", {"industry": "Banks—Regional"}, dados={"SANB11": inds})
+    assert [l["chave"] for l in b["linhas"]] == [c for c, _ in INDICADORES]
+
+
 def test_linha_sem_fonte_link_ou_pagina_some():
     assert not linha_valida(_linha(fonte=""), RI_BB)
     assert not linha_valida(_linha(pagina=""), RI_BB)

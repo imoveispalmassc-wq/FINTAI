@@ -80,10 +80,24 @@ def _segmentos(registro: dict) -> list[dict]:
             saida.append({"nome": str(s["nome"]).strip(), "valor": float(s["valor"])})
     return saida
 
+_CHAVES_INDICADORES = {chave for chave, _ in INDICADORES}
+
+def _indicadores_do_registro(reg: dict) -> dict:
+    """Aceita os 2 formatos já gravados em `banco.json`: `{"ri": [...], "indicadores": {...}}`
+    (cadastro manual, BBAS3/BBDC4/ITUB4) OU os indicadores direto no nível raiz do ticker, sem o
+    wrapper "indicadores" (robô de banco automático, achado em produção com SANB11 depois do
+    PR #138 - bug de leitura, não de dado: os valores com fonte+link+página estavam certos, só o
+    front não achava a chave)."""
+    if "indicadores" in reg:
+        return reg.get("indicadores") or {}
+    if _CHAVES_INDICADORES & reg.keys():
+        return reg
+    return {}
+
 def montar_bloco(registro_ticker: dict | None) -> dict:
     reg = registro_ticker or {}
     ri = reg.get("ri") or []
-    inds = reg.get("indicadores") or {}
+    inds = _indicadores_do_registro(reg)
     linhas = []
     for chave, rotulo in INDICADORES:
         r = inds.get(chave)
@@ -124,7 +138,7 @@ def _tem_inadimplencia_registrada(ticker_curto: str, base: dict) -> bool:
     de verdade tem esse campo salvo com fonte (nunca lista de tickers travada no código; PETR4 com
     "basileia" cadastrado, por exemplo, continua None - ver tests/test_banco.py)."""
     reg = (base.get(ticker_curto.upper()) or {})
-    return linha_valida((reg.get("indicadores") or {}).get("inadimplencia_90d"), reg.get("ri") or [])
+    return linha_valida(_indicadores_do_registro(reg).get("inadimplencia_90d"), reg.get("ri") or [])
 
 def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None) -> dict | None:
     base = carregar() if dados is None else dados
