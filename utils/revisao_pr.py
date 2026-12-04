@@ -135,14 +135,22 @@ def fonte_oficial_rastreavel(registro: dict) -> bool:
     """TRAVA 3 (parte verificável sem rede): a entrada cita um link de domínio oficial reconhecido
     (SEC EDGAR, CVM/RAD) OU, pra RI de empresa (domínio não listado, cada empresa tem o seu), que
     pelo menos exista um link não vazio pra conferência manual/Perplexity - sem link nenhum, a trava
-    falha direto (não tem como conferir). O link pode estar no nível raiz do registro OU dentro de
+    falha direto (não tem como conferir). O link pode estar no nível raiz do registro, dentro de
     uma lista `trimestres` (formato usado em contabil_br.json/dados_fixos.json, onde cada trimestre
-    tem seu próprio link/url - achado rodando a TRAVA 3 pela 1a vez contra SANB11, PR #138)."""
+    tem seu próprio link/url - achado rodando a TRAVA 3 pela 1a vez contra SANB11, PR #138) OU dentro
+    de um dict `indicadores` (formato manual de banco.json - `{"ri": [...], "indicadores": {chave:
+    {..., "link": ...}}}`, usado por BBAS3/BBDC4/ITUB4 - achado rodando a TRAVA 3 contra BBDC3,
+    PR #142: nenhum ticker manual desse arquivo tem link/url no nível raiz nem em `trimestres`, só
+    dentro de cada indicador)."""
     if registro.get("link") or registro.get("url"):
         return True
     trimestres = registro.get("trimestres")
-    if isinstance(trimestres, list):
-        return any(isinstance(t, dict) and (t.get("link") or t.get("url")) for t in trimestres)
+    if isinstance(trimestres, list) and any(
+            isinstance(t, dict) and (t.get("link") or t.get("url")) for t in trimestres):
+        return True
+    indicadores = registro.get("indicadores")
+    if isinstance(indicadores, dict):
+        return any(isinstance(v, dict) and (v.get("link") or v.get("url")) for v in indicadores.values())
     return False
 
 

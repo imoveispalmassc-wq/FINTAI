@@ -144,6 +144,21 @@ def test_trava3_sem_link_nem_em_trimestres_falha():
     assert fonte_oficial_rastreavel(registro) is False
 
 
+def test_trava3_acha_link_dentro_de_indicadores_formato_manual():
+    # banco.json guarda o cadastro manual (BBAS3/BBDC4/ITUB4/BBDC3) como {"ri": [...],
+    # "indicadores": {chave: {..., "link": ...}}} - sem link/url no nível raiz nem em "trimestres"
+    # (achado rodando a TRAVA 3 pela 1a vez contra BBDC3, PR #142).
+    registro = {"ri": ["bradescori.com.br"],
+                "indicadores": {"basileia": {"valor": 16.0, "link": "https://www.rad.cvm.gov.br/x"}}}
+    assert fonte_oficial_rastreavel(registro) is True
+
+
+def test_trava3_indicadores_sem_nenhum_link_falha():
+    registro = {"ri": ["bradescori.com.br"],
+                "indicadores": {"basileia": {"valor": 16.0}}}
+    assert fonte_oficial_rastreavel(registro) is False
+
+
 def test_revisar_isenta_trava3_so_pro_arquivo_na_allowlist():
     # contabil_br_config.json nunca carrega link/url próprio por design (a fonte real fica no
     # contabil_br.json) - só esse arquivo, por nome explícito, fica isento da TRAVA 3.
