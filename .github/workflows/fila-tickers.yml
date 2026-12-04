@@ -21,6 +21,7 @@ on:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 concurrency:
   group: fila-tickers
@@ -49,7 +50,8 @@ jobs:
           GITHUB_QUEUE_TOKEN: ${{ secrets.QUEUE_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: python -m utils.fetch_guidance fila --issue ${{ github.event.issue.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m utils.fetch_guidance fila --issue ${{ github.event.issue.number }} --banco-auto
 
       - name: Processar a fila em lote (schedule/manual - fallback/backup)
         if: github.event_name != 'issues'
@@ -57,7 +59,8 @@ jobs:
           GITHUB_QUEUE_TOKEN: ${{ secrets.QUEUE_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: python -m utils.fetch_guidance fila
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python -m utils.fetch_guidance fila --banco-auto
 
       - name: Gravar o resultado
         run: |

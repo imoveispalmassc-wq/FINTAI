@@ -1040,17 +1040,45 @@ def test_fila_nao_valida_nao_cadastra_e_fica_travado(tmp_path, monkeypatch):
     assert fechadas and "Não validado" in fechadas[0][1]
 
 
-def test_fila_pula_ticker_ja_registrado_ou_ja_nao_validado(tmp_path, monkeypatch):
+def test_fila_ticker_ja_registrado_fecha_issue_sem_reprocessar_guidance(tmp_path, monkeypatch):
+    """Ticker já em guidance_tickers.json (acompanhado pelo robô diário): não reprocessa o
+    guidance (sem chamada nova de planejar_br), mas a Issue nova TEM de ser fechada avisando -
+    nunca fica aberta sozinha."""
     monkeypatch.setattr(fg, "ARQ_TICKERS", tmp_path / "tickers.json")
     monkeypatch.setattr(fg, "ARQ_NAO_VALIDADO", tmp_path / "nv.json")
     (tmp_path / "tickers.json").write_text('["BBAS3"]', encoding="utf-8")
-    (tmp_path / "nv.json").write_text('{"ZZZZ": {"motivo": "x", "data": "x"}}', encoding="utf-8")
-    chamadas = []
+    chamadas, fechadas = [], []
     resultados = fg.processar_fila(
         HOJE, token="tok",
-        listar=lambda tok: [{"ticker": "BBAS3", "numero": 1, "pedidos": 5}, {"ticker": "ZZZZ", "numero": 2, "pedidos": 3}],
-        fechar=lambda n, tok, c: None, planejar_br=lambda t, h, a, v: chamadas.append(t))
-    assert resultados == [] and not chamadas
+        listar=lambda tok: [{"ticker": "BBAS3", "numero": 1, "pedidos": 5}],
+        fechar=lambda n, tok, c: fechadas.append((n, c)), planejar_br=lambda t, h, a, v: chamadas.append(t))
+    assert not chamadas
+    assert len(fechadas) == 1 and fechadas[0] == (1, "✅ **BBAS3** já está cadastrado em "
+                                                   "`utils/guidance_tickers.json` e sendo acompanhado "
+                                                   "pelo robô diário.")
+    assert resultados[0]["validado"] is True
+
+
+def test_fila_ticker_ja_nao_validado_tenta_de_novo_quando_pedido_de_novo(tmp_path, monkeypatch):
+    """Issue #97 "Fila: DIRR3" (achado em 04/12/2026): ticker que já tinha travado antes (está em
+    queue_nao_validado.json) e foi pedido de novo numa Issue nova NÃO pode ficar pra sempre sem
+    resposta - tem de tentar de novo (o documento oficial pode ter mudado) e fechar a Issue."""
+    monkeypatch.setattr(fg, "ARQ_TICKERS", tmp_path / "tickers.json")
+    monkeypatch.setattr(fg, "ARQ_NAO_VALIDADO", tmp_path / "nv.json")
+    (tmp_path / "nv.json").write_text('{"DIRR3": {"motivo": "faixa sem confiança", "data": "30/11/2026"}}',
+                                      encoding="utf-8")
+    chamadas, fechadas = [], []
+    nao_validado = {"motivo": "ainda sem guidance confirmado",
+                    "travas": [{"nome": "Fonte oficial", "ok": True}, {"nome": "Número em 2 lugares", "ok": False}]}
+    resultados = fg.processar_fila(
+        HOJE, token="tok", listar=lambda tok: [{"ticker": "DIRR3", "numero": 97, "pedidos": 1}],
+        fechar=lambda n, tok, c: fechadas.append((n, c)),
+        planejar_br=lambda t, h, a, v: chamadas.append(t) or nao_validado)
+    assert chamadas == ["DIRR3"]
+    assert len(fechadas) == 1 and fechadas[0][0] == 97 and "Não validado" in fechadas[0][1]
+    assert resultados[0]["validado"] is False
+    nv = json.loads((tmp_path / "nv.json").read_text())
+    assert nv["DIRR3"]["motivo"] == "ainda sem guidance confirmado"  # motivo atualizado, não o antigo
 
 
 def test_fila_limita_quantidade_por_execucao(tmp_path, monkeypatch):
@@ -1111,17 +1139,20 @@ def test_fila_por_issue_numero_nao_encontrado_nao_processa_nada(tmp_path, monkey
     assert resultados == [] and not chamados
 
 
-def test_fila_por_issue_ignora_ticker_ja_registrado(tmp_path, monkeypatch):
-    """Mesma regra de dedup do lote: se o ticker da Issue já foi validado/travado antes, não
-    processa de novo mesmo quando o número da Issue bate (ex.: Issue reaberta por engano)."""
+def test_fila_por_issue_ticker_ja_registrado_fecha_sem_reprocessar(tmp_path, monkeypatch):
+    """Mesma regra do lote: se o ticker da Issue já foi validado antes, não reprocessa o guidance
+    mesmo quando o número da Issue bate (ex.: Issue reaberta por engano) - mas a Issue é fechada
+    avisando, nunca fica aberta sem resposta (correção da Issue #97/DIRR3, 04/12/2026)."""
     monkeypatch.setattr(fg, "ARQ_TICKERS", tmp_path / "tickers.json")
     monkeypatch.setattr(fg, "ARQ_NAO_VALIDADO", tmp_path / "nv.json")
     (tmp_path / "tickers.json").write_text('["VALE3"]', encoding="utf-8")
-    chamados = []
+    chamados, fechadas = [], []
     resultados = fg.processar_fila(
         HOJE, token="tok", numero=10, listar=lambda tok: [{"ticker": "VALE3", "numero": 10, "pedidos": 1}],
-        fechar=lambda n, tok, c: None, planejar_br=lambda t, h, a, v: chamados.append(t))
-    assert resultados == [] and not chamados
+        fechar=lambda n, tok, c: fechadas.append((n, c)), planejar_br=lambda t, h, a, v: chamados.append(t))
+    assert not chamados
+    assert len(fechadas) == 1 and fechadas[0][0] == 10
+    assert resultados[0]["validado"] is True
 
 
 # ------------------------------------------------------------ histórico (janela deslizante) da API do Claude
