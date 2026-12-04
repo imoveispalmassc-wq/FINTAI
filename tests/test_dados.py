@@ -594,3 +594,62 @@ def test_fundamentos_selo_bbas3_prova_lucro_nao_e_por_acao():
                                   {"tri": "2T26", "dividendo": 0.16}, {"tri": "3T26", "dividendo": 0.04}]}
     s = _fundamentos_selo(lpa_sec, dados_fixos)
     assert s["prova"]["lucroPorAcao"] is False
+
+
+# ---------------- Selo de Fundamentos: Inadimplência (04/12/2026, mudança de escopo autorizada) ----------------
+
+INFO_BANCO = {"sector": "Financial Services", "industry": "Banks - Regional"}
+INFO_PETR4 = {"sector": "Energy", "industry": "Oil & Gas Integrated"}
+_LPA_SEC_BBAS3 = _lpa_sec_br([4_972_000_000.0, 3_090_000_000.0, 3_175_000_000.0, 1_216_000_000.0])
+_DIV_BBAS3 = {"trimestres": [{"dividendo": 0.26}, {"dividendo": 0.15}, {"dividendo": 0.16}, {"dividendo": 0.04}]}
+
+
+def _biblioteca_inadimplencia(valor=6.08, *, fonte="ok"):
+    reg = {"valor": {"periodo": "3T26", "unidade": "%", "valor": valor}, "data_hora": "04/12/2026 02:22"}
+    if fonte == "ok":
+        reg.update(fonte="BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+                   link="https://www.rad.cvm.gov.br/doc.pdf", pagina="p. 13")
+    elif fonte == "incompleta":
+        reg.update(fonte="BB, Análise do Desempenho 3T26")  # sem link/página
+    return {"BBAS3": {"banco_inadimplencia_90d": reg}}
+
+
+def test_fundamentos_selo_banco_com_inadimplencia_entra_primeiro_nos_motivos():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia())
+    assert s is not None
+    assert s["motivos"][0] == "Inadimplência alta (6,08%)"
+    assert s["motivos"][1:] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
+    # não muda nível/título/subtexto - só a lista de motivos (decisão do usuário)
+    assert s["nivel"] == 2 and s["titulo"] == "Fundamentos em alerta"
+
+
+def test_fundamentos_selo_nao_banco_nunca_mostra_inadimplencia():
+    """PETR4 não é banco - mesmo que, por engano, houvesse um banco_inadimplencia_90d salvo pra
+    esse ticker na biblioteca, eh_banco(info)=False barra antes de qualquer leitura."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="PETR4", info=INFO_PETR4,
+                          dados_biblioteca={"PETR4": {"banco_inadimplencia_90d": _biblioteca_inadimplencia()["BBAS3"]["banco_inadimplencia_90d"]}})
+    assert s is not None
+    assert "Inadimplência alta (6,08%)" not in s["motivos"]
+
+
+def test_fundamentos_selo_banco_sem_fonte_completa_na_biblioteca_nao_mostra_inadimplencia():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia(fonte="incompleta"))
+    assert s is not None
+    assert not any(m.startswith("Inadimplência") for m in s["motivos"])
+
+
+def test_fundamentos_selo_banco_sem_dado_na_biblioteca_fica_igual_a_antes():
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca={})
+    assert s is not None
+    assert s["motivos"] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
+
+
+def test_fundamentos_selo_sem_ticker_curto_nem_info_fica_igual_a_antes():
+    """Compatibilidade com quem chama sem os novos parâmetros (uso antigo, testes acima) -
+    eh_banco(None) é False, então o comportamento não muda nada."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3)
+    assert s is not None
+    assert s["motivos"] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
