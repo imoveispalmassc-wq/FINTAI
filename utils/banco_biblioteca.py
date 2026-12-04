@@ -126,10 +126,14 @@ def _fmt_bi(v: float) -> str:
 def _card_inadimplencia(reg: dict | None) -> dict | None:
     """Evolução (04/12/2026, PR de layout): com os 4 trimestres completos em `valor.serie` (mesmo
     formato de Lucro/ROE/Dividendo), o card ganha `pontos`/`somaAntes`/`somaDepois` (reusando
-    `_serie_em_ordem`/`_tendencia` deste módulo) pra `tela/detalhe_fundo.js` desenhar barras - só
-    quando a inadimplência está de fato subindo (soma dos 2 últimos > soma dos 2 primeiros), nunca
-    quando está estável/caindo. Sem os 4 pontos completos, cai pro bloco de texto antigo (1 ponto) -
-    nunca barra com ponto inventado."""
+    `_serie_em_ordem`/`_tendencia` deste módulo) - só quando a inadimplência está de fato subindo
+    (soma dos 2 últimos > soma dos 2 primeiros), nunca quando está estável/caindo. Sem os 4 pontos
+    completos, cai pro bloco de texto antigo (1 ponto) - nunca barra com ponto inventado.
+
+    `chave`/`tituloCurto`/`unidadePontos` (04/12/2026, padronização do alerta - pedido do usuário):
+    identificam a MÉTRICA pra `tela.dados._alerta_bancario` casar com o motivo do Selo de
+    Fundamentos (nunca duplica a mesma métrica) e formatar os valores das barras do jeito certo -
+    sem mudar nenhum valor/fonte/texto já existente."""
     v = (reg or {}).get("valor") or {}
     pontos = _serie_em_ordem(v)
     tend = _tendencia(pontos)
@@ -139,24 +143,27 @@ def _card_inadimplencia(reg: dict | None) -> dict | None:
         ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
         pct = _fmt(ultimo_val)
         return {
+            "chave": "inadimplencia", "tituloCurto": "Inadimplência",
             "titulo": f"Inadimplência 90 dias - {pct}% ({ultimo_tri})",
             "linhaAlerta": f"Inadimplência alta ({pct}%)",
             "texto": "Inadimplência alta: mais clientes deixando de pagar há mais de 90 dias. Isso aumenta "
                     "o custo do crédito e derruba o lucro, o ROE e o dividendo.",
             "fontes": _fontes_por_trimestre(pontos),
             "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
-            "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"],
+            "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "pct",
         }
     if not _numero(v.get("valor")) or not _fonte_completa(reg):
         return None
     pct = _fmt(v["valor"])
     periodo = v.get("periodo") or ""
     return {
+        "chave": "inadimplencia", "tituloCurto": "Inadimplência",
         "titulo": f"Inadimplência 90 dias - {pct}%" + (f" ({periodo})" if periodo else ""),
         "linhaAlerta": f"Inadimplência alta ({pct}%)",
         "texto": "Inadimplência alta: mais clientes deixando de pagar há mais de 90 dias. Isso aumenta "
                 "o custo do crédito e derruba o lucro, o ROE e o dividendo.",
         "fontes": [{"trimestre": periodo or None, "fonte": reg["fonte"], "link": reg["link"], "pagina": reg["pagina"]}],
+        "valorUnico": float(v["valor"]), "triUnico": periodo or None,
     }
 
 
@@ -175,11 +182,14 @@ def _card_lucro(reg: dict | None) -> dict | None:
     anterior, atual = pontos[-2][1], pontos[-1][1]
     variacao = (atual / anterior - 1) * 100 if anterior else None
     return {
+        "chave": "lucro", "tituloCurto": "Lucro",
         "titulo": "Lucro - " + " → ".join(f"R$ {_fmt_bi(v)} bi ({tri})" for tri, v, *_ in pontos),
         "linhaAlerta": f"Lucro em queda (R$ {_fmt_bi(atual)} bi)",
         "texto": f"Lucro em queda: R$ {_fmt_bi(atual)} bi no {pontos[-1][0]}"
                 + (f", redução de {_fmt(abs(variacao), 1)}% em relação ao trimestre anterior." if variacao is not None else "."),
         "fontes": _fontes_por_trimestre(pontos),
+        "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
+        "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "bi",
     }
 
 
@@ -191,11 +201,14 @@ def _card_roe(reg: dict | None) -> dict | None:
     primeiro_tri, primeiro_val = pontos[0][0], pontos[0][1]
     ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
     return {
+        "chave": "roe", "tituloCurto": "ROE",
         "titulo": f"ROE - {_fmt(ultimo_val, 1)}% ({ultimo_tri})",
         "linhaAlerta": f"ROE em queda ({_fmt(ultimo_val, 1)}%)",
         "texto": f"ROE em queda: {_fmt(ultimo_val, 1)}% no {ultimo_tri}, abaixo dos {_fmt(primeiro_val, 1)}% do "
                 f"{primeiro_tri}. Lucro menor para o mesmo patrimônio.",
         "fontes": _fontes_por_trimestre(pontos),
+        "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
+        "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "pct1",
     }
 
 
@@ -206,11 +219,14 @@ def _card_dividendo(reg: dict | None) -> dict | None:
         return None
     ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
     return {
+        "chave": "dividendo", "tituloCurto": "Dividendo",
         "titulo": "Dividendo - " + " → ".join(f"R$ {_fmt(v)} ({tri})" for tri, v, *_ in pontos),
         "linhaAlerta": f"Dividendo reduzido (R$ {_fmt(ultimo_val)})",
         "texto": f"Dividendo reduzido: R$ {_fmt(ultimo_val)} por ação no {ultimo_tri}. "
                 "Lucro menor gera dividendo menor.",
         "fontes": _fontes_por_trimestre(pontos),
+        "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
+        "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "reais",
     }
 
 

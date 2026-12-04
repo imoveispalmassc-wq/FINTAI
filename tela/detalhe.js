@@ -74,115 +74,75 @@ function montar(root, d) {
   const ex = chave => (d.exemplos && d.exemplos[chave] ? ' <span class="tag-proto">EXEMPLO</span>' : '');
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
-  // Selo de Fundamentos (issue #47, item 11): fato de fundamento, nunca recomendação - fica
-  // abaixo da "Faixa inferior". Só aparece quando o robô teve histórico trimestral suficiente
-  // para calcular com segurança (lucro contábil, ROE e dividendo vs 12 meses atrás); sem isso,
-  // d.seloFundamentos vem null e o selo simplesmente não aparece (nunca inventa comparação -
-  // ver limitação documentada no CLAUDE.md).
-  // Lista de motivos (28/11/2026, pedido do usuário: "Fundamentos em alerta" sozinho não dizia
-  // QUAL fundamento) - d.seloFundamentos.motivos já vem pronto de utils.signals.avaliar_fundamentos
-  // (nenhuma lógica aqui, só junta em HTML); mesma lista nos 2 lugares (topo e embaixo).
-  const seloMotivosHtml = S => (S.motivos || []).map(m => `<div class="selo-fund-motivo">• ${m}</div>`).join('');
-  const seloFundamentosHtml = () => {
-    const S = d.seloFundamentos;
-    if (!S || !S.nivel) return '';
-    const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[S.nivel] || 'selo-fund-1';
-    return `<div class="selo-fund ${CLASSE}"><b>${S.titulo}</b>${seloMotivosHtml(S)}<span>${S.subtexto}</span></div>`;
-  };
-  // Mesmo selo, versão compacta pra cima da tela, antes das abas de modo - MESMO d.seloFundamentos,
-  // nenhuma lógica/fonte nova (pedido do usuário, follow-up do item 11).
-  //
-  // Unificação (04/12/2026, pedido do usuário): bancos cujo Selo de Fundamentos (Lucro/ROE/
-  // Dividendo) não dispara (ex. BBDC4, sem lucro/ROE/dividendo piorando) mas têm o bloco "Alerta -
-  // [Nome do Banco]" (d.bancoAlerta, utils/banco_biblioteca.py - pipeline independente, lê só
-  // biblioteca.json) também passam a mostrar um badge no topo, na MESMA posição/visual do Selo -
-  // só quando d.seloFundamentos não existir (Selo de verdade sempre tem prioridade, nunca esconde
-  // nem substitui). Não muda nivel/titulo/subtexto de nenhum dos 2 sistemas - só mostra o resumo
-  // (título fixo "Atenção aos fundamentos" + 1 linha por card, já prontos do Python) no topo
-  // também; o bloco detalhado (com fonte/link/página de cada card) continua só em Indicadores,
-  // sem mudança.
+  // Alerta bancário - PADRÃO ÚNICO (04/12/2026, pedido do usuário: PR #115 tinha criado 2 visuais
+  // diferentes pra BBAS3 e BBDC4 - "3º banco seria um 3º padrão, inaceitável"). d.alertaBancario
+  // (tela.dados._alerta_bancario) já vem pronto do Python como a ÚNICA fonte de dado: funde
+  // o Selo de Fundamentos (Lucro/ROE/Dividendo/Inadimplência) e o Alerta de banco (biblioteca.json)
+  // numa lista ordenada de motivos (Inadimplência -> Lucro -> ROE -> Dividendo), sem duplicar métrica.
+  // Daqui pra baixo, SÓ 1 caminho de render - nenhuma lógica aqui decide se olha seloFundamentos
+  // ou bancoAlerta (isso já foi decidido no Python, uma vez só): badge do topo (1x), barras "Por
+  // que está em alerta?" logo abaixo (1x) e os cards do bloco "Alerta - [Nome]" lá embaixo
+  // (tela/detalhe_fundo.js, mesmo d.alertaBancario.cards) são as 3 ÚNICAS vezes que o alerta
+  // aparece na tela - nenhuma outra (a antiga versão compacta dentro da zona "Faixa inferior" foi
+  // removida de propósito, virava duplicata do badge do topo).
+  const seloMotivosHtml = A => (A.motivos || []).map(m => `<div class="selo-fund-motivo">• ${m.linha}</div>`).join('');
   const seloFundamentosTopoHtml = () => {
-    const S = d.seloFundamentos;
-    if (S && S.nivel) {
-      const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[S.nivel] || 'selo-fund-1';
-      const ICONE = S.nivel === 3 ? '⛔' : '⚠';
-      return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${S.titulo}</b>${seloMotivosHtml(S)}<span class="sub">${S.subtexto}</span></div>`;
-    }
-    const A = d.bancoAlerta;
-    if (!A || !A.cards || !A.cards.length) return '';
-    const motivos = A.cards.map(c => `<div class="selo-fund-motivo">• ${c.linhaAlerta}</div>`).join('');
-    return `<div class="selo-fund-topo selo-fund-2"><b>⚠ Atenção aos fundamentos</b>${motivos}</div>`;
+    const A = d.alertaBancario;
+    if (!A || !A.motivos || !A.motivos.length) return '';
+    const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[A.nivel] || 'selo-fund-2';
+    const ICONE = A.nivel === 3 ? '⛔' : '⚠';
+    const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
+    return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${A.titulo}</b>${seloMotivosHtml(A)}${subHtml}</div>`;
   };
-  // "Por que está em alerta?" (28/11/2026, follow-up do item 11): prova visual de cada motivo do
-  // selo, com os MESMOS números que já decidiram o selo (d.seloFundamentos.prova, pronto do
-  // Python - nenhuma conta nova aqui, só desenha). Fica embaixo do selo de baixo, só quando há
-  // selo; cada fundamento (lucro/ROE/dividendo) só aparece se tiver prova (nunca inventa).
-  const provaFundamentoHtml = (titulo, prova, unidade, fraseCaindo) => {
-    if (!prova || !prova.caindo) return '';   // só mostra prova do fundamento que REALMENTE está ruim
-    const vals = prova.pontos.map(p => p.valor);
-    const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
-    const cols = prova.pontos.map((p, i) => {
-      const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
-      return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
-        <div class="pf-rot">${p.label}</div><div class="pf-val">${unidade(p.valor)}</div></div>`;
-    }).join('');
-    const atualHtml = tem(prova.atual) ? `<div class="pf-atual">ROE atual (12 meses): <b>${unidade(prova.atual)}</b></div>` : '';
-    return `<div class="pf-item">
-      <div class="pf-titulo">${titulo}</div>
-      <div class="pf-barras">${cols}</div>
-      <div class="pf-soma">${unidade(prova.somaAntes)} (2 primeiros) → ${unidade(prova.somaDepois)} (2 últimos)</div>
-      ${atualHtml}
-      <div class="pf-frase">${fraseCaindo}</div>
-    </div>`;
+  // "Por que está em alerta?" (28/11/2026, follow-up do item 11; unificado em 04/12/2026): prova
+  // visual de CADA motivo de d.alertaBancario.motivos, com os MESMOS pontos/somas que já saíram
+  // prontos do Python (nenhuma conta nova aqui, só desenha) - formata pela `unidadePontos` de cada
+  // motivo (nunca escolhe formato por ticker/bolsa travado aqui). Sem histórico de 4 pontos (só
+  // Inadimplência tem fallback de 1 ponto só - `valorUnico`), mostra o valor único + fonte, nunca
+  // barra com ponto inventado.
+  const FMT_PONTOS = {
+    pct: v => `${f(v, 2)}%`, pct1: v => `${f(v, 1)}%`,
+    bi: v => `${d.moeda} ${qtd(v)}`, lpa: v => din(v, 2), reais: v => din(v, 2), reais4: v => din(v, 4),
   };
-  // Inadimplência (04/12/2026, follow-up do PR #113, evoluído pra série de 4 trimestres): com
-  // prova.pontos (4 trimestres completos em biblioteca.json), desenha barras igual Lucro/ROE/
-  // Dividendo (mesma escala visual de provaFundamentoHtml); sem isso, cai pro bloco de TEXTO
-  // antigo (1 ponto) - nunca barra com ponto inventado. Mesma posição do motivo no badge
-  // "Fundamentos em alerta" (primeiro, antes de Lucro).
-  const provaInadimplenciaHtml = prova => {
-    if (!prova) return '';
-    if (prova.pontos) {
-      if (!prova.subindo) return '';   // só mostra prova de inadimplência REALMENTE subindo
-      const vals = prova.pontos.map(p => p.valor);
+  const provaMotivoHtml = m => {
+    if (m.pontos && m.pontos.length) {
+      const fmt = FMT_PONTOS[m.unidadePontos] || (v => f(v, 2));
+      const vals = m.pontos.map(p => p.valor);
       const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
-      const cols = prova.pontos.map((p, i) => {
+      const cols = m.pontos.map((p, i) => {
         const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
         return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
-          <div class="pf-rot">${p.label}</div><div class="pf-val">${f(p.valor, 2)}%</div></div>`;
+          <div class="pf-rot">${p.label}</div><div class="pf-val">${fmt(p.valor)}</div></div>`;
       }).join('');
+      const atualHtml = tem(m.atual) ? `<div class="pf-atual">ROE atual (12 meses): <b>${fmt(m.atual)}</b></div>` : '';
       return `<div class="pf-item">
-        <div class="pf-titulo">Inadimplência</div>
+        <div class="pf-titulo">${m.tituloCurto}</div>
         <div class="pf-barras">${cols}</div>
-        <div class="pf-soma">${f(prova.somaAntes, 2)}% (2 primeiros) → ${f(prova.somaDepois, 2)}% (2 últimos)</div>
-        <div class="pf-frase">Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.</div>
+        <div class="pf-soma">${fmt(m.somaAntes)} (2 primeiros) → ${fmt(m.somaDepois)} (2 últimos)</div>
+        ${atualHtml}
+        <div class="pf-frase">${m.frase}</div>
       </div>`;
     }
-    return `<div class="pf-item">
-      <div class="pf-titulo">Inadimplência</div>
-      <div class="pf-valor-grande num">${f(prova.valor, 2)}%${prova.tri ? ` - ${prova.tri}` : ''}</div>
-      <div class="pf-frase">Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.</div>
-      <div class="pf-fonte-item">Fonte: <a href="${prova.link}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${prova.fonte}</a>${prova.pagina ? `, ${prova.pagina}` : ''}</div>
-    </div>`;
+    if (tem(m.valorUnico)) {
+      return `<div class="pf-item">
+        <div class="pf-titulo">${m.tituloCurto}</div>
+        <div class="pf-valor-grande num">${f(m.valorUnico, 2)}%${m.triUnico ? ` - ${m.triUnico}` : ''}</div>
+        <div class="pf-frase">${m.frase}</div>
+        ${m.fonteUnico ? `<div class="pf-fonte-item">Fonte: <a href="${m.linkUnico}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${m.fonteUnico}</a>${m.paginaUnico ? `, ${m.paginaUnico}` : ''}</div>` : ''}
+      </div>`;
+    }
+    return '';
   };
   const provaFundamentosHtml = () => {
-    const P = d.seloFundamentos && d.seloFundamentos.prova;
-    if (!P) return '';
-    // lucroPorAcao (28/11/2026, bug achado testando AAPL): vem pronto do Python, detectado pela
-    // FORMA do dado (campo "lpa" de contabil_sec.json x "lucro" de contabil_br.json) - nunca por
-    // ticker/bolsa travado aqui. EUA = LPA por ação (precisa de 2 casas, nunca bi/mi) + fonte SEC
-    // EDGAR; B3 = lucro total em R$ (continua em bi/mi) + fonte CVM.
-    const eua = !!P.lucroPorAcao;
-    const lucroFmt = eua ? v => `${d.moeda} ${f(v, 2)}` : v => `${d.moeda} ${qtd(v)}`;
-    const fonte = eua ? `Fonte: SEC EDGAR / ${d.ticker}. Lucro Contábil.`
-                      : `Fonte: CVM / Análise do Desempenho ${d.ticker}. Lucro Contábil.`;
-    const partes = [
-      provaInadimplenciaHtml(P.inadimplencia),
-      provaFundamentoHtml('Lucro', P.lucro, lucroFmt, 'Lucro Líquido Contábil caindo: empresa lucrando menos que antes.'),
-      provaFundamentoHtml('ROE', P.roe, v => `${f(v * 100, 1)}%`, 'ROE caindo: gerando menos lucro pra cada R$ de patrimônio.'),
-      provaFundamentoHtml('Dividendo', P.dividendo, v => din(v, 4), 'Dividendo reduzido: pagando menos que antes.'),
-    ].filter(Boolean);
+    const A = d.alertaBancario;
+    if (!A || !A.motivos || !A.motivos.length) return '';
+    const partes = A.motivos.map(provaMotivoHtml).filter(Boolean);
     if (!partes.length) return '';
+    // lucroPorAcao: card "lucro" com unidadePontos "pct1" quando vem do Selo de uma empresa dos
+    // EUA (LPA por ação, nunca bi/mi) - a frase de fonte embaixo das barras segue a MESMA regra.
+    const lucroEua = A.motivos.some(m => m.chave === 'lucro' && m.unidadePontos === 'lpa');
+    const fonte = lucroEua ? `Fonte: SEC EDGAR / ${d.ticker}. Lucro Contábil.`
+                          : `Fonte: CVM / Análise do Desempenho ${d.ticker}. Lucro Contábil.`;
     return `<div class="card pf-card" style="margin-top:10px">
       <div class="destaque">Por que está em alerta?</div>
       ${partes.join('')}
@@ -220,6 +180,7 @@ function montar(root, d) {
 
   /* ---------------- topo e decisão */
   $('selo-fund-topo').innerHTML = seloFundamentosTopoHtml();
+  $('prova-fundamento-topo').innerHTML = provaFundamentosHtml();
   $('t-nome').textContent = d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;
   // cabeçalho fixo (sticky, CSS): nome completo + bolsa + preço no topo da página. Ao rolar (classe
@@ -753,7 +714,7 @@ function montar(root, d) {
     const titulo = C ? 'Valuation (preço médio de 1 ano)' : fx.rotulo;
     el.innerHTML = `<h2>Faixa de preço <small>${titulo}</small></h2>
       <div class="pilha">
-        <div class="zona" style="--c:var(--verde)"><span class="rot">Faixa inferior</span><b class="num">até ${din(zO)}</b>${seloFundamentosHtml()}</div>
+        <div class="zona" style="--c:var(--verde)"><span class="rot">Faixa inferior</span><b class="num">até ${din(zO)}</b></div>
         <div class="zona" style="--c:var(--ardosia)"><span class="rot">Zona neutra</span><b class="num">${f(zO)} a ${f(zC)}</b></div>
         <div class="zona" style="--c:var(--ambar)"><span class="rot">Faixa superior</span><b class="num">acima de ${din(zC)}</b></div>
         <div class="card">
@@ -792,8 +753,7 @@ function montar(root, d) {
           </div>
           <div class="marca-baixo num"><span class="aqui-rot" style="${ancora(p)}"><b>${f(d.preco)}</b>Você está aqui</span></div>
         </div>
-      </div>
-      ${provaFundamentosHtml()}`;
+      </div>`;
   }
   renderFaixa();
 
