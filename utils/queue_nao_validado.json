@@ -125,7 +125,7 @@
   },
   "SANB11": {
     "motivo": "faixa de lucro encontrada sem confiança: ano da projeção não encontrado",
-    "data": "28/11/2026"
+    "data": "04/12/2026"
   },
   "SNDK": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
