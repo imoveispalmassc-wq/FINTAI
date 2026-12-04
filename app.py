@@ -25,6 +25,8 @@ import components.lpa_chart
 import components.retorno_chart
 import tela.dados
 import utils.banco
+import utils.biblioteca
+import utils.banco_biblioteca
 import utils.benchmarks
 import utils.dados_fixos
 import utils.fetch_guidance
@@ -36,7 +38,8 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.formato, utils.banco, utils.percentile, utils.signals, utils.benchmarks, utils.lynch, utils.override,
+for _modulo in (utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+                utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
                 components.retorno_chart, calculos, tela.dados):
     importlib.reload(_modulo)
@@ -414,6 +417,12 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}
+    # Bloco "Alerta + Cards" e "Banco - Biblioteca" (utils/banco_biblioteca.py): independentes do
+    # Bloco Banco acima (lêem só utils/biblioteca.json, nunca banco.json/override.py - decisão do
+    # usuário, 04/12/2026). None = não mostra nada.
+    dados = {**dados, "bancoAlerta": utils.banco_biblioteca.montar_alerta(
+                curto(ticker), dados.get("nome") or curto(ticker), d["info"]),
+             "bancoBiblioteca": utils.banco_biblioteca.montar_banco_biblioteca(curto(ticker), d["info"])}
     return dados
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"

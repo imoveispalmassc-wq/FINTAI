@@ -171,6 +171,48 @@ function montar(root, d) {
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
   })($('indicadores'));
 
+  /* ---------------- Alerta + Cards (utils/banco_biblioteca.py, Grupo 1) - independente do Selo
+     de Fundamentos e do Bloco Banco abaixo; lê só utils/biblioteca.json (decisão do usuário,
+     04/12/2026). Sem nenhum critério ruim: d.bancoAlerta é None e a seção não aparece. */
+  (function BancoAlerta(el) {
+    if (!el) return;
+    const A = d.bancoAlerta;
+    if (!A || !A.cards || !A.cards.length) { el.hidden = true; el.innerHTML = ''; return; }
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    el.innerHTML = `<h2>Alerta - ${esc(A.nomeBanco)}</h2>
+      <div class="selo-fund selo-fund-2" style="margin-top:0">
+        <b>Atenção aos fundamentos</b>
+        ${A.cards.map(c => `<span>${esc(c.linhaAlerta)}</span>`).join('')}
+      </div>
+      <div class="pilha" style="margin-top:12px">
+        ${A.cards.map(c => `<div class="card">
+          <strong>${esc(c.titulo)}</strong>
+          <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
+          <div class="nota" style="margin-top:8px">Fonte: <a href="${esc(c.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(c.fonte)}</a>${c.pagina ? `, ${esc(c.pagina)}` : ''}</div>
+        </div>`).join('')}
+      </div>`;
+    el.hidden = false;
+  })($('banco-alerta'));
+
+  /* ---------------- Banco - Biblioteca (utils/banco_biblioteca.py, Grupo 2: 6 indicadores sem
+     inadimplência) - mesmo padrão visual do Bloco Banco abaixo, lendo de outra fonte (biblioteca.json) */
+  (function BancoBiblioteca(el) {
+    if (!el) return;
+    const B = d.bancoBiblioteca;
+    if (!B) { el.hidden = true; el.innerHTML = ''; return; }
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const fmt = (v, u) => u === '%' ? `${f(v, 2)}%` : (u === 'R$' || u === 'US$') ? `${u} ${qtd(v)}` : `${f(v, 2)}${u ? ` ${esc(u)}` : ''}`;
+    const corpo = (B.linhas || []).map(L => `
+      <div class="lista-v" style="margin:10px 0 4px">
+        <div><span>${esc(L.rotulo)}${L.periodo ? ` <span class="nota">(${esc(L.periodo)})</span>` : ''}</span><b class="num">${fmt(L.valor, L.unidade)}</b></div>
+      </div>
+      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>${L.pagina && L.pagina !== L.fonte && !L.fonte.includes(L.pagina) ? `, ${esc(L.pagina)}` : ''}</div>`).join('');
+    el.innerHTML = `<h2>Banco - Biblioteca</h2>
+      <div class="sub">Custo do crédito, cobertura, carteira, margem, Basileia e capital principal · pesquisado com fonte oficial</div>
+      ${corpo}`;
+    el.hidden = false;
+  })($('banco-biblioteca'));
+
   /* ---------------- banco (utils/banco.py) - FIX duplicata aqui, na hora de desenhar */
   (function Banco(el) {
     if (!el) return;
@@ -194,7 +236,7 @@ function montar(root, d) {
   })($('banco'));
 
   const estreito = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
-  ['fundamentos', 'indicadores', 'banco'].forEach(id => {
+  ['fundamentos', 'indicadores', 'banco-alerta', 'banco', 'banco-biblioteca'].forEach(id => {
     const el = $(id);
     const h = el && el.querySelector(':scope > h2');
     if (!h) return;
@@ -212,11 +254,14 @@ function montar(root, d) {
     aplicar();
   });
 
-  const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], banco: ['graham', 'lynch'] };
+  const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], 'banco-alerta': ['graham', 'lynch'],
+    banco: ['graham', 'lynch'], 'banco-biblioteca': ['graham', 'lynch'] };
+  const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.bancoAlerta, 'banco-biblioteca': () => d.bancoBiblioteca };
   function aplicarModo(modo) {
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);
-      if (el) el.hidden = !modos.includes(modo) || (id === 'banco' && !d.banco);
+      const dado = DADO_DA_SECAO[id];
+      if (el) el.hidden = !modos.includes(modo) || (dado && !dado());
     });
   }
   let modoInicial = 'graham';
