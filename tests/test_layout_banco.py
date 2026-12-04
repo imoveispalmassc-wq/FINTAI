@@ -51,15 +51,36 @@ def test_grafico_duplicado_dentro_do_bloco_alerta_foi_removido():
     assert "Atenção aos fundamentos" not in DETALHE_FUNDO_JS   # badge não duplica aqui
 
 
-def test_prova_fundamento_topo_existe_logo_abaixo_do_selo_do_topo():
-    """"Por que está em alerta?" (provaFundamentosHtml) fica no elemento #prova-fundamento-topo,
-    declarado no HTML logo depois de #selo-fund-topo e antes do gráfico/abas de modo - nunca
-    dentro da Faixa de preço (onde morava antes desta mudança)."""
-    m = re.search(r'<div id="selo-fund-topo"></div>\s*<div id="prova-fundamento-topo">', DETALHE_HTML)
-    assert m is not None
-    assert "$('prova-fundamento-topo').innerHTML = provaFundamentosHtml();" in DETALHE_JS
+def test_prova_fundamento_fica_depois_da_faixa_antes_da_tendencia():
+    """"Por que está em alerta?" (provaFundamentosHtml) fica no elemento #prova-fundamento, DEPOIS
+    de #faixa e ANTES de #tendencia (05/12/2026, correção de ordem - item 4 estava colado no selo,
+    antes do gráfico de preço; o usuário pediu pra mover pra depois de "Faixas de preço", item 3)."""
+    assert DETALHE_HTML.index('id="faixa"') < DETALHE_HTML.index('id="prova-fundamento"') < DETALHE_HTML.index('id="tendencia"')
+    assert '<div id="prova-fundamento-topo">' not in DETALHE_HTML   # posição antiga, não existe mais
+    assert "$('prova-fundamento').innerHTML = provaFundamentosHtml();" in DETALHE_JS
     # garante que não ficou nenhuma chamada perdida dentro de renderFaixa (posição antiga)
     assert DETALHE_JS.count("provaFundamentosHtml()") == 1
+
+
+def test_ordem_fixa_da_pagina_1_a_12():
+    """Ordem travada pelo usuário (05/12/2026), de cima pra baixo, sem exceção:
+    1. selo + gráfico de preço; 2. decisão/zona/DY; 3. Faixas de preço; 4. "Por que está em
+    alerta?"; 5. Tendência e força; 6. Mínimo/máximo/ponto médio; 7. bloco de cada modo (Lucro por
+    ação); [gráfico nativo de LPA, fora do DOM destes 2 componentes]; 8. Lucro e Preço vs Lucro;
+    9. Indicadores; 10. Banco; 11. Alerta - [Nome]; [Retorno acumulado, 3º componente nativo do
+    Streamlit, fora do DOM destes 2 arquivos]."""
+    def pos(html, id_):
+        m = re.search(rf'id="{id_}"', html)
+        assert m is not None, f'id="{id_}" não encontrado'
+        return m.start()
+
+    ordem_topo = ["selo-fund-topo", "grafico", "decisao", "faixa", "prova-fundamento", "tendencia", "minmax", "modo-bloco"]
+    posicoes_topo = [pos(DETALHE_HTML, i) for i in ordem_topo]
+    assert posicoes_topo == sorted(posicoes_topo), f"ordem errada em detalhe.html: {ordem_topo}"
+
+    ordem_fundo = ["fundamentos", "indicadores", "banco", "banco-alerta"]
+    posicoes_fundo = [pos(DETALHE_FUNDO_HTML, i) for i in ordem_fundo]
+    assert posicoes_fundo == sorted(posicoes_fundo), f"ordem errada em detalhe_fundo.html: {ordem_fundo}"
 
 
 def test_selo_topo_aparece_so_1_vez_no_codigo():

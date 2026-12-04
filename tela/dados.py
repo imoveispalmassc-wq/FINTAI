@@ -724,7 +724,7 @@ _FRASES_ALERTA = {
     "roe": "ROE caindo: gerando menos lucro pra cada R$ de patrimônio.",
     "dividendo": "Dividendo reduzido: pagando menos que antes.",
 }
-_UNIDADE_PONTOS_SELO = {"inadimplencia": "pct", "roe": "pct1", "dividendo": "reais4"}
+_UNIDADE_PONTOS_SELO = {"inadimplencia": "pct", "roe": "frac1", "dividendo": "reais4"}
 _TITULOS_CURTOS = {"inadimplencia": "Inadimplência", "lucro": "Lucro", "roe": "ROE", "dividendo": "Dividendo"}
 
 
@@ -793,6 +793,10 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
                 m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
                         unidadePontos="lpa" if P.get("lucroPorAcao") else "bi")
             elif chave == "roe" and prova:
+                # "frac1": ROE do Selo vem FRAÇÃO (lucro/patrimônio, ex. 0,028 - ver
+                # tela.dados._roe_trimestral), precisa de ×100 pra virar "%" (bug achado em
+                # produção, BBAS3 mostrando "0,0%": reusava "pct1" do bancoAlerta, que já vem em
+                # PERCENTUAL - utils/banco_biblioteca.py lê direto de biblioteca.json - sem ×100).
                 m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
                         unidadePontos=_UNIDADE_PONTOS_SELO["roe"], atual=prova.get("atual"))
             elif chave == "dividendo" and prova:
