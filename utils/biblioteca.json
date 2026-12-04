@@ -134,7 +134,39 @@
       "valor": {
         "periodo": "3T26",
         "unidade": "%",
-        "valor": 6.08
+        "valor": 6.08,
+        "serie": {
+          "3T25": {
+            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (INAD+90d) - coluna retrospectiva Set/25",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
+            "pagina": "p. 14",
+            "valor": 4.51
+          },
+          "4T25": {
+            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (INAD+90d)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
+            "pagina": "p. 14",
+            "valor": 5.17
+          },
+          "1T26": {
+            "fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (INAD+90d)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
+            "pagina": "p. 13",
+            "valor": 5.05
+          },
+          "2T26": {
+            "fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (INAD+90d)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 5.61
+          },
+          "3T26": {
+            "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 6.08
+          }
+        }
       }
     },
     "banco_lucro_trimestral": {

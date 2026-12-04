@@ -120,6 +120,36 @@ function montar(root, d) {
       <div class="pf-frase">${fraseCaindo}</div>
     </div>`;
   };
+  // Inadimplência (04/12/2026, follow-up do PR #113, evoluído pra série de 4 trimestres): com
+  // prova.pontos (4 trimestres completos em biblioteca.json), desenha barras igual Lucro/ROE/
+  // Dividendo (mesma escala visual de provaFundamentoHtml); sem isso, cai pro bloco de TEXTO
+  // antigo (1 ponto) - nunca barra com ponto inventado. Mesma posição do motivo no badge
+  // "Fundamentos em alerta" (primeiro, antes de Lucro).
+  const provaInadimplenciaHtml = prova => {
+    if (!prova) return '';
+    if (prova.pontos) {
+      if (!prova.subindo) return '';   // só mostra prova de inadimplência REALMENTE subindo
+      const vals = prova.pontos.map(p => p.valor);
+      const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
+      const cols = prova.pontos.map((p, i) => {
+        const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
+        return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
+          <div class="pf-rot">${p.label}</div><div class="pf-val">${f(p.valor, 2)}%</div></div>`;
+      }).join('');
+      return `<div class="pf-item">
+        <div class="pf-titulo">Inadimplência</div>
+        <div class="pf-barras">${cols}</div>
+        <div class="pf-soma">${f(prova.somaAntes, 2)}% (2 primeiros) → ${f(prova.somaDepois, 2)}% (2 últimos)</div>
+        <div class="pf-frase">Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.</div>
+      </div>`;
+    }
+    return `<div class="pf-item">
+      <div class="pf-titulo">Inadimplência</div>
+      <div class="pf-valor-grande num">${f(prova.valor, 2)}%${prova.tri ? ` - ${prova.tri}` : ''}</div>
+      <div class="pf-frase">Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.</div>
+      <div class="pf-fonte-item">Fonte: <a href="${prova.link}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${prova.fonte}</a>${prova.pagina ? `, ${prova.pagina}` : ''}</div>
+    </div>`;
+  };
   const provaFundamentosHtml = () => {
     const P = d.seloFundamentos && d.seloFundamentos.prova;
     if (!P) return '';
@@ -132,6 +162,7 @@ function montar(root, d) {
     const fonte = eua ? `Fonte: SEC EDGAR / ${d.ticker}. Lucro Contábil.`
                       : `Fonte: CVM / Análise do Desempenho ${d.ticker}. Lucro Contábil.`;
     const partes = [
+      provaInadimplenciaHtml(P.inadimplencia),
       provaFundamentoHtml('Lucro', P.lucro, lucroFmt, 'Lucro Líquido Contábil caindo: empresa lucrando menos que antes.'),
       provaFundamentoHtml('ROE', P.roe, v => `${f(v * 100, 1)}%`, 'ROE caindo: gerando menos lucro pra cada R$ de patrimônio.'),
       provaFundamentoHtml('Dividendo', P.dividendo, v => din(v, 4), 'Dividendo reduzido: pagando menos que antes.'),

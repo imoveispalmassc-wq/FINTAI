@@ -563,6 +563,57 @@ def _inadimplencia_banco_texto(ticker_curto: str | None, info: dict | None, *,
     return f"Inadimplência alta ({f'{valor:.2f}'.replace('.', ',')}%)"
 
 
+ORDEM_TRIMESTRES_INADIMPLENCIA = ("4T25", "1T26", "2T26", "3T26")  # mesma janela travada de
+# `utils/banco_biblioteca.py` (Lucro/ROE/Dividendo) - mais antigo -> mais novo.
+
+
+def _inadimplencia_banco_prova(ticker_curto: str | None, info: dict | None, *,
+                               dados: dict | None = None) -> dict | None:
+    """Dado bruto da Inadimplência 90 dias pra `selo["prova"]["inadimplencia"]` ("Por que está em
+    alerta?", `tela/detalhe.js`) - decisão do usuário (04/12/2026, evolução do follow-up do PR #113):
+    com histórico de 4 trimestres (`valor.serie` em `utils/biblioteca.json`, mesmo formato de
+    `banco_lucro_trimestral`/`banco_roe`), desenha barras igual Lucro/ROE/Dividendo, reusando
+    `_tendencia_detalhe` (mesma lógica de soma 2 vs 2) em vez de duplicar a conta. Sem os 4 pontos
+    completos, cai pro bloco de TEXTO antigo (1 ponto, trimestre mais recente) - nunca inventa
+    ponto nem usa fonte de outro trimestre como fallback (mesma regra de
+    `utils.banco_biblioteca._serie_em_ordem`, duplicada aqui de propósito, pois os 2 módulos são
+    independentes).
+
+    Mesma regra de banco + fonte completa (fonte+link+página) de `_inadimplencia_banco_texto`
+    (PR #113, já mergeado) - duplicada aqui de propósito, pra não mexer naquela função. Não-banco:
+    None. Devolve `{**_tendencia_detalhe, "subindo": bool}` (barras) ou
+    `{"valor": float, "tri": str, "fonte": str, "link": str, "pagina": str}` (texto, fallback) ou
+    None."""
+    if not eh_banco(info) or not ticker_curto:
+        return None
+    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    if not reg:
+        return None
+    v = reg.get("valor") or {}
+    serie = v.get("serie") or {}
+    pontos = []
+    for tri in ORDEM_TRIMESTRES_INADIMPLENCIA:
+        ponto = serie.get(tri)
+        if not isinstance(ponto, dict):
+            continue
+        valor_p = ponto.get("valor")
+        if not isinstance(valor_p, (int, float)) or isinstance(valor_p, bool):
+            continue
+        if not all(str(ponto.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
+            continue
+        pontos.append({"label": tri, "valor": float(valor_p)})
+    detalhe = _tendencia_detalhe(pontos)
+    if detalhe:
+        return {**detalhe, "subindo": not detalhe["caindo"]}
+    if not all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
+        return None
+    valor = v.get("valor")
+    if not isinstance(valor, (int, float)) or isinstance(valor, bool):
+        return None
+    return {"valor": float(valor), "tri": str(v.get("periodo") or ""),
+           "fonte": str(reg["fonte"]), "link": str(reg["link"]), "pagina": str(reg["pagina"])}
+
+
 def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
                       ticker_curto: str | None = None, info: dict | None = None,
                       dados_biblioteca: dict | None = None) -> dict | None:
@@ -600,6 +651,11 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
     `titulo` nem `subtexto` - só a lista de motivos (`avaliar_fundamentos` continua 100% igual,
     decidindo nível só por Lucro/ROE/Dividendo, como antes). Não-banco ou sem o dado na biblioteca:
     `selo["motivos"]` fica exatamente como já era.
+
+    `selo["prova"]["inadimplencia"]` (04/12/2026, follow-up do PR #113, depois evoluído pra série de
+    4 trimestres - ver `_inadimplencia_banco_prova`): mesma regra (só banco, só com fonte completa);
+    com os 4 trimestres completos, barras iguais Lucro/ROE/Dividendo; com menos, cai pro bloco de
+    TEXTO (1 ponto). None quando não se aplica.
     """
     if not lpa_sec or lpa_sec.get("status") != "ok":
         return None
@@ -632,6 +688,7 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
         "roe": {**roe_detalhe, "atual": roe_atual} if roe_detalhe else None,
         "dividendo": dividendo_detalhe,
         "lucroPorAcao": lucro_por_acao,
+        "inadimplencia": _inadimplencia_banco_prova(ticker_curto, info, dados=dados_biblioteca),
     }
     return selo
 
