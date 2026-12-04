@@ -517,6 +517,109 @@
       "valor": 2.12
     }
   },
+  "ITUB4": {
+    "banco_inadimplencia_90d": {
+      "data_hora": "04/12/2026 16:00",
+      "fonte": "Itaú Unibanco, RAO (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+      "pagina": "p. 5",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "fonte": "Itaú Unibanco, RAO 4T25 (Índice de Inadimplência (90 dias) - Total)",
+            "link": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2",
+            "pagina": "p. 5",
+            "valor": 1.9
+          },
+          "1T26": {
+            "fonte": "Itaú Unibanco, RAO 1T26 (Índice de Inadimplência (90 dias) - Total)",
+            "link": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2",
+            "pagina": "p. 5",
+            "valor": 1.9
+          },
+          "2T26": {
+            "fonte": "Itaú Unibanco, RAO 3T26, coluna comparativa 2T26 (Nonperforming Loans Ratio (90 days overdue) - Total)",
+            "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+            "pagina": "p. 5",
+            "valor": 1.9
+          },
+          "3T26": {
+            "fonte": "Itaú Unibanco, RAO 3T26 (Nonperforming Loans Ratio (90 days overdue) - Total)",
+            "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+            "pagina": "p. 5",
+            "valor": 2.0
+          }
+        }
+      }
+    },
+    "banco_lucro_trimestral": {
+      "data_hora": "04/12/2026 16:00",
+      "fonte": "Itaú Unibanco, RAO (4T25/1T26/2T26/3T26), linha \"Lucro Líquido\" (conciliação contábil x gerencial) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "fonte": "Itaú Unibanco, RAO 4T25, Conciliação entre o Resultado Contábil e Gerencial, linha \"Lucro Líquido\" (base: contábil)",
+            "link": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2",
+            "pagina": "p. 6",
+            "valor": 11937000000.0
+          },
+          "1T26": {
+            "fonte": "Itaú Unibanco, RAO 1T26, Conciliação entre o Resultado Contábil e Gerencial, linha \"Lucro Líquido\" (base: contábil)",
+            "link": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2",
+            "pagina": "p. 6",
+            "valor": 11938000000.0
+          },
+          "2T26": {
+            "fonte": "Itaú Unibanco, RAO 3T26, coluna comparativa 2T26, Managerial Income Statement / Reconciliation, linha \"Net Income\" (base: contábil)",
+            "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+            "pagina": "p. 6",
+            "valor": 12181000000.0
+          },
+          "3T26": {
+            "fonte": "Itaú Unibanco, RAO 3T26, Managerial Income Statement / Reconciliation, linha \"Net Income\" (base: contábil)",
+            "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+            "pagina": "p. 6",
+            "valor": 12164000000.0
+          }
+        }
+      }
+    },
+    "banco_roe": {
+      "data_hora": "04/12/2026 16:00",
+      "fonte": "Itaú Unibanco, RAO (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie - base: Retorno Recorrente Gerencial sobre o Patrimônio Líquido Médio Anualizado - Consolidado (recorrente, igual ao padrão já usado em BBAS3/BBDC4)",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "fonte": "Itaú Unibanco, RAO 4T25 (Retorno Recorrente Gerencial sobre o Patrimônio Líquido Médio Anualizado - Consolidado)",
+            "link": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2",
+            "pagina": "p. 5",
+            "valor": 24.4
+          },
+          "1T26": {
+            "fonte": "Itaú Unibanco, RAO 1T26 (Retorno Recorrente Gerencial sobre o Patrimônio Líquido Médio Anualizado - Consolidado)",
+            "link": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2",
+            "pagina": "p. 5",
+            "valor": 24.8
+          },
+          "2T26": {
+            "fonte": "Itaú Unibanco, RAO 3T26, coluna comparativa 2T26 (Recurring Managerial Return on Average Equity - Annualized - Consolidated)",
+            "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+            "pagina": "p. 5",
+            "valor": 24.3
+          },
+          "3T26": {
+            "fonte": "Itaú Unibanco, RAO 3T26 (Recurring Managerial Return on Average Equity - Annualized - Consolidated)",
+            "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+            "pagina": "p. 5",
+            "valor": 23.6
+          }
+        }
+      }
+    }
+  },
   "MSFT": {
     "lpa_atual": {
       "data_hora": "29/11/2026 12:28",

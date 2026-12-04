@@ -11,5 +11,19 @@
     "acoes": 12888732761,
     "fonte_acoes": "Petrobras, demonstrações financeiras 3T26 (6-K SEC, nota 26): ON 7.442.231.382 + PN 5.446.501.379 = 12.888.732.761 em 30/09/2026 (média ponderada igual, sem tesouraria)",
     "url_acoes": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426005249/pbrfs3q26rs_6k.htm"
+  },
+  "BBDC4": {
+    "linha": "Lucro Líquido Contábil",
+    "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+    "acoes": 10592012028,
+    "fonte_acoes": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (CVM), Notas Explicativas, Nota 27(a) \"Composição do capital social em quantidade de ações\", linha Subtotal: ON 5.303.870.781 + PN 5.288.141.247 = 10.592.012.028 em 30/09/2026 (total emitido, sem Units, Bradesco não tem Units)",
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+  },
+  "ITUB4": {
+    "linha": "Lucro Líquido",
+    "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido (base: contábil)",
+    "acoes": 11022000000,
+    "fonte_acoes": "Itaú Unibanco, RAO 3T26 (CDN oficial do RI), \"Number of Total Shares at the end of the period\" (capital total emitido, líquido de tesouraria), 30/09/2026",
+    "url_acoes": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
   }
 }

@@ -61,6 +61,13 @@
         "link": "https://www.bradescori.com.br/",
         "pagina": "Análise do Desempenho 3T26"
       },
+      "pdd": {
+        "valor": 11492000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Despesa de Provisão com Perdas Esperadas, antes da recuperação de créditos baixados)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 12",
+        "exibir_como": "R$ 11,49 bi"
+      },
       "custo_credito": {
         "valor": 10642000000, "unidade": "R$", "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Despesa de PDD Expandida)",
@@ -99,6 +106,50 @@
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Capital Principal)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 23"
+      }
+    }
+  },
+  "ITUB4": {
+    "ri": ["itau.com.br", "mziq.com"],
+    "indicadores": {
+      "inadimplencia_90d": {
+        "valor": 2.0, "unidade": "%", "periodo": "3T26",
+        "fonte": "Itaú Unibanco, RAO 3T26 (Nonperforming Loans Ratio (90 days overdue) - Total)",
+        "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+        "pagina": "p. 5"
+      },
+      "custo_credito": {
+        "valor": 10415000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Itaú Unibanco, RAO 3T26, Demonstração de Resultado (Cost of Credit)",
+        "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+        "pagina": "p. 7",
+        "exibir_como": "R$ 10,42 bi"
+      },
+      "carteira_credito": {
+        "valor": 1544449000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Itaú Unibanco, RAO 3T26 (Total Credit Portfolio, including Financial Guarantees Provided and Private Securities)",
+        "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+        "pagina": "p. 5",
+        "exibir_como": "R$ 1,54 tri"
+      },
+      "margem_financeira": {
+        "valor": 34611000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Itaú Unibanco, RAO 3T26 (Managerial Financial Margin)",
+        "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+        "pagina": "p. 5",
+        "exibir_como": "R$ 34,61 bi"
+      },
+      "basileia": {
+        "valor": 15.4, "unidade": "%", "periodo": "3T26",
+        "fonte": "Itaú Unibanco, RAO 3T26 (Solvency Ratio - Prudential Conglomerate (BIS Ratio))",
+        "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+        "pagina": "p. 5"
+      },
+      "capital_principal": {
+        "valor": 12.7, "unidade": "%", "periodo": "3T26",
+        "fonte": "Itaú Unibanco, RAO 3T26 (Common Equity Tier I - BIS III)",
+        "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+        "pagina": "p. 5"
       }
     }
   }
