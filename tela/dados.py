@@ -836,6 +836,14 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
     if not motivos:
         return None
     ordenados = [motivos[c] for c in _ORDEM_ALERTA if c in motivos]
+    # Fix (04/12/2026, bug achado com dado real de ITUB4): `bancoAlerta` pode acrescentar um motivo
+    # que o Selo nem avalia (Inadimplência não existe em `avaliar_fundamentos`), deixando `ordenados`
+    # maior do que o Selo contava sozinho - sem isso, o subtexto do Nível 1 ("1 fundamento em
+    # alerta") ficava errado quando a lista final tinha 2+ motivos. Só recalcula a CONTAGEM do
+    # texto; nunca muda nivel/titulo/cor (essas continuam decisão só do Selo, como documentado
+    # acima) nem a regra de quando o Nível 1 dispara.
+    if nivel == 1 and len(ordenados) != 1:
+        subtexto = f"{len(ordenados)} fundamentos em alerta. Verifique antes de decidir."
     cards = [m for m in ordenados if m.get("titulo") and m.get("texto")]
     return {"nivel": nivel, "titulo": titulo, "subtexto": subtexto, "nomeBanco": nome_banco,
            "motivos": ordenados, "cards": cards}
