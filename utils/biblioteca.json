@@ -52,6 +52,28 @@
         "tipo": "guidance"
       }
     },
+    "inadimplencia_agro_90d_3t26": {
+      "data_hora": "04/12/2026 00:36",
+      "fonte": "Análise do Desempenho 3T26 - Figura 43",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "79",
+      "valor": {
+        "figura": 43,
+        "indicador": "INAD+90d Agro",
+        "pagina_documento": 79,
+        "pagina_pdf": 81,
+        "periodo": "3T26",
+        "serie": {
+          "Dez/25": 6.09,
+          "Jun/26": 6.27,
+          "Mar/26": 6.22,
+          "Set/25": 4.84,
+          "Set/26": 6.92
+        },
+        "unidade": "%",
+        "valor": 6.92
+      }
+    },
     "lpa_atual": {
       "data_hora": "27/11/2026 12:36",
       "fonte": "Perplexity, confirmado pela API do Claude (RI, Sumário do Resultado 3T26)",
