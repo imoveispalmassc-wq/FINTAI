@@ -38,12 +38,62 @@
     }
   },
   "BBAS3": {
+    "custo_credito_guidance_2026": {
+      "data_hora": "04/12/2026 00:24",
+      "fonte": "Fato Relevante - Projeções 2026 revisadas - 11/11/2026",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1587982&numSequencia=1112688&numVersao=1",
+      "pagina": "1",
+      "valor": {
+        "item": 5,
+        "max": 83000000000,
+        "min": 80000000000,
+        "periodo": "2026",
+        "realizado_9M26": 58600000000,
+        "tipo": "guidance"
+      }
+    },
+    "inadimplencia_agro_90d_3t26": {
+      "data_hora": "04/12/2026 00:36",
+      "fonte": "Análise do Desempenho 3T26 - Figura 43",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "79",
+      "valor": {
+        "figura": 43,
+        "indicador": "INAD+90d Agro",
+        "pagina_documento": 79,
+        "pagina_pdf": 81,
+        "periodo": "3T26",
+        "serie": {
+          "Dez/25": 6.09,
+          "Jun/26": 6.27,
+          "Mar/26": 6.22,
+          "Set/25": 4.84,
+          "Set/26": 6.92
+        },
+        "unidade": "%",
+        "valor": 6.92
+      }
+    },
     "lpa_atual": {
       "data_hora": "27/11/2026 12:36",
       "fonte": "Perplexity, confirmado pela API do Claude (RI, Sumário do Resultado 3T26)",
       "link": "https://filemanager-cdn.mziq.com/published/5760dff3-15e1-4962-9e81-322a0b3d0bbd/0e3bf08c-f87e-4e9a-b013-191b564d84cf",
       "pagina": "Sumário do Resultado, p. 3",
       "valor": 0.21
+    },
+    "lucro_ajustado_guidance_2026": {
+      "data_hora": "04/12/2026 00:24",
+      "fonte": "Fato Relevante - Projeções 2026 revisadas - 11/11/2026",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1587982&numSequencia=1112688&numVersao=1",
+      "pagina": "1",
+      "valor": {
+        "item": 5,
+        "max": 11000000000,
+        "min": 9000000000,
+        "periodo": "2026",
+        "realizado_9M26": 8600000000,
+        "tipo": "guidance"
+      }
     }
   },
   "GOOGL": {
@@ -73,6 +123,15 @@
       "pagina": "Earnings release 3T FY27, resumo e reconciliação GAAP/non-GAAP (sem paginação indicada)",
       "valor": 2.7,
       "valor_ajustado": 2.68
+    }
+  },
+  "PETR4": {
+    "lpa_atual": {
+      "data_hora": "29/11/2026 23:27",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, Form 6-K (demonstrações financeiras 3T26 em US$), demonstração de resultados)",
+      "link": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426005248/pbrfs3q26usd_6k.htm",
+      "pagina": "demonstração de resultados, p. 4",
+      "valor": 0.6
     }
   },
   "TSLA": {
