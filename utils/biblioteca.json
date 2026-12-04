@@ -183,30 +183,30 @@
     },
     "banco_roe": {
       "data_hora": "04/12/2026 02:22",
-      "fonte": "BB, Análise do Desempenho (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "fonte": "BB, Análise do Desempenho (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie - base: lucro líquido ajustado (nota: Glossário p.120 - RSPL = lucro líquido ajustado / PL médio); rótulo completo: \"Retorno sobre Patrimônio Líquido Anualizado (RSPL)\"",
       "valor": {
         "periodoAtual": "3T26",
         "serie": {
           "1T26": {
-            "fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL)) - base: lucro líquido ajustado (nota: Glossário p.120 - RSPL = lucro líquido ajustado / PL médio); rótulo completo: \"Retorno sobre Patrimônio Líquido Anualizado (RSPL)\"",
             "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
             "pagina": "p. 13",
             "valor": 7.3
           },
           "2T26": {
-            "fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL)) - base: lucro líquido ajustado (nota: Glossário p.120 - RSPL = lucro líquido ajustado / PL médio); rótulo completo: \"Retorno sobre Patrimônio Líquido Anualizado (RSPL)\"",
             "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
             "pagina": "p. 13",
             "valor": 8.3
           },
           "3T26": {
-            "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL)) - base: lucro líquido ajustado (nota: Glossário p.120 - RSPL = lucro líquido ajustado / PL médio); rótulo completo: \"Retorno sobre Patrimônio Líquido Anualizado (RSPL)\"",
             "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
             "pagina": "p. 13",
             "valor": 2.8
           },
           "4T25": {
-            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL)) - base: lucro líquido ajustado (nota: Glossário p.120 - RSPL = lucro líquido ajustado / PL médio); rótulo completo: \"Retorno sobre Patrimônio Líquido Anualizado (RSPL)\"",
             "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
             "pagina": "p. 14",
             "valor": 12.4
