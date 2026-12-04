@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from calculos import calcular
-from tela.dados import _fundamentos_selo, series_do_grafico
+from tela.dados import _alerta_bancario, _fundamentos_selo, _tendencia_detalhe, series_do_grafico
 
 
 def _hist():
@@ -796,3 +796,81 @@ def test_fundamentos_selo_prova_inadimplencia_bbdc4_real_mostra_barras_com_info_
     ]
     assert prova["subindo"] is True
     assert s["motivos"][0] == "Inadimplência alta (4,60%)"
+
+
+# ---------------- _alerta_bancario (04/12/2026, padronização do alerta - pedido do usuário:
+# PR #115 tinha criado 2 visuais diferentes pra BBAS3 e BBDC4; fonte ÚNICA de dado pros 2) ----------
+
+def _card(chave, titulo_curto, linha, texto, fontes, **extra):
+    base = {"chave": chave, "tituloCurto": titulo_curto, "linhaAlerta": linha, "titulo": titulo_curto,
+           "texto": texto, "fontes": fontes, "pontos": None, "somaAntes": None, "somaDepois": None,
+           "unidadePontos": None, "valorUnico": None, "triUnico": None}
+    base.update(extra)
+    return base
+
+
+FONTE_CARD = [{"trimestre": "3T26", "fonte": "Bradesco", "link": "https://www.rad.cvm.gov.br/x", "pagina": "p. 41"}]
+
+
+def test_alerta_bancario_nenhum_dos_2_e_none():
+    assert _alerta_bancario(None, None) is None
+
+
+def test_alerta_bancario_so_bancoalerta_bbdc4_like():
+    """BBDC4 real: sem seloFundamentos (sem lucro trimestral em contabil_br.json), só bancoAlerta
+    com 1 card (Inadimplência). titulo cai pro texto fixo "Atenção aos fundamentos"."""
+    banco_alerta = {"nomeBanco": "Bradesco", "cards": [
+        _card("inadimplencia", "Inadimplência", "Inadimplência alta (4,60%)",
+             "Inadimplência alta: mais clientes...", FONTE_CARD,
+             pontos=[{"label": "4T25", "valor": 4.1}, {"label": "1T26", "valor": 4.2},
+                    {"label": "2T26", "valor": 4.3}, {"label": "3T26", "valor": 4.6}],
+             somaAntes=8.3, somaDepois=8.9, unidadePontos="pct"),
+    ]}
+    A = _alerta_bancario(None, banco_alerta)
+    assert A is not None
+    assert A["nivel"] is None and A["titulo"] == "Atenção aos fundamentos" and A["nomeBanco"] == "Bradesco"
+    assert len(A["motivos"]) == 1 and A["motivos"][0]["chave"] == "inadimplencia"
+    assert len(A["cards"]) == 1 and A["cards"][0]["titulo"] == "Inadimplência"
+
+
+def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
+    """BBAS3 real: Selo E bancoAlerta têm Inadimplência/Lucro/ROE/Dividendo - cada métrica aparece
+    só 1 vez em "motivos" (nunca 2 barras pra Inadimplência), mas o card detalhado (titulo/texto/
+    fonte por trimestre) continua vindo de bancoAlerta mesmo quando o Selo também cobre a métrica -
+    nunca descarta a fonte detalhada só porque o Selo decidiu primeiro."""
+    lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
+                                      {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
+    inad_prova = {"pontos": [{"label": "4T25", "valor": 5.17}, {"label": "1T26", "valor": 5.05},
+                            {"label": "2T26", "valor": 5.61}, {"label": "3T26", "valor": 6.08}],
+                 "somaAntes": 10.22, "somaDepois": 11.69, "caindo": False, "subindo": True}
+    selo = {"nivel": 3, "titulo": "Fundamentos em alerta", "subtexto": "sub",
+           "motivos": ["Inadimplência alta (6,08%)", "Lucro em queda"],
+           "prova": {"lucro": lucro_prova, "roe": None, "dividendo": None, "lucroPorAcao": False,
+                     "inadimplencia": inad_prova}}
+    banco_alerta = {"nomeBanco": "Banco do Brasil", "cards": [
+        _card("inadimplencia", "Inadimplência", "Inadimplência alta (6,08%)", "texto inad", FONTE_CARD),
+        _card("lucro", "Lucro", "Lucro em queda (R$ 1,22 bi)", "texto lucro", FONTE_CARD),
+    ]}
+    A = _alerta_bancario(selo, banco_alerta)
+    assert A["nivel"] == 3 and A["titulo"] == "Fundamentos em alerta" and A["nomeBanco"] == "Banco do Brasil"
+    chaves = [m["chave"] for m in A["motivos"]]
+    assert chaves == ["inadimplencia", "lucro"]   # ordem fixa, cada métrica 1 vez só
+    assert A["motivos"][0]["pontos"] == inad_prova["pontos"]   # barra vem do Selo (prioridade)
+    cards_chaves = [c["chave"] for c in A["cards"]]
+    assert cards_chaves == ["inadimplencia", "lucro"]   # card detalhado continua vindo de bancoAlerta
+    assert A["cards"][0]["texto"] == "texto inad"
+
+
+def test_alerta_bancario_selo_sem_bancoalerta_nunca_ganha_card_detalhado():
+    """Selo de uma empresa que não é banco (sem bancoAlerta): motivo aparece no topo/barras, mas
+    SEM card detalhado embaixo (nenhuma fonte por trimestre existe pra inventar um)."""
+    lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
+                                      {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
+    selo = {"nivel": 2, "titulo": "Fundamentos em alerta", "subtexto": "sub",
+           "motivos": ["Lucro em queda"],
+           "prova": {"lucro": lucro_prova, "roe": None, "dividendo": None, "lucroPorAcao": False,
+                     "inadimplencia": None}}
+    A = _alerta_bancario(selo, None)
+    assert A is not None and A["nomeBanco"] is None
+    assert len(A["motivos"]) == 1 and A["motivos"][0]["chave"] == "lucro"
+    assert A["cards"] == []

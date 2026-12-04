@@ -171,46 +171,26 @@ function montar(root, d) {
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
   })($('indicadores'));
 
-  /* ---------------- Alerta + Cards (utils/banco_biblioteca.py, Grupo 1) - independente do Selo
-     de Fundamentos e do Bloco Banco abaixo; lê só utils/biblioteca.json (decisão do usuário,
-     04/12/2026). Sem nenhum critério ruim: d.bancoAlerta é None e a seção não aparece. */
+  /* ---------------- Alerta + Cards - PADRÃO ÚNICO (04/12/2026, pedido do usuário: padronizar o
+     alerta entre bancos). Lê SÓ d.alertaBancario (tela.dados._alerta_bancario, já funde
+     seloFundamentos + bancoAlerta numa fonte única - nenhuma lógica de qual sistema usar aqui).
+     Só os cards com título/texto/fonte detalhada (sempre vindos de utils/banco_biblioteca.py,
+     biblioteca.json) - nunca um motivo só do Selo sem fonte própria por trimestre. SEM selo/barra
+     aqui (removidos de propósito, 04/12/2026): o badge já aparece 1x no topo (tela/detalhe.js) e
+     as barras em "Por que está em alerta?" logo abaixo dele - mostrar de novo aqui seria duplicar
+     o mesmo selo/gráfico 2x na mesma tela. Sem nenhum card: d.alertaBancario é None ou sem
+     `cards`, e a seção não aparece. */
   (function BancoAlerta(el) {
     if (!el) return;
-    const A = d.bancoAlerta;
+    const A = d.alertaBancario;
     if (!A || !A.cards || !A.cards.length) { el.hidden = true; el.innerHTML = ''; return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    // Barras (04/12/2026, PR de layout): card com c.pontos (4 trimestres completos na série, ex.
-    // Inadimplência do BBDC4/BBAS3) desenha barras - MESMA classe .pf-* de tela/detalhe.js
-    // (provaFundamentoHtml), já disponível aqui (os 2 componentes compartilham o mesmo CSS).
-    // Card sem pontos (ponto único, ou Lucro/ROE/Dividendo - não mexidos) continua só texto.
-    const cardHtml = c => {
-      if (!c.pontos) {
-        return `<div class="card">
-          <strong>${esc(c.titulo)}</strong>
-          <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
-          <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
-        </div>`;
-      }
-      const vals = c.pontos.map(p => p.valor);
-      const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
-      const cols = c.pontos.map((p, i) => {
-        const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
-        return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
-          <div class="pf-rot">${esc(p.label)}</div><div class="pf-val">${f(p.valor, 2)}%</div></div>`;
-      }).join('');
-      return `<div class="card">
-        <strong>Inadimplência 90 dias</strong>
-        <div class="pf-barras" style="margin-top:8px">${cols}</div>
-        <div class="pf-soma">${f(c.somaAntes, 2)}% (2 primeiros) → ${f(c.somaDepois, 2)}% (2 últimos)</div>
+    const cardHtml = c => `<div class="card">
+        <strong>${esc(c.titulo)}</strong>
         <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
         <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
       </div>`;
-    };
     el.innerHTML = `<h2>Alerta - ${esc(A.nomeBanco)}</h2>
-      <div class="selo-fund selo-fund-2" style="margin-top:0">
-        <b>Atenção aos fundamentos</b>
-        ${A.cards.map(c => `<span>${esc(c.linhaAlerta)}</span>`).join('')}
-      </div>
       <div class="pilha" style="margin-top:12px">
         ${A.cards.map(cardHtml).join('')}
       </div>`;
@@ -263,7 +243,10 @@ function montar(root, d) {
 
   const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], 'banco-alerta': ['graham', 'lynch'],
     banco: ['graham', 'lynch'] };
-  const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.bancoAlerta };
+  // 'banco-alerta': d.alertaBancario pode existir com motivos mas SEM cards (ex. Selo de uma
+  // empresa que não é banco - sem bancoAlerta, nunca tem card detalhado) - a seção só conta como
+  // "tem dado" quando há card de verdade pra mostrar (mesma condição de BancoAlerta() acima).
+  const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.alertaBancario && d.alertaBancario.cards && d.alertaBancario.cards.length ? d.alertaBancario : null };
   function aplicarModo(modo) {
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);

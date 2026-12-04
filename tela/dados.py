@@ -717,6 +717,126 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
     return selo
 
 
+_ORDEM_ALERTA = ("inadimplencia", "lucro", "roe", "dividendo")
+_FRASES_ALERTA = {
+    "inadimplencia": "Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.",
+    "lucro": "Lucro Líquido Contábil caindo: empresa lucrando menos que antes.",
+    "roe": "ROE caindo: gerando menos lucro pra cada R$ de patrimônio.",
+    "dividendo": "Dividendo reduzido: pagando menos que antes.",
+}
+_UNIDADE_PONTOS_SELO = {"inadimplencia": "pct", "roe": "pct1", "dividendo": "reais4"}
+_TITULOS_CURTOS = {"inadimplencia": "Inadimplência", "lucro": "Lucro", "roe": "ROE", "dividendo": "Dividendo"}
+
+
+def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | None:
+    """Fonte ÚNICA de alerta bancário pra render (04/12/2026, pedido do usuário: padronizar o
+    alerta - PR #115 criou 2 visuais diferentes pra BBAS3 e BBDC4, "inaceitável, 3º banco seria um
+    3º padrão"). Funde `d.seloFundamentos` (Lucro/ROE/Dividendo/Inadimplência,
+    `utils.signals.avaliar_fundamentos`) e `d.bancoAlerta` (`utils.banco_biblioteca.montar_alerta`,
+    pipeline independente que só lê `biblioteca.json`) numa ÚNICA lista de motivos, ordem fixa
+    Inadimplência -> Lucro -> ROE -> Dividendo, sem duplicar a mesma MÉTRICA quando os 2 sistemas
+    concordam que ela piorou (quando os 2 têm a métrica, o Selo tem prioridade - mesma regra que já
+    valia pro badge do topo antes desta mudança). Nenhuma regra de CLASSIFICAÇÃO muda aqui:
+    `nivel`/`titulo`/`subtexto` continuam só do Selo (`avaliar_fundamentos` decide, como sempre);
+    sem Selo mas com `bancoAlerta`, usa o texto fixo "Atenção aos fundamentos" que já era usado.
+
+    `tela/detalhe.js` (badge do topo + "Por que está em alerta?") e `tela/detalhe_fundo.js` (bloco
+    "Alerta - [Nome do Banco]") passam a ler SÓ esta estrutura - nenhum dos dois decide mais
+    sozinho se olha seloFundamentos ou bancoAlerta (1 fonte de dado única, nunca 2 caminhos de
+    render). `d.seloFundamentos`/`d.bancoAlerta` continuam existindo exatamente como antes (outros
+    testes/código os leem direto) - isto só ACRESCENTA `d.alertaBancario`.
+
+    Cada motivo: `chave`, `tituloCurto` (rótulo curto da barra), `linha` (texto curto do badge,
+    já pronto - nenhum texto novo), `frase` (explicação embaixo das barras - mesma frase fixa de
+    antes pro Selo, ou `card["texto"]` já existente pro bancoAlerta), `pontos`/`somaAntes`/
+    `somaDepois`/`unidadePontos` (barras) quando há histórico de 4 trimestres, ou
+    `valorUnico`/`triUnico`/`fonteUnico`/`linkUnico`/`paginaUnico` (só Inadimplência, série
+    incompleta - nunca barra com ponto inventado). `titulo`/`texto`/`fontes` só quando o motivo
+    veio de `bancoAlerta` (único sistema com fonte+link+página detalhada por trimestre) - viram os
+    cards de texto do bloco "Alerta - [Nome]"; motivo só do Selo aparece no topo/barras mas não
+    ganha card detalhado embaixo (nunca inventa fonte que não existe)."""
+    motivos: dict[str, dict] = {}
+    nivel = titulo = subtexto = nome_banco = None
+    if selo and selo.get("nivel"):
+        nivel, titulo, subtexto = selo["nivel"], selo["titulo"], selo["subtexto"]
+        P = selo.get("prova") or {}
+        for linha in selo.get("motivos") or []:
+            if linha.startswith("Inadimplência"):
+                chave, prova = "inadimplencia", P.get("inadimplencia")
+            elif linha.startswith("Lucro"):
+                chave, prova = "lucro", P.get("lucro")
+            elif linha.startswith("ROE"):
+                chave, prova = "roe", P.get("roe")
+            elif linha.startswith("Dividendo"):
+                chave, prova = "dividendo", P.get("dividendo")
+            else:
+                continue
+            m = {"chave": chave, "tituloCurto": _TITULOS_CURTOS[chave],
+                "linha": linha, "frase": _FRASES_ALERTA[chave],
+                "pontos": None, "somaAntes": None, "somaDepois": None, "unidadePontos": None,
+                "atual": None, "valorUnico": None, "triUnico": None,
+                "fonteUnico": None, "linkUnico": None, "paginaUnico": None,
+                "titulo": None, "texto": None, "fontes": None}
+            if chave == "inadimplencia" and prova:
+                if prova.get("pontos"):
+                    m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"],
+                            somaDepois=prova["somaDepois"], unidadePontos="pct")
+                elif "valor" in prova:
+                    m.update(valorUnico=prova["valor"], triUnico=prova.get("tri") or None,
+                            fonteUnico=prova.get("fonte"), linkUnico=prova.get("link"),
+                            paginaUnico=prova.get("pagina"))
+                else:
+                    continue
+            elif chave == "lucro" and prova:
+                # "lpa": EUA, LPA por ação (contabil_sec.json, campo "lpa") - 2 casas, nunca bi/mi
+                # nem "%" (bug achado nesta revisão: unidade errada reaproveitava "pct1" do ROE).
+                m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
+                        unidadePontos="lpa" if P.get("lucroPorAcao") else "bi")
+            elif chave == "roe" and prova:
+                m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
+                        unidadePontos=_UNIDADE_PONTOS_SELO["roe"], atual=prova.get("atual"))
+            elif chave == "dividendo" and prova:
+                m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
+                        unidadePontos=_UNIDADE_PONTOS_SELO["dividendo"])
+            else:
+                continue  # motivo no badge sem prova numérica correspondente - nunca deveria
+                          # acontecer hoje (avaliar_fundamentos só decide com base na mesma prova),
+                          # mas por segurança não inventa barra: pula, a linha já não tem de onde vir
+            motivos[chave] = m
+    if banco_alerta and banco_alerta.get("cards"):
+        if not titulo:
+            titulo = "Atenção aos fundamentos"
+        nome_banco = banco_alerta.get("nomeBanco")
+        for card in banco_alerta["cards"]:
+            chave = card.get("chave")
+            if not chave:
+                continue
+            if chave in motivos:
+                # Selo já decide badge/barras pra essa métrica (prioridade, igual antes desta
+                # mudança) - mas o CARD detalhado (título/texto/fonte+link+página por trimestre)
+                # só existe em bancoAlerta (biblioteca.json), então entra mesmo assim no bloco
+                # "Alerta - [Nome]" de baixo; nunca descarta uma fonte real já disponível.
+                motivos[chave].update(titulo=card["titulo"], texto=card["texto"], fontes=card["fontes"])
+                continue
+            motivos[chave] = {
+                "chave": chave, "tituloCurto": card.get("tituloCurto") or _TITULOS_CURTOS.get(chave, chave),
+                "linha": card["linhaAlerta"], "frase": card["texto"],
+                "pontos": card.get("pontos"), "somaAntes": card.get("somaAntes"),
+                "somaDepois": card.get("somaDepois"), "unidadePontos": card.get("unidadePontos"),
+                "atual": None, "valorUnico": card.get("valorUnico"), "triUnico": card.get("triUnico"),
+                "fonteUnico": (card.get("fontes") or [{}])[0].get("fonte") if card.get("valorUnico") is not None else None,
+                "linkUnico": (card.get("fontes") or [{}])[0].get("link") if card.get("valorUnico") is not None else None,
+                "paginaUnico": (card.get("fontes") or [{}])[0].get("pagina") if card.get("valorUnico") is not None else None,
+                "titulo": card["titulo"], "texto": card["texto"], "fontes": card["fontes"],
+            }
+    if not motivos:
+        return None
+    ordenados = [motivos[c] for c in _ORDEM_ALERTA if c in motivos]
+    cards = [m for m in ordenados if m.get("titulo") and m.get("texto")]
+    return {"nivel": nivel, "titulo": titulo, "subtexto": subtexto, "nomeBanco": nome_banco,
+           "motivos": ordenados, "cards": cards}
+
+
 def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, dados_fixos: dict | None = None,
           renda_fixa: dict | None = None) -> dict:
     """Pacote completo da tela para um ticker."""
