@@ -115,9 +115,20 @@ def carregar(caminho: Path = ARQ_BANCO) -> dict:
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
+def _tem_inadimplencia_registrada(ticker_curto: str, base: dict) -> bool:
+    """Mesmo fallback de `utils.banco_biblioteca._eh_banco_ou_tem_inadimplencia` (04/12/2026, bug
+    achado em produção: `eh_banco(info)` depende do Yahoo devolver sector/industry - `tk.info` às
+    vezes falha no Streamlit Cloud e `d["info"]` cai pro `{}` de fallback, derrubando a aba Banco
+    inteira mesmo com `utils/banco.json` cadastrado). Considera banco também quando já existe um
+    registro de Inadimplência 90 dias COMPLETO (valor + fonte + link + página oficial) - só banco
+    de verdade tem esse campo salvo com fonte (nunca lista de tickers travada no código; PETR4 com
+    "basileia" cadastrado, por exemplo, continua None - ver tests/test_banco.py)."""
+    reg = (base.get(ticker_curto.upper()) or {})
+    return linha_valida((reg.get("indicadores") or {}).get("inadimplencia_90d"), reg.get("ri") or [])
+
 def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None) -> dict | None:
-    if not eh_banco(info):
-        return None
     base = carregar() if dados is None else dados
+    if not eh_banco(info) and not _tem_inadimplencia_registrada(ticker_curto, base):
+        return None
     return montar_bloco(base.get(ticker_curto.upper()))
     
