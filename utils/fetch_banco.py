@@ -113,19 +113,14 @@ _ESQUEMA_BANCO = {
     "type": "object",
     "properties": {
         campo: {
-            "anyOf": [
-                {"type": "null"},
-                {
-                    "type": "object",
-                    "properties": {
-                        "valor": {"type": "string"},
-                        "trecho": {"type": "string"},
-                        "pagina": {"type": "string"},
-                    },
-                    "required": ["valor", "trecho", "pagina"],
-                    "additionalProperties": False,
-                },
-            ]
+            "type": "object",
+            "properties": {
+                "valor": {"type": "string"},
+                "trecho": {"type": "string"},
+                "pagina": {"type": "string"},
+            },
+            "required": ["valor", "trecho", "pagina"],
+            "additionalProperties": False,
         }
         for campo in CAMPOS
     },
@@ -136,10 +131,11 @@ _ESQUEMA_BANCO = {
 INSTRUCAO = """Você está lendo um documento oficial (release de resultados / relatório de análise
 econômica e financeira) de um banco brasileiro, entregue à CVM. Ticker: {ticker}.
 
-Para CADA campo abaixo, devolva um objeto {{"valor": ..., "trecho": "...", "pagina": "p. N"}} com
+Para CADA campo abaixo, devolva um objeto {{"valor": "...", "trecho": "...", "pagina": "p. N"}} com
 o trecho LITERAL (copiado, não parafraseado) de onde você tirou o valor, e a página do documento -
-ou `null` se esse campo não aparece claramente no documento (NUNCA estime, NUNCA calcule por conta
-própria, NUNCA use o valor de outro trimestre/outro banco).
+ou {{"valor": "", "trecho": "", "pagina": ""}} (as 3 strings vazias) se esse campo não aparece
+claramente no documento (NUNCA estime, NUNCA calcule por conta própria, NUNCA use o valor de outro
+trimestre/outro banco).
 
 Campos:
 {lista}
@@ -147,14 +143,14 @@ Campos:
 Regras que você tem de seguir à risca:
 - "patrimonio_liquido": SÓ conta se o trecho citar explicitamente que é atribuído aos acionistas/
   sócios CONTROLADORES (ignorando participação de não controladores). Total sem essa distinção não
-  conta - devolva null.
+  conta - devolva as 3 strings vazias.
 - "pdd": SÓ conta se o documento usar um nome já reconhecido de PDD ("PDD", "Provisão para
   Devedores Dudosos/de Liquidação Dudosa", "Despesa de Provisão para Créditos de Liquidação
   Dudosa/Perdas Esperadas"). Um termo diferente, mesmo que pareça parecido, não conta - devolva
-  null.
+  as 3 strings vazias.
 - "dividendo_por_acao": SÓ conta se o valor for explicitamente POR AÇÃO no documento (procure
   "por ação"/"per share" perto do número). Valor agregado em milhões/bilhões sem essa divisão não
-  conta - devolva null.
+  conta - devolva as 3 strings vazias.
 - Todo "valor" numérico vem em unidade ABSOLUTA (R$, não "R$ bi"/"R$ mi" - converta: ex. "R$ 1,2
   bilhão" -> 1200000000).
 - "valor" é SEMPRE uma string. Para campo numérico, devolva só o número em formato decimal simples,
@@ -240,7 +236,7 @@ def extrair_campos_banco(pdf: bytes, texto: str, ticker: str, *, chamar=None) ->
     resultado = {}
     for campo in CAMPOS:
         item = dados.get(campo)
-        if not isinstance(item, dict) or item.get("valor") is None:
+        if not isinstance(item, dict) or not item.get("valor"):
             resultado[campo] = None
             continue
         trecho = item.get("trecho", "")

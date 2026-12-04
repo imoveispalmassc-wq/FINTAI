@@ -98,6 +98,16 @@ def test_extrair_campos_banco_descarta_valor_nao_numerico():
     assert resultado["lucro_contabil"] is None
 
 
+def test_extrair_campos_banco_trata_3_strings_vazias_como_campo_ausente():
+    # schema real não tem mais "null" (a union null|objeto estourava o limite de parâmetros com
+    # union da API) - o campo ausente vem como objeto com as 3 strings vazias, não null.
+    resposta = json.dumps({**{c: _item("", "", "") for c in fbanco.CAMPOS},
+                           "lucro_contabil": _item("3000000000", "Lucro Líquido Contábil: R$ 3.000.000.000", "p. 5")})
+    resultado = fbanco.extrair_campos_banco(b"", TEXTO_DOC, "TESTE4", chamar=lambda c: resposta)
+    assert resultado["lucro_contabil"]["valor"] == 3e9
+    assert resultado["roe"] is None
+
+
 def test_revisao_cruzada_mantem_so_quando_concordam():
     chamadas = [
         json.dumps({**{c: None for c in fbanco.CAMPOS},
