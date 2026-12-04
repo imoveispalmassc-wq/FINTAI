@@ -38,12 +38,40 @@
     }
   },
   "BBAS3": {
+    "custo_credito_guidance_2026": {
+      "data_hora": "04/12/2026 00:24",
+      "fonte": "Fato Relevante - Projeções 2026 revisadas - 11/11/2026",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1587982&numSequencia=1112688&numVersao=1",
+      "pagina": "1",
+      "valor": {
+        "item": 5,
+        "max": 83000000000,
+        "min": 80000000000,
+        "periodo": "2026",
+        "realizado_9M26": 58600000000,
+        "tipo": "guidance"
+      }
+    },
     "lpa_atual": {
       "data_hora": "27/11/2026 12:36",
       "fonte": "Perplexity, confirmado pela API do Claude (RI, Sumário do Resultado 3T26)",
       "link": "https://filemanager-cdn.mziq.com/published/5760dff3-15e1-4962-9e81-322a0b3d0bbd/0e3bf08c-f87e-4e9a-b013-191b564d84cf",
       "pagina": "Sumário do Resultado, p. 3",
       "valor": 0.21
+    },
+    "lucro_ajustado_guidance_2026": {
+      "data_hora": "04/12/2026 00:24",
+      "fonte": "Fato Relevante - Projeções 2026 revisadas - 11/11/2026",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1587982&numSequencia=1112688&numVersao=1",
+      "pagina": "1",
+      "valor": {
+        "item": 5,
+        "max": 11000000000,
+        "min": 9000000000,
+        "periodo": "2026",
+        "realizado_9M26": 8600000000,
+        "tipo": "guidance"
+      }
     }
   },
   "GOOGL": {
