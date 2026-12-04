@@ -1,51 +1,72 @@
 {
   "BBAS3": {
-    "ri": ["bb.com.br", "mziq.com"],
+    "ri": [
+      "bb.com.br",
+      "mziq.com"
+    ],
     "indicadores": {
       "inadimplencia_90d": {
-        "valor": 6.08, "unidade": "%", "periodo": "3T26",
+        "valor": 6.08,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
         "pagina": "Análise do Desempenho 3T26"
       },
       "custo_credito": {
-        "valor": 21234000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 21234000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
         "pagina": "Análise do Desempenho 3T26",
         "exibir_como": "R$ 21,23 bi"
       },
       "indice_cobertura": {
-        "valor": 137.76, "unidade": "%", "periodo": "3T26",
+        "valor": 137.76,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Cobertura 90d)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
         "pagina": "p. 13"
       },
       "carteira_credito": {
-        "valor": 1306664000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 1306664000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Carteira de Crédito Expandida)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
         "pagina": "p. 13",
         "exibir_como": "R$ 1,31 tri",
         "segmentos": [
-          { "nome": "Agronegócio", "valor": 403600000000, "exibir_como": "R$ 403,6 bi" }
+          {
+            "nome": "Agronegócio",
+            "valor": 403600000000,
+            "exibir_como": "R$ 403,6 bi"
+          }
         ]
       },
       "margem_financeira": {
-        "valor": 25982000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 25982000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Margem Financeira Bruta)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
         "pagina": "p. 13",
         "exibir_como": "R$ 25,98 bi"
       },
       "basileia": {
-        "valor": 13.45, "unidade": "%", "periodo": "3T26",
+        "valor": 13.45,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
         "pagina": "p. 45"
       },
       "capital_principal": {
-        "valor": 10.8, "unidade": "%", "periodo": "3T26",
+        "valor": 10.8,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Análise do Desempenho 3T26",
         "link": "https://www.bb.com.br/ri/",
         "pagina": "p. 45"
@@ -53,56 +74,74 @@
     }
   },
   "BBDC4": {
-    "ri": ["bradescori.com.br"],
+    "ri": [
+      "bradescori.com.br"
+    ],
     "indicadores": {
       "inadimplencia_90d": {
-        "valor": 4.6, "unidade": "%", "periodo": "3T26",
+        "valor": 4.6,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Bradesco - Análise do Desempenho 3T26",
         "link": "https://www.bradescori.com.br/",
         "pagina": "Análise do Desempenho 3T26"
       },
       "pdd": {
-        "valor": 11492000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 11492000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Despesa de Provisão com Perdas Esperadas, antes da recuperação de créditos baixados)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 12",
         "exibir_como": "R$ 11,49 bi"
       },
       "custo_credito": {
-        "valor": 10642000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 10642000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Despesa de PDD Expandida)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 41",
         "exibir_como": "R$ 10,64 bi"
       },
       "indice_cobertura": {
-        "valor": 142.6, "unidade": "%", "periodo": "3T26",
+        "valor": 142.6,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Cobertura (Provisão para Carteira Expandida / Exposição Vencida > 90 Dias Expandida))",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 41"
       },
       "carteira_credito": {
-        "valor": 1149547000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 1149547000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Carteira de Crédito Expandida)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 41",
         "exibir_como": "R$ 1,15 tri"
       },
       "margem_financeira": {
-        "valor": 21372000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 21372000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Margem Financeira Total)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 41",
         "exibir_como": "R$ 21,37 bi"
       },
       "basileia": {
-        "valor": 16.0, "unidade": "%", "periodo": "3T26",
+        "valor": 16.0,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice Total)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 23"
       },
       "capital_principal": {
-        "valor": 12.1, "unidade": "%", "periodo": "3T26",
+        "valor": 12.1,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Capital Principal)",
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
         "pagina": "p. 23"
@@ -110,47 +149,128 @@
     }
   },
   "ITUB4": {
-    "ri": ["itau.com.br", "mziq.com"],
+    "ri": [
+      "itau.com.br",
+      "mziq.com"
+    ],
     "indicadores": {
       "inadimplencia_90d": {
-        "valor": 2.0, "unidade": "%", "periodo": "3T26",
+        "valor": 2.0,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Itaú Unibanco, RAO 3T26 (Nonperforming Loans Ratio (90 days overdue) - Total)",
         "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
         "pagina": "p. 5"
       },
       "custo_credito": {
-        "valor": 10415000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 10415000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Itaú Unibanco, RAO 3T26, Demonstração de Resultado (Cost of Credit)",
         "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
         "pagina": "p. 7",
         "exibir_como": "R$ 10,42 bi"
       },
       "carteira_credito": {
-        "valor": 1544449000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 1544449000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Itaú Unibanco, RAO 3T26 (Total Credit Portfolio, including Financial Guarantees Provided and Private Securities)",
         "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
         "pagina": "p. 5",
         "exibir_como": "R$ 1,54 tri"
       },
       "margem_financeira": {
-        "valor": 34611000000, "unidade": "R$", "periodo": "3T26",
+        "valor": 34611000000,
+        "unidade": "R$",
+        "periodo": "3T26",
         "fonte": "Itaú Unibanco, RAO 3T26 (Managerial Financial Margin)",
         "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
         "pagina": "p. 5",
         "exibir_como": "R$ 34,61 bi"
       },
       "basileia": {
-        "valor": 15.4, "unidade": "%", "periodo": "3T26",
+        "valor": 15.4,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Itaú Unibanco, RAO 3T26 (Solvency Ratio - Prudential Conglomerate (BIS Ratio))",
         "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
         "pagina": "p. 5"
       },
       "capital_principal": {
-        "valor": 12.7, "unidade": "%", "periodo": "3T26",
+        "valor": 12.7,
+        "unidade": "%",
+        "periodo": "3T26",
         "fonte": "Itaú Unibanco, RAO 3T26 (Common Equity Tier I - BIS III)",
         "link": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
         "pagina": "p. 5"
       }
+    }
+  },
+  "SANB11": {
+    "inadimplencia_90d": {
+      "valor": 3.4,
+      "unidade": "%",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 5)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 5"
+    },
+    "pdd": {
+      "valor": 7460000000.0,
+      "unidade": "R$",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 10)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 10"
+    },
+    "custo_credito": {
+      "valor": 3.89,
+      "unidade": "%",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 10)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 10"
+    },
+    "indice_cobertura": {
+      "valor": 65.5,
+      "unidade": "%",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 5)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 5"
+    },
+    "carteira_credito": {
+      "valor": 721264000000.0,
+      "unidade": "R$",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 15)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 15"
+    },
+    "margem_financeira": {
+      "valor": 14958000000.0,
+      "unidade": "R$",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 7)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 7"
+    },
+    "basileia": {
+      "valor": 15.1,
+      "unidade": "%",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 19)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 19"
+    },
+    "capital_principal": {
+      "valor": 10.9,
+      "unidade": "%",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 19)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+      "pagina": "p. 19"
     }
   }
 }
