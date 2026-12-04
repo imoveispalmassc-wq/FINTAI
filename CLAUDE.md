@@ -39,6 +39,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 4 travas dos PRs automáticos |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
+| `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
 | `tools/gerar_demo.py` → `docs/index.html` | Página de exemplo estática (GitHub Pages) |
 | `.github/workflows/` | Robôs (guidance, TTM, fila de tickers, biblioteca, divergência, resumo semanal) |
 
@@ -199,6 +200,16 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 - Guidance TRIMESTRAL (EUA) é só informativo, em card separado; nunca entra no P/L.
 - Projeção do início do ano (`utils/guidance_inicial.json`) é gravada uma única vez e nunca sobrescrita.
 - Fila pública: ticker novo fora da lista abre Issue "Fila: TICKER"; o app nunca grava arquivo.
+- **Banco automático na fila** (pedido pelo usuário em 04/12/2026, `utils/fetch_banco.py`): todo
+  ticker da fila é checado pela indústria do Yahoo (`utils.banco.eh_banco`); se for banco, o robô
+  busca sozinho nos documentos oficiais da CVM os mesmos campos já cadastrados manualmente para
+  BBAS3/BBDC4/ITUB4 (`banco.json`, `biblioteca.json`, `contabil_br.json`, `contabil_br_config.json`,
+  `dados_fixos.json`), abre PR (branch `banco/<ticker>-auto-<data>`) e fecha a Issue avisando o
+  link do PR — nunca mergeia sozinho. Ticker que já tem banco.json cadastrado não é reprocessado.
+  Revisão cruzada: 2 chamadas independentes da API do Claude por documento; só grava um campo se
+  as duas concordarem E o trecho citado existir literalmente no documento (mesma trava de
+  `ler_com_claude`/`_confere`). Discordância ou campo sem confirmação: fica fora do PR, nunca
+  inventado; o PR sai mesmo assim com o que foi confirmado, citando no corpo o que ficou vazio.
 
 ---
 
@@ -257,6 +268,18 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   fonte oficial confirmada (nunca número).
 - Sem cor nova, selo, preço justo, backtest ou recomendação. Teste: `tests/test_banco.py`
   (inclui trava que falha se `banco.json` tiver linha sem fonte completa).
+- **Convenções fixas de conceito** (aprovadas pelo usuário em 04/12/2026 com BBDC4/ITUB4; valem
+  pra todo banco, manual ou automático - nunca perguntar de novo, só travar/deixar vazio se o RI
+  do banco não tiver claramente a linha):
+    - Patrimônio líquido = SEMPRE "Atribuído aos Acionistas/Sócios Controladores" (ou
+      "attributable to controlling shareholders"/"equity holders of the parent"). Nunca o total
+      com participação de não controladores.
+    - PDD = só quando o documento usa um nome já conhecido de PDD em português ("PDD", "Provisão
+      para Devedores Dudosos/de Liquidação Dudosa", "Despesa de Provisão para Créditos de
+      Liquidação Dudosa/Perdas Esperadas"). Termo novo sem ligação explícita com PDD (ex.:
+      "Expected Loss Expenses" isolado, caso real do ITUB4) nunca conta como PDD - fica vazio.
+    - Dividendo por ação: só valor EXPLICITAMENTE por ação no documento ("por ação"/"per share"
+      perto do número). Valor agregado em R$ milhões/bilhões sem essa divisão não conta.
 
 ---
 
@@ -266,7 +289,7 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   (`guidance_tickers.json`, `biblioteca_tickers.json`, `queue_nao_validado.json`) e guidance
   aprovado pelas 4 travas.
 - TTM e contábil vão por PR: `ttm/revisar`, `ttm/contabil-revisar`. Biblioteca: `biblioteca/revisar`.
-  Divergência: `divergencia/revisar-N`.
+  Divergência: `divergencia/revisar-N`. Banco automático da fila (seção 4): `banco/<ticker>-auto-<data>`.
 - Antes de mergear qualquer PR automático, rodar as 4 travas de `utils/revisao_pr.py`:
     1. Nenhum ticker apagado.
     2. Nenhum valor aprovado alterado no MESMO período (exceção legítima: correção da regra do 4º

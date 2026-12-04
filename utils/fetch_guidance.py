@@ -2233,7 +2233,8 @@ def _ler_json(caminho: Path, padrao):
 # ------------------------------------------------------------ fila pública de tickers novos (Issues do GitHub)
 def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max_por_run: int = FILA_MAX_POR_RUN,
                    numero: int | None = None,
-                   listar=None, fechar=None, planejar_br=planejar_ticker, planejar_us=planejar_ticker_eua) -> list[dict]:
+                   listar=None, fechar=None, planejar_br=planejar_ticker, planejar_us=planejar_ticker_eua,
+                   banco_fn=None) -> list[dict]:
     """Processa a fila pública (Issues "fila-ticker", ver utils/fila_github.py): tenta validar o
     guidance de cada ticker novo com as MESMAS travas de "Fonte oficial" e "Número em 2 lugares"
     usadas no AUTOMÁTICO COM PROTEÇÃO. Validado -> entra em guidance_tickers.json (o robô diário
@@ -2245,7 +2246,16 @@ def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max
     para a próxima execução do workflow. `numero` (Issue #48, item 7): quando informado, processa
     SÓ a Issue com esse número (o gatilho `issues: opened` do workflow passa o número da Issue que
     acabou de abrir, pra validar aquele ticker 1 única vez em até ~2 minutos, sem reprocessar o
-    lote inteiro de `max_por_run` tickers do schedule)."""
+    lote inteiro de `max_por_run` tickers do schedule).
+
+    `banco_fn(ticker, hoje) -> dict | None` (pedido pelo usuário em 04/12/2026): quando informado,
+    chamado para TODO ticker da fila, além da validação de guidance acima (são eixos
+    independentes - um banco também tem guidance, e um guidance validado não dispensa o
+    levantamento de banco). Espera-se `{"pr_url": "..."}` quando abriu PR com os dados de banco,
+    ou `{"motivo": "..."}` quando é banco mas não achou dado oficial suficiente, ou `None` quando
+    o ticker não é banco. Por padrão é `None` (comportamento desligado, sem nenhuma chamada de
+    rede extra) - só o workflow que sabe abrir PR passa uma implementação real; os testes e
+    qualquer chamada direta continuam exatamente como antes."""
     hoje = hoje or dt.date.today()
     token = token or os.environ.get("GITHUB_QUEUE_TOKEN")
     if not token:
@@ -2262,19 +2272,59 @@ def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max
     except Exception as e:  # noqa: BLE001
         log.warning("fila: não consegui ler a fila (%s: %s)", e.__class__.__name__, e)
         return []
-    candidatos = [f for f in fila if f["ticker"].upper() not in registrados and f["ticker"].upper() not in nao_validados]
+    # Issue #97 "Fila: DIRR3" (achado em 04/12/2026): o filtro antigo descartava de `candidatos`
+    # todo ticker já em `registrados`/`nao_validados` ANTES de olhar a Issue - uma Issue NOVA
+    # pedindo de novo um ticker que já tinha travado antes ficava pra sempre aberta, sem
+    # comentário, sem fechar, porque o laço nem chegava a tocar nela. Agora NENHUM ticker é
+    # descartado aqui: `candidatos` é só a fila em si (+ filtro de `numero`, se informado); o que
+    # já está registrado/não validado é tratado DENTRO do laço, mas a Issue sempre é fechada com
+    # uma resposta - e o robô de banco (eixo independente do guidance) roda de qualquer forma.
+    candidatos = fila
     if numero is not None:
         candidatos = [f for f in candidatos if f["numero"] == numero]
         if not candidatos:
             log.info("fila: issue #%s não está na fila (já processada, formato inválido ou fechada)", numero)
             return []
     resultados = []
+    nao_validados_mudou = False
     for item in candidatos[:max_por_run]:
         ticker = item["ticker"].strip().upper()
         log.info("fila: %s (%d pedido(s))", ticker, item["pedidos"])
         if not re.fullmatch(r"[A-Z0-9.]{1,10}", ticker):
             fechar(item["numero"], token, "Ticker com formato inválido: ignorado, não processado.")
             continue
+        banco_info = None
+        if banco_fn is not None:
+            try:
+                banco_info = banco_fn(ticker, hoje)
+            except Exception as e:  # noqa: BLE001
+                log.warning("fila: robô de banco falhou para %s (%s: %s)", ticker, e.__class__.__name__, e)
+                banco_info = {"motivo": f"erro no robô de banco: {e.__class__.__name__}: {e}"}
+        comentario_banco = ""
+        if banco_info:
+            if banco_info.get("pr_url"):
+                comentario_banco = (f"\n\n🏦 **{ticker}** é banco: abri o PR {banco_info['pr_url']} com os dados "
+                                    "de Banco/Indicadores/Alerta já preenchidos, fonte oficial + link + página em "
+                                    "cada campo (campo sem fonte confirmada ficou de fora, nunca inventado). "
+                                    "Ainda precisa da sua revisão antes de mergear.")
+            else:
+                comentario_banco = (f"\n\n🏦 **{ticker}** é banco, mas não consegui confirmar dados oficiais "
+                                    f"suficientes agora ({banco_info.get('motivo', 'sem detalhe')}). Nenhum PR de "
+                                    "banco foi aberto.")
+        data_txt = f"{hoje:%d/%m/%Y}"
+        if ticker in registrados:
+            # já está cadastrado e sendo acompanhado pelo robô diário - nada novo pro guidance,
+            # mas a Issue nova ainda tem de ser fechada avisando (em vez de ficar aberta sozinha).
+            resultados.append({"ticker": ticker, "pedidos": item["pedidos"], "data": data_txt,
+                               "motivo": "já registrado em utils/guidance_tickers.json", "validado": True,
+                               "banco": banco_info})
+            fechar(item["numero"], token,
+                  f"✅ **{ticker}** já está cadastrado em `utils/guidance_tickers.json` e sendo acompanhado "
+                  "pelo robô diário." + comentario_banco)
+            continue
+        # ticker em `nao_validados` (inclusive): tenta de novo - o documento oficial pode ter mudado
+        # desde a última tentativa (ex.: guidance publicado depois), e uma Issue nova pedindo de novo
+        # merece uma nova chance, não só repetir o motivo antigo.
         try:
             plano = (planejar_br(ticker, hoje, None, set()) if re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", ticker)
                      else planejar_us(ticker, hoje, None))
@@ -2286,24 +2336,27 @@ def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max
             continue
         travas = {t["nome"]: t["ok"] for t in plano.get("travas", [])}
         validado = bool(travas.get("Fonte oficial") and travas.get("Número em 2 lugares"))
-        data_txt = f"{hoje:%d/%m/%Y}"
-        resultados.append({"ticker": ticker, "pedidos": item["pedidos"], "data": data_txt, "motivo": motivo, "validado": validado})
+        resultados.append({"ticker": ticker, "pedidos": item["pedidos"], "data": data_txt, "motivo": motivo,
+                           "validado": validado, "banco": banco_info})
         if validado:
             registrados.add(ticker)
+            if nao_validados.pop(ticker, None) is not None:
+                nao_validados_mudou = True
             fechar(item["numero"], token,
                   "✅ Validado: a fonte é o documento oficial e o número aparece confirmado nele. "
                   f"**{ticker}** foi adicionado a `utils/guidance_tickers.json` — o robô diário passa a "
                   "acompanhar. O guidance em si ainda precisa da sua aprovação no pull request (mesma regra "
-                  "de qualquer ticker novo: a primeira leitura nunca publica sozinha).")
+                  "de qualquer ticker novo: a primeira leitura nunca publica sozinha)." + comentario_banco)
         else:
             nao_validados[ticker] = {"motivo": motivo or "guidance não encontrado com segurança", "data": data_txt}
+            nao_validados_mudou = True
             fechar(item["numero"], token,
                   f"🔒 Não validado: {motivo or 'não encontrei um guidance confirmado com segurança no documento oficial'}. "
                   f"**{ticker}** não foi cadastrado — nenhum número é mostrado sem confirmação. "
-                  "O app passa a mostrar só os dados do Yahoo Finance para este ticker.")
+                  "O app passa a mostrar só os dados do Yahoo Finance para este ticker." + comentario_banco)
     if any(r["validado"] for r in resultados):
         ARQ_TICKERS.write_text(json.dumps(sorted(registrados), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    if any(not r["validado"] for r in resultados):
+    if nao_validados_mudou:
         ARQ_NAO_VALIDADO.write_text(json.dumps(dict(sorted(nao_validados.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return resultados
 
@@ -2518,6 +2571,9 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--max", type=int, default=FILA_MAX_POR_RUN)
     pf.add_argument("--issue", type=int, default=None,
                     help="processa só esta Issue (nº), disparado pelo gatilho issues:opened - Issue #48 item 7")
+    pf.add_argument("--banco-auto", action="store_true",
+                    help="se o ticker for banco, preenche banco.json/biblioteca.json/contabil_br*/dados_fixos.json "
+                         "sozinho e abre PR (pedido pelo usuário em 04/12/2026) - desligado por padrão")
     sub.add_parser("outlook-trimestral", help="guidance trimestral (EUA), só informativo")
     args = p.parse_args(argv)
     if args.cmd == "outlook-trimestral":
@@ -2528,10 +2584,15 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.saida).write_text(resumo_semana(_ler_json(ARQ_LOG, []), dt.date.today(), args.dias), encoding="utf-8")
         return 0
     if args.cmd == "fila":
-        resultados = processar_fila(max_por_run=args.max, numero=args.issue)
+        banco_fn = None
+        if args.banco_auto:
+            import utils.fetch_banco as fb
+            banco_fn = fb.banco_fn_real
+        resultados = processar_fila(max_por_run=args.max, numero=args.issue, banco_fn=banco_fn)
         validados = sum(r["validado"] for r in resultados)
-        log.info("fila: %d ticker(s) processado(s), %d validado(s), %d travado(s)",
-                 len(resultados), validados, len(resultados) - validados)
+        bancos_pr = sum(1 for r in resultados if (r.get("banco") or {}).get("pr_url"))
+        log.info("fila: %d ticker(s) processado(s), %d validado(s), %d travado(s), %d PR(s) de banco aberto(s)",
+                 len(resultados), validados, len(resultados) - validados, bancos_pr)
         return 0
     if args.cmd == "planejar":
         plano = planejar()
