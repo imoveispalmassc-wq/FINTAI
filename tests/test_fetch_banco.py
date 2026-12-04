@@ -106,8 +106,11 @@ def test_localizar_releases_br_sem_cnpj_devolve_vazio(monkeypatch):
 
 
 def test_localizar_releases_br_baixa_e_extrai_texto():
-    docs_fn = lambda cnpj, hoje: [{"link": "https://x/1.pdf", "data": "01/11/2026"},
-                                  {"link": "https://x/2.pdf", "data": "01/08/2026"}]
+    docs_fn = lambda cnpj, hoje: [
+        {"link": "https://x/1.pdf", "data": "2026-11-01", "tipo": "Press-release",
+         "assunto": "Release de Resultados 3T26"},
+        {"link": "https://x/2.pdf", "data": "2026-08-01", "tipo": "Press-release",
+         "assunto": "Release de Resultados 2T26"}]
     baixar_fn = lambda link: b"%PDF-fake"
     texto_fn = lambda pdf: "texto do documento"
     releases = fbanco.localizar_releases_br("TEST4", HOJE, cnpj="00.000.000/0001-00",
@@ -115,17 +118,93 @@ def test_localizar_releases_br_baixa_e_extrai_texto():
     assert len(releases) == 2 and releases[0]["texto"] == "texto do documento"
 
 
-def test_localizar_releases_br_pula_doc_que_falha_download():
+def test_localizar_releases_br_pula_doc_que_falha_download_nas_3_tentativas():
     def baixar_fn(link):
         if "1" in link:
             raise ValueError("não é PDF")
         return b"%PDF-fake"
-    docs_fn = lambda cnpj, hoje: [{"link": "https://x/1.pdf", "data": "01/11/2026"},
-                                  {"link": "https://x/2.pdf", "data": "01/08/2026"}]
+    docs_fn = lambda cnpj, hoje: [
+        {"link": "https://x/1.pdf", "data": "2026-11-01", "tipo": "Press-release",
+         "assunto": "Release de Resultados 3T26"},
+        {"link": "https://x/2.pdf", "data": "2026-08-01", "tipo": "Press-release",
+         "assunto": "Release de Resultados 2T26"}]
     releases = fbanco.localizar_releases_br("TEST4", HOJE, cnpj="00.000.000/0001-00",
                                             documentos_fn=docs_fn, baixar_fn=baixar_fn,
-                                            texto_fn=lambda pdf: "texto")
+                                            texto_fn=lambda pdf: "texto", dormir=lambda s: None)
     assert len(releases) == 1 and releases[0]["link"] == "https://x/2.pdf"
+
+
+def test_baixar_com_retry_tenta_de_novo_antes_de_desistir():
+    """Achado real com SANB11 (04/12/2026): a CVM às vezes devolve erro numa tentativa isolada -
+    o MESMO link funcionou na 2ª tentativa."""
+    chamadas = []
+
+    def baixar_fn(link):
+        chamadas.append(link)
+        if len(chamadas) == 1:
+            raise ValueError("não é PDF (página de erro)")
+        return b"%PDF-ok"
+
+    dormiu = []
+    resultado = fbanco._baixar_com_retry("https://x/1.pdf", baixar_fn, dormir=dormiu.append)
+    assert resultado == b"%PDF-ok" and len(chamadas) == 2 and dormiu == [1.5]
+
+
+def test_baixar_com_retry_tenta_3_vezes_antes_de_desistir():
+    chamadas = []
+
+    def baixar_fn(link):
+        chamadas.append(link)
+        raise ValueError("não é PDF (página de erro)")
+
+    dormiu = []
+    with pytest.raises(ValueError):
+        fbanco._baixar_com_retry("https://x/1.pdf", baixar_fn, dormir=dormiu.append)
+    assert len(chamadas) == 3 and dormiu == [1.5, 1.5]
+
+
+def test_escolhe_documentos_por_trimestre_1_por_trimestre_prioriza_pt():
+    """Achado real com SANB11 (04/12/2026): a empresa publica apresentação PT, apresentação EN,
+    release PT e release EN do MESMO trimestre - os primeiros documentos não podem ser 4 versões
+    do mesmo trimestre, senão o robô nunca chega nos trimestres mais antigos. Dedup por
+    TRIMESTRE (lido do assunto), nunca por data (um trimestre pode ter mais de uma data, ex.
+    reapresentação)."""
+    docs = [
+        {"data": "2026-10-28", "tipo": "Apresentações a analistas/agentes do mercado",
+         "assunto": "Apresentação de Resultados 3T26 - Versão em Português", "link": "a"},
+        {"data": "2026-10-28", "tipo": "Apresentações a analistas/agentes do mercado",
+         "assunto": "Apresentação de Resultados 3T26 - Versão em Inglês", "link": "b"},
+        {"data": "2026-10-28", "tipo": "Press-release",
+         "assunto": "Release de Resultados 3T26 - Versão em Português", "link": "c"},
+        {"data": "2026-10-29", "tipo": "Press-release",  # mesmo trimestre, data diferente (reapresentação)
+         "assunto": "Release de Resultados 3T26 - Versão em Inglês", "link": "d"},
+        {"data": "2026-07-29", "tipo": "Press-release", "assunto": "Release de Resultados 2T26", "link": "e"},
+    ]
+    resultado = fbanco._escolher_documentos_por_trimestre(docs, max_trimestres=4)
+    assert [d["link"] for d in resultado] == ["c", "e"]
+
+
+def test_escolhe_documentos_por_trimestre_para_ao_achar_max_trimestres():
+    docs = [{"data": "x", "tipo": "Press-release", "assunto": f"Release de Resultados {t}", "link": t}
+           for t in ("3T26", "2T26", "1T26", "4T25", "3T25")]
+    resultado = fbanco._escolher_documentos_por_trimestre(docs, max_trimestres=4)
+    assert [d["link"] for d in resultado] == ["3T26", "2T26", "1T26", "4T25"]
+
+
+def test_escolhe_documentos_por_trimestre_normaliza_q_e_t():
+    """Achado real com SANB11 (04/12/2026): "Release de Resultados 2T26" (PT) e
+    "Earnings_Release 2Q26" (EN) são o MESMO trimestre - sem normalizar Q->T viravam 2 grupos."""
+    docs = [{"data": "2026-07-29", "tipo": "Press-release", "assunto": "Release de Resultados 2T26", "link": "pt"},
+           {"data": "2026-07-29", "tipo": "Press-release", "assunto": "Earnings_Release 2Q26", "link": "en"}]
+    resultado = fbanco._escolher_documentos_por_trimestre(docs, max_trimestres=4)
+    assert [d["link"] for d in resultado] == ["pt"]
+
+
+def test_escolhe_documentos_por_trimestre_ignora_doc_sem_trimestre_identificavel():
+    docs = [{"data": "x", "tipo": "Fato Relevante", "assunto": "Comunicado qualquer", "link": "sem-trimestre"},
+           {"data": "y", "tipo": "Press-release", "assunto": "Release de Resultados 3T26", "link": "3T26"}]
+    resultado = fbanco._escolher_documentos_por_trimestre(docs, max_trimestres=4)
+    assert [d["link"] for d in resultado] == ["3T26"]
 
 
 def _doc(periodo, lucro, link, patrimonio=None, dividendo=None, acoes=None, extra=None):
