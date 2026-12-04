@@ -20,10 +20,20 @@ todos com `fonte` + `link` https oficial + `pagina` (REGRA TRAVADA de todo o pro
 a linha/card correspondente simplesmente não aparece, nunca "Sem dado" solto):
 
 Grupo 1 (Alerta + Cards, com série de 4 trimestres quando a tendência importa):
-    banco_inadimplencia_90d   -> {valor, unidade, periodo}               (ponto único)
-    banco_lucro_trimestral    -> {serie: {"4T25": v, ...}, periodoAtual} (série de 4 trimestres)
-    banco_roe                 -> {serie: {...}, periodoAtual}            (série de 4 trimestres)
-    banco_dividendo_por_acao  -> {serie: {...}, periodoAtual}            (série de 4 trimestres)
+    banco_inadimplencia_90d   -> {valor, unidade, periodo}  (ponto único; fonte/link/pagina no
+                                 nível do registro, como todo o resto do projeto)
+    banco_lucro_trimestral    -> {serie: {"4T25": {valor, fonte, link, pagina}, ...}}
+    banco_roe                 -> {serie: {...mesma forma...}}
+    banco_dividendo_por_acao  -> {serie: {...mesma forma...}}
+
+    Decisão do usuário (04/12/2026, Etapa 1 - parte de dados): cada trimestre da série vem de um
+    release DIFERENTE do banco (o BB cita o lucro/ROE/dividendo de cada trimestre só no release
+    daquele trimestre) - por isso fonte/link/pagina são por trimestre, dentro de cada ponto da
+    série, nunca um único link no nível do registro pra série inteira (regra 2 da tarefa: cada
+    valor+trimestre precisa do seu próprio link https oficial + página exata). Um ponto da série
+    sem os 3 (fonte/link/pagina completos) não é usado - nunca usa o link de outro trimestre como
+    fallback. Série salva no formato antigo (número solto, sem fonte) é tratada como sem fonte:
+    some, nunca inventa um link.
 
 Grupo 2 (Banco - Biblioteca, 6 indicadores, sem inadimplência):
     banco_custo_credito, banco_cobertura, banco_carteira_credito, banco_margem_financeira,
@@ -69,11 +79,25 @@ def _fonte_completa(reg: dict | None) -> bool:
         and bool(str((reg or {}).get("pagina") or "").strip())
 
 
-def _serie_em_ordem(valor: dict | None) -> list[tuple[str, float]]:
-    """Devolve [(trimestre, valor), ...] na ordem travada (ORDEM_TRIMESTRES), só com os pontos
-    que existem de verdade na série salva - nunca completa um trimestre faltante."""
+def _fonte_completa_ponto(ponto: dict) -> bool:
+    """Mesma regra de _fonte_completa, mas por PONTO da série (cada trimestre tem seu próprio
+    release/página - regra 2 da tarefa). Ponto no formato antigo (número solto) não é dict:
+    cai aqui como sem fonte, nunca usa fallback."""
+    return isinstance(ponto, dict) and bool(str(ponto.get("fonte") or "").strip()) \
+        and bool(str(ponto.get("link") or "").strip()) and bool(str(ponto.get("pagina") or "").strip())
+
+
+def _serie_em_ordem(valor: dict | None) -> list[tuple[str, float, str, str, str]]:
+    """Devolve [(trimestre, valor, fonte, link, pagina), ...] na ordem travada (ORDEM_TRIMESTRES),
+    só com os pontos que existem de verdade na série salva E têm fonte+link+página completos -
+    nunca completa um trimestre faltante nem usa a fonte de outro trimestre."""
     serie = (valor or {}).get("serie") or {}
-    return [(tri, serie[tri]) for tri in ORDEM_TRIMESTRES if _numero(serie.get(tri))]
+    pontos = []
+    for tri in ORDEM_TRIMESTRES:
+        ponto = serie.get(tri)
+        if _fonte_completa_ponto(ponto) and _numero(ponto.get("valor")):
+            pontos.append((tri, ponto["valor"], str(ponto["fonte"]), str(ponto["link"]), str(ponto["pagina"])))
+    return pontos
 
 
 def _tendencia(pontos: list[tuple[str, float]]) -> dict | None:
@@ -110,13 +134,18 @@ def _card_inadimplencia(reg: dict | None) -> dict | None:
         "linhaAlerta": f"Inadimplência alta ({pct}%)",
         "texto": "Inadimplência alta: mais clientes deixando de pagar há mais de 90 dias. Isso aumenta "
                 "o custo do crédito e derruba o lucro, o ROE e o dividendo.",
-        "fonte": reg.get("fonte"), "link": reg.get("link"), "pagina": reg.get("pagina"),
+        "fontes": [{"trimestre": periodo or None, "fonte": reg["fonte"], "link": reg["link"], "pagina": reg["pagina"]}],
     }
 
 
+def _fontes_por_trimestre(pontos: list[tuple[str, float, str, str, str]]) -> list[dict]:
+    """1 entrada por trimestre usado no card, cada uma com a fonte/link/página PRÓPRIA daquele
+    trimestre - nunca uma fonte única "representando" os 4 (regra 2 da tarefa)."""
+    return [{"trimestre": tri, "fonte": fonte, "link": link, "pagina": pagina}
+            for tri, _v, fonte, link, pagina in pontos]
+
+
 def _card_lucro(reg: dict | None) -> dict | None:
-    if not _fonte_completa(reg):
-        return None
     pontos = _serie_em_ordem((reg or {}).get("valor"))
     tend = _tendencia(pontos)
     if not tend or not tend["caindo"]:
@@ -124,46 +153,42 @@ def _card_lucro(reg: dict | None) -> dict | None:
     anterior, atual = pontos[-2][1], pontos[-1][1]
     variacao = (atual / anterior - 1) * 100 if anterior else None
     return {
-        "titulo": "Lucro - " + " → ".join(f"R$ {_fmt_bi(v)} bi ({tri})" for tri, v in pontos),
+        "titulo": "Lucro - " + " → ".join(f"R$ {_fmt_bi(v)} bi ({tri})" for tri, v, *_ in pontos),
         "linhaAlerta": f"Lucro em queda (R$ {_fmt_bi(atual)} bi)",
         "texto": f"Lucro em queda: R$ {_fmt_bi(atual)} bi no {pontos[-1][0]}"
                 + (f", redução de {_fmt(abs(variacao), 1)}% em relação ao trimestre anterior." if variacao is not None else "."),
-        "fonte": (reg or {}).get("fonte"), "link": (reg or {}).get("link"), "pagina": (reg or {}).get("pagina"),
+        "fontes": _fontes_por_trimestre(pontos),
     }
 
 
 def _card_roe(reg: dict | None) -> dict | None:
-    if not _fonte_completa(reg):
-        return None
     pontos = _serie_em_ordem((reg or {}).get("valor"))
     tend = _tendencia(pontos)
     if not tend or not tend["caindo"]:
         return None
-    primeiro_tri, primeiro_val = pontos[0]
-    ultimo_tri, ultimo_val = pontos[-1]
+    primeiro_tri, primeiro_val = pontos[0][0], pontos[0][1]
+    ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
     return {
         "titulo": f"ROE - {_fmt(ultimo_val, 1)}% ({ultimo_tri})",
         "linhaAlerta": f"ROE em queda ({_fmt(ultimo_val, 1)}%)",
         "texto": f"ROE em queda: {_fmt(ultimo_val, 1)}% no {ultimo_tri}, abaixo dos {_fmt(primeiro_val, 1)}% do "
                 f"{primeiro_tri}. Lucro menor para o mesmo patrimônio.",
-        "fonte": (reg or {}).get("fonte"), "link": (reg or {}).get("link"), "pagina": (reg or {}).get("pagina"),
+        "fontes": _fontes_por_trimestre(pontos),
     }
 
 
 def _card_dividendo(reg: dict | None) -> dict | None:
-    if not _fonte_completa(reg):
-        return None
     pontos = _serie_em_ordem((reg or {}).get("valor"))
     tend = _tendencia(pontos)
     if not tend or not tend["caindo"]:
         return None
-    ultimo_tri, ultimo_val = pontos[-1]
+    ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
     return {
-        "titulo": "Dividendo - " + " → ".join(f"R$ {_fmt(v)} ({tri})" for tri, v in pontos),
+        "titulo": "Dividendo - " + " → ".join(f"R$ {_fmt(v)} ({tri})" for tri, v, *_ in pontos),
         "linhaAlerta": f"Dividendo reduzido (R$ {_fmt(ultimo_val)})",
         "texto": f"Dividendo reduzido: R$ {_fmt(ultimo_val)} por ação no {ultimo_tri}. "
                 "Lucro menor gera dividendo menor.",
-        "fonte": (reg or {}).get("fonte"), "link": (reg or {}).get("link"), "pagina": (reg or {}).get("pagina"),
+        "fontes": _fontes_por_trimestre(pontos),
     }
 
 

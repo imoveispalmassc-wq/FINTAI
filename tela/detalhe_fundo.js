@@ -188,7 +188,7 @@ function montar(root, d) {
         ${A.cards.map(c => `<div class="card">
           <strong>${esc(c.titulo)}</strong>
           <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
-          <div class="nota" style="margin-top:8px">Fonte: <a href="${esc(c.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(c.fonte)}</a>${c.pagina ? `, ${esc(c.pagina)}` : ''}</div>
+          <div class="nota" style="margin-top:8px">${(c.fontes || []).map(f => `${f.trimestre ? `${esc(f.trimestre)}: ` : ''}Fonte: <a href="${esc(f.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(f.fonte)}</a>${f.pagina ? `, ${esc(f.pagina)}` : ''}`).join('<br>')}</div>
         </div>`).join('')}
       </div>`;
     el.hidden = false;

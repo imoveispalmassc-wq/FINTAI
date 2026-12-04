@@ -17,12 +17,21 @@ FONTE = {"fonte": "Análise do Desempenho 3T26", "link": "https://www.rad.cvm.go
         "data_hora": "04/12/2026 10:00"}
 
 
-def _serie_caindo(unidade="%", periodo="3T26"):
-    return {"serie": {"4T25": 10.0, "1T26": 9.5, "2T26": 7.0, "3T26": 6.0}, "periodoAtual": periodo, "unidade": unidade}
+def _ponto(tri, valor, pagina=None):
+    """1 ponto da série com fonte/link/página PRÓPRIOS (cada trimestre vem de um release
+    diferente - decisão do usuário, 04/12/2026, Etapa 1 parte de dados)."""
+    return {"valor": valor, "fonte": f"Análise do Desempenho {tri}",
+            "link": f"https://www.rad.cvm.gov.br/doc_{tri}.pdf", "pagina": pagina or f"p. 10 ({tri})"}
+
+
+def _serie_caindo(periodo="3T26"):
+    return {"serie": {"4T25": _ponto("4T25", 10.0), "1T26": _ponto("1T26", 9.5),
+                      "2T26": _ponto("2T26", 7.0), "3T26": _ponto("3T26", 6.0)}, "periodoAtual": periodo}
 
 
 def _serie_subindo():
-    return {"serie": {"4T25": 6.0, "1T26": 7.0, "2T26": 9.5, "3T26": 10.0}, "periodoAtual": "3T26", "unidade": "%"}
+    return {"serie": {"4T25": _ponto("4T25", 6.0), "1T26": _ponto("1T26", 7.0),
+                      "2T26": _ponto("2T26", 9.5), "3T26": _ponto("3T26", 10.0)}, "periodoAtual": "3T26"}
 
 
 def _dados(**campos):
@@ -48,7 +57,7 @@ def test_inadimplencia_sempre_mostra_quando_tem_fonte_completa():
     assert card["titulo"] == "Inadimplência 90 dias - 6,92% (3T26)"
     assert card["linhaAlerta"] == "Inadimplência alta (6,92%)"
     assert "Inadimplência alta: mais clientes deixando de pagar" in card["texto"]
-    assert card["link"] == FONTE["link"] and card["pagina"] == FONTE["pagina"]
+    assert card["fontes"] == [{"trimestre": "3T26", "fonte": FONTE["fonte"], "link": FONTE["link"], "pagina": FONTE["pagina"]}]
 
 
 def test_lucro_caindo_mostra_card_com_variacao():
@@ -59,11 +68,14 @@ def test_lucro_caindo_mostra_card_com_variacao():
     assert "4T25" in card["titulo"] and "3T26" in card["titulo"]
     assert card["linhaAlerta"].startswith("Lucro em queda")
     assert "redução de" in card["texto"]
+    assert [f["trimestre"] for f in card["fontes"]] == ["4T25", "1T26", "2T26", "3T26"]
+    assert card["fontes"][0]["link"] != card["fontes"][-1]["link"]  # cada trimestre com seu próprio link
 
 
 def _serie_caindo_lucro():
-    return {"serie": {"4T25": 8_060_000_000.0, "1T26": 7_000_000_000.0,
-                      "2T26": 5_000_000_000.0, "3T26": 4_390_000_000.0}, "periodoAtual": "3T26"}
+    return {"serie": {"4T25": _ponto("4T25", 8_060_000_000.0), "1T26": _ponto("1T26", 7_000_000_000.0),
+                      "2T26": _ponto("2T26", 5_000_000_000.0), "3T26": _ponto("3T26", 4_390_000_000.0)},
+           "periodoAtual": "3T26"}
 
 
 def test_lucro_subindo_nao_mostra_card():
@@ -72,8 +84,25 @@ def test_lucro_subindo_nao_mostra_card():
 
 
 def test_lucro_com_menos_de_4_trimestres_nao_mostra_card_nunca_inventa():
-    serie = {"serie": {"2T26": 5.0, "3T26": 4.0}, "periodoAtual": "3T26"}
+    serie = {"serie": {"2T26": _ponto("2T26", 5.0), "3T26": _ponto("3T26", 4.0)}, "periodoAtual": "3T26"}
     dados = _dados(banco_lucro_trimestral=serie)
+    assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
+
+
+def test_serie_com_1_trimestre_sem_fonte_propria_nao_mostra_card():
+    """Regra 2: cada trimestre precisa do link/página PRÓPRIO - um 3T26 sem fonte não pode usar a
+    fonte de outro trimestre como fallback, mesmo com os outros 3 completos."""
+    serie = _serie_caindo_lucro()
+    serie["serie"]["3T26"] = {"valor": 4_390_000_000.0}  # sem fonte/link/pagina
+    dados = _dados(banco_lucro_trimestral=serie)
+    assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
+
+
+def test_serie_formato_antigo_numero_solto_e_tratada_como_sem_fonte():
+    """Compatibilidade: série salva no formato antigo (número solto, sem fonte por trimestre)
+    nunca inventa um link - o ponto some, igual a um trimestre sem fonte nenhuma."""
+    serie = {"serie": {"4T25": 10.0, "1T26": 9.5, "2T26": 7.0, "3T26": 6.0}, "periodoAtual": "3T26"}
+    dados = _dados(banco_roe=serie)
     assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
 
 
