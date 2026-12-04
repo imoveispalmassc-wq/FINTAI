@@ -38,6 +38,182 @@
     }
   },
   "BBAS3": {
+    "banco_basileia": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Índice de Basileia)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 13.45
+      }
+    },
+    "banco_capital_principal": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Índice de Capital Principal)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 10.8
+      }
+    },
+    "banco_carteira_credito": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Carteira de Crédito Expandida)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "R$",
+        "valor": 1306664000000.0
+      }
+    },
+    "banco_cobertura": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Cobertura 90d)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 137.76
+      }
+    },
+    "banco_custo_credito": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Custo do Crédito)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "R$",
+        "valor": 21234000000.0
+      }
+    },
+    "banco_dividendo_por_acao": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (JCP/Dividendos por Ação)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
+            "pagina": "p. 13",
+            "valor": 0.15
+          },
+          "2T26": {
+            "fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (JCP/Dividendos por Ação)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 0.16
+          },
+          "3T26": {
+            "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (JCP/Dividendos por Ação)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 0.04
+          },
+          "4T25": {
+            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (JCP/Dividendos por Ação)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
+            "pagina": "p. 14",
+            "valor": 0.26
+          }
+        }
+      }
+    },
+    "banco_inadimplencia_90d": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 6.08
+      }
+    },
+    "banco_lucro_trimestral": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (Lucro Líquido Contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
+            "pagina": "p. 13",
+            "valor": 3090000000.0
+          },
+          "2T26": {
+            "fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (Lucro Líquido Contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 3175000000.0
+          },
+          "3T26": {
+            "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Lucro Líquido Contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 1216000000.0
+          },
+          "4T25": {
+            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (Lucro Líquido Contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
+            "pagina": "p. 14",
+            "valor": 4972000000.0
+          }
+        }
+      }
+    },
+    "banco_margem_financeira": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Margem Financeira Bruta)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+      "pagina": "p. 13",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "R$",
+        "valor": 25982000000.0
+      }
+    },
+    "banco_roe": {
+      "data_hora": "04/12/2026 02:22",
+      "fonte": "BB, Análise do Desempenho (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "BB, Análise do Desempenho 1T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
+            "pagina": "p. 13",
+            "valor": 7.3
+          },
+          "2T26": {
+            "fonte": "BB, Análise do Desempenho 2T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 8.3
+          },
+          "3T26": {
+            "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+            "pagina": "p. 13",
+            "valor": 2.8
+          },
+          "4T25": {
+            "fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (Retorno sobre Patrimônio Líquido (RSPL))",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
+            "pagina": "p. 14",
+            "valor": 12.4
+          }
+        }
+      }
+    },
     "custo_credito_guidance_2026": {
       "data_hora": "04/12/2026 00:24",
       "fonte": "Fato Relevante - Projeções 2026 revisadas - 11/11/2026",
