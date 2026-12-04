@@ -19,10 +19,17 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--azul); ou
 
 .proto { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: #f2b84b1f; color: var(--ambar); font-size: 11.5px; text-align: center; }
 
-/* topo: fixo (sticky) no alto da viewport ao rolar, pra nunca perder de vista qual ativo está
-   sendo olhado - nome + preço (o badge/decisão continua só na posição normal, mais abaixo) */
+/* topo: fixo no alto da viewport o tempo todo (nunca perder de vista qual ativo está sendo
+   olhado - nome + preço; o badge/decisão continua só na posição normal, mais abaixo). 05/12/2026:
+   era "position: sticky", que só gruda enquanto o PRÓPRIO componente (tela/detalhe.js) ainda está
+   na tela - ao rolar pra dentro de tela/detalhe_fundo.js (2º componente Streamlit) ou do bloco de
+   Retorno (3º, nativo), o cabeçalho sumia (limitação conhecida, CLAUDE.md seção 7). "position:
+   fixed" não depende do próprio container: fica preso o tempo todo, até o fim da página. #t-topo-
+   espaco (detalhe.html) repõe a altura que .topo deixou de reservar no fluxo (fixed não reserva
+   espaço sozinho, diferente de sticky) - medida de verdade via JS, nunca um valor fixo em pixels. */
 .topo { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px;
-  position: sticky; top: 0; z-index: 20; background: var(--bg); }
+  position: fixed; top: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto;
+  z-index: 20; background: var(--bg); }
 .topo .icone { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; flex: none; }
 .topo .icone:active { background: var(--card); }
 .topo .meio { flex: 1; min-width: 0; }
