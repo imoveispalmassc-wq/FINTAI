@@ -128,3 +128,30 @@ def test_revisar_falha_quando_pr_apaga_marcacao_mesmo_sem_regressao_numerica():
     v = revisar(antes, depois)
     assert v["passou"] is False
     assert "TRAVA 2 - marcação apagada" in v["falhas"]
+
+
+def test_trava3_acha_link_dentro_de_trimestres():
+    # contabil_br.json/dados_fixos.json guardam o link POR TRIMESTRE, não no nível raiz do
+    # registro (achado rodando a TRAVA 3 pela 1a vez contra SANB11, PR #138).
+    registro = {"status": "ok", "lucro_12m": 1e9,
+                "trimestres": [{"tri": "3T26", "lucro": 1e9, "url": "https://rad.cvm.gov.br/x"}]}
+    assert fonte_oficial_rastreavel(registro) is True
+
+
+def test_trava3_sem_link_nem_em_trimestres_falha():
+    registro = {"status": "ok", "lucro_12m": 1e9,
+                "trimestres": [{"tri": "3T26", "lucro": 1e9}]}
+    assert fonte_oficial_rastreavel(registro) is False
+
+
+def test_revisar_isenta_trava3_so_pro_arquivo_na_allowlist():
+    # contabil_br_config.json nunca carrega link/url próprio por design (a fonte real fica no
+    # contabil_br.json) - só esse arquivo, por nome explícito, fica isento da TRAVA 3.
+    antes = {"ITUB4": {"linha": "Lucro líquido contábil", "fonte": "Itaú RAO"}}
+    depois = {"ITUB4": {"linha": "Lucro líquido contábil", "fonte": "Itaú RAO"},
+              "SANB11": {"linha": "Lucro líquido contábil", "fonte": "CVM (IPE)"}}
+    v_isento = revisar(antes, depois, arquivo="contabil_br_config.json")
+    assert v_isento["passou"] is True
+    v_outro_arquivo = revisar(antes, depois, arquivo="dados_fixos.json")
+    assert v_outro_arquivo["passou"] is False
+    assert "TRAVA 3 - sem fonte rastreável" in v_outro_arquivo["falhas"]
