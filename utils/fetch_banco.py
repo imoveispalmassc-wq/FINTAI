@@ -118,7 +118,7 @@ _ESQUEMA_BANCO = {
                 {
                     "type": "object",
                     "properties": {
-                        "valor": {"anyOf": [{"type": "number"}, {"type": "string"}]},
+                        "valor": {"type": "string"},
                         "trecho": {"type": "string"},
                         "pagina": {"type": "string"},
                     },
@@ -157,6 +157,9 @@ Regras que você tem de seguir à risca:
   conta - devolva null.
 - Todo "valor" numérico vem em unidade ABSOLUTA (R$, não "R$ bi"/"R$ mi" - converta: ex. "R$ 1,2
   bilhão" -> 1200000000).
+- "valor" é SEMPRE uma string. Para campo numérico, devolva só o número em formato decimal simples,
+  ponto como separador decimal, sem separador de milhar e sem "R$"/"%" (ex.: "1200000000",
+  "15.3"). Para "periodo" e "linha_lucro", "valor" é o texto em si.
 """
 
 
@@ -168,6 +171,23 @@ def _instrucao(ticker: str) -> str:
 def _confere_trecho(trecho: str, texto: str) -> bool:
     pedaco = _so_letras_numeros(trecho or "")[:80]
     return len(pedaco) >= 15 and pedaco in _so_letras_numeros(texto)
+
+
+_CAMPOS_TEXTO = {"periodo", "linha_lucro"}
+
+
+def _para_valor(campo: str, bruto):
+    """"valor" chega como string da API (schema sem union em cima do número, por causa do limite
+    de parâmetros com union/anyOf). Campos numéricos viram float; "periodo"/"linha_lucro" ficam
+    texto. Valor não numérico num campo numérico é descartado (devolve None)."""
+    if campo in _CAMPOS_TEXTO:
+        return str(bruto)
+    if isinstance(bruto, (int, float)):
+        return float(bruto)
+    try:
+        return float(str(bruto).strip())
+    except (TypeError, ValueError):
+        return None
 
 
 def _chamar_claude(conteudo: list[dict], chamar=None):
@@ -233,7 +253,12 @@ def extrair_campos_banco(pdf: bytes, texto: str, ticker: str, *, chamar=None) ->
             log.info("  %s: não bate com a convenção fixa, descartado", campo)
             resultado[campo] = None
             continue
-        resultado[campo] = {"valor": item["valor"], "trecho": trecho, "pagina": item.get("pagina") or ""}
+        valor = _para_valor(campo, item["valor"])
+        if valor is None:
+            log.info("  %s: valor não numérico, descartado", campo)
+            resultado[campo] = None
+            continue
+        resultado[campo] = {"valor": valor, "trecho": trecho, "pagina": item.get("pagina") or ""}
     return resultado
 
 

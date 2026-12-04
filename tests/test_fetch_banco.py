@@ -65,6 +65,39 @@ def test_extrair_campos_banco_aceita_quando_tudo_bate():
     assert resultado["patrimonio_liquido"]["valor"] == 5e10
 
 
+def test_esquema_banco_fica_dentro_do_limite_de_parametros_com_union():
+    # a API recusa schema com mais de 16 parâmetros com union/anyOf - "valor" não pode voltar a
+    # ter union (number|string) além da union externa (null|objeto) de cada um dos 15 campos.
+    def contar_unions(obj):
+        n = 0
+        if isinstance(obj, dict):
+            if "anyOf" in obj or isinstance(obj.get("type"), list):
+                n += 1
+            n += sum(contar_unions(v) for v in obj.values())
+        elif isinstance(obj, list):
+            n += sum(contar_unions(v) for v in obj)
+        return n
+
+    assert contar_unions(fbanco._ESQUEMA_BANCO) <= 16
+
+
+def test_extrair_campos_banco_converte_valor_string_em_numero():
+    # schema real manda "valor" sempre como string (sem union number|string, por causa do limite
+    # de parâmetros com union da API) - o código converte pra número.
+    resposta = json.dumps({**{c: None for c in fbanco.CAMPOS},
+                           "lucro_contabil": _item("3000000000", "Lucro Líquido Contábil: R$ 3.000.000.000", "p. 5")})
+    resultado = fbanco.extrair_campos_banco(b"", TEXTO_DOC, "TESTE4", chamar=lambda c: resposta)
+    assert resultado["lucro_contabil"]["valor"] == 3e9
+    assert isinstance(resultado["lucro_contabil"]["valor"], float)
+
+
+def test_extrair_campos_banco_descarta_valor_nao_numerico():
+    resposta = json.dumps({**{c: None for c in fbanco.CAMPOS},
+                           "lucro_contabil": _item("não disponível", "Lucro Líquido Contábil: R$ 3.000.000.000", "p. 5")})
+    resultado = fbanco.extrair_campos_banco(b"", TEXTO_DOC, "TESTE4", chamar=lambda c: resposta)
+    assert resultado["lucro_contabil"] is None
+
+
 def test_revisao_cruzada_mantem_so_quando_concordam():
     chamadas = [
         json.dumps({**{c: None for c in fbanco.CAMPOS},
