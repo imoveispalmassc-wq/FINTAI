@@ -100,8 +100,12 @@ function montar(root, d) {
   // motivo (nunca escolhe formato por ticker/bolsa travado aqui). Sem histórico de 4 pontos (só
   // Inadimplência tem fallback de 1 ponto só - `valorUnico`), mostra o valor único + fonte, nunca
   // barra com ponto inventado.
+  // pct1: ROE já em percentual (bancoAlerta, utils/banco_biblioteca.py lê direto de
+  // biblioteca.json) - só formata. frac1: ROE em FRAÇÃO (Selo de Fundamentos, tela.dados.
+  // _roe_trimestral) - precisa de ×100 (bug achado em produção: BBAS3 mostrava "0,0%" reusando
+  // pct1 sem escalar).
   const FMT_PONTOS = {
-    pct: v => `${f(v, 2)}%`, pct1: v => `${f(v, 1)}%`,
+    pct: v => `${f(v, 2)}%`, pct1: v => `${f(v, 1)}%`, frac1: v => `${f(v * 100, 1)}%`,
     bi: v => `${d.moeda} ${qtd(v)}`, lpa: v => din(v, 2), reais: v => din(v, 2), reais4: v => din(v, 4),
   };
   const provaMotivoHtml = m => {
@@ -180,7 +184,7 @@ function montar(root, d) {
 
   /* ---------------- topo e decisão */
   $('selo-fund-topo').innerHTML = seloFundamentosTopoHtml();
-  $('prova-fundamento-topo').innerHTML = provaFundamentosHtml();
+  $('prova-fundamento').innerHTML = provaFundamentosHtml();
   $('t-nome').textContent = d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;
   // cabeçalho fixo (sticky, CSS): nome completo + bolsa + preço no topo da página. Ao rolar (classe
