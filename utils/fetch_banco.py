@@ -119,6 +119,8 @@ _ESQUEMA_BANCO = {
                 "trecho": {"type": "string"},
                 "pagina": {"type": "string"},
             },
+            "required": ["valor", "trecho", "pagina"],
+            "additionalProperties": False,
         }
         for campo in CAMPOS
     },
