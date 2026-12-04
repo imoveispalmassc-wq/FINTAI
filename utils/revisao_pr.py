@@ -47,6 +47,13 @@ FONTES_OFICIAIS_DOMINIOS = (
 # DENTRO do registro).
 CAMPOS_MARCACAO_MANUAL = ("last_updated", "updated_by", "source_date", "correcao")
 
+# allowlist EXPLÍCITA (não isenção genérica) de arquivos cujo registro nunca carrega link/url
+# próprio por design - a fonte real do ticker fica em outro arquivo (ex.: contabil_br_config.json
+# só guarda qual LINHA usar, a fonte com link está no contabil_br.json). Achado rodando a TRAVA 3
+# pela 1a vez contra SANB11, PR #138: nenhum ticker já aprovado nesse arquivo (BBAS3/PETR4/BBDC4/
+# ITUB4) tem link/url, então a trava nunca teria passado pra um ticker novo aqui.
+ARQUIVOS_SEM_FONTE_PROPRIA = ("contabil_br_config.json",)
+
 
 def _dominio(url: str) -> str:
     if not url:
@@ -128,9 +135,15 @@ def fonte_oficial_rastreavel(registro: dict) -> bool:
     """TRAVA 3 (parte verificável sem rede): a entrada cita um link de domínio oficial reconhecido
     (SEC EDGAR, CVM/RAD) OU, pra RI de empresa (domínio não listado, cada empresa tem o seu), que
     pelo menos exista um link não vazio pra conferência manual/Perplexity - sem link nenhum, a trava
-    falha direto (não tem como conferir)."""
-    link = registro.get("link") or registro.get("url") or ""
-    return bool(link)
+    falha direto (não tem como conferir). O link pode estar no nível raiz do registro OU dentro de
+    uma lista `trimestres` (formato usado em contabil_br.json/dados_fixos.json, onde cada trimestre
+    tem seu próprio link/url - achado rodando a TRAVA 3 pela 1a vez contra SANB11, PR #138)."""
+    if registro.get("link") or registro.get("url"):
+        return True
+    trimestres = registro.get("trimestres")
+    if isinstance(trimestres, list):
+        return any(isinstance(t, dict) and (t.get("link") or t.get("url")) for t in trimestres)
+    return False
 
 
 def _chave_dedup(registro: dict) -> tuple | None:
@@ -162,8 +175,10 @@ def tickers_trocados(depois: dict) -> list[dict]:
             for chave, tks in por_chave.items() if len(set(tks)) > 1]
 
 
-def revisar(antes: dict, depois: dict) -> dict:
-    """Roda as 4 travas e devolve o veredito: {"passou": bool, "falhas": {trava: [...]}}."""
+def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
+    """Roda as 4 travas e devolve o veredito: {"passou": bool, "falhas": {trava: [...]}}.
+    `arquivo` é o nome (basename) do JSON sendo revisado - quando está em
+    `ARQUIVOS_SEM_FONTE_PROPRIA`, a TRAVA 3 não roda pra ele (nunca carrega link/url por design)."""
     falhas = {}
     removidos = tickers_removidos(antes, depois)
     if removidos:
@@ -174,13 +189,14 @@ def revisar(antes: dict, depois: dict) -> dict:
     apagadas = marcacoes_apagadas(antes, depois)
     if apagadas:
         falhas["TRAVA 2 - marcação apagada"] = apagadas
-    sem_fonte = [t for t, reg in depois.items()
-                 if isinstance(reg, dict) and t not in antes
-                 and not (all(isinstance(v, dict) for v in reg.values()) and reg
-                          and any(fonte_oficial_rastreavel(v) for v in reg.values()))
-                 and not fonte_oficial_rastreavel(reg)]
-    if sem_fonte:
-        falhas["TRAVA 3 - sem fonte rastreável"] = sem_fonte
+    if arquivo not in ARQUIVOS_SEM_FONTE_PROPRIA:
+        sem_fonte = [t for t, reg in depois.items()
+                     if isinstance(reg, dict) and t not in antes
+                     and not (all(isinstance(v, dict) for v in reg.values()) and reg
+                              and any(fonte_oficial_rastreavel(v) for v in reg.values()))
+                     and not fonte_oficial_rastreavel(reg)]
+        if sem_fonte:
+            falhas["TRAVA 3 - sem fonte rastreável"] = sem_fonte
     trocados = tickers_trocados(depois)
     if trocados:
         falhas["TRAVA 4 - ticker trocado"] = trocados
