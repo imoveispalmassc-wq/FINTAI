@@ -255,10 +255,16 @@ function montar(root, d) {
   let aoMudarModo = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
-     os MESMOS valores do card "Indicadores" (d.pl, d.dividendo / d.preco, d.lpa), nenhuma conta
-     nova. Item sem dado simplesmente não entra; sem nenhum, a linha não aparece. */
+     os MESMOS valores do card "Indicadores" (d.pl, DY sobre Declarado/CVM quando existe senão
+     Pago/Yahoo, d.lpa), nenhuma conta nova além da base do DY. Item sem dado simplesmente não
+     entra; sem nenhum, a linha não aparece. */
   function resumoTopo() {
-    const dyTopo = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+    // mesma base do card "Indicadores" (ver utils/detalhe_fundo.js): Declarado (CVM,
+    // `dadosFixos.dividendo12m`) quando existe, senão Pago (Yahoo) - bug achado em produção no
+    // BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo quando o Declarado estava disponível.
+    const divDeclaradoTopo = d.dadosFixos && d.dadosFixos.status === 'ok' ? d.dadosFixos.dividendo12m : null;
+    const dividendoDyTopo = tem(divDeclaradoTopo) ? divDeclaradoTopo : d.dividendo;
+    const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
       tem(dyTopo) ? `DY <b>${f(dyTopo)}%</b>` : null,

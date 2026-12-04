@@ -47,8 +47,16 @@ function montar(root, d) {
   const limpar = [];
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
-  const dy = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
-  const naoPagadora = tem(dy) && dy < 0.5;
+  // DY/"Dividend yield" tem que usar a MESMA base do Payout (Declarado/CVM, `dadosFixos.dividendo12m`)
+  // quando ela existe - senão o card de DY e o de Payout mostram % calculado sobre dividendos
+  // diferentes sem avisar (bug achado em produção no BBDC3/BBDC4: DY 11,20%/11,24% sobre o Pago do
+  // Yahoo, Payout 48,3%/53,6% sobre o Declarado da CVM - looked like 2 contas diferentes, porque
+  // eram). "DY atual (sobre o pago)" continua explicitamente sobre o Pago (dyPago), por definição.
+  const divDeclarado = d.dadosFixos && d.dadosFixos.status === 'ok' ? d.dadosFixos.dividendo12m : null;
+  const dividendoDy = tem(divDeclarado) ? divDeclarado : d.dividendo;
+  const dyPago = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+  const dy = tem(dividendoDy) && d.preco ? dividendoDy / d.preco * 100 : null;
+  const naoPagadora = tem(dyPago) && dyPago < 0.5;
 
   function abrirFolha(titulo, html) {
     $('folha-t').textContent = titulo; $('folha-c').innerHTML = html; $('fundo').hidden = false; $('folha-x').focus();
@@ -94,7 +102,7 @@ function montar(root, d) {
       tem(d.dividendo) ? ['Pago (365 dias)', din(d.dividendo)] : null,
       temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m)] : null,
       d.guidance && tem(d.guidance.dividendo) ? [`Projetado${anoPrev ? ` ${anoPrev}` : ''}`, `${din(d.guidance.dividendo)} · DY ${f(d.guidance.dividendo / d.preco * 100, 1)}%`] : null,
-      tem(dy) ? ['DY atual (sobre o pago)', `${f(dy)}%`] : null,
+      tem(dyPago) ? ['DY atual (sobre o pago)', `${f(dyPago)}%`] : null,
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
     ].filter(Boolean);
     const fraseDiv = !tem(dy) ? ''
@@ -140,7 +148,7 @@ function montar(root, d) {
       c('P/L atual', tem(d.pl) ? f(d.pl) : null, tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : '', `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
       c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}`),
-      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(d.dividendo)} / ${f(d.preco)}` : '', `Quanto o dividendo representa sobre o preço. ${f(d.dividendo)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
+      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, 'declarado na CVM', `Lucro líquido total da empresa nos últimos 4 trimestres declarados na CVM. Fonte: ${fonteDF}`),
     ];
@@ -165,7 +173,7 @@ function montar(root, d) {
     }; });
     FOLHAS.ind = () => ['Como calculamos os indicadores', `
       <p><b>P/L atual</b></p>${tem(d.pl) ? `<code>${f(d.preco)} ÷ ${f(d.lpa)} = ${f(d.pl)}</code>` : `<p>${INDISP}.</p>`}
-      <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(d.dividendo)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
+      <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(dividendoDy)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
       <p><b>LPA básico:</b> lucro líquido dos últimos 12 meses dividido pelo número de ações.</p>
       <p>Dividendo pago/declarado/projetado: card "Dividendos", no bloco "Lucro e Preço vs Lucro" acima.</p>
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
