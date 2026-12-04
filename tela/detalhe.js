@@ -91,12 +91,27 @@ function montar(root, d) {
   };
   // Mesmo selo, versão compacta pra cima da tela, antes das abas de modo - MESMO d.seloFundamentos,
   // nenhuma lógica/fonte nova (pedido do usuário, follow-up do item 11).
+  //
+  // Unificação (04/12/2026, pedido do usuário): bancos cujo Selo de Fundamentos (Lucro/ROE/
+  // Dividendo) não dispara (ex. BBDC4, sem lucro/ROE/dividendo piorando) mas têm o bloco "Alerta -
+  // [Nome do Banco]" (d.bancoAlerta, utils/banco_biblioteca.py - pipeline independente, lê só
+  // biblioteca.json) também passam a mostrar um badge no topo, na MESMA posição/visual do Selo -
+  // só quando d.seloFundamentos não existir (Selo de verdade sempre tem prioridade, nunca esconde
+  // nem substitui). Não muda nivel/titulo/subtexto de nenhum dos 2 sistemas - só mostra o resumo
+  // (título fixo "Atenção aos fundamentos" + 1 linha por card, já prontos do Python) no topo
+  // também; o bloco detalhado (com fonte/link/página de cada card) continua só em Indicadores,
+  // sem mudança.
   const seloFundamentosTopoHtml = () => {
     const S = d.seloFundamentos;
-    if (!S || !S.nivel) return '';
-    const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[S.nivel] || 'selo-fund-1';
-    const ICONE = S.nivel === 3 ? '⛔' : '⚠';
-    return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${S.titulo}</b>${seloMotivosHtml(S)}<span class="sub">${S.subtexto}</span></div>`;
+    if (S && S.nivel) {
+      const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[S.nivel] || 'selo-fund-1';
+      const ICONE = S.nivel === 3 ? '⛔' : '⚠';
+      return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${S.titulo}</b>${seloMotivosHtml(S)}<span class="sub">${S.subtexto}</span></div>`;
+    }
+    const A = d.bancoAlerta;
+    if (!A || !A.cards || !A.cards.length) return '';
+    const motivos = A.cards.map(c => `<div class="selo-fund-motivo">• ${c.linhaAlerta}</div>`).join('');
+    return `<div class="selo-fund-topo selo-fund-2"><b>⚠ Atenção aos fundamentos</b>${motivos}</div>`;
   };
   // "Por que está em alerta?" (28/11/2026, follow-up do item 11): prova visual de cada motivo do
   // selo, com os MESMOS números que já decidiram o selo (d.seloFundamentos.prova, pronto do

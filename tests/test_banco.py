@@ -87,3 +87,42 @@ def test_banco_json_versionado_nao_tem_linha_sem_fonte():
     for ticker, reg in base.items():
         for chave, r in (reg.get("indicadores") or {}).items():
             assert linha_valida(r, reg.get("ri") or []), f"{ticker}.{chave} sem fonte oficial completa"
+
+
+def test_banco_json_bbdc4_6_campos_batem_com_biblioteca_mesma_fonte():
+    """Correção (04/12/2026, pedido do usuário): os 6 campos de BBDC4 vêm de biblioteca.json
+    (CVM, 3T26) - valor E fonte/link/página espelham o registro de lá, sem manter 2 citações
+    diferentes pro mesmo dado. Os números que o usuário tinha passado antes (1,26 tri / 23,12 bi /
+    13,50% / 10,60%) não têm fonte em nenhum JSON e foram descartados."""
+    base = json.loads((Path(__file__).parent.parent / "utils" / "banco.json").read_text(encoding="utf-8"))
+    biblioteca = json.loads((Path(__file__).parent.parent / "utils" / "biblioteca.json").read_text(encoding="utf-8"))
+    ind = base["BBDC4"]["indicadores"]
+    bib = biblioteca["BBDC4"]
+    pares = [
+        ("custo_credito", "banco_custo_credito"),
+        ("indice_cobertura", "banco_cobertura"),
+        ("carteira_credito", "banco_carteira_credito"),
+        ("margem_financeira", "banco_margem_financeira"),
+        ("basileia", "banco_basileia"),
+        ("capital_principal", "banco_capital_principal"),
+    ]
+    for chave_banco, chave_biblioteca in pares:
+        linha = ind[chave_banco]
+        reg = bib[chave_biblioteca]
+        assert linha["valor"] == reg["valor"]["valor"], chave_banco
+        assert linha["fonte"] == reg["fonte"], chave_banco
+        assert linha["link"] == reg["link"], chave_banco
+        assert linha["pagina"] == reg["pagina"], chave_banco
+    assert ind["custo_credito"]["exibir_como"] == "R$ 10,64 bi"
+    assert ind["carteira_credito"]["exibir_como"] == "R$ 1,15 tri"
+    assert ind["margem_financeira"]["exibir_como"] == "R$ 21,37 bi"
+
+
+def test_banco_json_bbas3_cobertura_carteira_margem_batem_com_biblioteca():
+    base = json.loads((Path(__file__).parent.parent / "utils" / "banco.json").read_text(encoding="utf-8"))
+    ind = base["BBAS3"]["indicadores"]
+    assert ind["indice_cobertura"]["valor"] == 137.76
+    assert ind["carteira_credito"]["valor"] == 1_306_664_000_000
+    assert ind["carteira_credito"]["exibir_como"] == "R$ 1,31 tri"
+    assert ind["margem_financeira"]["valor"] == 25_982_000_000
+    assert ind["margem_financeira"]["exibir_como"] == "R$ 25,98 bi"

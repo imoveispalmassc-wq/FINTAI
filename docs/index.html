@@ -148,6 +148,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .pf-atual b { color: var(--texto); }
 .pf-frase { font-size: 12.5px; margin-top: 4px; }
 .pf-fonte { font-size: 11px; color: var(--suave); margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--borda); }
+/* Inadimplência (04/12/2026, follow-up do PR #113): bloco de TEXTO, sem gráfico de barra - só 1
+   ponto (3T26) em biblioteca.json, nunca inventa série de 4 trimestres. */
+.pf-valor-grande { font-size: 20px; font-weight: 700; margin-top: 2px; }
+.pf-fonte-item { font-size: 11px; color: var(--suave); margin-top: 6px; }
 .selo-fund-1 { background: #2a2a1f; color: #e3d9a0; }
 .selo-fund-2 { background: #40280f; color: #ffbf7a; }
 .selo-fund-3 { background: #3a1414; color: #ff9b9b; }
@@ -418,7 +422,6 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
     <section class="sec" id="indicadores"></section>
     <section class="sec" id="banco-alerta" hidden></section>
     <section class="sec" id="banco" hidden></section>
-    <section class="sec" id="banco-biblioteca" hidden></section>
   </main>
   <div class="fundo" id="fundo" hidden><div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t">
     <div class="cab"><h3 id="folha-t"></h3><button class="x" id="folha-x" aria-label="Fechar">×</button></div>
@@ -522,12 +525,27 @@ function montar(root, d) {
   };
   // Mesmo selo, versão compacta pra cima da tela, antes das abas de modo - MESMO d.seloFundamentos,
   // nenhuma lógica/fonte nova (pedido do usuário, follow-up do item 11).
+  //
+  // Unificação (04/12/2026, pedido do usuário): bancos cujo Selo de Fundamentos (Lucro/ROE/
+  // Dividendo) não dispara (ex. BBDC4, sem lucro/ROE/dividendo piorando) mas têm o bloco "Alerta -
+  // [Nome do Banco]" (d.bancoAlerta, utils/banco_biblioteca.py - pipeline independente, lê só
+  // biblioteca.json) também passam a mostrar um badge no topo, na MESMA posição/visual do Selo -
+  // só quando d.seloFundamentos não existir (Selo de verdade sempre tem prioridade, nunca esconde
+  // nem substitui). Não muda nivel/titulo/subtexto de nenhum dos 2 sistemas - só mostra o resumo
+  // (título fixo "Atenção aos fundamentos" + 1 linha por card, já prontos do Python) no topo
+  // também; o bloco detalhado (com fonte/link/página de cada card) continua só em Indicadores,
+  // sem mudança.
   const seloFundamentosTopoHtml = () => {
     const S = d.seloFundamentos;
-    if (!S || !S.nivel) return '';
-    const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[S.nivel] || 'selo-fund-1';
-    const ICONE = S.nivel === 3 ? '⛔' : '⚠';
-    return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${S.titulo}</b>${seloMotivosHtml(S)}<span class="sub">${S.subtexto}</span></div>`;
+    if (S && S.nivel) {
+      const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[S.nivel] || 'selo-fund-1';
+      const ICONE = S.nivel === 3 ? '⛔' : '⚠';
+      return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${S.titulo}</b>${seloMotivosHtml(S)}<span class="sub">${S.subtexto}</span></div>`;
+    }
+    const A = d.bancoAlerta;
+    if (!A || !A.cards || !A.cards.length) return '';
+    const motivos = A.cards.map(c => `<div class="selo-fund-motivo">• ${c.linhaAlerta}</div>`).join('');
+    return `<div class="selo-fund-topo selo-fund-2"><b>⚠ Atenção aos fundamentos</b>${motivos}</div>`;
   };
   // "Por que está em alerta?" (28/11/2026, follow-up do item 11): prova visual de cada motivo do
   // selo, com os MESMOS números que já decidiram o selo (d.seloFundamentos.prova, pronto do
@@ -551,6 +569,36 @@ function montar(root, d) {
       <div class="pf-frase">${fraseCaindo}</div>
     </div>`;
   };
+  // Inadimplência (04/12/2026, follow-up do PR #113, evoluído pra série de 4 trimestres): com
+  // prova.pontos (4 trimestres completos em biblioteca.json), desenha barras igual Lucro/ROE/
+  // Dividendo (mesma escala visual de provaFundamentoHtml); sem isso, cai pro bloco de TEXTO
+  // antigo (1 ponto) - nunca barra com ponto inventado. Mesma posição do motivo no badge
+  // "Fundamentos em alerta" (primeiro, antes de Lucro).
+  const provaInadimplenciaHtml = prova => {
+    if (!prova) return '';
+    if (prova.pontos) {
+      if (!prova.subindo) return '';   // só mostra prova de inadimplência REALMENTE subindo
+      const vals = prova.pontos.map(p => p.valor);
+      const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
+      const cols = prova.pontos.map((p, i) => {
+        const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
+        return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
+          <div class="pf-rot">${p.label}</div><div class="pf-val">${f(p.valor, 2)}%</div></div>`;
+      }).join('');
+      return `<div class="pf-item">
+        <div class="pf-titulo">Inadimplência</div>
+        <div class="pf-barras">${cols}</div>
+        <div class="pf-soma">${f(prova.somaAntes, 2)}% (2 primeiros) → ${f(prova.somaDepois, 2)}% (2 últimos)</div>
+        <div class="pf-frase">Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.</div>
+      </div>`;
+    }
+    return `<div class="pf-item">
+      <div class="pf-titulo">Inadimplência</div>
+      <div class="pf-valor-grande num">${f(prova.valor, 2)}%${prova.tri ? ` - ${prova.tri}` : ''}</div>
+      <div class="pf-frase">Inadimplência alta: mais calotes, mais provisão, lucro / ROE / dividendo caem.</div>
+      <div class="pf-fonte-item">Fonte: <a href="${prova.link}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${prova.fonte}</a>${prova.pagina ? `, ${prova.pagina}` : ''}</div>
+    </div>`;
+  };
   const provaFundamentosHtml = () => {
     const P = d.seloFundamentos && d.seloFundamentos.prova;
     if (!P) return '';
@@ -563,6 +611,7 @@ function montar(root, d) {
     const fonte = eua ? `Fonte: SEC EDGAR / ${d.ticker}. Lucro Contábil.`
                       : `Fonte: CVM / Análise do Desempenho ${d.ticker}. Lucro Contábil.`;
     const partes = [
+      provaInadimplenciaHtml(P.inadimplencia),
       provaFundamentoHtml('Lucro', P.lucro, lucroFmt, 'Lucro Líquido Contábil caindo: empresa lucrando menos que antes.'),
       provaFundamentoHtml('ROE', P.roe, v => `${f(v * 100, 1)}%`, 'ROE caindo: gerando menos lucro pra cada R$ de patrimônio.'),
       provaFundamentoHtml('Dividendo', P.dividendo, v => din(v, 4), 'Dividendo reduzido: pagando menos que antes.'),
@@ -1865,41 +1914,48 @@ function montar(root, d) {
     const A = d.bancoAlerta;
     if (!A || !A.cards || !A.cards.length) { el.hidden = true; el.innerHTML = ''; return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    // Barras (04/12/2026, PR de layout): card com c.pontos (4 trimestres completos na série, ex.
+    // Inadimplência do BBDC4/BBAS3) desenha barras - MESMA classe .pf-* de tela/detalhe.js
+    // (provaFundamentoHtml), já disponível aqui (os 2 componentes compartilham o mesmo CSS).
+    // Card sem pontos (ponto único, ou Lucro/ROE/Dividendo - não mexidos) continua só texto.
+    const cardHtml = c => {
+      if (!c.pontos) {
+        return `<div class="card">
+          <strong>${esc(c.titulo)}</strong>
+          <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
+          <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
+        </div>`;
+      }
+      const vals = c.pontos.map(p => p.valor);
+      const maxAbs = Math.max(...vals.map(Math.abs), 1e-9);
+      const cols = c.pontos.map((p, i) => {
+        const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
+        return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
+          <div class="pf-rot">${esc(p.label)}</div><div class="pf-val">${f(p.valor, 2)}%</div></div>`;
+      }).join('');
+      return `<div class="card">
+        <strong>Inadimplência 90 dias</strong>
+        <div class="pf-barras" style="margin-top:8px">${cols}</div>
+        <div class="pf-soma">${f(c.somaAntes, 2)}% (2 primeiros) → ${f(c.somaDepois, 2)}% (2 últimos)</div>
+        <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
+        <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
+      </div>`;
+    };
     el.innerHTML = `<h2>Alerta - ${esc(A.nomeBanco)}</h2>
       <div class="selo-fund selo-fund-2" style="margin-top:0">
         <b>Atenção aos fundamentos</b>
         ${A.cards.map(c => `<span>${esc(c.linhaAlerta)}</span>`).join('')}
       </div>
       <div class="pilha" style="margin-top:12px">
-        ${A.cards.map(c => `<div class="card">
-          <strong>${esc(c.titulo)}</strong>
-          <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
-          <div class="nota" style="margin-top:8px">${(c.fontes || []).map(f => `${f.trimestre ? `${esc(f.trimestre)}: ` : ''}Fonte: <a href="${esc(f.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(f.fonte)}</a>${f.pagina ? `, ${esc(f.pagina)}` : ''}`).join('<br>')}</div>
-        </div>`).join('')}
+        ${A.cards.map(cardHtml).join('')}
       </div>`;
     el.hidden = false;
   })($('banco-alerta'));
 
-  /* ---------------- Banco - Biblioteca (utils/banco_biblioteca.py, Grupo 2: 6 indicadores sem
-     inadimplência) - mesmo padrão visual do Bloco Banco abaixo, lendo de outra fonte (biblioteca.json) */
-  (function BancoBiblioteca(el) {
-    if (!el) return;
-    const B = d.bancoBiblioteca;
-    if (!B) { el.hidden = true; el.innerHTML = ''; return; }
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const fmt = (v, u) => u === '%' ? `${f(v, 2)}%` : (u === 'R$' || u === 'US$') ? `${u} ${qtd(v)}` : `${f(v, 2)}${u ? ` ${esc(u)}` : ''}`;
-    const corpo = (B.linhas || []).map(L => `
-      <div class="lista-v" style="margin:10px 0 4px">
-        <div><span>${esc(L.rotulo)}${L.periodo ? ` <span class="nota">(${esc(L.periodo)})</span>` : ''}</span><b class="num">${fmt(L.valor, L.unidade)}</b></div>
-      </div>
-      <div class="nota">Fonte: <a href="${esc(L.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(L.fonte)}</a>${L.pagina && L.pagina !== L.fonte && !L.fonte.includes(L.pagina) ? `, ${esc(L.pagina)}` : ''}</div>`).join('');
-    el.innerHTML = `<h2>Banco - Biblioteca</h2>
-      <div class="sub">Custo do crédito, cobertura, carteira, margem, Basileia e capital principal · pesquisado com fonte oficial</div>
-      ${corpo}`;
-    el.hidden = false;
-  })($('banco-biblioteca'));
-
-  /* ---------------- banco (utils/banco.py) - FIX duplicata aqui, na hora de desenhar */
+  /* ---------------- banco (utils/banco.py) - FIX duplicata aqui, na hora de desenhar
+     Aba "Banco - Biblioteca" removida do layout (04/12/2026, pedido do usuário) - biblioteca.json
+     virou a fonte por trás desta aba "Banco" (utils/banco.json atualizado com valor/fonte/link/
+     página detalhados de lá, nos campos onde havia divergência). biblioteca.json não foi apagada. */
   (function Banco(el) {
     if (!el) return;
     const B = d.banco;
@@ -1922,7 +1978,7 @@ function montar(root, d) {
   })($('banco'));
 
   const estreito = !!(window.matchMedia && window.matchMedia('(max-width: 640px)').matches);
-  ['fundamentos', 'indicadores', 'banco-alerta', 'banco', 'banco-biblioteca'].forEach(id => {
+  ['fundamentos', 'indicadores', 'banco-alerta', 'banco'].forEach(id => {
     const el = $(id);
     const h = el && el.querySelector(':scope > h2');
     if (!h) return;
@@ -1941,8 +1997,8 @@ function montar(root, d) {
   });
 
   const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], 'banco-alerta': ['graham', 'lynch'],
-    banco: ['graham', 'lynch'], 'banco-biblioteca': ['graham', 'lynch'] };
-  const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.bancoAlerta, 'banco-biblioteca': () => d.bancoBiblioteca };
+    banco: ['graham', 'lynch'] };
+  const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.bancoAlerta };
   function aplicarModo(modo) {
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);

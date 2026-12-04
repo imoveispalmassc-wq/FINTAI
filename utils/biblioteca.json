@@ -401,7 +401,33 @@
       "valor": {
         "periodo": "3T26",
         "unidade": "%",
-        "valor": 4.6
+        "valor": 4.6,
+        "serie": {
+          "4T25": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 4T25, Informações Selecionadas, linha \"Índice de Inadimplência (Em atraso > 90 dias / Carteira de Crédito)\"",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1",
+            "pagina": "p. 45",
+            "valor": 4.1
+          },
+          "1T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 1T26, Informações Selecionadas, linha \"Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito)\"",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 4.2
+          },
+          "2T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 2T26, Informações Selecionadas, linha \"Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito)\"",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 4.3
+          },
+          "3T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito))",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 4.6
+          }
+        }
       }
     },
     "banco_lucro_trimestral": {

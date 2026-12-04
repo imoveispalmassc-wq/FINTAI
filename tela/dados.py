@@ -540,19 +540,42 @@ def _roe_texto(roe_caindo: bool | None, roe_atual: float | None) -> str | None:
     return f"ROE em queda ({pct})" if roe_caindo else f"ROE estável ({pct})"
 
 
+def _eh_banco_ou_tem_inadimplencia(ticker_curto: str | None, info: dict | None, *,
+                                   dados: dict | None = None) -> bool:
+    """Bug achado em produção (04/12/2026, Streamlit Cloud): `eh_banco(info)` depende do Yahoo
+    devolver `sector`/`industry` preenchidos - no Streamlit Cloud, `tk.info` às vezes vem vazio
+    (rate-limit/timeout do Yahoo, `app.py:baixar()` já engole a exceção e devolve `{}`), fazendo o
+    motivo/card de Inadimplência sumir mesmo pra um banco de verdade, de forma consistente (não é
+    só cache de 60s - confirmado com 3 recargas reais do usuário).
+
+    Fix: SÓ pros 2 usos de Inadimplência (`_inadimplencia_banco_texto`/`_inadimplencia_banco_prova`),
+    considera banco também quando `utils/biblioteca.json` já tem um registro `banco_inadimplencia_90d`
+    completo (fonte+link+página) pra esse ticker - só banco de verdade tem esse campo salvo (quem
+    grava já filtra por `eh_banco`), então o próprio registro é prova de que é banco, sem precisar
+    do Yahoo. Não muda `eh_banco` em nenhum outro lugar do projeto (Bloco Banco, Banco-Biblioteca,
+    etc. continuam exatamente como estão)."""
+    if eh_banco(info):
+        return True
+    if not ticker_curto:
+        return False
+    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    return bool(reg) and all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina"))
+
+
 def _inadimplencia_banco_texto(ticker_curto: str | None, info: dict | None, *,
                                dados: dict | None = None) -> str | None:
     """Decisão do usuário (04/12/2026, mudança de escopo): o Selo de Fundamentos PASSA a incluir a
-    Inadimplência 90 dias como motivo, SÓ pra banco (mesmo critério de `utils.banco.eh_banco`) - é
-    a causa raiz de Lucro/ROE/Dividendo caírem, não mais um fato isolado só no bloco novo "Alerta -
-    [Nome do Banco]" (`utils/banco_biblioteca.py`, que continua existindo e inalterado).
+    Inadimplência 90 dias como motivo, SÓ pra banco (mesmo critério de `utils.banco.eh_banco`, OU
+    - ver `_eh_banco_ou_tem_inadimplencia` - já ter o registro completo na biblioteca) - é a causa
+    raiz de Lucro/ROE/Dividendo caírem, não mais um fato isolado só no bloco novo "Alerta - [Nome
+    do Banco]" (`utils/banco_biblioteca.py`, que continua existindo e inalterado).
 
     Lê `utils/biblioteca.json` (via `utils.biblioteca.buscar_na_biblioteca`, mesma regra de
     staleness do resto do projeto) só pelo campo `banco_inadimplencia_90d` - nunca escreve nele,
     nunca lê `banco.json`/`override.py`. Mesma regra travada de fonte completa (fonte + link +
     página) do resto do projeto: sem os 3, o motivo não entra (nunca "Sem dado" solto no Selo).
     Não-banco: sempre None, sem nenhuma leitura."""
-    if not eh_banco(info) or not ticker_curto:
+    if not ticker_curto or not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, dados=dados):
         return None
     reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
     if not reg or not all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
@@ -580,11 +603,12 @@ def _inadimplencia_banco_prova(ticker_curto: str | None, info: dict | None, *,
     independentes).
 
     Mesma regra de banco + fonte completa (fonte+link+página) de `_inadimplencia_banco_texto`
-    (PR #113, já mergeado) - duplicada aqui de propósito, pra não mexer naquela função. Não-banco:
-    None. Devolve `{**_tendencia_detalhe, "subindo": bool}` (barras) ou
-    `{"valor": float, "tri": str, "fonte": str, "link": str, "pagina": str}` (texto, fallback) ou
-    None."""
-    if not eh_banco(info) or not ticker_curto:
+    (PR #113, já mergeado) - duplicada aqui de propósito, pra não mexer naquela função. "Banco"
+    aqui é `_eh_banco_ou_tem_inadimplencia` (04/12/2026, fix: não depende só do Yahoo), não
+    `eh_banco(info)` puro. Não-banco: None. Devolve `{**_tendencia_detalhe, "subindo": bool}`
+    (barras) ou `{"valor": float, "tri": str, "fonte": str, "link": str, "pagina": str}` (texto,
+    fallback) ou None."""
+    if not ticker_curto or not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, dados=dados):
         return None
     reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
     if not reg:
