@@ -16,6 +16,8 @@ from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
                       teto_valuation_conservador)
 from utils import dados_fixos as _df
+from utils.banco import eh_banco
+from utils.biblioteca import buscar_na_biblioteca
 from utils.lynch import crescimento_anual, peg, preco_lynch, regra_prejuizo, veredito
 from utils.override import guidance as guidance_oficial
 from utils.override import guidance_inicial
@@ -538,7 +540,32 @@ def _roe_texto(roe_caindo: bool | None, roe_atual: float | None) -> str | None:
     return f"ROE em queda ({pct})" if roe_caindo else f"ROE estável ({pct})"
 
 
-def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None) -> dict | None:
+def _inadimplencia_banco_texto(ticker_curto: str | None, info: dict | None, *,
+                               dados: dict | None = None) -> str | None:
+    """Decisão do usuário (04/12/2026, mudança de escopo): o Selo de Fundamentos PASSA a incluir a
+    Inadimplência 90 dias como motivo, SÓ pra banco (mesmo critério de `utils.banco.eh_banco`) - é
+    a causa raiz de Lucro/ROE/Dividendo caírem, não mais um fato isolado só no bloco novo "Alerta -
+    [Nome do Banco]" (`utils/banco_biblioteca.py`, que continua existindo e inalterado).
+
+    Lê `utils/biblioteca.json` (via `utils.biblioteca.buscar_na_biblioteca`, mesma regra de
+    staleness do resto do projeto) só pelo campo `banco_inadimplencia_90d` - nunca escreve nele,
+    nunca lê `banco.json`/`override.py`. Mesma regra travada de fonte completa (fonte + link +
+    página) do resto do projeto: sem os 3, o motivo não entra (nunca "Sem dado" solto no Selo).
+    Não-banco: sempre None, sem nenhuma leitura."""
+    if not eh_banco(info) or not ticker_curto:
+        return None
+    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    if not reg or not all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
+        return None
+    valor = (reg.get("valor") or {}).get("valor")
+    if not isinstance(valor, (int, float)) or isinstance(valor, bool):
+        return None
+    return f"Inadimplência alta ({f'{valor:.2f}'.replace('.', ',')}%)"
+
+
+def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
+                      ticker_curto: str | None = None, info: dict | None = None,
+                      dados_biblioteca: dict | None = None) -> dict | None:
     """Selo de Fundamentos (issue #47, item 11) com dado REAL, sem fetch novo - reusa os mesmos 4
     trimestres que `utils/contabil_br.json`/`utils/contabil_sec.json` (via `lpa_sec`, já buscado
     pra tela de qualquer jeito) e `utils/dados_fixos.json` (via `dados_fixos`) já guardam.
@@ -565,6 +592,14 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None) -> dict | 
     campo "lpa") ou lucro total em R$ (B3, `contabil_br.json` campo "lucro") - detectado pela
     PRÓPRIA FORMA do dado (nunca por ticker/bolsa travado no código), pra `tela/detalhe.js` escolher
     a formatação certa (bilhões x 2 casas decimais) e o texto de fonte certo (CVM x SEC EDGAR).
+
+    Inadimplência (04/12/2026, mudança de escopo autorizada pelo usuário - ver
+    `_inadimplencia_banco_texto`): SÓ pra banco, com `banco_inadimplencia_90d` completo (fonte+
+    link+página) em `utils/biblioteca.json`, o motivo "Inadimplência alta (X%)" entra PRIMEIRO em
+    `selo["motivos"]`, antes de Lucro/ROE/Dividendo, porque é a causa raiz. Não muda `nivel`,
+    `titulo` nem `subtexto` - só a lista de motivos (`avaliar_fundamentos` continua 100% igual,
+    decidindo nível só por Lucro/ROE/Dividendo, como antes). Não-banco ou sem o dado na biblioteca:
+    `selo["motivos"]` fica exatamente como já era.
     """
     if not lpa_sec or lpa_sec.get("status") != "ok":
         return None
@@ -589,6 +624,9 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None) -> dict | 
     roe_texto = _roe_texto(roe_caindo, roe_atual)
     if roe_texto and selo.get("motivos"):
         selo = {**selo, "motivos": [roe_texto if m.startswith("ROE") else m for m in selo["motivos"]]}
+    inadimplencia_texto = _inadimplencia_banco_texto(ticker_curto, info, dados=dados_biblioteca)
+    if inadimplencia_texto and selo.get("motivos"):
+        selo = {**selo, "motivos": [inadimplencia_texto, *selo["motivos"]]}
     selo["prova"] = {
         "lucro": lucro_detalhe,
         "roe": {**roe_detalhe, "atual": roe_atual} if roe_detalhe else None,
@@ -738,7 +776,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         # contabil_sec.json + dados_fixos.json) - sem ROE (sem série trimestral em nenhuma fonte),
         # o selo fica limitado a Níveis 1/2; sem 4 trimestres de lucro pro ticker, devolve None e o
         # selo não aparece (nunca inventa). Ver limitação de ROE/Nível 3 no CLAUDE.md.
-        "seloFundamentos": _fundamentos_selo(f["lpa_sec"], dados_fixos),
+        "seloFundamentos": _fundamentos_selo(f["lpa_sec"], dados_fixos, ticker_curto=curto, info=info),
         "backtest": {"5a": bt5, "max": btmax},
         "decisao": {"codigo": estado.codigo, "rotulo": estado.rotulo, "texto": estado.texto, "zona": estado.zona,
                     "validado": estado.validado, "alerta": estado.alerta},
