@@ -686,5 +686,112 @@
       "valor": 2.6884,
       "valor_ajustado": 2.69
     }
+  },
+  "SANB11": {
+    "banco_inadimplencia_90d": {
+      "data_hora": "04/12/2026 22:43",
+      "fonte": "CVM (IPE), releases oficiais (4T25/1T26/2T26/3T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1",
+      "pagina": "p. 11",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "fonte": "CVM (IPE), release oficial, trimestre 4T25",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1",
+            "pagina": "p. 11",
+            "valor": 3.7
+          },
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 3.3
+          },
+          "2T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 2T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 3.3
+          },
+          "3T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 3T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 3.4
+          }
+        }
+      }
+    },
+    "banco_lucro_trimestral": {
+      "data_hora": "04/12/2026 22:43",
+      "fonte": "CVM (IPE), releases oficiais (4T25/1T26/2T26/3T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1",
+      "pagina": "p. 12",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "fonte": "CVM (IPE), release oficial, trimestre 4T25",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1",
+            "pagina": "p. 12",
+            "valor": 4023000000.0
+          },
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1",
+            "pagina": "p. 6",
+            "valor": 3725000000.0
+          },
+          "2T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 2T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1",
+            "pagina": "p. 6",
+            "valor": 2667000000.0
+          },
+          "3T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 3T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+            "pagina": "p. 6",
+            "valor": 2833000000.0
+          }
+        }
+      }
+    },
+    "banco_roe": {
+      "data_hora": "04/12/2026 22:43",
+      "fonte": "CVM (IPE), releases oficiais (4T25/1T26/2T26/3T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1",
+      "pagina": "p. 11",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "fonte": "CVM (IPE), release oficial, trimestre 4T25",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1",
+            "pagina": "p. 11",
+            "valor": 17.6
+          },
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 16.0
+          },
+          "2T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 2T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 12.5
+          },
+          "3T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 3T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 11.9
+          }
+        }
+      }
+    }
   }
 }

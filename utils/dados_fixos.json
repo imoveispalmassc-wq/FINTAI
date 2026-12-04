@@ -262,5 +262,38 @@
         "form": "10-K"
       }
     ]
+  },
+  "SANB11": {
+    "tipo_acao": "Total (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM (IPE), releases oficiais - robô automático de banco (04/12/2026)",
+    "data_ultimo_balanco": "04/12/2026",
+    "acoes_total": 7488000000.0,
+    "lucro_12m": 13248000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "Sem valor por ação confirmado nos 4 trimestres (robô automático)",
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "lucro": 4023000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "lucro": 3725000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "lucro": 2667000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "lucro": 2833000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1"
+      }
+    ]
   }
 }

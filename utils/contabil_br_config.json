@@ -25,5 +25,9 @@
     "acoes": 11022000000,
     "fonte_acoes": "Itaú Unibanco, RAO 3T26 (CDN oficial do RI), \"Number of Total Shares at the end of the period\" (capital total emitido, líquido de tesouraria), 30/09/2026",
     "url_acoes": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
+  },
+  "SANB11": {
+    "linha": "Lucro líquido contábil",
+    "fonte": "CVM (IPE), release oficial, linha \"Lucro líquido contábil\""
   }
 }
