@@ -179,14 +179,20 @@ def _card_lucro(reg: dict | None) -> dict | None:
     tend = _tendencia(pontos)
     if not tend or not tend["caindo"]:
         return None
-    anterior, atual = pontos[-2][1], pontos[-1][1]
-    variacao = (atual / anterior - 1) * 100 if anterior else None
+    atual = pontos[-1][1]
+    # a queda é decidida comparando a SOMA dos 2 trimestres mais recentes com a SOMA dos 2
+    # anteriores (mesma conta de `_tendencia`/`caindo`) - o texto tem que usar a MESMA comparação,
+    # nunca trimestre-contra-trimestre-anterior isolado (bug achado em produção com SANB11: 2T26
+    # 2,67 bi -> 3T26 2,83 bi SUBIU, mas o texto antigo dizia "redução" porque usava abs() em cima
+    # de só esses 2 pontos, escondendo que o sinal era positivo).
+    variacao = (tend["somaDepois"] / tend["somaAntes"] - 1) * 100 if tend["somaAntes"] else None
     return {
         "chave": "lucro", "tituloCurto": "Lucro",
         "titulo": "Lucro - " + " → ".join(f"R$ {_fmt_bi(v)} bi ({tri})" for tri, v, *_ in pontos),
         "linhaAlerta": f"Lucro em queda (R$ {_fmt_bi(atual)} bi)",
         "texto": f"Lucro em queda: R$ {_fmt_bi(atual)} bi no {pontos[-1][0]}"
-                + (f", redução de {_fmt(abs(variacao), 1)}% em relação ao trimestre anterior." if variacao is not None else "."),
+                + (f", queda de {_fmt(abs(variacao), 1)}% nos 2 trimestres mais recentes "
+                   "em relação aos 2 anteriores." if variacao is not None else "."),
         "fontes": _fontes_por_trimestre(pontos),
         "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
         "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "bi",

@@ -67,9 +67,29 @@ def test_lucro_caindo_mostra_card_com_variacao():
     assert "Lucro -" in card["titulo"]
     assert "4T25" in card["titulo"] and "3T26" in card["titulo"]
     assert card["linhaAlerta"].startswith("Lucro em queda")
-    assert "redução de" in card["texto"]
+    # a queda é 2 trimestres mais recentes vs 2 anteriores (mesma conta de _tendencia/"caindo"),
+    # nunca trimestre-contra-trimestre-anterior isolado (bug achado em produção com SANB11: 2T26
+    # 2,67 bi -> 3T26 2,83 bi SUBIU, mas o texto antigo dizia "redução" mesmo assim)
+    assert "queda de 37,6% nos 2 trimestres mais recentes em relação aos 2 anteriores" in card["texto"]
     assert [f["trimestre"] for f in card["fontes"]] == ["4T25", "1T26", "2T26", "3T26"]
     assert card["fontes"][0]["link"] != card["fontes"][-1]["link"]  # cada trimestre com seu próprio link
+
+
+def test_lucro_ultimo_trimestre_sobe_mas_2x2_cai_nunca_diz_reducao_isolada():
+    # caso real do SANB11 (4T25=4,02bi, 1T26=3,73bi, 2T26=2,67bi, 3T26=2,83bi): o ÚLTIMO trimestre
+    # SOBE em relação ao anterior (2,83 > 2,67), mas a soma dos 2 mais recentes ainda é menor que a
+    # soma dos 2 anteriores - então o alerta deve aparecer (queda real pela conta 2x2), mas o texto
+    # nunca pode insinuar queda trimestre-contra-trimestre-anterior isolada, que seria falsa.
+    serie = {"serie": {"4T25": _ponto("4T25", 4_023_000_000.0), "1T26": _ponto("1T26", 3_725_000_000.0),
+                      "2T26": _ponto("2T26", 2_667_000_000.0), "3T26": _ponto("3T26", 2_833_000_000.0)},
+            "periodoAtual": "3T26"}
+    dados = _dados(banco_lucro_trimestral=serie)
+    alerta = montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados)
+    card = alerta["cards"][0]
+    assert card["linhaAlerta"].startswith("Lucro em queda")
+    assert "nos 2 trimestres mais recentes em relação aos 2 anteriores" in card["texto"]
+    assert "trimestre anterior" not in card["texto"]  # nunca a comparação isolada (seria enganosa aqui)
+    assert "redução" not in card["texto"]  # "redução" sem contexto também seria ambíguo
 
 
 def _serie_caindo_lucro():
