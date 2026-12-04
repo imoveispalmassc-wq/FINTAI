@@ -268,5 +268,43 @@
       }
     ],
     "fonte": "CVM (IPE), release oficial, linha \"Lucro líquido contábil\""
+  },
+  "BBDC3": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 25665000000.0,
+    "acoes": 10592012028.0,
+    "lpa_12m": 2.4231,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 6476000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 5030000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 7050000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 7109000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+      }
+    ],
+    "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil"
   }
 }

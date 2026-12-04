@@ -793,5 +793,209 @@
         }
       }
     }
+  },
+  "BBDC3": {
+    "banco_basileia": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice Total)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 23",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 16.0
+      }
+    },
+    "banco_capital_principal": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Capital Principal)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 23",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 12.1
+      }
+    },
+    "banco_carteira_credito": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Carteira de Crédito Expandida)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 41",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "R$",
+        "valor": 1149547000000.0
+      }
+    },
+    "banco_cobertura": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Cobertura (Provisão para Carteira Expandida / Exposição Vencida > 90 Dias Expandida))",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 41",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 142.6
+      }
+    },
+    "banco_custo_credito": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Despesa de PDD Expandida)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 41",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "R$",
+        "valor": 10642000000.0
+      }
+    },
+    "banco_dividendo_por_acao": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie - base: ON",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "4T25": {
+            "valor": 0.29,
+            "pagina": "p. 45",
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 4T25, Informações Selecionadas, linha \"Dividendos/JCP por Ação – ON (após IR)\" (base: ON)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1"
+          },
+          "1T26": {
+            "valor": 0.29,
+            "pagina": "p. 41",
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 1T26, Informações Selecionadas, linha \"Dividendos/JCP por Ação – ON (Após IR)\" (base: ON)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1"
+          },
+          "2T26": {
+            "valor": 0.3,
+            "pagina": "p. 41",
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 2T26, Informações Selecionadas, linha \"Dividendos/JCP por Ação – ON (Após IR)\" (base: ON)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1"
+          },
+          "3T26": {
+            "valor": 0.29,
+            "pagina": "p. 41",
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26, Informações Selecionadas, linha \"Dividendos/JCP por Ação – ON (Após IR)\" (base: ON)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+          }
+        }
+      }
+    },
+    "banco_inadimplencia_90d": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito))",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 41",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 4.6,
+        "serie": {
+          "4T25": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 4T25, Informações Selecionadas, linha \"Índice de Inadimplência (Em atraso > 90 dias / Carteira de Crédito)\"",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1",
+            "pagina": "p. 45",
+            "valor": 4.1
+          },
+          "1T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 1T26, Informações Selecionadas, linha \"Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito)\"",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 4.2
+          },
+          "2T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 2T26, Informações Selecionadas, linha \"Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito)\"",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 4.3
+          },
+          "3T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Inadimplência (Em Atraso > 90 Dias / Carteira de Crédito))",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 4.6
+          }
+        }
+      }
+    },
+    "banco_lucro_trimestral": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 1T26, Informações Selecionadas, linha \"Lucro Líquido Contábil\" (base: contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 5030000000.0
+          },
+          "2T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 2T26, Informações Selecionadas, linha \"Lucro Líquido Contábil\" (base: contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 7050000000.0
+          },
+          "3T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26, Informações Selecionadas, linha \"Lucro Líquido Contábil\" (base: contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 7109000000.0
+          },
+          "4T25": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 4T25, Informações Selecionadas, linha \"Lucro Líquido Contábil\" (base: contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 6476000000.0
+          }
+        }
+      }
+    },
+    "banco_margem_financeira": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Margem Financeira Total)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+      "pagina": "p. 41",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "R$",
+        "valor": 21372000000.0
+      }
+    },
+    "banco_roe": {
+      "data_hora": "04/12/2026 02:44",
+      "fonte": "Bradesco, Relatório de Análise Econômica e Financeira (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie - base: recorrente",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 1T26, Informações Selecionadas, linha \"Retorno Anualizado sobre PL Médio (ROAE) (2)\" - nota (2): \"Lucro Líquido Recorrente Acumulado no ano\" (base: recorrente, não contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 15.8
+          },
+          "2T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 2T26, Informações Selecionadas, linha \"Retorno Anualizado sobre PL Médio (ROAE) (2)\" - nota (2): \"Lucro Líquido Recorrente Acumulado no ano\" (base: recorrente, não contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 16.0
+          },
+          "3T26": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26, Informações Selecionadas, linha \"Retorno Anualizado sobre PL Médio (ROAE) (2)\" - nota (2): \"Lucro Líquido Recorrente Acumulado no ano\" (base: recorrente, não contábil)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 15.8
+          },
+          "4T25": {
+            "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 4T25, Informações Selecionadas, linha \"Retorno Anualizado sobre PL Médio (ROAE) (2)\" - nota (2): \"Lucro Líquido Recorrente Acumulado no ano\" (base: recorrente, não contábil) - nota: o texto corrido do mesmo release (press release, corpo do texto) cita ROAE de 15,2% no 4T25 - diferente da linha da tabela (14,8%). Divergência interna do próprio documento oficial; gravado o valor da tabela 'Informações Selecionadas', por ser a mesma estrutura usada nos outros 3 trimestres.",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1",
+            "pagina": "p. 41",
+            "valor": 14.8
+          }
+        }
+      }
+    }
   }
 }
