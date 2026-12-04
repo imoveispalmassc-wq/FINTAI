@@ -89,6 +89,20 @@ def test_lucro_com_menos_de_4_trimestres_nao_mostra_card_nunca_inventa():
     assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
 
 
+# ---------------- _eh_banco_ou_tem_inadimplencia (04/12/2026, bug de produção: info vazio do Yahoo
+# no Streamlit Cloud não pode derrubar o bloco "Alerta" de um banco de verdade) ----------------
+
+def test_bbdc4_info_vazio_mas_biblioteca_tem_registro_completo_mostra_alerta():
+    dados = {"BBDC4": {"banco_inadimplencia_90d": {**FONTE, "valor": {"valor": 4.6, "periodo": "3T26"}}}}
+    alerta = montar_alerta("BBDC4", "Bradesco", {}, HOJE, dados)
+    assert alerta is not None
+    assert alerta["cards"][0]["linhaAlerta"] == "Inadimplência alta (4,60%)"
+
+
+def test_bbdc4_info_vazio_e_sem_registro_na_biblioteca_nao_mostra_alerta():
+    assert montar_alerta("BBDC4", "Bradesco", {}, HOJE, {}) is None
+
+
 def test_serie_com_1_trimestre_sem_fonte_propria_nao_mostra_card():
     """Regra 2: cada trimestre precisa do link/página PRÓPRIO - um 3T26 sem fonte não pode usar a
     fonte de outro trimestre como fallback, mesmo com os outros 3 completos."""

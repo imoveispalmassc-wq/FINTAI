@@ -417,12 +417,13 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}
-    # Bloco "Alerta + Cards" e "Banco - Biblioteca" (utils/banco_biblioteca.py): independentes do
-    # Bloco Banco acima (lêem só utils/biblioteca.json, nunca banco.json/override.py - decisão do
-    # usuário, 04/12/2026). None = não mostra nada.
+    # Bloco "Alerta + Cards" (utils/banco_biblioteca.py): independente do Bloco Banco acima (lê só
+    # utils/biblioteca.json, nunca banco.json/override.py - decisão do usuário, 04/12/2026). None =
+    # não mostra nada. A aba "Banco - Biblioteca" (6 indicadores sem inadimplência) foi removida do
+    # layout (04/12/2026) - biblioteca.json virou a fonte por trás da aba "Banco" (utils/banco.json
+    # atualizado com os valores/fontes detalhadas de lá onde havia divergência).
     dados = {**dados, "bancoAlerta": utils.banco_biblioteca.montar_alerta(
-                curto(ticker), dados.get("nome") or curto(ticker), d["info"]),
-             "bancoBiblioteca": utils.banco_biblioteca.montar_banco_biblioteca(curto(ticker), d["info"])}
+                curto(ticker), dados.get("nome") or curto(ticker), d["info"])}
     return dados
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"

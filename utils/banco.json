@@ -16,27 +16,27 @@
         "exibir_como": "R$ 21,23 bi"
       },
       "indice_cobertura": {
-        "valor": 137.8, "unidade": "%", "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26"
+        "valor": 137.76, "unidade": "%", "periodo": "3T26",
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Cobertura 90d)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13"
       },
       "carteira_credito": {
-        "valor": 1300000000000, "unidade": "R$", "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26",
-        "exibir_como": "R$ 1,30 tri",
+        "valor": 1306664000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Carteira de Crédito Expandida)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13",
+        "exibir_como": "R$ 1,31 tri",
         "segmentos": [
           { "nome": "Agronegócio", "valor": 403600000000, "exibir_como": "R$ 403,6 bi" }
         ]
       },
       "margem_financeira": {
-        "valor": 26000000000, "unidade": "R$", "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26",
-        "exibir_como": "R$ 26,00 bi"
+        "valor": 25982000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Margem Financeira Bruta)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13",
+        "exibir_como": "R$ 25,98 bi"
       },
       "basileia": {
         "valor": 13.45, "unidade": "%", "periodo": "3T26",
@@ -62,43 +62,43 @@
         "pagina": "Análise do Desempenho 3T26"
       },
       "custo_credito": {
-        "valor": 10600000000, "unidade": "R$", "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26",
-        "exibir_como": "R$ 10,60 bi"
+        "valor": 10642000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Despesa de PDD Expandida)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 41",
+        "exibir_como": "R$ 10,64 bi"
       },
       "indice_cobertura": {
-        "valor": 143.0, "unidade": "%", "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26"
+        "valor": 142.6, "unidade": "%", "periodo": "3T26",
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Cobertura (Provisão para Carteira Expandida / Exposição Vencida > 90 Dias Expandida))",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 41"
       },
       "carteira_credito": {
-        "valor": 1149500000000, "unidade": "R$", "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26",
+        "valor": 1149547000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Carteira de Crédito Expandida)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 41",
         "exibir_como": "R$ 1,15 tri"
       },
       "margem_financeira": {
-        "valor": 21370000000, "unidade": "R$", "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26",
+        "valor": 21372000000, "unidade": "R$", "periodo": "3T26",
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Margem Financeira Total)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 41",
         "exibir_como": "R$ 21,37 bi"
       },
       "basileia": {
         "valor": 16.0, "unidade": "%", "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26"
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice Total)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 23"
       },
       "capital_principal": {
         "valor": 12.1, "unidade": "%", "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26"
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Capital Principal)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 23"
       }
     }
   }

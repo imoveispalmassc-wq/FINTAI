@@ -624,13 +624,25 @@ def test_fundamentos_selo_banco_com_inadimplencia_entra_primeiro_nos_motivos():
     assert s["nivel"] == 2 and s["titulo"] == "Fundamentos em alerta"
 
 
-def test_fundamentos_selo_nao_banco_nunca_mostra_inadimplencia():
-    """PETR4 não é banco - mesmo que, por engano, houvesse um banco_inadimplencia_90d salvo pra
-    esse ticker na biblioteca, eh_banco(info)=False barra antes de qualquer leitura."""
+def test_fundamentos_selo_nao_banco_sem_registro_na_biblioteca_nunca_mostra_inadimplencia():
+    """PETR4 não é banco e não tem nenhum registro de banco_inadimplencia_90d na biblioteca (caso
+    real) - nem eh_banco(info) nem o fallback de _eh_banco_ou_tem_inadimplencia encontram motivo
+    pra considerar banco."""
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="PETR4", info=INFO_PETR4,
-                          dados_biblioteca={"PETR4": {"banco_inadimplencia_90d": _biblioteca_inadimplencia()["BBAS3"]["banco_inadimplencia_90d"]}})
+                          dados_biblioteca={})
     assert s is not None
     assert "Inadimplência alta (6,08%)" not in s["motivos"]
+
+
+def test_fundamentos_selo_info_do_yahoo_vazio_mas_biblioteca_tem_registro_mostra_inadimplencia():
+    """Bug achado em produção (04/12/2026, Streamlit Cloud): tk.info pode vir vazio (rate-limit/
+    timeout do Yahoo, não é só cache de 60s - confirmado com 3 recargas reais) - eh_banco({}) é
+    False, mas o registro completo em biblioteca.json já prova que BBAS3 é banco
+    (_eh_banco_ou_tem_inadimplencia), então o motivo continua aparecendo mesmo sem info do Yahoo."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info={},
+                          dados_biblioteca=_biblioteca_inadimplencia())
+    assert s is not None
+    assert s["motivos"][0] == "Inadimplência alta (6,08%)"
 
 
 def test_fundamentos_selo_banco_sem_fonte_completa_na_biblioteca_nao_mostra_inadimplencia():
@@ -735,11 +747,22 @@ def test_fundamentos_selo_prova_inadimplencia_ponto_da_serie_sem_fonte_e_descart
     assert "pontos" not in s["prova"]["inadimplencia"]
 
 
-def test_fundamentos_selo_prova_inadimplencia_nao_banco_e_none():
+def test_fundamentos_selo_prova_inadimplencia_nao_banco_sem_registro_e_none():
+    """PETR4 sem registro de banco_inadimplencia_90d na biblioteca (caso real) - nem eh_banco(info)
+    nem o fallback de _eh_banco_ou_tem_inadimplencia encontram motivo pra considerar banco."""
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="PETR4", info=INFO_PETR4,
-                          dados_biblioteca={"PETR4": {"banco_inadimplencia_90d": _biblioteca_inadimplencia_serie()["BBAS3"]["banco_inadimplencia_90d"]}})
+                          dados_biblioteca={})
     assert s is not None
     assert s["prova"]["inadimplencia"] is None
+
+
+def test_fundamentos_selo_prova_inadimplencia_info_vazio_mas_biblioteca_tem_registro_mostra_barras():
+    """Mesmo bug de produção do teste acima (info vazio do Yahoo) - com a série completa na
+    biblioteca, o card de barras aparece mesmo sem info."""
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info={},
+                          dados_biblioteca=_biblioteca_inadimplencia_serie())
+    assert s is not None
+    assert s["prova"]["inadimplencia"]["pontos"][-1] == {"label": "3T26", "valor": 6.08}
 
 
 def test_fundamentos_selo_prova_inadimplencia_sem_fonte_completa_e_none():
@@ -754,3 +777,22 @@ def test_fundamentos_selo_prova_inadimplencia_sem_dado_na_biblioteca_e_none():
                           dados_biblioteca={})
     assert s is not None
     assert s["prova"]["inadimplencia"] is None
+
+
+def test_fundamentos_selo_prova_inadimplencia_bbdc4_real_mostra_barras_com_info_vazio():
+    """BBDC4 (04/12/2026, PR de layout): lê o utils/biblioteca.json REAL (não mockado) - prova que
+    os 4 trimestres gravados (4T25=4,1% / 1T26=4,2% / 2T26=4,3% / 3T26=4,6%) viram barras, e que
+    info={} (bug de produção do Yahoo) não derruba o bloco."""
+    import json as _json
+    from pathlib import Path as _Path
+    biblioteca = _json.loads((_Path(__file__).parent.parent / "utils" / "biblioteca.json").read_text(encoding="utf-8"))
+    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBDC4", info={},
+                          dados_biblioteca=biblioteca)
+    assert s is not None
+    prova = s["prova"]["inadimplencia"]
+    assert prova["pontos"] == [
+        {"label": "4T25", "valor": 4.1}, {"label": "1T26", "valor": 4.2},
+        {"label": "2T26", "valor": 4.3}, {"label": "3T26", "valor": 4.6},
+    ]
+    assert prova["subindo"] is True
+    assert s["motivos"][0] == "Inadimplência alta (4,60%)"

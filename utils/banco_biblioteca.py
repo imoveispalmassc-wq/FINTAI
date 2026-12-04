@@ -35,7 +35,10 @@ Grupo 1 (Alerta + Cards, com série de 4 trimestres quando a tendência importa)
     fallback. Série salva no formato antigo (número solto, sem fonte) é tratada como sem fonte:
     some, nunca inventa um link.
 
-Grupo 2 (Banco - Biblioteca, 6 indicadores, sem inadimplência):
+Grupo 2 (6 indicadores sem inadimplência - `montar_banco_biblioteca`, mantida mas não mais chamada
+por `app.py`/layout desde 04/12/2026: a aba "Banco - Biblioteca" foi removida; `utils/banco.json`
+passou a ser atualizado com os valores/fonte detalhada de biblioteca.json nos campos onde havia
+divergência, então a aba "Banco" (utils/banco.py) já cobre esses indicadores):
     banco_custo_credito, banco_cobertura, banco_carteira_credito, banco_margem_financeira,
     banco_basileia, banco_capital_principal -> {valor, unidade, periodo}  (ponto único)
 
@@ -121,14 +124,33 @@ def _fmt_bi(v: float) -> str:
 
 
 def _card_inadimplencia(reg: dict | None) -> dict | None:
+    """Evolução (04/12/2026, PR de layout): com os 4 trimestres completos em `valor.serie` (mesmo
+    formato de Lucro/ROE/Dividendo), o card ganha `pontos`/`somaAntes`/`somaDepois` (reusando
+    `_serie_em_ordem`/`_tendencia` deste módulo) pra `tela/detalhe_fundo.js` desenhar barras - só
+    quando a inadimplência está de fato subindo (soma dos 2 últimos > soma dos 2 primeiros), nunca
+    quando está estável/caindo. Sem os 4 pontos completos, cai pro bloco de texto antigo (1 ponto) -
+    nunca barra com ponto inventado."""
     v = (reg or {}).get("valor") or {}
+    pontos = _serie_em_ordem(v)
+    tend = _tendencia(pontos)
+    if tend:
+        if tend["caindo"]:
+            return None  # inadimplência caindo nos últimos trimestres - não é motivo de alerta
+        ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
+        pct = _fmt(ultimo_val)
+        return {
+            "titulo": f"Inadimplência 90 dias - {pct}% ({ultimo_tri})",
+            "linhaAlerta": f"Inadimplência alta ({pct}%)",
+            "texto": "Inadimplência alta: mais clientes deixando de pagar há mais de 90 dias. Isso aumenta "
+                    "o custo do crédito e derruba o lucro, o ROE e o dividendo.",
+            "fontes": _fontes_por_trimestre(pontos),
+            "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
+            "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"],
+        }
     if not _numero(v.get("valor")) or not _fonte_completa(reg):
         return None
     pct = _fmt(v["valor"])
     periodo = v.get("periodo") or ""
-    # Sem série de 4 trimestres pra comparar tendência (pedida só pra lucro/ROE/dividendo): o
-    # card é um ALERTA informativo sempre que o dado existir com fonte - o próprio texto já
-    # explica o efeito, nunca inventa uma tendência sem os pontos pra provar.
     return {
         "titulo": f"Inadimplência 90 dias - {pct}%" + (f" ({periodo})" if periodo else ""),
         "linhaAlerta": f"Inadimplência alta ({pct}%)",
@@ -192,14 +214,28 @@ def _card_dividendo(reg: dict | None) -> dict | None:
     }
 
 
+def _eh_banco_ou_tem_inadimplencia(ticker_curto: str, info: dict | None, hoje: dt.date,
+                                   dados: dict | None) -> bool:
+    """Mesmo fix de `tela.dados._eh_banco_ou_tem_inadimplencia` (04/12/2026, bug achado em
+    produção: `eh_banco(info)` depende do Yahoo devolver sector/industry, que no Streamlit Cloud
+    às vezes vem vazio) - duplicado aqui de propósito (módulo independente, não importa de
+    tela.dados). Considera banco também quando já existe registro completo de
+    banco_inadimplencia_90d - só banco de verdade tem esse campo salvo."""
+    if eh_banco(info):
+        return True
+    reg = _registro(ticker_curto.upper(), "banco_inadimplencia_90d", hoje, dados)
+    return bool(reg) and _fonte_completa(reg)
+
+
 def montar_alerta(ticker_curto: str, nome_banco: str, info: dict | None, hoje: dt.date | None = None,
                   dados: dict | None = None) -> dict | None:
     """"Alerta - [Nome do Banco]" + os cards correspondentes - SÓ os critérios que realmente
     piora(ra)m (mesmo padrão do Selo de Fundamentos: nada ruim = bloco inteiro não aparece).
-    Nunca lê banco.json/override.py; só utils/biblioteca.json."""
-    if not eh_banco(info):
-        return None
+    Nunca lê banco.json/override.py; só utils/biblioteca.json. "Banco" aqui é
+    `_eh_banco_ou_tem_inadimplencia` (04/12/2026) - não depende só do Yahoo."""
     hoje = hoje or dt.date.today()
+    if not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, hoje, dados):
+        return None
     ticker = ticker_curto.upper()
     reg_inad = _registro(ticker, "banco_inadimplencia_90d", hoje, dados)
     reg_lucro = _registro(ticker, "banco_lucro_trimestral", hoje, dados)
