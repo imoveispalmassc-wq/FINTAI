@@ -18,21 +18,25 @@ INFO_BANCO = {"industry": "Banks - Regional"}
 INFO_NAO_BANCO = {"industry": "Oil & Gas Integrated"}
 
 
-def test_bbdc4_tem_1_alerta_com_inadimplencia_e_1_aba_banco():
+def test_bbdc4_tem_1_inadimplencia_sem_duplicar_metrica_e_1_aba_banco():
+    """Decisão travada do usuário (05/12/2026, "apagar de vez" a lógica antiga): a Inadimplência
+    não entra mais em `motivos`/`cards` (lucro/ROE/dividendo reais do Bradesco não estão em queda,
+    então `bancoAlerta` é None) - ela vive só no campo à parte `A["inadimplencia"]`, sempre
+    presente quando há dado, nunca duplicada dentro de motivos/cards."""
     banco_alerta = bb.montar_alerta("BBDC4", "Bradesco", None)
-    A = _alerta_bancario(None, banco_alerta)
+    assert banco_alerta is None
+    selo = {"nivel": None, "titulo": None, "motivos": [], "subtexto": None,
+           "inadimplencia": {"valor": 4.6, "periodo": "3T26", "afetados": 0, "titulo": None, "cor": None}}
+    A = _alerta_bancario(selo, banco_alerta)
     assert A is not None
-    # 1 selo (A não é None, 1 badge só)
-    # 1 gráfico/prova de Inadimplência, nenhuma métrica duplicada
+    assert A["inadimplencia"]["valor"] == 4.6
     chaves = [m["chave"] for m in A["motivos"]]
-    assert chaves.count("inadimplencia") == 1
-    # 1 bloco "Alerta - Bradesco" (1 card, da Inadimplência)
-    assert len(A["cards"]) == 1
-    assert A["cards"][0]["chave"] == "inadimplencia"
+    assert "inadimplencia" not in chaves
+    assert all(c["chave"] != "inadimplencia" for c in A["cards"])
     # 1 aba Banco
     aba = banco.bloco_banco("BBDC4", INFO_BANCO)
     assert aba is not None
-    assert len(aba["linhas"]) == 1 or len(aba["linhas"]) >= 1
+    assert len(aba["linhas"]) >= 1
 
 
 def test_bbas3_tem_1_alerta_sem_metrica_duplicada_e_1_aba_banco():
@@ -45,17 +49,22 @@ def test_bbas3_tem_1_alerta_sem_metrica_duplicada_e_1_aba_banco():
         "nivel": 2, "titulo": "Fundamentos em alerta", "subtexto": "Preço baixo não significa barato.",
         "motivos": ["Lucro em queda", "ROE em queda", "Dividendo reduzido"],
         "prova": {"lucro": lucro_detalhe, "roe": {**roe_detalhe, "atual": 16.2},
-                  "dividendo": dividendo_detalhe, "lucroPorAcao": False, "inadimplencia": None},
+                  "dividendo": dividendo_detalhe, "lucroPorAcao": False},
+        "inadimplencia": {"valor": 6.08, "periodo": "3T26", "afetados": 3,
+                          "titulo": "Inadimplência afetando 3 fundamentos", "cor": "vermelho"},
     }
     A = _alerta_bancario(selo, banco_alerta)
     assert A is not None
     chaves = [m["chave"] for m in A["motivos"]]
-    # cada métrica aparece 1x só, mesmo cobrindo os 2 sistemas (selo + bancoAlerta) ao mesmo tempo
-    for chave in ("inadimplencia", "lucro", "roe", "dividendo"):
+    # cada métrica aparece 1x só, mesmo cobrindo os 2 sistemas (selo + bancoAlerta) ao mesmo tempo;
+    # inadimplência nunca entra em motivos/cards - vive só em A["inadimplencia"] (campo à parte)
+    for chave in ("lucro", "roe", "dividendo"):
         assert chaves.count(chave) == 1
-    # 1 bloco "Alerta - Banco do Brasil" com 1 card por motivo (bancoAlerta cobre as 4 métricas)
-    assert len(A["cards"]) == 4
-    assert {c["chave"] for c in A["cards"]} == {"inadimplencia", "lucro", "roe", "dividendo"}
+    assert "inadimplencia" not in chaves
+    # 1 bloco "Alerta - Banco do Brasil" com 1 card por motivo (bancoAlerta cobre as 3 métricas)
+    assert len(A["cards"]) == 3
+    assert {c["chave"] for c in A["cards"]} == {"lucro", "roe", "dividendo"}
+    assert A["inadimplencia"] == selo["inadimplencia"]
     # 1 aba Banco
     aba = banco.bloco_banco("BBAS3", INFO_BANCO)
     assert aba is not None

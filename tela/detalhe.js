@@ -94,6 +94,21 @@ function montar(root, d) {
     const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
     return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${A.titulo}</b>${seloMotivosHtml(A)}${subHtml}</div>`;
   };
+  // Inadimplência >90 dias - escada à parte (05/12/2026, decisão travada do usuário: "apagar de
+  // vez" o badge antigo por tendência/limite fixo). SEMPRE mostra o valor quando há dado em
+  // d.alertaBancario.inadimplencia - nunca esconde pelo tamanho dele; só a cor/título mudam
+  // conforme quantos dos 3 fundamentos de sempre (Lucro/ROE/Dividendo) ela afetou (campo
+  // `afetados`, 0 a 3 - ver tela.dados._NIVEIS_INADIMPLENCIA). 0 afetados = sem cor de alerta.
+  const CORES_INADIMPLENCIA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
+  const inadimplenciaTopoHtml = () => {
+    const I = d.alertaBancario && d.alertaBancario.inadimplencia;
+    if (!I) return '';
+    const periodo = I.periodo ? ` (${I.periodo})` : '';
+    const linha = `Inadimplência &gt;90 dias: <b>${f(I.valor, 2)}%</b>${periodo}`;
+    if (!I.titulo) return `<div class="selo-inad-topo selo-inad-neutro">${linha}</div>`;
+    const CLASSE = CORES_INADIMPLENCIA[I.cor] || 'selo-fund-2';
+    return `<div class="selo-inad-topo ${CLASSE}"><b>⚠ ${I.titulo}</b><div class="selo-fund-motivo">• ${linha}</div></div>`;
+  };
   // "Por que está em alerta?" (28/11/2026, follow-up do item 11; unificado em 04/12/2026): prova
   // visual de CADA motivo de d.alertaBancario.motivos, com os MESMOS pontos/somas que já saíram
   // prontos do Python (nenhuma conta nova aqui, só desenha) - formata pela `unidadePontos` de cada
@@ -184,6 +199,7 @@ function montar(root, d) {
 
   /* ---------------- topo e decisão */
   $('selo-fund-topo').innerHTML = seloFundamentosTopoHtml();
+  $('selo-inad-topo').innerHTML = inadimplenciaTopoHtml();
   $('prova-fundamento').innerHTML = provaFundamentosHtml();
   $('t-nome').textContent = d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;

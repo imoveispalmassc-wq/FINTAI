@@ -48,16 +48,13 @@ def test_sem_nenhum_dado_na_biblioteca_bloco_alerta_nao_aparece():
     assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, {}) is None
 
 
-def test_inadimplencia_sempre_mostra_quando_tem_fonte_completa():
+def test_inadimplencia_nunca_vira_card_aqui_vive_so_na_escada_de_tela_dados():
+    """Decisão travada do usuário (05/12/2026, "apagar de vez" a lógica antiga): este módulo não
+    monta mais nenhum card de inadimplência - sozinha, sem lucro/roe/dividendo caindo, não há
+    nada pra mostrar em `montar_alerta`. A escada nova vive em `tela.dados._fundamentos_selo`/
+    `_inadimplencia_valor_atual` (ver tests/test_dados.py)."""
     dados = _dados(banco_inadimplencia_90d={"valor": 6.92, "periodo": "3T26"})
-    alerta = montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados)
-    assert alerta is not None
-    assert alerta["nomeBanco"] == "Banco do Brasil"
-    card = alerta["cards"][0]
-    assert card["titulo"] == "Inadimplência 90 dias - 6,92% (3T26)"
-    assert card["linhaAlerta"] == "Inadimplência alta (6,92%)"
-    assert "Inadimplência alta: mais clientes deixando de pagar" in card["texto"]
-    assert card["fontes"] == [{"trimestre": "3T26", "fonte": FONTE["fonte"], "link": FONTE["link"], "pagina": FONTE["pagina"]}]
+    assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
 
 
 def test_lucro_caindo_mostra_card_com_variacao():
@@ -112,11 +109,15 @@ def test_lucro_com_menos_de_4_trimestres_nao_mostra_card_nunca_inventa():
 # ---------------- _eh_banco_ou_tem_inadimplencia (04/12/2026, bug de produção: info vazio do Yahoo
 # no Streamlit Cloud não pode derrubar o bloco "Alerta" de um banco de verdade) ----------------
 
-def test_bbdc4_info_vazio_mas_biblioteca_tem_registro_completo_mostra_alerta():
-    dados = {"BBDC4": {"banco_inadimplencia_90d": {**FONTE, "valor": {"valor": 4.6, "periodo": "3T26"}}}}
+def test_bbdc4_info_vazio_mas_biblioteca_tem_registro_de_inadimplencia_detecta_banco_e_mostra_roe():
+    """O registro de banco_inadimplencia_90d não gera card aqui (vive na escada de tela.dados),
+    mas continua provando que é banco (info vazio do Yahoo) pra não esconder o card de ROE que
+    existir (mesmo bug de produção documentado em `_eh_banco_ou_tem_inadimplencia`)."""
+    dados = {"BBDC4": {"banco_inadimplencia_90d": {**FONTE, "valor": {"valor": 4.6, "periodo": "3T26"}},
+                       "banco_roe": {**FONTE, "valor": _serie_caindo()}}}
     alerta = montar_alerta("BBDC4", "Bradesco", {}, HOJE, dados)
     assert alerta is not None
-    assert alerta["cards"][0]["linhaAlerta"] == "Inadimplência alta (4,60%)"
+    assert alerta["cards"][0]["titulo"].startswith("ROE")
 
 
 def test_bbdc4_info_vazio_e_sem_registro_na_biblioteca_nao_mostra_alerta():
@@ -157,27 +158,32 @@ def test_dividendo_reduzido_mostra_card():
 
 
 def test_so_os_criterios_ruins_aparecem_juntos():
-    dados = _dados(banco_inadimplencia_90d={"valor": 6.92, "periodo": "3T26"},
-                   banco_lucro_trimestral=_serie_subindo(),  # bom - não deve aparecer
+    dados = _dados(banco_lucro_trimestral=_serie_subindo(),  # bom - não deve aparecer
                    banco_roe=_serie_caindo())
     alerta = montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados)
     titulos = [c["titulo"] for c in alerta["cards"]]
-    assert any(t.startswith("Inadimplência") for t in titulos)
     assert any(t.startswith("ROE") for t in titulos)
     assert not any(t.startswith("Lucro") for t in titulos)
 
 
-def test_registro_sem_link_ou_pagina_nunca_aparece():
-    dados = {"BBAS3": {"banco_inadimplencia_90d": {
-        "fonte": "Análise do Desempenho", "valor": {"valor": 6.92, "periodo": "3T26"}, "data_hora": "04/12/2026 10:00"}}}
-    # sem "link" nem "pagina" -> _fonte_completa reprova
-    assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
+def test_fallback_de_deteccao_via_inadimplencia_exige_link_e_pagina():
+    """O registro de banco_inadimplencia_90d não gera card aqui, mas só serve de prova de banco
+    (`_eh_banco_ou_tem_inadimplencia`) quando tem fonte+link+página completos - sem "link" nem
+    "pagina", info vazio não detecta banco, e o card de ROE que existiria some junto."""
+    dados = {"BBAS3": {
+        "banco_inadimplencia_90d": {"fonte": "Análise do Desempenho",
+                                    "valor": {"valor": 6.92, "periodo": "3T26"}, "data_hora": "04/12/2026 10:00"},
+        "banco_roe": {**FONTE, "valor": _serie_caindo()}}}
+    assert montar_alerta("BBAS3", "Banco do Brasil", {}, HOJE, dados) is None
 
 
-def test_dado_desatualizado_mais_de_120_dias_nao_aparece():
+def test_fallback_de_deteccao_via_inadimplencia_nao_usa_dado_desatualizado():
+    """Mesma ideia: registro de inadimplência com mais de 120 dias não serve de prova de banco -
+    `buscar_na_biblioteca` já o descarta como desatualizado, então a detecção falha e o card de
+    ROE (que dependeria dela, com info vazio) também não aparece."""
     velho = {**FONTE, "data_hora": "01/01/2026 10:00", "valor": {"valor": 6.92, "periodo": "1T26"}}
-    dados = {"BBAS3": {"banco_inadimplencia_90d": velho}}
-    assert montar_alerta("BBAS3", "Banco do Brasil", INFO_BANCO, HOJE, dados) is None
+    dados = {"BBAS3": {"banco_inadimplencia_90d": velho, "banco_roe": {**FONTE, "valor": _serie_caindo()}}}
+    assert montar_alerta("BBAS3", "Banco do Brasil", {}, HOJE, dados) is None
 
 
 # ---------------- Banco - Biblioteca (Grupo 2: 6 indicadores sem inadimplência) ----------------

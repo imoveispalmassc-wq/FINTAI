@@ -20,8 +20,6 @@ todos com `fonte` + `link` https oficial + `pagina` (REGRA TRAVADA de todo o pro
 a linha/card correspondente simplesmente não aparece, nunca "Sem dado" solto):
 
 Grupo 1 (Alerta + Cards, com série de 4 trimestres quando a tendência importa):
-    banco_inadimplencia_90d   -> {valor, unidade, periodo}  (ponto único; fonte/link/pagina no
-                                 nível do registro, como todo o resto do projeto)
     banco_lucro_trimestral    -> {serie: {"4T25": {valor, fonte, link, pagina}, ...}}
     banco_roe                 -> {serie: {...mesma forma...}}
     banco_dividendo_por_acao  -> {serie: {...mesma forma...}}
@@ -123,50 +121,6 @@ def _fmt_bi(v: float) -> str:
     return _fmt(v / 1e9)
 
 
-def _card_inadimplencia(reg: dict | None) -> dict | None:
-    """Evolução (04/12/2026, PR de layout): com os 4 trimestres completos em `valor.serie` (mesmo
-    formato de Lucro/ROE/Dividendo), o card ganha `pontos`/`somaAntes`/`somaDepois` (reusando
-    `_serie_em_ordem`/`_tendencia` deste módulo) - só quando a inadimplência está de fato subindo
-    (soma dos 2 últimos > soma dos 2 primeiros), nunca quando está estável/caindo. Sem os 4 pontos
-    completos, cai pro bloco de texto antigo (1 ponto) - nunca barra com ponto inventado.
-
-    `chave`/`tituloCurto`/`unidadePontos` (04/12/2026, padronização do alerta - pedido do usuário):
-    identificam a MÉTRICA pra `tela.dados._alerta_bancario` casar com o motivo do Selo de
-    Fundamentos (nunca duplica a mesma métrica) e formatar os valores das barras do jeito certo -
-    sem mudar nenhum valor/fonte/texto já existente."""
-    v = (reg or {}).get("valor") or {}
-    pontos = _serie_em_ordem(v)
-    tend = _tendencia(pontos)
-    if tend:
-        if tend["caindo"]:
-            return None  # inadimplência caindo nos últimos trimestres - não é motivo de alerta
-        ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
-        pct = _fmt(ultimo_val)
-        return {
-            "chave": "inadimplencia", "tituloCurto": "Inadimplência",
-            "titulo": f"Inadimplência 90 dias - {pct}% ({ultimo_tri})",
-            "linhaAlerta": f"Inadimplência alta ({pct}%)",
-            "texto": "Inadimplência alta: mais clientes deixando de pagar há mais de 90 dias. Isso aumenta "
-                    "o custo do crédito e derruba o lucro, o ROE e o dividendo.",
-            "fontes": _fontes_por_trimestre(pontos),
-            "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
-            "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "pct",
-        }
-    if not _numero(v.get("valor")) or not _fonte_completa(reg):
-        return None
-    pct = _fmt(v["valor"])
-    periodo = v.get("periodo") or ""
-    return {
-        "chave": "inadimplencia", "tituloCurto": "Inadimplência",
-        "titulo": f"Inadimplência 90 dias - {pct}%" + (f" ({periodo})" if periodo else ""),
-        "linhaAlerta": f"Inadimplência alta ({pct}%)",
-        "texto": "Inadimplência alta: mais clientes deixando de pagar há mais de 90 dias. Isso aumenta "
-                "o custo do crédito e derruba o lucro, o ROE e o dividendo.",
-        "fontes": [{"trimestre": periodo or None, "fonte": reg["fonte"], "link": reg["link"], "pagina": reg["pagina"]}],
-        "valorUnico": float(v["valor"]), "triUnico": periodo or None,
-    }
-
-
 def _fontes_por_trimestre(pontos: list[tuple[str, float, str, str, str]]) -> list[dict]:
     """1 entrada por trimestre usado no card, cada uma com a fonte/link/página PRÓPRIA daquele
     trimestre - nunca uma fonte única "representando" os 4 (regra 2 da tarefa)."""
@@ -259,14 +213,15 @@ def montar_alerta(ticker_curto: str, nome_banco: str, info: dict | None, hoje: d
     if not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, hoje, dados):
         return None
     ticker = ticker_curto.upper()
-    reg_inad = _registro(ticker, "banco_inadimplencia_90d", hoje, dados)
     reg_lucro = _registro(ticker, "banco_lucro_trimestral", hoje, dados)
     reg_roe = _registro(ticker, "banco_roe", hoje, dados)
     reg_div = _registro(ticker, "banco_dividendo_por_acao", hoje, dados)
 
-    cards = [c for c in (
-        _card_inadimplencia(reg_inad), _card_lucro(reg_lucro), _card_roe(reg_roe), _card_dividendo(reg_div),
-    ) if c is not None]
+    # Inadimplência (05/12/2026, decisão travada do usuário: "apagar de vez" a lógica antiga
+    # baseada em tendência) NÃO entra mais aqui - vive só na escada nova de
+    # `tela.dados._fundamentos_selo`/`_alerta_bancario` (sempre mostra o valor, nunca condicionado
+    # a estar subindo ou caindo).
+    cards = [c for c in (_card_lucro(reg_lucro), _card_roe(reg_roe), _card_dividendo(reg_div)) if c is not None]
     if not cards:
         return None
     return {"nomeBanco": nome_banco, "cards": cards}

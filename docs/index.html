@@ -174,6 +174,16 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
   margin: 2px 0 10px; padding: 7px 10px; border-radius: 8px; }
 .selo-fund-topo b { font-size: 12px; }
 .selo-fund-topo .sub { font-size: 11px; opacity: .9; }
+
+/* Inadimplência >90 dias: escada à parte (05/12/2026, decisão travada do usuário - "apagar de
+   vez" o badge/card antigo por tendência). SEMPRE mostra o valor quando há dado; a cor só entra
+   quando a inadimplência afeta 1+ dos 3 fundamentos de sempre (Lucro/ROE/Dividendo) - sem nenhum
+   afetado, fica neutra (mesmo tom do texto normal, sem alerta). Reusa as cores .selo-fund-1/2/3. */
+#selo-inad-topo:empty { display: none; }
+.selo-inad-topo { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px;
+  margin: 2px 0 10px; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; }
+.selo-inad-topo.selo-inad-neutro { background: var(--card2); color: var(--texto); }
+.selo-inad-topo b { font-size: 12px; }
 .duas { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .duas .dir { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
 .duas .esq small { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; }
@@ -402,6 +412,7 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
   <div class="modo-linha">
     <h2 class="visao-t">Visão geral</h2>
     <div id="selo-fund-topo"></div>
+    <div id="selo-inad-topo"></div>
     <div class="modos" role="group" aria-label="Modo de análise">
       <button data-modo="graham" aria-pressed="true">CONSERVADOR</button>
       <button data-modo="lynch" aria-pressed="false">CRESCIMENTO</button>
@@ -537,6 +548,21 @@ function montar(root, d) {
     const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
     return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${A.titulo}</b>${seloMotivosHtml(A)}${subHtml}</div>`;
   };
+  // Inadimplência >90 dias - escada à parte (05/12/2026, decisão travada do usuário: "apagar de
+  // vez" o badge antigo por tendência/limite fixo). SEMPRE mostra o valor quando há dado em
+  // d.alertaBancario.inadimplencia - nunca esconde pelo tamanho dele; só a cor/título mudam
+  // conforme quantos dos 3 fundamentos de sempre (Lucro/ROE/Dividendo) ela afetou (campo
+  // `afetados`, 0 a 3 - ver tela.dados._NIVEIS_INADIMPLENCIA). 0 afetados = sem cor de alerta.
+  const CORES_INADIMPLENCIA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
+  const inadimplenciaTopoHtml = () => {
+    const I = d.alertaBancario && d.alertaBancario.inadimplencia;
+    if (!I) return '';
+    const periodo = I.periodo ? ` (${I.periodo})` : '';
+    const linha = `Inadimplência &gt;90 dias: <b>${f(I.valor, 2)}%</b>${periodo}`;
+    if (!I.titulo) return `<div class="selo-inad-topo selo-inad-neutro">${linha}</div>`;
+    const CLASSE = CORES_INADIMPLENCIA[I.cor] || 'selo-fund-2';
+    return `<div class="selo-inad-topo ${CLASSE}"><b>⚠ ${I.titulo}</b><div class="selo-fund-motivo">• ${linha}</div></div>`;
+  };
   // "Por que está em alerta?" (28/11/2026, follow-up do item 11; unificado em 04/12/2026): prova
   // visual de CADA motivo de d.alertaBancario.motivos, com os MESMOS pontos/somas que já saíram
   // prontos do Python (nenhuma conta nova aqui, só desenha) - formata pela `unidadePontos` de cada
@@ -627,6 +653,7 @@ function montar(root, d) {
 
   /* ---------------- topo e decisão */
   $('selo-fund-topo').innerHTML = seloFundamentosTopoHtml();
+  $('selo-inad-topo').innerHTML = inadimplenciaTopoHtml();
   $('prova-fundamento').innerHTML = provaFundamentosHtml();
   $('t-nome').textContent = d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;
@@ -698,10 +725,20 @@ function montar(root, d) {
   let aoMudarModo = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
-     os MESMOS valores do card "Indicadores" (d.pl, d.dividendo / d.preco, d.lpa), nenhuma conta
-     nova. Item sem dado simplesmente não entra; sem nenhum, a linha não aparece. */
+     os MESMOS valores do card "Indicadores" (d.pl, DY sobre Declarado/CVM quando existe senão
+     Pago/Yahoo, d.lpa), nenhuma conta nova além da base do DY. Item sem dado simplesmente não
+     entra; sem nenhum, a linha não aparece. */
   function resumoTopo() {
-    const dyTopo = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+    // mesma base do card "Indicadores" (ver tela/detalhe_fundo.js): Declarado (CVM,
+    // `dadosFixos.dividendo12m`) quando o ticker TEM dados_fixos oficiais calculados, senão Pago
+    // (Yahoo) - bug achado em produção no BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo
+    // quando o Declarado estava disponível. 2º bug achado com BPAC11 (05/12/2026): ticker COM
+    // dados_fixos oficiais mas sem valor por ação/Unit divulgado (dividendo12m null) caía pro Pago
+    // do Yahoo do mesmo jeito - Pago só é fallback pra ticker SEM dados_fixos oficiais calculados.
+    const temFixosOficiaisTopo = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
+    const divDeclaradoTopo = temFixosOficiaisTopo ? d.dadosFixos.dividendo12m : null;
+    const dividendoDyTopo = temFixosOficiaisTopo ? divDeclaradoTopo : d.dividendo;
+    const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
       tem(dyTopo) ? `DY <b>${f(dyTopo)}%</b>` : null,
@@ -1763,8 +1800,26 @@ function montar(root, d) {
   const limpar = [];
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
-  const dy = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
-  const naoPagadora = tem(dy) && dy < 0.5;
+  // DY/"Dividend yield" tem que usar a MESMA base do Payout (Declarado/CVM, `dadosFixos.dividendo12m`)
+  // quando ela existe - senão o card de DY e o de Payout mostram % calculado sobre dividendos
+  // diferentes sem avisar (bug achado em produção no BBDC3/BBDC4: DY 11,20%/11,24% sobre o Pago do
+  // Yahoo, Payout 48,3%/53,6% sobre o Declarado da CVM - looked like 2 contas diferentes, porque
+  // eram). "DY atual (sobre o pago)" continua explicitamente sobre o Pago (dyPago), por definição.
+  //
+  // 2º bug achado com BPAC11 (05/12/2026): `temFixosOficiais` (ticker com dados_fixos.json
+  // calculado, fonte oficial) é diferente de "tem dividendo Declarado". Antes, quando o ticker TEM
+  // dados_fixos oficiais mas `dividendo12m` é null porque a fonte oficial não divulga valor por
+  // ação/Unit (ex. BTG só divulga JCP agregado em R$, nunca por Unit), o código caía pro Pago do
+  // Yahoo mesmo assim - reintroduzindo a MESMA inconsistência de base que o fix do BBDC3/BBDC4 já
+  // tinha corrigido (DY de uma fonte, Payout de outra - aqui, Payout sem dado nenhum). Pago só
+  // pode ser fallback quando o ticker NÃO tem dados_fixos oficiais calculados (ticker fora desse
+  // cadastro) - nunca quando tem, mas a fonte oficial confirmou que não há valor por ação/Unit.
+  const temFixosOficiais = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
+  const divDeclarado = temFixosOficiais ? d.dadosFixos.dividendo12m : null;
+  const dividendoDy = temFixosOficiais ? divDeclarado : d.dividendo;
+  const dyPago = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+  const dy = tem(dividendoDy) && d.preco ? dividendoDy / d.preco * 100 : null;
+  const naoPagadora = tem(dyPago) && dyPago < 0.5;
 
   function abrirFolha(titulo, html) {
     $('folha-t').textContent = titulo; $('folha-c').innerHTML = html; $('fundo').hidden = false; $('folha-x').focus();
@@ -1810,17 +1865,24 @@ function montar(root, d) {
       tem(d.dividendo) ? ['Pago (365 dias)', din(d.dividendo)] : null,
       temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m)] : null,
       d.guidance && tem(d.guidance.dividendo) ? [`Projetado${anoPrev ? ` ${anoPrev}` : ''}`, `${din(d.guidance.dividendo)} · DY ${f(d.guidance.dividendo / d.preco * 100, 1)}%`] : null,
-      tem(dy) ? ['DY atual (sobre o pago)', `${f(dy)}%`] : null,
+      tem(dyPago) ? ['DY atual (sobre o pago)', `${f(dyPago)}%`] : null,
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
     ].filter(Boolean);
     const fraseDiv = !tem(dy) ? ''
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
+    // Nota final do Pago x Declarado (05/12/2026, achado na auditoria do BRSR6): a frase genérica
+    // "são 2 datas diferentes" não cobre o caso de um ticker onde a diferença também é de ESCOPO
+    // (ex.: BRSR6 - Declarado exclui tranches "Complementar" de exercício por decisão do usuário,
+    // enquanto o Pago do Yahoo inclui todo pagamento nos últimos 365 dias). Quando `dados_fixos.json`
+    // já tem `dividendo_motivo` pra esse ticker (BPAC11/ITUB4/BRSR6...), usa o motivo real e
+    // específico no lugar da frase genérica; sem motivo salvo, mantém a frase genérica de sempre.
     const notaDiv = 'Pago = dinheiro que caiu na sua conta nos últimos 365 dias corridos (Yahoo Finance). '
       + 'Declarado = valor aprovado pela empresa, somado dos últimos 4 trimestres na CVM.'
       + (d.guidance && tem(d.guidance.dividendo) ? ' Projetado = estimativa da empresa pro ano em curso, ainda não paga nem declarada.' : '')
-      + ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.';
+      + (temDF && DF.dividendoMotivo ? ` ${DF.dividendoMotivo}`
+          : ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.');
     el.innerHTML = `<h2>Lucro e Preço vs Lucro</h2>
       <div class="pilha">
         <div class="card">
@@ -1856,7 +1918,7 @@ function montar(root, d) {
       c('P/L atual', tem(d.pl) ? f(d.pl) : null, tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : '', `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
       c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}`),
-      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(d.dividendo)} / ${f(d.preco)}` : '', `Quanto o dividendo representa sobre o preço. ${f(d.dividendo)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
+      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, 'declarado na CVM', `Lucro líquido total da empresa nos últimos 4 trimestres declarados na CVM. Fonte: ${fonteDF}`),
     ];
@@ -1881,7 +1943,7 @@ function montar(root, d) {
     }; });
     FOLHAS.ind = () => ['Como calculamos os indicadores', `
       <p><b>P/L atual</b></p>${tem(d.pl) ? `<code>${f(d.preco)} ÷ ${f(d.lpa)} = ${f(d.pl)}</code>` : `<p>${INDISP}.</p>`}
-      <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(d.dividendo)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
+      <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(dividendoDy)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
       <p><b>LPA básico:</b> lucro líquido dos últimos 12 meses dividido pelo número de ações.</p>
       <p>Dividendo pago/declarado/projetado: card "Dividendos", no bloco "Lucro e Preço vs Lucro" acima.</p>
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
