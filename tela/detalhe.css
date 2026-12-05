@@ -137,6 +137,11 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
    ponto (3T26) em biblioteca.json, nunca inventa série de 4 trimestres. */
 .pf-valor-grande { font-size: 20px; font-weight: 700; margin-top: 2px; }
 .pf-fonte-item { font-size: 11px; color: var(--suave); margin-top: 6px; }
+/* Card neutro do resumo do topo (05/12/2026, 6ª revisão: Inadimplência real sem nenhum fundamento
+   em alerta - nunca tem classe .selo-fund-1/2/3, mas ainda precisa de fundo/borda de card, não só
+   texto flutuando). Vem ANTES de .selo-fund-1/2/3 de propósito: quando as 2 classes coexistem
+   (escada de verdade), a regra mais específica abaixo, mais tarde no arquivo, vence. */
+.selo-fund-topo { background: var(--card); color: var(--texto); border: 1px solid var(--borda); }
 .selo-fund-1 { background: #2a2a1f; color: #e3d9a0; }
 .selo-fund-2 { background: #40280f; color: #ffbf7a; }
 .selo-fund-3 { background: #3a1414; color: #ff9b9b; }

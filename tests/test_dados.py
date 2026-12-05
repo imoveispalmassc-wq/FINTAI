@@ -863,21 +863,27 @@ def test_alerta_bancario_nenhum_dos_2_e_none():
 
 
 def test_alerta_bancario_so_bancoalerta_bbdc4_like():
-    """BBDC4 real: sem seloFundamentos, só bancoAlerta com 1 card (Lucro). titulo cai pro texto
-    fixo "Atenção aos fundamentos". Inadimplência não entra mais em motivos/cards (decisão travada
-    do usuário, 05/12/2026) - vive só em A["inadimplencia"], a partir do Selo."""
+    """BBDC4 real: `selo` sem motivos de Lucro/ROE/Dividendo (só a Inadimplência, "sem dado" nesse
+    cenário) e bancoAlerta com 1 card (Lucro) -> 1 de 3 fundamentos -> escada por dados (05/12/2026,
+    7ª revisão): nivel 1, titulo "Observar: <linha>", nunca o texto fixo antigo "Atenção aos
+    fundamentos" (título/cor/texto sempre calculados juntos a partir da contagem final)."""
     banco_alerta = {"nomeBanco": "Bradesco", "cards": [
         _card("lucro", "Lucro", "Lucro em queda (R$ 1,22 bi)", "Lucro em queda: mais...", FONTE_CARD,
              pontos=[{"label": "4T25", "valor": 4.1}, {"label": "1T26", "valor": 4.2},
                     {"label": "2T26", "valor": 1.3}, {"label": "3T26", "valor": 1.2}],
              somaAntes=8.3, somaDepois=2.5, unidadePontos="bi"),
     ]}
-    A = _alerta_bancario(None, banco_alerta)
+    selo = {"nivel": None, "titulo": None, "subtexto": None, "motivos": [],
+           "inadimplencia": {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}}
+    A = _alerta_bancario(selo, banco_alerta)
     assert A is not None
-    assert A["nivel"] is None and A["titulo"] == "Atenção aos fundamentos" and A["nomeBanco"] == "Bradesco"
-    assert len(A["motivos"]) == 1 and A["motivos"][0]["chave"] == "lucro"
-    assert len(A["cards"]) == 1 and A["cards"][0]["titulo"] == "Lucro"
-    assert A["inadimplencia"] is None
+    assert A["nivel"] == 1 and A["titulo"] == "Observar: Lucro em queda (R$ 1,22 bi)" and A["nomeBanco"] == "Bradesco"
+    assert A["subtexto"] == "1 fundamento em alerta"
+    chaves = [m["chave"] for m in A["motivos"]]
+    assert chaves == ["inadimplencia", "lucro"]
+    cards_chaves = [c["chave"] for c in A["cards"]]
+    assert cards_chaves == ["inadimplencia", "lucro"] and A["cards"][1]["titulo"] == "Lucro"
+    assert A["cards"][1]["cor"] == "amarelo"
 
 
 def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
@@ -885,10 +891,11 @@ def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
     "motivos", mas o card detalhado (titulo/texto/fonte por trimestre) continua vindo de
     bancoAlerta mesmo quando o Selo também cobre a métrica - nunca descarta a fonte detalhada só
     porque o Selo decidiu primeiro. A Inadimplência (05/12/2026, 3ª revisão - decisão travada do
-    usuário: "bloco único, sem duplicar") agora entra como PRIMEIRO item de motivos/cards. Cor
-    ÚNICA pro bloco inteiro (correção pedida pelo usuário com BRSR6, mesmo dia): TODOS os cards
-    (Inadimplência + fundamentos) usam a cor da escada de `afetados` final (Selo + bancoAlerta já
-    fundidos: aqui só "lucro" -> 1 fundamento -> amarelo), nunca o nível do Selo isolado."""
+    usuário: "bloco único, sem duplicar") agora entra como PRIMEIRO item de motivos/cards.
+    Escada por dados (05/12/2026, 6ª revisão): nivel/titulo/subtexto SEMPRE da contagem final
+    `afetados` (Selo + bancoAlerta fundidos: aqui só "lucro" -> 1 fundamento -> nivel 1, "Observar:
+    Lucro em queda", amarelo), nunca o nivel/titulo que o Selo tinha isolado (3, "Fundamentos em
+    alerta" - só pra provar que esse valor antigo é ignorado)."""
     lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
                                       {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
     inad_cru = {"valor": 6.08, "periodo": "3T26", "fonte": "f", "link": "https://x", "pagina": "p", "pontos": None}
@@ -900,7 +907,8 @@ def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
         _card("lucro", "Lucro", "Lucro em queda (R$ 1,22 bi)", "texto lucro", FONTE_CARD),
     ]}
     A = _alerta_bancario(selo, banco_alerta)
-    assert A["nivel"] == 3 and A["titulo"] == "Fundamentos em alerta" and A["nomeBanco"] == "Banco do Brasil"
+    assert A["nivel"] == 1 and A["titulo"] == "Observar: Lucro em queda" and A["nomeBanco"] == "Banco do Brasil"
+    assert A["subtexto"] == "1 fundamento em alerta"
     chaves = [m["chave"] for m in A["motivos"]]
     assert chaves == ["inadimplencia", "lucro"]
     assert chaves.count("lucro") == 1   # nunca duplica a métrica, mesmo cobrindo os 2 sistemas
@@ -911,6 +919,65 @@ def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
     # "lucro" -> 1 fundamento -> amarelo), nunca o nível 3 do Selo isolado (que daria vermelho).
     assert A["cards"][1]["cor"] == "amarelo"
     assert A["inadimplencia"]["chave"] == "inadimplencia" and A["inadimplencia"]["cor"] == "amarelo"
+
+
+def test_alerta_bancario_inadimplencia_real_sem_fundamento_ganha_card_neutro_bbdc4_like():
+    """BBDC4/BBDC3 real (05/12/2026, 7ª revisão, bug reportado pelo usuário - trava final): 0 dos 3
+    fundamentos (Lucro/ROE/Dividendo) em queda, mas a Inadimplência do próprio banco tem valor real
+    - tinha alerta no bloco detalhado de baixo e NENHUM card no topo. Agora ganha card NEUTRO (nivel
+    None, sem cor de escada - Inadimplência nunca entra na escada): titulo é só o da Inadimplência
+    (`resumoLinha`), NUNCA com o prefixo "Observar:" (isso sugeriria que ela conta pra escada, o
+    que é expressamente proibido)."""
+    inad_cru = {"valor": 4.60, "periodo": "3T26", "fonte": "f", "link": "https://x", "pagina": "p", "pontos": None}
+    selo = {"inadimplencia": inad_cru}
+    A = _alerta_bancario(selo, None)
+    assert A is not None
+    assert A["nivel"] is None
+    assert A["titulo"] == "Inadimplência alta (4,60%)"
+    assert A["subtexto"] == "Lucro, ROE e Dividendo não estão em queda."
+    assert len(A["cards"]) == 1 and A["cards"][0]["chave"] == "inadimplencia" and A["cards"][0]["cor"] is None
+    assert A["inadimplencia"]["cor"] is None
+
+
+def test_alerta_bancario_banco_confirmado_sem_dado_de_inadimplencia_mostra_sem_dado():
+    """Banco confirmado (gate `_eh_banco_ou_tem_inadimplencia`), 0 de 3 fundamentos, mas ainda SEM
+    registro de Inadimplência em biblioteca.json - a sentinela "sem dado" (nunca None, nunca
+    escondida: regra travada do usuário, "se não tiver dado, mostra 'sem dado', não esconde e não
+    inventa") também ganha card no topo, igual o valor real, só que com o texto neutro."""
+    inad_sentinela = {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}
+    selo = {"inadimplencia": inad_sentinela}
+    A = _alerta_bancario(selo, None)
+    assert A is not None
+    assert A["nivel"] is None
+    assert A["titulo"] == "Inadimplência >90 dias: sem dado"
+    assert A["subtexto"] == "Lucro, ROE e Dividendo não estão em queda."
+    assert A["cards"][0]["cor"] is None
+
+
+def test_alerta_bancario_contagem_final_corrige_nivel_do_selo_isolado_sanb11_like():
+    """SANB11 real (05/12/2026, 7ª revisão, bug reportado pelo usuário): o Selo via sozinho só
+    "Lucro em queda" (1 fundamento, nivel 1), mas bancoAlerta acrescenta o ROE depois (só em
+    biblioteca.json) - a contagem final é 2 de 3, então nivel/titulo/subtexto/cor TODOS têm que
+    virar o nível 2 (laranja, "Fundamentos em alerta", subtexto "2 fundamentos em alerta" - sem
+    frase de marketing), nunca o nivel 1 do Selo isolado (bug real: título dizia 1 fundamento,
+    subtexto dizia 2, numa mistura que não batia em lugar nenhum)."""
+    lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
+                                      {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
+    selo = {"nivel": 1, "titulo": "Observar: Lucro em queda", "subtexto": "1 fundamento em alerta.",
+           "motivos": ["Lucro em queda"],
+           "prova": {"lucro": lucro_prova, "roe": None, "dividendo": None, "lucroPorAcao": False},
+           "inadimplencia": {"valor": 3.40, "periodo": "3T26", "fonte": "f", "link": "https://x",
+                             "pagina": "p", "pontos": None}}
+    banco_alerta = {"nomeBanco": "Santander", "cards": [
+        _card("roe", "ROE", "ROE em queda (11,9%)", "texto roe", FONTE_CARD),
+    ]}
+    A = _alerta_bancario(selo, banco_alerta)
+    assert A["nivel"] == 2
+    assert A["titulo"] == "Fundamentos em alerta"
+    assert A["subtexto"] == "2 fundamentos em alerta"
+    chaves = [m["chave"] for m in A["motivos"]]
+    assert chaves == ["inadimplencia", "lucro", "roe"]
+    assert all(c["cor"] == "laranja" for c in A["cards"])
 
 
 def test_alerta_bancario_nao_banco_sem_inadimplencia_nunca_ganha_card_de_fundamento():

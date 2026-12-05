@@ -110,12 +110,15 @@ function montar(root, d) {
   // decidido em `topoAlertaHtml` (recalculado a cada troca de modo, dentro de `renderModo()`).
   const CLASSE_ESCADA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
   const resumoAlertaBancoHtml = A => {
-    const cor = A.cards[0] && A.cards[0].cor, CLASSE = CLASSE_ESCADA[cor];
-    if (!CLASSE || !A.titulo) return '';
+    if (!A.titulo) return '';   // sem fundamento em alerta E sem Inadimplência real: nada a mostrar
+    const cor = A.cards[0] && A.cards[0].cor;
+    const CLASSE = cor && CLASSE_ESCADA[cor] ? ` ${CLASSE_ESCADA[cor]}` : '';   // Inadimplência sem
+    // fundamento em alerta: card neutro, sem classe de escada (mesmo tratamento do card "sem dado"
+    // do bloco detalhado - nunca inventa uma cor que a escada não prevê pra 0 de 3).
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const bullets = (A.motivos || []).filter(m => m.resumoLinha).map(m => `<div class="selo-fund-motivo">• ${esc(m.resumoLinha)}</div>`).join('');
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
-    return `<div class="selo-fund-topo ${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
+    return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
   };
   const topoAlertaHtml = () => {
     const A = d.alertaBancario;
