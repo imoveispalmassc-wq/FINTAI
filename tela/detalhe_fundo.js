@@ -37,7 +37,11 @@ function passoBonito(x) {
 
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
-  const din = (v, casas = 2) => tem(v) ? `${d.moeda} ${f(v, casas)}` : '—';
+  // moeda (05/12/2026, BDR Nubank/ROXO34 - CLAUDE.md 2.1): `din` usa a moeda da COTAÇÃO (d.moeda)
+  // por padrão - certo pra quase todo ticker (resultado e cotação na mesma moeda). Um valor vindo
+  // de `dados_fixos_tela`/`utils/dados_usd.json` pode ter sua PRÓPRIA moeda (dadosFixos.
+  // moedaResultado) - aí usa essa, nunca mistura "R$ X" onde o valor real da fonte é em US$.
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
     const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
@@ -110,7 +114,7 @@ function montar(root, d) {
     const cortou = tem(d.dividendo12Atras) && d.dividendo12Atras > 0 && d.dividendo < d.dividendo12Atras * 0.95;
     const linhasDiv = [
       tem(d.dividendo) ? ['Pago (365 dias)', din(d.dividendo)] : null,
-      temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m)] : null,
+      temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)] : null,
       d.guidance && tem(d.guidance.dividendo) ? [`Projetado${anoPrev ? ` ${anoPrev}` : ''}`, `${din(d.guidance.dividendo)} · DY ${f(d.guidance.dividendo / d.preco * 100, 1)}%`] : null,
       tem(dyPago) ? ['DY atual (sobre o pago)', `${f(dyPago)}%`] : null,
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
@@ -173,7 +177,7 @@ function montar(root, d) {
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, 'dividendo declarado ÷ LPA',
-        `Payout = Dividendo declarado na CVM ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
+        `Payout = Dividendo declarado na CVM ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, 'lucro líquido ÷ patrimônio líquido',
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
     ].filter(Boolean);

@@ -30,6 +30,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 ARQ_BANCO = Path(__file__).parent / "banco.json"
+# utils/banco_usd.json (05/12/2026, BDR Nubank/ROXO34): empresa que reporta em US$ mas é cotada em
+# R$ (ou banco americano futuro) nunca entra em banco.json (que não tem campo de moeda - os
+# valores monetários lá são sempre R$, sem dizer). Arquivo novo, separado, com "moeda" explícita;
+# ticker cadastrado aqui NUNCA é misturado com banco.json (regra do usuário).
+ARQ_BANCO_USD = Path(__file__).parent / "banco_usd.json"
 
 DOMINIOS_OFICIAIS = ("sec.gov", "cvm.gov.br", "b3.com.br")
 
@@ -129,6 +134,10 @@ def carregar(caminho: Path = ARQ_BANCO) -> dict:
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
+
+def carregar_usd(caminho: Path = ARQ_BANCO_USD) -> dict:
+    return carregar(caminho)
+
 def _tem_indicador_valido_registrado(ticker_curto: str, base: dict) -> bool:
     """Mesmo fallback de `utils.banco_biblioteca._eh_banco_ou_tem_inadimplencia` (04/12/2026, bug
     achado em produção: `eh_banco(info)` depende do Yahoo devolver sector/industry - `tk.info` às
@@ -148,7 +157,16 @@ def _tem_indicador_valido_registrado(ticker_curto: str, base: dict) -> bool:
     inds, ri = _indicadores_do_registro(reg), reg.get("ri") or []
     return any(linha_valida(inds.get(chave), ri) for chave, _ in INDICADORES)
 
-def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None) -> dict | None:
+def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None,
+                dados_usd: dict | None = None) -> dict | None:
+    # banco_usd.json tem prioridade absoluta: ticker cadastrado lá nunca lê banco.json (regra do
+    # usuário, "nunca mistura" - 05/12/2026). `montar_bloco` já formata cada linha pela `unidade`
+    # gravada no próprio registro ("US$"/"%"), nunca pela moeda da cotação - sem mudança nenhuma
+    # necessária no front pra esse bloco.
+    base_usd = carregar_usd() if dados_usd is None else dados_usd
+    reg_usd = base_usd.get(ticker_curto.upper())
+    if reg_usd is not None:
+        return montar_bloco(reg_usd)
     base = carregar() if dados is None else dados
     if not eh_banco(info) and not _tem_indicador_valido_registrado(ticker_curto, base):
         return None

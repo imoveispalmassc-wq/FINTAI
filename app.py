@@ -379,6 +379,12 @@ def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def dados_fixos_fonte(ticker: str) -> dict:
+    # utils/dados_usd.json (05/12/2026, BDR Nubank/ROXO34): ticker cadastrado lá nunca passa pelo
+    # auto-fetch CVM/SEC de baixo (que é só pra registro em R$/moeda nativa) - nunca mistura com
+    # dados_fixos.json (regra do usuário).
+    usd = utils.dados_fixos.obter_usd(ticker)
+    if usd is not None:
+        return usd
     try:
         return utils.dados_fixos.obter(ticker, dt.date.today(), None)
     except Exception as e:

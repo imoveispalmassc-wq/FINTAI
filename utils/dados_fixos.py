@@ -100,6 +100,59 @@ def _gravar(dados: dict) -> None:
     ARQ.write_text(json.dumps(dict(sorted(dados.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+# ------------------------------------------------------------ utils/dados_usd.json (05/12/2026)
+# BDR Nubank/ROXO34 - decisão do usuário: ticker cuja empresa reporta em US$ mas é cotado em R$
+# (ou qualquer banco americano futuro) nunca entra em `dados_fixos.json` (que assume R$ sem campo
+# de moeda nenhum - gravar US$ lá misturaria moeda sem dizer, violando CLAUDE.md 2.1). Arquivo
+# novo, separado, com `moeda` explícita por registro; nunca busca na rede (igual o resto deste
+# módulo é "sob demanda", mas aqui é só leitura do que já foi gravado à mão/por robô dedicado -
+# sem o auto-fetch CVM/SEC de `obter()`, que é só pra registros em R$/moeda nativa da bolsa do
+# ticker). `obter_usd()` devolve no MESMO formato que `obter()` devolveria, pra dados_fixos_tela()
+# reusar sem mudança; TTM (`lucro_12m`) só fica "ok" com os 4 trimestres reais da série
+# (`trimestres`) - com menos que isso, `status` fica "incompleto" e a tela mostra "Dados
+# indisponíveis" com o motivo, nunca um TTM parcial.
+ARQ_USD = Path(__file__).with_name("dados_usd.json")
+
+
+def _ler_usd() -> dict:
+    try:
+        d = json.loads(ARQ_USD.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def tem_usd(ticker: str, *, dados: dict | None = None) -> bool:
+    """True quando o ticker está cadastrado em `utils/dados_usd.json` (05/12/2026, regra do
+    usuário: trava o fallback pro Yahoo do P/L, LPA e Ações em circulação em
+    `tela.dados.contabil_12m`/`acoes_oficiais` pra esse ticker - sem conversão cambial, nunca
+    mistura o lucro em US$ do resultado com a cotação em R$ do BDR)."""
+    base = _ler_usd() if dados is None else dados
+    return chave(ticker) in base
+
+
+def obter_usd(ticker: str, *, dados: dict | None = None) -> dict | None:
+    """Registro de `utils/dados_usd.json` pro ticker, já no formato que `obter()` devolveria -
+    None quando o ticker não está cadastrado lá (nesse caso, quem chama cai pro `obter()` normal,
+    nunca os dois juntos - regra do usuário: "se está no arquivo US$, lê só dele")."""
+    base = _ler_usd() if dados is None else dados
+    reg = base.get(chave(ticker))
+    if reg is None:
+        return None
+    if (reg.get("status") or "incompleto") != "ok":
+        return {"status": "nao_encontrado", "ticker": chave(ticker),
+                "mensagem": reg.get("motivo_incompleto") or MENSAGEM_NAO_ENCONTRADO}
+    return {
+        "status": "ok", "ticker": chave(ticker),
+        "acoes_total": reg.get("acoes_total"), "tipo_acao": reg.get("tipo_acao") or "",
+        "fator_adr": reg.get("fator_adr") or 1, "moeda_resultado": reg.get("moeda") or "USD",
+        "fonte_oficial": reg.get("fonte_oficial") or "", "data_ultimo_balanco": reg.get("data_ultimo_balanco") or "",
+        "lucro_12m": reg.get("lucro_12m"), "dividendo_12m": reg.get("dividendo_12m"),
+        "dividendo_motivo": reg.get("dividendo_motivo") or "",
+        "patrimonio_liquido": reg.get("patrimonio_liquido"), "patrimonio_motivo": reg.get("patrimonio_motivo") or "",
+    }
+
+
 # ------------------------------------------------------------ reuso de utils/contabil_br.json (27/11/2026)
 # BUG REAL CORRIGIDO: este módulo reimplementava sua própria extração de ações/lucro da CVM, que
 # divergia de utils/contabil_br.json pra BBAS3 - a linha genérica "Lucro Líquido" batia num valor

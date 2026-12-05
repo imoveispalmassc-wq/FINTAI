@@ -191,7 +191,14 @@ def atualizacao_contabil(c: dict | None, agora=None) -> dict | None:
 def contabil_12m(ticker: str | None, lpa_yahoo: float | None, tabela: dict | None = None,
                  tabela_br: dict | None = None) -> tuple[float | None, str, dict | None]:
     """LPA contábil de 12 meses: SEC (robô, soma dos 4 últimos trimestres de LPA diluído) se estiver completa;
-    senão o Yahoo, com o motivo. Devolve (lpa, fonte, detalhe da SEC)."""
+    senão o Yahoo, com o motivo. Devolve (lpa, fonte, detalhe da SEC).
+
+    BDR/empresa em US$ (05/12/2026, Nubank/ROXO34 - CLAUDE.md 2.1, regra do usuário): ticker
+    cadastrado em `utils/dados_usd.json` NUNCA cai no Yahoo aqui - o resultado dele é em US$ e a
+    cotação do ticker (BDR) é em R$; sem câmbio, a única opção seria misturar moeda sem dizer.
+    Trava antes de qualquer outro caminho (B3/EUA), mesmo sentido do `acoes_oficiais` abaixo."""
+    if ticker and _df.tem_usd(ticker):
+        return None, "LPA em US$, cotação em R$ - sem conversão cambial", None
     if tabela is None:
         try:
             tabela = json.loads(ARQ_CONTABIL_SEC.read_text(encoding="utf-8"))
@@ -209,12 +216,17 @@ def contabil_12m(ticker: str | None, lpa_yahoo: float | None, tabela: dict | Non
     return float(c["lpa_12m"]), c.get("fonte") or "SEC 10-Q/10-K, lucro por ação diluído (GAAP)", c
 
 
-def acoes_oficiais(info: dict, lpa_sec: dict | None) -> tuple[float | None, str]:
+def acoes_oficiais(info: dict, lpa_sec: dict | None, ticker: str | None = None) -> tuple[float | None, str]:
     """Número de ações para lucro total = LPA × ações. O contábil do robô traz o número usado no próprio LPA
     (ex.: PETR4 ON+PN oficial do 6-K/ITR, 12,89 bi) - esse ganha do Yahoo, que para a PETR4 devolve só a PN
-    (5,45 bi) e deixava o lucro total 2,4x menor que o oficial (issue #25)."""
+    (5,45 bi) e deixava o lucro total 2,4x menor que o oficial (issue #25).
+
+    BDR/empresa em US$ (05/12/2026, Nubank/ROXO34): mesma trava de `contabil_12m` - nunca cai no
+    Yahoo pra "Ações em circulação" de um ticker cadastrado em `utils/dados_usd.json`."""
     if lpa_sec and lpa_sec.get("status") == "ok" and lpa_sec.get("acoes"):
         return float(lpa_sec["acoes"]), lpa_sec.get("fonte_acoes") or "mesmo número de ações do LPA contábil"
+    if ticker and _df.tem_usd(ticker):
+        return None, "LPA em US$, cotação em R$ - sem conversão cambial"
     return info.get("sharesOutstanding") or info.get("impliedSharesOutstanding"), "Yahoo"
 
 
@@ -224,7 +236,7 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None) -> dict:
     preco, fim = r.preco_atual, r.data_ultimo
     lpa, lpa_fonte, lpa_sec = contabil_12m(ticker, info.get("trailingEps") or info.get("epsTrailingTwelveMonths"))
     pl = preco / lpa if lpa and lpa > 0 else None       # sempre preço ÷ LPA, para as contas baterem
-    acoes, acoes_fonte = acoes_oficiais(info, lpa_sec)
+    acoes, acoes_fonte = acoes_oficiais(info, lpa_sec, ticker)
     splits = hist["Stock Splits"] if "Stock Splits" in hist else None
     pl_medio, metodo = pl_medio_12m(r.fechamentos_1a, lpa_tri, lpa, splits)
     preco_medio = float(r.fechamentos_1a.mean()) if len(r.fechamentos_1a) else None
@@ -460,12 +472,23 @@ def _inicial(curto: str, guia: dict | None, lpa_anos, r: Resultado, acoes) -> di
     return {k: (_n(v, 4) if isinstance(v, float) else v) for k, v in g.items()}
 
 
-def dados_fixos_tela(fixos: dict | None, cotacao: float | None) -> dict | None:
+def dados_fixos_tela(fixos: dict | None, cotacao: float | None, moeda_cotacao: str | None = None) -> dict | None:
     """Pacote pronto pra tela do card "Dados fixos (fonte oficial)" (Issue #29, utils/dados_fixos.py).
 
     None quando a busca ainda não foi tentada (ex.: app sem acesso à fonte oficial configurado).
     `fixos`: o que `utils.dados_fixos.obter(..., cotacao=None)` devolveu (fundamentos salvos, sem
-    recalcular com a cotação - isso acontece aqui, com a cotação do dia já buscada pela tela)."""
+    recalcular com a cotação - isso acontece aqui, com a cotação do dia já buscada pela tela), ou
+    `utils.dados_fixos.obter_usd(...)` pro ticker cadastrado em `utils/dados_usd.json`.
+
+    `moeda_cotacao` (05/12/2026, BDR Nubank/ROXO34 - CLAUDE.md 2.1): código da moeda da COTAÇÃO
+    (info.get("currency")), só pra travar os indicadores que dividem pela cotação (P/L, DY, P/VP,
+    P/L médio) quando `fixos["moeda_resultado"]` for diferente - nunca inventa câmbio, só esconde
+    a conta que misturaria moeda (ex.: lucro em US$ do Nu Holdings ÷ cotação em R$ do BDR ROXO34).
+    LPA/VPA/ROE/Payout não entram nessa trava: são razões só entre valores do próprio resultado
+    (lucro/ações, lucro/patrimônio, dividendo/LPA), sem envolver a cotação - sempre na mesma moeda
+    de quem gravou o dado, não importa em que moeda o ticker é cotado. Hoje nenhum ticker já
+    cadastrado diverge (B3 sempre grava "BRL" com cotação BRL, EUA sempre "USD" com cotação USD) -
+    a trava só passa a valer de verdade com um ticker US$ cotado em R$ (BDR)."""
     if not fixos:
         return None
     if fixos.get("status") != "ok":
@@ -486,10 +509,14 @@ def dados_fixos_tela(fixos: dict | None, cotacao: float | None) -> dict | None:
     if cotacao is None:
         return base
     ind = _df.calcular_indicadores(fixos, cotacao)
-    return {**base, "lpa": _n(ind["lpa"], 4), "pl": _n(ind["pl"], 4), "dy": _n(ind["dy"], 6),
-            "plMedio12m": _n(ind["plMedio12m"], 4), "lpaAdr": _n(ind["lpaAdr"], 4),
-            "dividendoAdr": _n(ind["dividendoAdr"], 4),
-            "vpa": _n(ind["vpa"], 4), "pvp": _n(ind["pvp"], 4),
+    moeda_fixos = (fixos.get("moeda_resultado") or "BRL").upper()
+    moeda_cot = (moeda_cotacao or "BRL").upper()
+    cambio_ok = moeda_fixos == moeda_cot
+    return {**base, "lpa": _n(ind["lpa"], 4), "pl": _n(ind["pl"], 4) if cambio_ok else None,
+            "dy": _n(ind["dy"], 6) if cambio_ok else None,
+            "plMedio12m": _n(ind["plMedio12m"], 4) if cambio_ok else None,
+            "lpaAdr": _n(ind["lpaAdr"], 4), "dividendoAdr": _n(ind["dividendoAdr"], 4),
+            "vpa": _n(ind["vpa"], 4), "pvp": _n(ind["pvp"], 4) if cambio_ok else None,
             "payout": _n(ind["payout"], 6), "roe": _n(ind["roe"], 6),
             "contas": ind["contas"]}
 
@@ -1191,7 +1218,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
                     "preco": [_n(x, 2) for x in (r.retorno_preco_1a, r.retorno_preco_3a, r.retorno_preco_5a)]},
         "preco1AnoAtras": um_ano["c"][0] if um_ano else None,
         "data1AnoAtras": f"{pd.Timestamp(um_ano['t'][0], unit='ms'):%d/%m/%Y}" if um_ano else None,
-        "dadosFixos": dados_fixos_tela(dados_fixos, r.preco_atual),
+        "dadosFixos": dados_fixos_tela(dados_fixos, r.preco_atual, moeda_cotacao=cod),
         "comparadores": comparadores, "comparadorPadrao": padrao, "rendaFixa": renda_fixa or {},
         # Selo de Fundamentos (issue #47, item 11; ligado com dado real em 28/11/2026, ver
         # _fundamentos_selo): lucro e dividendo vêm dos 4 trimestres já salvos (contabil_br.json/

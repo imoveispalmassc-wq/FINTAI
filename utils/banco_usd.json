@@ -1,0 +1,49 @@
+{
+  "ROXO34": {
+    "moeda": "US$",
+    "indicadores": {
+      "inadimplencia_90d": {
+        "valor": 7.3,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+)",
+        "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+        "pagina": "p. 3"
+      },
+      "custo_credito": {
+        "moeda": "US$",
+        "valor": 1668500000.0,
+        "unidade": "US$",
+        "periodo": "3T26",
+        "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Demonstração de Resultado Contábil (Accounting P&L), linha \"Expected credit loss\"",
+        "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+        "pagina": "p. 5"
+      },
+      "indice_cobertura": {
+        "valor": 234.0,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Results Snapshot, texto \"Asset quality\" (\"Coverage of 90+ NPLs was 234%, consistent with historical trends.\") - sem valor de 2T26 informado no documento",
+        "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+        "pagina": "p. 2"
+      },
+      "carteira_credito": {
+        "moeda": "US$",
+        "valor": 41600000000.0,
+        "unidade": "US$",
+        "periodo": "3T26",
+        "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (Total portfolio - credit card and loan) - 2T26: US$ 39,4 bi",
+        "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+        "pagina": "p. 3"
+      },
+      "margem_financeira": {
+        "valor": 12.1,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (Risk Adjusted NIM) - 2T26: 12,4% (mesma tabela, sem campo de série neste bloco)",
+        "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+        "pagina": "p. 3"
+      }
+    }
+  }
+}

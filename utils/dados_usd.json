@@ -1,0 +1,24 @@
+{
+  "ROXO34": {
+    "moeda": "US$",
+    "fonte_oficial": "Nu Holdings Ltd., Form 6-K (SEC EDGAR)",
+    "status": "incompleto",
+    "motivo_incompleto": "Só o 3T26 coletado até agora; faltam 4T25 e 1T26 para fechar os 4 trimestres (regra 3.8 - TTM nunca estimado com menos de 4).",
+    "acoes_total": null,
+    "acoes_fonte": null,
+    "lucro_12m": null,
+    "dividendo_12m": null,
+    "patrimonio_liquido": null,
+    "trimestres": [
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1091600000.0,
+        "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Demonstração de Resultado Contábil (Accounting P&L), linha \"Net income (loss) for the period\"",
+        "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+        "pagina": "p. 5",
+        "data_release": "12/11/2026"
+      }
+    ]
+  }
+}
