@@ -1,4 +1,8 @@
 {
+  "ABCB4": {
+    "motivo": "faixa de lucro encontrada sem confiança: ano 2026 achado perto da faixa encontrada (não perto de 'guidance/projeção'): confirma pela API do Claude",
+    "data": "05/12/2026"
+  },
   "ALOS3": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "03/12/2026"
