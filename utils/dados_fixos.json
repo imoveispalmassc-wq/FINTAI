@@ -427,5 +427,72 @@
         "dividendo": null
       }
     ]
+  },
+  "BRSR6": {
+    "status": "ok",
+    "acoes_total": 409107497,
+    "acoes_detalhe": "Valor algébrico (lucro_12m ÷ LPA oficial da Ação Preferencial B) - mesma base do LPA contábil em contabil_br.json, não a contagem real de ações PNB (202.536.545, Nota \"Lucro por Ação\")",
+    "tipo_acao": "Ação Preferencial B (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1360937000.0,
+    "dividendo_12m": 1.027,
+    "dividendo_motivo": "Soma só dos 4 pagamentos trimestrais regulares de JSCP por ação (Relatório Proventos CVM/IPE, ISIN BRBRSRACNPB4 - Ação Preferencial B, idêntico ao ISIN NOR3/Ação Ordinária em todos os releases checados): 4T25 R$0,36677105 + 1T26/2T26/3T26 R$0,22006263 cada = R$1,0270/ação. NÃO inclui as 2 tranches \"Complementar\" rotuladas \"Exercício 2025\" (Dez/2025 R$0,44004976 e Abr/2026 R$0,07085547 por ação, pós-AGO) por não serem atribuídas a um trimestre específico - mesma base \"4 trimestres\" do CLAUDE.md 3.9 e do precedente BBDC3/BBDC4 (decisão do usuário, 05/12/2026).",
+    "patrimonio_liquido": 11621018000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 11174972000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 11323238000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 11551024000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 11621018000.0
+      }
+    ],
+    "fonte_oficial": "PDF RI (CVM/IPE) - ações: valor algébrico derivado do LPA oficial da Ação Preferencial B, ver \"fonte_acoes\" em contabil_br_config.json; lucro: reusado de contabil_br.json (Demonstração do Resultado, linha \"Lucro Líquido Atribuível aos Acionistas Controladores\", base Individual); patrimônio líquido: mesmas Demonstrações Financeiras, Balanço Patrimonial, linha \"Total do Patrimônio Líquido\" base Individual (já atribuído aos acionistas controladores - a participação de não controladores só aparece na base Consolidado, em linha separada); dividendo: Relatório Proventos (CVM/IPE), ISIN BRBRSRACNPB4 (Ação Preferencial B) - só os 4 pagamentos trimestrais regulares de JSCP, excluindo as 2 tranches \"Complementar\" de Exercício 2025 (CLAUDE.md 3.9, decisão do usuário 05/12/2026)",
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 656777000.0,
+        "dividendo": 0.36677105,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1476513&numSequencia=1001219&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 221407000.0,
+        "dividendo": 0.22006263,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521772&numSequencia=1046478&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 325139000.0,
+        "dividendo": 0.22006263,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1556793&numSequencia=1081499&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 157614000.0,
+        "dividendo": 0.22006263,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1"
+      }
+    ]
   }
 }
