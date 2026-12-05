@@ -382,5 +382,21 @@
       }
     ],
     "fonte": "Banrisul, Demonstrações Financeiras (CVM/IPE), Demonstração do Resultado, linha \"Lucro Líquido Atribuível aos Acionistas Controladores\" (base Individual, contábil)"
+  },
+  "INBR32": {
+    "status": "aguardando_confirmacao",
+    "base": "contábil",
+    "lucro_12m": null,
+    "acoes": null,
+    "lpa_12m": null,
+    "trimestres": [
+      {
+        "tri": "1T26",
+        "lucro": 395000000.0,
+        "fonte": "CVM (IPE)",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1"
+      }
+    ],
+    "fonte": "CVM (IPE)"
   }
 }

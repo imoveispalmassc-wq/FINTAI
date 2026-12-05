@@ -458,5 +458,15 @@
         "exibir_como": "US$ 1,67 bi"
       }
     }
+  },
+  "INBR32": {
+    "custo_credito": {
+      "valor": 5.9,
+      "unidade": "%",
+      "periodo": "3T26",
+      "fonte": "CVM (IPE), release oficial (p. 28)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588710&numSequencia=1113416&numVersao=1",
+      "pagina": "p. 28"
+    }
   }
 }
