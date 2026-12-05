@@ -39,6 +39,10 @@
     "motivo": "CNPJ não encontrado no cadastro da CVM",
     "data": "26/11/2026"
   },
+  "BRSR6": {
+    "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
+    "data": "05/12/2026"
+  },
   "BTG": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
     "data": "26/11/2026"
