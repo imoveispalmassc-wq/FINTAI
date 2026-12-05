@@ -129,20 +129,28 @@ def carregar(caminho: Path = ARQ_BANCO) -> dict:
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
-def _tem_inadimplencia_registrada(ticker_curto: str, base: dict) -> bool:
+def _tem_indicador_valido_registrado(ticker_curto: str, base: dict) -> bool:
     """Mesmo fallback de `utils.banco_biblioteca._eh_banco_ou_tem_inadimplencia` (04/12/2026, bug
     achado em produção: `eh_banco(info)` depende do Yahoo devolver sector/industry - `tk.info` às
     vezes falha no Streamlit Cloud e `d["info"]` cai pro `{}` de fallback, derrubando a aba Banco
-    inteira mesmo com `utils/banco.json` cadastrado). Considera banco também quando já existe um
-    registro de Inadimplência 90 dias COMPLETO (valor + fonte + link + página oficial) - só banco
-    de verdade tem esse campo salvo com fonte (nunca lista de tickers travada no código; PETR4 com
-    "basileia" cadastrado, por exemplo, continua None - ver tests/test_banco.py)."""
+    inteira mesmo com `utils/banco.json` cadastrado).
+
+    Ampliado em 05/12/2026 (BPAC11, banco de investimento, achado testando depois do BBDC3): exigia
+    especificamente Inadimplência 90 dias COMPLETA, mas banco de investimento nunca reporta
+    inadimplência/PDD/custo do crédito/margem financeira no formato de varejo - só Basileia/Capital
+    Principal/Carteira de crédito, por exemplo. Exigir inadimplência escondia o bloco inteiro mesmo
+    com dado real e fonte oficial completa gravados. Agora considera banco quando QUALQUER um dos
+    indicadores do bloco (`INDICADORES`) está completo (valor + fonte + link + página oficial) -
+    nunca lista de tickers travada no código; PETR4 com "basileia" cadastrado, por exemplo, continua
+    None (ver tests/test_banco.py). Dentro do bloco, cada linha ainda só aparece com dado próprio
+    (`montar_bloco`) - isso não muda: nenhuma linha de varejo é inventada pro BPAC11."""
     reg = (base.get(ticker_curto.upper()) or {})
-    return linha_valida(_indicadores_do_registro(reg).get("inadimplencia_90d"), reg.get("ri") or [])
+    inds, ri = _indicadores_do_registro(reg), reg.get("ri") or []
+    return any(linha_valida(inds.get(chave), ri) for chave, _ in INDICADORES)
 
 def bloco_banco(ticker_curto: str, info: dict | None, dados: dict | None = None) -> dict | None:
     base = carregar() if dados is None else dados
-    if not eh_banco(info) and not _tem_inadimplencia_registrada(ticker_curto, base):
+    if not eh_banco(info) and not _tem_indicador_valido_registrado(ticker_curto, base):
         return None
     return montar_bloco(base.get(ticker_curto.upper()))
     

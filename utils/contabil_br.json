@@ -306,5 +306,43 @@
       }
     ],
     "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil"
+  },
+  "BPAC11": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 18953000000.0,
+    "acoes": 3862552000.0,
+    "lpa_12m": 4.9069,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 4391000000.0,
+        "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1474692&numSequencia=999398&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 4570000000.0,
+        "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519393&numSequencia=1044099&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 4901000000.0,
+        "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1555533&numSequencia=1080239&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 5091000000.0,
+        "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1"
+      }
+    ],
+    "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)"
   }
 }

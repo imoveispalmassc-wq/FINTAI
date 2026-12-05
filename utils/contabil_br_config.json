@@ -36,5 +36,12 @@
     "acoes": 10592012028,
     "fonte_acoes": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (CVM), Notas Explicativas, Nota 27(a) \"Composição do capital social em quantidade de ações\", linha Subtotal: ON 5.303.870.781 + PN 5.288.141.247 = 10.592.012.028 em 30/09/2026 (total emitido, sem Units, Bradesco não tem Units)",
     "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+  },
+  "BPAC11": {
+    "linha": "Lucro Líquido Contábil",
+    "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)",
+    "acoes": 3862552000.0,
+    "fonte_acoes": "BTG Pactual, Earnings Release 3T26 (CVM), Destaques e Principais Indicadores, linha \"Quantidade de Units (# em '000)\": 3.862.552 mil em 30/09/2026 - base de Units (não as 11.587.655 mil ações ON+PN subjacentes), porque o preço de mercado do BPAC11 é cotado por Unit (decisão do usuário, 05/12/2026)",
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1"
   }
 }

@@ -46,6 +46,22 @@ def test_bbas3_linhas_na_ordem_fixa():
     assert [l["rotulo"] for l in b["linhas"]][:3] == ["Inadimplência 90 dias", "PDD / Provisão", "Custo do crédito"]
 
 
+def test_banco_investimento_sem_inadimplencia_mas_com_basileia_mostra_bloco():
+    # BPAC11 (banco de investimento, 05/12/2026): nunca reporta inadimplência/PDD no formato de
+    # varejo, só Basileia/Capital Principal/Carteira de crédito. O gate não pode exigir
+    # especificamente inadimplência - qualquer indicador completo do bloco já basta.
+    dados = {"BPAC11": {"ri": ["btgpactual.com"],
+                         "indicadores": {"basileia": _linha(link="https://ri.btgpactual.com/doc-ficticio")}}}
+    b = bloco_banco("BPAC11", info=None, dados=dados)
+    assert b is not None
+    assert [l["chave"] for l in b["linhas"]] == ["basileia"]
+
+
+def test_ticker_sem_industria_e_sem_nenhum_indicador_valido_nao_mostra_bloco():
+    assert bloco_banco("XPTO9", info=None, dados={"XPTO9": {"ri": [], "indicadores": {}}}) is None
+    assert bloco_banco("XPTO9", info=None, dados={}) is None
+
+
 def test_bloco_le_indicadores_sem_wrapper_indicadores():
     # robô de banco automático (fetch_banco.py) gravou o registro do SANB11 sem o wrapper
     # "indicadores" (bug achado em produção depois do PR #138: valores com fonte+link+página
