@@ -199,21 +199,25 @@ function montar(root, d) {
   /* ---------------- Alerta + Cards - PADRÃO ÚNICO (04/12/2026, pedido do usuário: padronizar o
      alerta entre bancos). Lê SÓ d.alertaBancario (tela.dados._alerta_bancario, já funde
      seloFundamentos + bancoAlerta numa fonte única - nenhuma lógica de qual sistema usar aqui).
-     Só os cards com título/texto/fonte detalhada (sempre vindos de utils/banco_biblioteca.py,
-     biblioteca.json) - nunca um motivo só do Selo sem fonte própria por trimestre. SEM selo/barra
-     aqui (removidos de propósito, 04/12/2026): o badge já aparece 1x no topo (tela/detalhe.js) e
-     as barras em "Por que está em alerta?" logo abaixo dele - mostrar de novo aqui seria duplicar
-     o mesmo selo/gráfico 2x na mesma tela. Sem nenhum card: d.alertaBancario é None ou sem
-     `cards`, e a seção não aparece. */
+     Só os cards com título/texto/fonte detalhada - nunca um motivo só do Selo sem fonte própria
+     por trimestre (card genérico à parte, `_card_generico_selo`, fonte "CVM"/"SEC EDGAR" sem
+     link). SEM selo/barra aqui (removidos de propósito, 04/12/2026): o card RESUMIDO já aparece
+     1x no topo (tela/detalhe.js, #selo-fund-topo) e as barras em "Por que está em alerta?" logo
+     abaixo dele - mostrar de novo aqui seria duplicar o mesmo selo/gráfico 2x na mesma tela. Sem
+     nenhum card: d.alertaBancario é None ou sem `cards`, e a seção não aparece. Cor ÚNICA por
+     card (05/12/2026, 3ª revisão - correção pedida pelo usuário com BRSR6: Inadimplência e
+     fundamentos usavam 2 níveis diferentes): todos os cards usam a MESMA cor, a da escada de
+     `afetados` (`cards[*].cor`, ver tela.dados._alerta_bancario) - nunca o nível do Selo. */
   (function BancoAlerta(el) {
     if (!el) return;
     const A = d.alertaBancario;
     if (!A || !A.cards || !A.cards.length) { el.hidden = true; el.innerHTML = ''; return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const cardHtml = c => `<div class="card">
+    const CLASSE_COR = { amarelo: 'alerta-amarelo', laranja: 'alerta-laranja', vermelho: 'alerta-vermelho' };
+    const cardHtml = c => `<div class="card${c.cor && CLASSE_COR[c.cor] ? ` ${CLASSE_COR[c.cor]}` : ''}">
         <strong>${esc(c.titulo)}</strong>
         <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
-        <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
+        ${(c.fontes || []).length ? `<div class="nota" style="margin-top:8px">${c.fontes.map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: ${ft.link ? `<a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>` : esc(ft.fonte)}${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>` : ''}
       </div>`;
     el.innerHTML = `<h2>Alerta - ${esc(A.nomeBanco)}</h2>
       <div class="pilha" style="margin-top:12px">

@@ -428,7 +428,8 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # bancoAlerta numa ÚNICA estrutura (tela.dados._alerta_bancario) - 1 padrão de selo/barras/
     # cards pra todo banco, nunca 2 caminhos de render por ticker. Não muda nenhuma regra de
     # classificação; só acrescenta d.alertaBancario (seloFundamentos/bancoAlerta continuam iguais).
-    dados = {**dados, "alertaBancario": tela.dados._alerta_bancario(dados.get("seloFundamentos"), dados["bancoAlerta"])}
+    dados = {**dados, "alertaBancario": tela.dados._alerta_bancario(
+                dados.get("seloFundamentos"), dados["bancoAlerta"], nome_banco=dados.get("nome") or curto(ticker))}
     return dados
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"

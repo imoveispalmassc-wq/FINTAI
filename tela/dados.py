@@ -578,8 +578,10 @@ ORDEM_TRIMESTRES_INADIMPLENCIA = ("4T25", "1T26", "2T26", "3T26")  # mesma janel
 # `utils/banco_biblioteca.py` (Lucro/ROE/Dividendo) - mais antigo -> mais novo.
 
 # Escada de alerta da Inadimplência (05/12/2026, decisão travada do usuário, substitui de vez a
-# lógica antiga baseada em tendência/limite fixo - ver `_inadimplencia_valor_atual`): o nível é
-# SEMPRE quantos dos 3 fundamentos (Lucro/ROE/Dividendo) estão em queda ao mesmo tempo - nunca o
+# lógica antiga baseada em tendência/limite fixo - ver `_inadimplencia_motivo` em `_alerta_bancario`):
+# o nível é SEMPRE quantos dos 3 fundamentos (Lucro/ROE/Dividendo) estão em queda ao mesmo tempo no
+# alerta FINAL (Selo + bancoAlerta já fundidos - nunca só o que o Selo via sozinho, bug real do
+# SANB11: ROE em queda só aparecia via bancoAlerta, e a escada antiga contava só o Selo) - nunca o
 # tamanho da inadimplência em si nem sua própria tendência. 0 afetados = só mostra o número, sem
 # cor de alerta (titulo None). 1/2/3 afetados = amarelo/laranja/vermelho forte.
 _NIVEIS_INADIMPLENCIA = {
@@ -594,21 +596,26 @@ def _inadimplencia_valor_atual(ticker_curto: str | None, info: dict | None, *,
                                dados: dict | None = None) -> dict | None:
     """Valor MAIS RECENTE de inadimplência >90 dias pra SEMPRE aparecer no card (decisão travada do
     usuário, 05/12/2026: "apagar de vez" o limite fixo de 4% e a lógica de tendência antigos - o
-    número nunca esconde, some só quando o DADO em si não existe ou não tem fonte completa; o que
-    muda com o valor é a cor/nível da escada, não se ele aparece - ver `_NIVEIS_INADIMPLENCIA` em
-    `_fundamentos_selo`).
+    número nunca esconde por tamanho ou tendência; o que muda com o valor é a cor/nível da escada,
+    não se ele aparece).
+
+    Devolve `None` SÓ quando não dá pra provar que é banco (nem `eh_banco(info)` nem um registro
+    completo de `banco_inadimplencia_90d` na biblioteca - `_eh_banco_ou_tem_inadimplencia`). Sendo
+    banco de verdade mas SEM esse registro ainda (2ª revisão, 05/12/2026 - bug real do BPAC11: a
+    linha simplesmente desaparecia), devolve a sentinela `{"valor": None, ...}` - quem lê mostra
+    "sem dado" em vez de esconder a linha inteira.
 
     Aceita os 2 formatos já salvos em `utils/biblioteca.json`: campo plano `valor.valor` (prioridade,
     formato do BBAS3/BBDC4) OU, sem ele, o trimestre mais recente de `valor.serie` na janela travada
     `ORDEM_TRIMESTRES_INADIMPLENCIA` (formato do ITUB4/SANB11) - nunca mistura trimestre com fonte de
-    outro. Só pra banco (mesmo critério de `utils.banco.eh_banco`, OU `_eh_banco_ou_tem_inadimplencia`
-    - já ter o registro completo na biblioteca). Sem fonte+link+página completos (no registro, ou no
-    ponto da série usado), devolve None - nunca "Sem dado" solto no card."""
+    outro. Sem fonte+link+página completos (no registro, ou no ponto da série usado), cai na mesma
+    sentinela de "sem dado"."""
     if not ticker_curto or not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, dados=dados):
         return None
+    sem_dado = {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}
     reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
     if not reg:
-        return None
+        return sem_dado
     v = reg.get("valor") or {}
     valor = v.get("valor")
     if isinstance(valor, (int, float)) and not isinstance(valor, bool) \
@@ -627,7 +634,34 @@ def _inadimplencia_valor_atual(ticker_curto: str | None, info: dict | None, *,
             continue
         return {"valor": float(valor_p), "periodo": tri, "fonte": str(ponto["fonte"]),
                "link": str(ponto["link"]), "pagina": str(ponto["pagina"])}
-    return None
+    return sem_dado
+
+
+def _inadimplencia_pontos_serie(ticker_curto: str | None, *, dados: dict | None = None) -> list[dict]:
+    """4 pontos (janela travada `ORDEM_TRIMESTRES_INADIMPLENCIA`) de `banco_inadimplencia_90d.
+    valor.serie`, cada um com fonte própria completa - pros 4 gráficos de evolução (05/12/2026,
+    pedido do usuário: Inadimplência também com barras, igual Lucro/ROE/Dividendo). Mesma regra de
+    `utils/banco_biblioteca.py._serie_em_ordem` (um ponto sem fonte+link+página próprios nunca usa
+    a fonte de outro trimestre), replicada aqui porque este módulo não importa de lá - decisão do
+    usuário, 04/12/2026. Devolve [] com menos de 4 pontos válidos (nunca completa um 4º ponto
+    inventado) - quem chama cai pro valor único mais recente."""
+    if not ticker_curto:
+        return []
+    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    serie = ((reg or {}).get("valor") or {}).get("serie") or {}
+    pontos = []
+    for tri in ORDEM_TRIMESTRES_INADIMPLENCIA:
+        ponto = serie.get(tri)
+        if not isinstance(ponto, dict):
+            continue
+        valor = ponto.get("valor")
+        if not isinstance(valor, (int, float)) or isinstance(valor, bool):
+            continue
+        if not all(str(ponto.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
+            continue
+        pontos.append({"tri": tri, "valor": float(valor), "fonte": str(ponto["fonte"]),
+                       "link": str(ponto["link"]), "pagina": str(ponto["pagina"])})
+    return pontos if len(pontos) == 4 else []
 
 
 def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
@@ -660,28 +694,34 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
     PRÓPRIA FORMA do dado (nunca por ticker/bolsa travado no código), pra `tela/detalhe.js` escolher
     a formatação certa (bilhões x 2 casas decimais) e o texto de fonte certo (CVM x SEC EDGAR).
 
-    Inadimplência (05/12/2026, 2ª revisão - decisão travada do usuário, substitui de vez a lógica
-    antiga de limite fixo/tendência): SÓ pra banco, com `banco_inadimplencia_90d` completo (fonte+
-    link+página) em `utils/biblioteca.json` - ver `_inadimplencia_valor_atual` -, `selo["inadimplencia"]`
-    SEMPRE traz o valor mais recente, nunca esconde pelo tamanho ou pela tendência dele. O que muda
-    é só a cor/nível da escada (`afetados`/`titulo`/`cor`, ver `_NIVEIS_INADIMPLENCIA`), contando
-    quantos dos 3 fundamentos de sempre (Lucro/ROE/Dividendo) estão em queda ao mesmo tempo: 0 =
-    sem cor (`titulo`/`cor` None); 1/2/3 = amarelo/laranja/vermelho forte. Isso NÃO é
-    `avaliar_fundamentos` (que continua decidindo `nivel`/`titulo`/`subtexto` só por Lucro/ROE/
-    Dividendo, sem saber de inadimplência) - é um campo à parte, lido direto por
-    `tela/detalhe.js`. Não-banco ou sem o dado na biblioteca: `selo["inadimplencia"]` é None.
-    Quando os 3 fundamentos normais estão OK (selo de Lucro/ROE/Dividendo daria None) mas há
-    inadimplência pra mostrar, `_fundamentos_selo` ainda devolve um selo "vazio" (motivos=[],
-    nivel=titulo=subtexto=None) só pra carregar essa inadimplência - nunca esconde o valor."""
-    if not lpa_sec or lpa_sec.get("status") != "ok":
-        return None
-    trimestres = lpa_sec.get("trimestres") or []
-    lucro_por_acao = any(t.get("lpa") is not None for t in trimestres)
-    lucro_pontos = [{"label": t.get("tri") or t.get("fim"), "valor": t.get("lpa", t.get("lucro"))}
-                   for t in trimestres if t.get("lpa") is not None or t.get("lucro") is not None]
-    lucro_detalhe = _tendencia_detalhe(lucro_pontos)
+    Inadimplência (05/12/2026, 3ª revisão - decisão travada do usuário, substitui de vez a lógica
+    antiga de limite fixo/tendência): SÓ pra banco (`_inadimplencia_valor_atual`), `selo["inadimplencia"]`
+    SEMPRE traz o valor mais recente (ou a sentinela "sem dado" - nunca esconde a linha de um banco
+    de verdade) + os 4 pontos de evolução (`_inadimplencia_pontos_serie`), quando a série tiver os 4
+    completos. A cor/nível da escada (quantos dos 3 fundamentos afetou) NÃO é decidida aqui - só
+    depois, em `tela.dados._alerta_bancario`, com a contagem FINAL (Selo + bancoAlerta já fundidos;
+    bug real do SANB11: contar só o que o Selo via sozinho deixava a escada menor que o alerta de
+    verdade). Não-banco: `selo["inadimplencia"]` é None. Quando os 3 fundamentos normais estão OK
+    (selo de Lucro/ROE/Dividendo daria None) mas é banco, `_fundamentos_selo` ainda devolve um selo
+    "vazio" (motivos=[], nivel=titulo=subtexto=None) só pra carregar a inadimplência - nunca some."""
+    inad = _inadimplencia_valor_atual(ticker_curto, info, dados=dados_biblioteca)
+    if inad is not None:
+        pontos_serie = _inadimplencia_pontos_serie(ticker_curto, dados=dados_biblioteca)
+        inad = {**inad, "pontos": pontos_serie or None}
+
+    lucro_detalhe = lucro_por_acao = None
+    if lpa_sec and lpa_sec.get("status") == "ok":
+        trimestres = lpa_sec.get("trimestres") or []
+        lucro_por_acao = any(t.get("lpa") is not None for t in trimestres)
+        lucro_pontos = [{"label": t.get("tri") or t.get("fim"), "valor": t.get("lpa", t.get("lucro"))}
+                       for t in trimestres if t.get("lpa") is not None or t.get("lucro") is not None]
+        lucro_detalhe = _tendencia_detalhe(lucro_pontos)
     if lucro_detalhe is None:
-        return None
+        if inad is None:
+            return None
+        return {"nivel": None, "titulo": None, "motivos": [], "subtexto": None, "inadimplencia": inad,
+               "prova": {"lucro": None, "roe": None, "dividendo": None, "lucroPorAcao": bool(lucro_por_acao)}}
+
     div_trimestres = (dados_fixos or {}).get("trimestres") or []
     div_pontos = [{"label": t.get("tri") or t.get("fim"), "valor": t.get("dividendo")}
                  for t in div_trimestres if t.get("dividendo") is not None]
@@ -689,28 +729,17 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
     roe_detalhe, roe_atual = _roe_trimestral(lpa_sec, dados_fixos)
     roe_caindo = roe_detalhe["caindo"] if roe_detalhe else None
 
-    inad = _inadimplencia_valor_atual(ticker_curto, info, dados=dados_biblioteca)
-    inadimplencia_info = None
-    if inad is not None:
-        afetados = sum((
-            bool(lucro_detalhe["caindo"]),
-            bool(roe_caindo) if roe_caindo is not None else False,
-            bool(dividendo_detalhe["caindo"]) if dividendo_detalhe else False,
-        ))
-        titulo_n, cor_n = _NIVEIS_INADIMPLENCIA[afetados]
-        inadimplencia_info = {**inad, "afetados": afetados, "titulo": titulo_n, "cor": cor_n}
-
     selo = avaliar_fundamentos(lucro_caindo=lucro_detalhe["caindo"], roe_disponivel=roe_caindo is not None,
                                roe_caindo=roe_caindo, paga_dividendo=dividendo_detalhe is not None,
                                dividendo_cortado=dividendo_detalhe["caindo"] if dividendo_detalhe else None)
     if not selo:
-        if inadimplencia_info is None:
+        if inad is None:
             return None
         selo = {"nivel": None, "titulo": None, "motivos": [], "subtexto": None}
     roe_texto = _roe_texto(roe_caindo, roe_atual)
     if roe_texto and selo.get("motivos"):
         selo = {**selo, "motivos": [roe_texto if m.startswith("ROE") else m for m in selo["motivos"]]}
-    selo["inadimplencia"] = inadimplencia_info
+    selo["inadimplencia"] = inad
     selo["prova"] = {
         "lucro": lucro_detalhe,
         "roe": {**roe_detalhe, "atual": roe_atual} if roe_detalhe else None,
@@ -728,43 +757,157 @@ _FRASES_ALERTA = {
 }
 _UNIDADE_PONTOS_SELO = {"roe": "frac1", "dividendo": "reais4"}
 _TITULOS_CURTOS = {"lucro": "Lucro", "roe": "ROE", "dividendo": "Dividendo"}
+_FRASE_INADIMPLENCIA = ("Inadimplência >90 dias: parcela da carteira de crédito vencida há mais de "
+                       "90 dias - quanto maior, mais clientes atrasados.")
 
 
-def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | None:
+def _fmt_pct_inad(v: float) -> str:
+    return f"{v:.2f}".replace(".", ",") + "%"
+
+
+def _fmt_pct_frac(v: float) -> str:
+    """ROE em FRAÇÃO (0,117) -> "11,7%" - só pro bullet resumido do card compacto do topo (ver
+    `resumoLinha` em `_alerta_bancario`); mesma conta de `_card_generico_selo`."""
+    return f"{v * 100:.1f}".replace(".", ",") + "%"
+
+
+def _card_generico_selo(chave: str, prova: dict, *, lucro_por_acao: bool | None) -> dict:
+    """Card genérico pro bloco "Alerta - [Nome]" quando a métrica (Lucro/ROE/Dividendo) só tem
+    dado do Selo (contabil_br.json/dados_fixos.json - fonte já oficial, CVM ou SEC EDGAR) e NÃO
+    tem o detalhe por trimestre do bancoAlerta (biblioteca.json) - decisão travada do usuário,
+    05/12/2026 (3ª revisão, modelo BRSR6): mostra o card mesmo assim, com "Fonte: CVM"/"Fonte: SEC
+    EDGAR" (sem link por trimestre, só o selo da fonte oficial) - nunca deixa o card sumir só
+    porque falta o detalhe por trimestre do bancoAlerta. `bancoAlerta`, quando existe pra essa
+    métrica, continua tendo prioridade (sobrescreve este genérico - ver `_alerta_bancario`)."""
+    fonte = "SEC EDGAR" if lucro_por_acao else "CVM"
+    pontos = prova["pontos"]
+    ultimo = pontos[-1]["valor"]
+    if chave == "lucro":
+        moeda = "US$" if lucro_por_acao else "R$"
+        fmt = (lambda v: f"{v:.2f}".replace(".", ",")) if lucro_por_acao else \
+            (lambda v: f"{v / 1e9:.2f}".replace(".", ",") + " bi")
+        titulo = "Lucro - " + " → ".join(f"{moeda} {fmt(p['valor'])} ({p['label']})" for p in pontos)
+        variacao = (prova["somaDepois"] / prova["somaAntes"] - 1) * 100 if prova["somaAntes"] else None
+        texto = (f"Lucro em queda: {moeda} {fmt(ultimo)} no {pontos[-1]['label']}"
+                + (f", queda de {f'{abs(variacao):.1f}'.replace('.', ',')}% nos 2 trimestres mais "
+                   "recentes em relação aos 2 anteriores." if variacao is not None else "."))
+    elif chave == "roe":
+        pct = lambda v: f"{v * 100:.1f}".replace(".", ",") + "%"
+        primeiro = pontos[0]["valor"]
+        titulo = f"ROE - {pct(ultimo)} ({pontos[-1]['label']})"
+        texto = (f"ROE em queda: {pct(ultimo)} no {pontos[-1]['label']}, abaixo dos {pct(primeiro)} do "
+                f"{pontos[0]['label']}. Lucro menor para o mesmo patrimônio.")
+    else:
+        fmt4 = lambda v: f"{v:.4f}".replace(".", ",")
+        titulo = "Dividendo - " + " → ".join(f"R$ {fmt4(p['valor'])} ({p['label']})" for p in pontos)
+        texto = (f"Dividendo reduzido: R$ {fmt4(ultimo)} por ação no {pontos[-1]['label']}. "
+                "Lucro menor gera dividendo menor.")
+    return {"titulo": titulo, "texto": texto,
+           "fontes": [{"trimestre": None, "fonte": fonte, "link": None, "pagina": None}]}
+
+
+def _inadimplencia_motivo(inad: dict | None, afetados: int, nomes_afetados: list[str]) -> dict | None:
+    """Monta o motivo/card ÚNICO de Inadimplência (05/12/2026, 3ª revisão - decisão travada do
+    usuário: 1 bloco só "Alerta - [Nome do Banco]", com a Inadimplência SEMPRE em cima dele, nunca
+    escondida mesmo sem dado ainda - bug real do BPAC11). `afetados`/cor da escada (ver
+    `_NIVEIS_INADIMPLENCIA`) são decididos aqui, DEPOIS de já somar Lucro/ROE/Dividendo fundidos
+    (Selo + bancoAlerta) - nunca antes (bug real do SANB11: contar só o que o Selo via sozinho
+    deixava a escada menor que o alerta final mostrado na tela).
+
+    `None` só quando `inad` é None (não é banco - nem aparece no bloco nem na evolução). Sentinela
+    "sem dado" (`inad["valor"] is None`) vira card neutro, sem cor, sem fontes - nunca inventa
+    número nem esconde a linha. Com valor: `titulo`/`texto`/`fontes` pro card do bloco "Alerta -
+    [Nome]"; `pontos` (4 barras, quando a série completa existe) ou `valorUnico` (fallback de 1
+    ponto, sem histórico) pra evolução "Por que está em alerta?", igual Lucro/ROE/Dividendo."""
+    if inad is None:
+        return None
+    valor, periodo, pontos_serie = inad.get("valor"), inad.get("periodo"), inad.get("pontos")
+    sem_dado = valor is None
+    if sem_dado:
+        cor, linha = None, "Inadimplência >90 dias: sem dado"
+        titulo = "Inadimplência >90 dias - sem dado"
+        texto = "Ainda não há inadimplência >90 dias com fonte oficial confirmada para este banco."
+        fontes: list[dict] = []
+        resumo_linha = linha
+    else:
+        titulo_escada, cor = _NIVEIS_INADIMPLENCIA[afetados]
+        periodo_txt = f" ({periodo})" if periodo else ""
+        linha = titulo_escada or f"Inadimplência >90 dias: {_fmt_pct_inad(valor)}"
+        titulo = f"Inadimplência >90 dias - {_fmt_pct_inad(valor)}{periodo_txt}"
+        texto = (f"Inadimplência >90 dias: {_fmt_pct_inad(valor)}" + (f" no {periodo}." if periodo else ".")
+                + (f" Junto com queda em: {', '.join(nomes_afetados)}." if afetados
+                   else " Nenhum dos outros fundamentos (Lucro, ROE, Dividendo) está em queda ao mesmo tempo."))
+        fontes = [{"trimestre": periodo, "fonte": inad.get("fonte"), "link": inad.get("link"), "pagina": inad.get("pagina")}]
+        # resumoLinha (card compacto do topo, 05/12/2026, 4ª revisão): valor real + rótulo curto,
+        # pedido do usuário ("Inadimplência alta (4,74%)") - diferente de `linha` (texto da escada,
+        # usado na evolução "Por que está em alerta?"), só pro card resumido.
+        resumo_linha = f"Inadimplência alta ({_fmt_pct_inad(valor)})"
+    m = {"chave": "inadimplencia", "tituloCurto": "Inadimplência", "linha": linha, "frase": _FRASE_INADIMPLENCIA,
+        "resumoLinha": resumo_linha,
+        "pontos": None, "somaAntes": None, "somaDepois": None, "unidadePontos": None,
+        "atual": None, "valorUnico": None, "triUnico": None, "fonteUnico": None, "linkUnico": None, "paginaUnico": None,
+        "titulo": titulo, "texto": texto, "fontes": fontes, "cor": cor}
+    if pontos_serie:
+        m.update(pontos=[{"label": p["tri"], "valor": p["valor"]} for p in pontos_serie],
+                 somaAntes=pontos_serie[0]["valor"] + pontos_serie[1]["valor"],
+                 somaDepois=pontos_serie[2]["valor"] + pontos_serie[3]["valor"], unidadePontos="pct")
+    elif not sem_dado:
+        m.update(valorUnico=valor, triUnico=periodo, fonteUnico=inad.get("fonte"),
+                 linkUnico=inad.get("link"), paginaUnico=inad.get("pagina"))
+    return m
+
+
+def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco: str | None = None) -> dict | None:
     """Fonte ÚNICA de alerta bancário pra render (04/12/2026, pedido do usuário: padronizar o
     alerta - PR #115 criou 2 visuais diferentes pra BBAS3 e BBDC4, "inaceitável, 3º banco seria um
     3º padrão"). Funde `d.seloFundamentos` (Lucro/ROE/Dividendo, `utils.signals.avaliar_fundamentos`)
     e `d.bancoAlerta` (`utils.banco_biblioteca.montar_alerta`, pipeline independente que só lê
-    `biblioteca.json`) numa ÚNICA lista de motivos, ordem fixa Lucro -> ROE -> Dividendo, sem
-    duplicar a mesma MÉTRICA quando os 2 sistemas concordam que ela piorou (quando os 2 têm a
-    métrica, o Selo tem prioridade - mesma regra que já valia pro badge do topo antes desta
-    mudança). Nenhuma regra de CLASSIFICAÇÃO muda aqui: `nivel`/`titulo`/`subtexto` continuam só do
-    Selo (`avaliar_fundamentos` decide, como sempre); sem Selo mas com `bancoAlerta`, usa o texto
-    fixo "Atenção aos fundamentos" que já era usado.
+    `biblioteca.json`) numa ÚNICA lista de motivos, ordem fixa Inadimplência -> Lucro -> ROE ->
+    Dividendo, sem duplicar a mesma MÉTRICA quando os 2 sistemas concordam que ela piorou (quando
+    os 2 têm a métrica, o Selo tem prioridade). Nenhuma regra de CLASSIFICAÇÃO muda aqui: `nivel`/
+    `titulo`/`subtexto` continuam só do Selo (`avaliar_fundamentos` decide, como sempre); sem Selo
+    mas com `bancoAlerta`, usa o texto fixo "Atenção aos fundamentos" que já era usado.
 
-    Inadimplência (05/12/2026, decisão travada do usuário, "apagar de vez" a lógica antiga de
-    badge/card por tendência): NÃO faz mais parte de `motivos`/`cards` - é um campo À PARTE
-    (`inadimplencia`, vindo direto de `selo["inadimplencia"]`, ver `_fundamentos_selo`), lido
-    independente de `nivel`/`motivos` (SEMPRE presente quando há dado, mesmo com os 3 fundamentos
-    de baixo todos OK - "sempre mostrar o valor, nunca esconder").
+    Inadimplência (05/12/2026, 3ª revisão - decisão travada do usuário: "bloco único, sem
+    duplicar"): 1 bloco só "Alerta - [Nome do Banco]" (`tela/detalhe_fundo.js`), com a
+    Inadimplência como 1º card (`cards[0]`, sempre presente quando é banco - dado real ou "sem
+    dado", nunca escondida) e os cards de Lucro/ROE/Dividendo embaixo - nunca repete a
+    Inadimplência de novo nos cards de baixo. Cor ÚNICA pro bloco inteiro (correção pedida pelo
+    usuário com BRSR6, mesmo dia: a Inadimplência e os fundamentos usavam 2 níveis DIFERENTES -
+    a própria escada pra Inadimplência, o nível do Selo pros outros - e isso gerava inconsistência
+    real, cards de cor diferente na mesma tela pro mesmo banco): TODOS os cards (Inadimplência +
+    Lucro/ROE/Dividendo) usam a MESMA cor, a da escada de `afetados` (`_NIVEIS_INADIMPLENCIA`,
+    NÍVEL 1/2/3 = quantos dos 3 fundamentos estão em queda ao mesmo tempo - NÃO o nível do Selo).
+    Card compacto do topo (05/12/2026, 4ª revisão - decisão travada do usuário: NÃO duplica o
+    bloco detalhado de 4 cards grandes no topo; o topo mostra 1 card resumido só, igual o padrão
+    do selo geral de qualquer ativo - mesmo título/subtexto do Selo (`titulo`/`subtexto`), mesma
+    cor ÚNICA da escada (`cards[0].cor`), com 1 bullet por `motivo` usando `resumoLinha` (texto
+    curto com o valor real quando disponível - "Inadimplência alta (4,74%)"/"ROE em queda
+    (11,7%)" - só quando a métrica tem um ÚNICO valor atual pra mostrar; Lucro/Dividendo reusam
+    `linha`, sem inventar % onde só há a série de 4 pontos). O bloco detalhado de 4 cards grandes
+    continua existindo só embaixo (`tela/detalhe_fundo.js`, "Alerta - [Nome]"), nunca no topo -
+    `tela/detalhe.js` decide entre o card resumido (banco) e o selo geral (`seloFundamentosTopoHtml`,
+    qualquer ativo) no MESMO lugar, nunca os 2. As barras de evolução "Por que está em alerta?"
+    (`tela/detalhe.js`) continuam lendo `motivos` (campo `linha`), que agora também traz a
+    Inadimplência como 4º bloco de evolução (`_inadimplencia_motivo`).
 
-    `tela/detalhe.js` (badge do topo + "Por que está em alerta?") e `tela/detalhe_fundo.js` (bloco
-    "Alerta - [Nome do Banco]") passam a ler SÓ esta estrutura - nenhum dos dois decide mais
-    sozinho se olha seloFundamentos ou bancoAlerta (1 fonte de dado única, nunca 2 caminhos de
-    render). `d.seloFundamentos`/`d.bancoAlerta` continuam existindo exatamente como antes (outros
-    testes/código os leem direto) - isto só ACRESCENTA `d.alertaBancario`.
-
-    Cada motivo: `chave`, `tituloCurto` (rótulo curto da barra), `linha` (texto curto do badge,
-    já pronto - nenhum texto novo), `frase` (explicação embaixo das barras - mesma frase fixa de
-    antes pro Selo, ou `card["texto"]` já existente pro bancoAlerta), `pontos`/`somaAntes`/
-    `somaDepois`/`unidadePontos` (barras) quando há histórico de 4 trimestres. `titulo`/`texto`/
-    `fontes` só quando o motivo veio de `bancoAlerta` (único sistema com fonte+link+página
-    detalhada por trimestre) - viram os cards de texto do bloco "Alerta - [Nome]"; motivo só do
-    Selo aparece no topo/barras mas não ganha card detalhado embaixo (nunca inventa fonte que não
-    existe)."""
+    Cada motivo: `chave`, `tituloCurto` (rótulo curto da barra), `linha` (texto curto, já pronto),
+    `resumoLinha` (bullet do card resumido do topo - igual `linha` quando não há valor único pra
+    mostrar; com valor, mais específico: "Inadimplência alta (X%)"/"ROE em queda (X%)"), `frase`
+    (explicação embaixo das barras), `pontos`/`somaAntes`/`somaDepois`/`unidadePontos`
+    (barras) quando há histórico de 4 trimestres. `titulo`/`texto`/`fontes` viram os cards de texto
+    do bloco "Alerta - [Nome]". Pro banco (`inad is not None` - mesmo gate de
+    `_eh_banco_ou_tem_inadimplencia`), um motivo SÓ do Selo (sem o detalhe por trimestre do
+    bancoAlerta) ainda ganha um card genérico (`_card_generico_selo`, decisão travada do usuário,
+    05/12/2026, 3ª revisão, modelo BRSR6: o card de fundamentos não pode sumir só porque o banco
+    ainda não tem biblioteca.json completo) - fonte "CVM"/"SEC EDGAR", sem link por trimestre.
+    Pra NÃO banco (PETR4 com
+    Lucro em queda, por exemplo), o motivo aparece só nas barras de evolução, nunca ganha card -
+    senão o bloco "Alerta - [Nome]" vazaria pra empresa comum."""
     motivos: dict[str, dict] = {}
-    nivel = titulo = subtexto = nome_banco = None
-    inadimplencia_info = (selo or {}).get("inadimplencia")
+    nivel = titulo = subtexto = None
+    nome_banco_final = nome_banco
+    inad = (selo or {}).get("inadimplencia")
     if selo and selo.get("nivel"):
         nivel, titulo, subtexto = selo["nivel"], selo["titulo"], selo["subtexto"]
         P = selo.get("prova") or {}
@@ -778,7 +921,7 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
             else:
                 continue
             m = {"chave": chave, "tituloCurto": _TITULOS_CURTOS[chave],
-                "linha": linha, "frase": _FRASES_ALERTA[chave],
+                "linha": linha, "frase": _FRASES_ALERTA[chave], "resumoLinha": linha,
                 "pontos": None, "somaAntes": None, "somaDepois": None, "unidadePontos": None,
                 "atual": None, "valorUnico": None, "triUnico": None,
                 "fonteUnico": None, "linkUnico": None, "paginaUnico": None,
@@ -795,6 +938,11 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
                 # PERCENTUAL - utils/banco_biblioteca.py lê direto de biblioteca.json - sem ×100).
                 m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
                         unidadePontos=_UNIDADE_PONTOS_SELO["roe"], atual=prova.get("atual"))
+                # resumoLinha (card compacto do topo, 05/12/2026, 4ª revisão): só o ROE tem valor
+                # ATUAL disponível aqui (Lucro/Dividendo não - só a série de 4 pontos); com ele,
+                # mostra "ROE em queda (11,7%)" no bullet resumido - sem inventar % onde não há dado.
+                if prova.get("atual") is not None:
+                    m["resumoLinha"] = f"ROE em queda ({_fmt_pct_frac(prova['atual'])})"
             elif chave == "dividendo" and prova:
                 m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
                         unidadePontos=_UNIDADE_PONTOS_SELO["dividendo"])
@@ -802,11 +950,17 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
                 continue  # motivo no badge sem prova numérica correspondente - nunca deveria
                           # acontecer hoje (avaliar_fundamentos só decide com base na mesma prova),
                           # mas por segurança não inventa barra: pula, a linha já não tem de onde vir
+            if inad is not None:
+                # SÓ pra banco (inad só é não-None quando `_eh_banco_ou_tem_inadimplencia` já
+                # confirmou isso) - card genérico do Selo, nunca pra empresa comum (PETR4 com
+                # lucro em queda não pode ganhar um bloco "Alerta - Petrobras" que não existia,
+                # bug que apareceria se este card fosse construído sem o gate de banco).
+                m.update(_card_generico_selo(chave, prova, lucro_por_acao=P.get("lucroPorAcao")))
             motivos[chave] = m
     if banco_alerta and banco_alerta.get("cards"):
         if not titulo:
             titulo = "Atenção aos fundamentos"
-        nome_banco = banco_alerta.get("nomeBanco")
+        nome_banco_final = banco_alerta.get("nomeBanco") or nome_banco_final
         for card in banco_alerta["cards"]:
             chave = card.get("chave")
             if not chave:
@@ -820,7 +974,7 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
                 continue
             motivos[chave] = {
                 "chave": chave, "tituloCurto": card.get("tituloCurto") or _TITULOS_CURTOS.get(chave, chave),
-                "linha": card["linhaAlerta"], "frase": card["texto"],
+                "linha": card["linhaAlerta"], "frase": card["texto"], "resumoLinha": card["linhaAlerta"],
                 "pontos": card.get("pontos"), "somaAntes": card.get("somaAntes"),
                 "somaDepois": card.get("somaDepois"), "unidadePontos": card.get("unidadePontos"),
                 "atual": None, "valorUnico": card.get("valorUnico"), "triUnico": card.get("triUnico"),
@@ -829,19 +983,34 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None) -> dict | Non
                 "paginaUnico": (card.get("fontes") or [{}])[0].get("pagina") if card.get("valorUnico") is not None else None,
                 "titulo": card["titulo"], "texto": card["texto"], "fontes": card["fontes"],
             }
-    if not motivos and inadimplencia_info is None:
+    if not motivos and inad is None:
         return None
-    ordenados = [motivos[c] for c in _ORDEM_ALERTA if c in motivos]
-    # Fix (04/12/2026, bug achado com dado real de ITUB4): `bancoAlerta` pode acrescentar um motivo
-    # que o Selo nem avalia, deixando `ordenados` maior do que o Selo contava sozinho - sem isso, o
-    # subtexto do Nível 1 ("1 fundamento em alerta") ficava errado quando a lista final tinha 2+
-    # motivos. Só recalcula a CONTAGEM do texto; nunca muda nivel/titulo/cor (essas continuam
-    # decisão só do Selo, como documentado acima) nem a regra de quando o Nível 1 dispara.
-    if nivel == 1 and len(ordenados) != 1:
-        subtexto = f"{len(ordenados)} fundamentos em alerta. Verifique antes de decidir."
-    cards = [m for m in ordenados if m.get("titulo") and m.get("texto")]
-    return {"nivel": nivel, "titulo": titulo, "subtexto": subtexto, "nomeBanco": nome_banco,
-           "motivos": ordenados, "cards": cards, "inadimplencia": inadimplencia_info}
+    ordenados_fundamentos = [motivos[c] for c in _ORDEM_ALERTA if c in motivos]
+    # Fix (04/12/2026, bug achado com dado real de ITUB4; reafirmado 05/12/2026 com SANB11):
+    # `bancoAlerta` pode acrescentar um motivo que o Selo nem avalia (ex. ROE do SANB11, só em
+    # biblioteca.json), deixando a lista final maior do que o Selo contava sozinho - sem isso, o
+    # subtexto do Nível 1 e a escada da Inadimplência (abaixo) ficavam errados. `afetados` é a
+    # CONTAGEM final (Selo + bancoAlerta já fundidos) - nunca só o que o Selo via sozinho.
+    afetados = len(ordenados_fundamentos)
+    if nivel == 1 and afetados != 1:
+        subtexto = f"{afetados} fundamentos em alerta. Verifique antes de decidir."
+    nomes_afetados = [m["tituloCurto"] for m in ordenados_fundamentos]
+    inad_motivo = _inadimplencia_motivo(inad, afetados, nomes_afetados)
+    ordenados = ([inad_motivo] if inad_motivo else []) + ordenados_fundamentos
+    # Cor ÚNICA pro bloco inteiro (05/12/2026, correção pedida pelo usuário com BRSR6: a cor da
+    # Inadimplência e dos cards de fundamentos vinham de 2 níveis DIFERENTES - a própria escada
+    # (afetados) pra Inadimplência, o nível do Selo (avaliar_fundamentos) pros outros - gerando
+    # inconsistência real (BRSR6: Inadimplência vermelha mas Lucro/ROE/Dividendo laranja, mesmo
+    # os 3 fundamentos estarem TODOS em queda = NÍVEL 3). Agora os 2 usam a MESMA escada
+    # (_NIVEIS_INADIMPLENCIA[afetados], NÍVEL 1/2/3 = quantos dos 3 fundamentos estão em queda) -
+    # 1 cor só pro bloco inteiro, nunca 2 sistemas de nível diferentes na mesma tela.
+    cor_geral = _NIVEIS_INADIMPLENCIA.get(afetados, (None, None))[1]
+    cards = []
+    if inad_motivo and inad_motivo.get("titulo") and inad_motivo.get("texto"):
+        cards.append(inad_motivo)
+    cards += [{**m, "cor": cor_geral} for m in ordenados_fundamentos if m.get("titulo") and m.get("texto")]
+    return {"nivel": nivel, "titulo": titulo, "subtexto": subtexto, "nomeBanco": nome_banco_final,
+           "motivos": ordenados, "cards": cards, "inadimplencia": inad_motivo}
 
 
 def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, dados_fixos: dict | None = None,

@@ -74,47 +74,65 @@ function montar(root, d) {
   const ex = chave => (d.exemplos && d.exemplos[chave] ? ' <span class="tag-proto">EXEMPLO</span>' : '');
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
-  // Alerta bancário - PADRÃO ÚNICO (04/12/2026, pedido do usuário: PR #115 tinha criado 2 visuais
-  // diferentes pra BBAS3 e BBDC4 - "3º banco seria um 3º padrão, inaceitável"). d.alertaBancario
-  // (tela.dados._alerta_bancario) já vem pronto do Python como a ÚNICA fonte de dado: funde
-  // o Selo de Fundamentos (Lucro/ROE/Dividendo/Inadimplência) e o Alerta de banco (biblioteca.json)
-  // numa lista ordenada de motivos (Inadimplência -> Lucro -> ROE -> Dividendo), sem duplicar métrica.
-  // Daqui pra baixo, SÓ 1 caminho de render - nenhuma lógica aqui decide se olha seloFundamentos
-  // ou bancoAlerta (isso já foi decidido no Python, uma vez só): badge do topo (1x), barras "Por
-  // que está em alerta?" logo abaixo (1x) e os cards do bloco "Alerta - [Nome]" lá embaixo
-  // (tela/detalhe_fundo.js, mesmo d.alertaBancario.cards) são as 3 ÚNICAS vezes que o alerta
-  // aparece na tela - nenhuma outra (a antiga versão compacta dentro da zona "Faixa inferior" foi
-  // removida de propósito, virava duplicata do badge do topo).
+  // Alerta bancário - BLOCO ÚNICO pra banco (05/12/2026, 3ª revisão, decisão travada do usuário:
+  // "bloco único, sem duplicar") - o bloco DETALHADO (4 cards grandes) "Alerta - [Nome do Banco]"
+  // mora só embaixo, tela/detalhe_fundo.js, lendo d.alertaBancario.cards (Inadimplência sempre em
+  // 1º, Lucro/ROE/Dividendo embaixo). No TOPO (4ª revisão, mesmo dia - decisão travada: "não
+  // copia o bloco detalhado pro topo"), banco ganha 1 card RESUMIDO (`resumoAlertaBancoHtml`
+  // abaixo), no MESMO lugar #selo-fund-topo que o badge geral de qualquer ativo ocuparia - nunca
+  // os 2 ao mesmo tempo (`topoAlertaHtml` escolhe 1 só). `seloFundamentosTopoHtml` continua
+  // existindo pro badge GERAL (ativo comum, sem bloco de banco embaixo). As barras "Por que está
+  // em alerta?" aqui (evolução, não alerta) continuam lendo d.alertaBancario.motivos, agora com a
+  // Inadimplência como 4º bloco de evolução.
   const seloMotivosHtml = A => (A.motivos || []).map(m => `<div class="selo-fund-motivo">• ${m.linha}</div>`).join('');
   const seloFundamentosTopoHtml = () => {
     const A = d.alertaBancario;
     if (!A || !A.motivos || !A.motivos.length) return '';
+    if (A.cards && A.cards.length) return '';   // banco: bloco "Alerta - [Nome]" ocupa este mesmo lugar
     const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[A.nivel] || 'selo-fund-2';
     const ICONE = A.nivel === 3 ? '⛔' : '⚠';
     const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
     return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${A.titulo}</b>${seloMotivosHtml(A)}${subHtml}</div>`;
   };
-  // Inadimplência >90 dias - escada à parte (05/12/2026, decisão travada do usuário: "apagar de
-  // vez" o badge antigo por tendência/limite fixo). SEMPRE mostra o valor quando há dado em
-  // d.alertaBancario.inadimplencia - nunca esconde pelo tamanho dele; só a cor/título mudam
-  // conforme quantos dos 3 fundamentos de sempre (Lucro/ROE/Dividendo) ela afetou (campo
-  // `afetados`, 0 a 3 - ver tela.dados._NIVEIS_INADIMPLENCIA). 0 afetados = sem cor de alerta.
-  const CORES_INADIMPLENCIA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
-  const inadimplenciaTopoHtml = () => {
-    const I = d.alertaBancario && d.alertaBancario.inadimplencia;
-    if (!I) return '';
-    const periodo = I.periodo ? ` (${I.periodo})` : '';
-    const linha = `Inadimplência &gt;90 dias: <b>${f(I.valor, 2)}%</b>${periodo}`;
-    if (!I.titulo) return `<div class="selo-inad-topo selo-inad-neutro">${linha}</div>`;
-    const CLASSE = CORES_INADIMPLENCIA[I.cor] || 'selo-fund-2';
-    return `<div class="selo-inad-topo ${CLASSE}"><b>⚠ ${I.titulo}</b><div class="selo-fund-motivo">• ${linha}</div></div>`;
+  // Card RESUMIDO de banco no topo (05/12/2026, 4ª revisão - decisão travada do usuário: não
+  // copia o bloco detalhado de 4 cards grandes pro topo, "já está no topo porque você só copiou,
+  // não criou o card"). O bloco detalhado continua só embaixo (tela/detalhe_fundo.js, "Alerta -
+  // [Nome]"); aqui, igual o selo geral de qualquer ativo (mesmo elemento #selo-fund-topo, nunca
+  // os 2 ao mesmo tempo - `topoAlertaHtml` escolhe 1 só): 1 card só, título/subtexto do Selo
+  // (`A.titulo`/`A.subtexto`, mesmo texto de sempre - "Fundamentos em alerta"/"Preço baixo não
+  // significa barato." no nível 2), 1 bullet por motivo (`resumoLinha` - já traz o valor real
+  // quando existe, "Inadimplência alta (4,74%)"/"ROE em queda (11,7%)"), cor ÚNICA da escada
+  // (`cards[0].cor` - mesma cor de `_NIVEIS_INADIMPLENCIA`, igual o bloco detalhado de baixo,
+  // nunca o nível do Selo - evita a mesma inconsistência já corrigida nos cards de baixo).
+  // Reusa as classes .selo-fund-1/2/3 do badge geral (mesmas cores). Ícone sempre ⚠ (pedido do
+  // usuário - não troca pra ⛔ no nível vermelho, diferente do badge geral). Regra travada
+  // (CLAUDE.md 5.4): só aparece nos modos Conservador/Crescimento, some no Quantitativo -
+  // decidido em `topoAlertaHtml` (recalculado a cada troca de modo, dentro de `renderModo()`).
+  const CLASSE_ESCADA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
+  const resumoAlertaBancoHtml = A => {
+    const cor = A.cards[0] && A.cards[0].cor, CLASSE = CLASSE_ESCADA[cor];
+    if (!CLASSE || !A.titulo) return '';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const bullets = (A.motivos || []).filter(m => m.resumoLinha).map(m => `<div class="selo-fund-motivo">• ${esc(m.resumoLinha)}</div>`).join('');
+    const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
+    return `<div class="selo-fund-topo ${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
+  };
+  const topoAlertaHtml = () => {
+    const A = d.alertaBancario;
+    if (A && A.cards && A.cards.length) {
+      if (modo === 'simons') return '';
+      const html = resumoAlertaBancoHtml(A);
+      if (html) return html;
+    }
+    return seloFundamentosTopoHtml();
   };
   // "Por que está em alerta?" (28/11/2026, follow-up do item 11; unificado em 04/12/2026): prova
   // visual de CADA motivo de d.alertaBancario.motivos, com os MESMOS pontos/somas que já saíram
   // prontos do Python (nenhuma conta nova aqui, só desenha) - formata pela `unidadePontos` de cada
   // motivo (nunca escolhe formato por ticker/bolsa travado aqui). Sem histórico de 4 pontos (só
   // Inadimplência tem fallback de 1 ponto só - `valorUnico`), mostra o valor único + fonte, nunca
-  // barra com ponto inventado.
+  // barra com ponto inventado. Inadimplência "sem dado" (nunca esconde o bloco - decisão travada
+  // do usuário, bug real do BPAC11): nem pontos nem valorUnico - mostra só a frase + "sem dado".
   // pct1: ROE já em percentual (bancoAlerta, utils/banco_biblioteca.py lê direto de
   // biblioteca.json) - só formata. frac1: ROE em FRAÇÃO (Selo de Fundamentos, tela.dados.
   // _roe_trimestral) - precisa de ×100 (bug achado em produção: BBAS3 mostrava "0,0%" reusando
@@ -148,6 +166,15 @@ function montar(root, d) {
         <div class="pf-valor-grande num">${f(m.valorUnico, 2)}%${m.triUnico ? ` - ${m.triUnico}` : ''}</div>
         <div class="pf-frase">${m.frase}</div>
         ${m.fonteUnico ? `<div class="pf-fonte-item">Fonte: <a href="${m.linkUnico}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${m.fonteUnico}</a>${m.paginaUnico ? `, ${m.paginaUnico}` : ''}</div>` : ''}
+      </div>`;
+    }
+    // Inadimplência "sem dado" (05/12/2026, decisão travada do usuário: nunca esconde o bloco de
+    // evolução de um banco de verdade, mesmo sem registro ainda - bug real do BPAC11).
+    if (m.chave === 'inadimplencia') {
+      return `<div class="pf-item">
+        <div class="pf-titulo">${m.tituloCurto}</div>
+        <div class="pf-valor-grande num">${INDISP}</div>
+        <div class="pf-frase">${m.frase}</div>
       </div>`;
     }
     return '';
@@ -198,8 +225,6 @@ function montar(root, d) {
   };
 
   /* ---------------- topo e decisão */
-  $('selo-fund-topo').innerHTML = seloFundamentosTopoHtml();
-  $('selo-inad-topo').innerHTML = inadimplenciaTopoHtml();
   $('prova-fundamento').innerHTML = provaFundamentosHtml();
   $('t-nome').textContent = d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;
@@ -1275,6 +1300,7 @@ function montar(root, d) {
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
+    $('selo-fund-topo').innerHTML = topoAlertaHtml();
     renderDecisao(); renderBloco(); aoMudarModo();
     // avisa a 2ª metade (tela/detalhe_fundo.js, componente/shadow root separado) que o modo mudou,
     // pra ela aplicar a MESMA visibilidade por modo nos 3 cards que moraram pra lá - evento no

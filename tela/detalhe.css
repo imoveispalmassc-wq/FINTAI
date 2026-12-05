@@ -141,27 +141,29 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .selo-fund-2 { background: #40280f; color: #ffbf7a; }
 .selo-fund-3 { background: #3a1414; color: #ff9b9b; }
 
-/* Versão compacta do mesmo selo (item 11, follow-up): logo acima das abas de modo - mesmo dado
-   (d.seloFundamentos), nunca uma 2ª lógica. MESMA caixa do .selo-fund de baixo (coluna, título +
-   subtexto, quebra de linha normal) só com padding/fonte menores - nunca 1 linha forçada: dentro
-   de .modo-linha (flex coluna, align-items:center) um filho sem width:100% fica do tamanho do seu
-   CONTEÚDO, e texto em white-space:nowrap/ellipsis não tem como encolher - isso vazava pra fora da
-   tela (bug real, 28/11/2026, achado pelo usuário com BBAS3). width:100%+box-sizing corrige. */
+/* Badge/card do topo (item 11; restaurado 05/12/2026, 3ª revisão - achado real: #selo-fund-topo
+   NÃO é exclusivo de banco, é o selo geral de Lucro/ROE/Dividendo pra QUALQUER ativo). 5ª revisão:
+   pra banco, `tela/detalhe.js` desenha aqui um card RESUMIDO próprio (resumoAlertaBancoHtml,
+   mesmas classes .selo-fund-1/2/3) no lugar do badge geral - nunca os 2 ao mesmo tempo. O bloco
+   DETALHADO "Alerta - [Nome]" (4 cards grandes) é outra coisa, fica só embaixo. */
 #selo-fund-topo:empty { display: none; }
 .selo-fund-topo { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px;
   margin: 2px 0 10px; padding: 7px 10px; border-radius: 8px; }
 .selo-fund-topo b { font-size: 12px; }
-.selo-fund-topo .sub { font-size: 11px; opacity: .9; }
+/* color: inherit (05/12/2026, 5ª revisão - achado real com BRSR6: sem isso, ".sub" herdava a cor
+   genérica var(--suave) (cinza-azulado) do card comum, não o vermelho-claro do próprio card de
+   banco - mesmo bug já corrigido no bloco detalhado de baixo, `.card.alerta-vermelho .nota`). */
+.selo-fund-topo .sub { font-size: 11px; opacity: .9; color: inherit; }
 
-/* Inadimplência >90 dias: escada à parte (05/12/2026, decisão travada do usuário - "apagar de
-   vez" o badge/card antigo por tendência). SEMPRE mostra o valor quando há dado; a cor só entra
-   quando a inadimplência afeta 1+ dos 3 fundamentos de sempre (Lucro/ROE/Dividendo) - sem nenhum
-   afetado, fica neutra (mesmo tom do texto normal, sem alerta). Reusa as cores .selo-fund-1/2/3. */
-#selo-inad-topo:empty { display: none; }
-.selo-inad-topo { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px;
-  margin: 2px 0 10px; padding: 7px 10px; border-radius: 8px; font-size: 12.5px; }
-.selo-inad-topo.selo-inad-neutro { background: var(--card2); color: var(--texto); }
-.selo-inad-topo b { font-size: 12px; }
+/* Cards do bloco DETALHADO "Alerta - [Nome do Banco]" (tela/detalhe_fundo.js, só embaixo - 05/12,
+   3ª revisão: bloco único, cada card com a sua cor). Reusa as mesmas cores de .selo-fund-1/2/3
+   (amarelo/laranja/vermelho), aplicadas direto no .card - TODOS os cards (Inadimplência +
+   Lucro/ROE/Dividendo) com a MESMA cor única, a da escada de `afetados` (nunca o nível do Selo). */
+.card.alerta-amarelo { background: #2a2a1f; color: #e3d9a0; border-color: transparent; }
+.card.alerta-laranja { background: #40280f; color: #ffbf7a; border-color: transparent; }
+.card.alerta-vermelho { background: #3a1414; color: #ff9b9b; border-color: transparent; }
+.card.alerta-amarelo .nota, .card.alerta-laranja .nota, .card.alerta-vermelho .nota { color: inherit; opacity: .9; }
+
 .duas { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .duas .dir { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
 .duas .esq small { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; }
