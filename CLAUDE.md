@@ -41,6 +41,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
+| `utils/fetch_banco_usd.py` | Mesmo robô, mas pra banco/fintech que reporta em moeda estrangeira (BDR cotado em R$) - grava só em `dados_usd.json`/`banco_usd.json` |
 | `tools/gerar_demo.py` → `docs/index.html` | Página de exemplo estática (GitHub Pages) |
 | `.github/workflows/` | Robôs (guidance, TTM, fila de tickers, biblioteca, divergência, resumo semanal) |
 
@@ -211,6 +212,17 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   as duas concordarem E o trecho citado existir literalmente no documento (mesma trava de
   `ler_com_claude`/`_confere`). Discordância ou campo sem confirmação: fica fora do PR, nunca
   inventado; o PR sai mesmo assim com o que foi confirmado, citando no corpo o que ficou vazio.
+- **Banco em moeda estrangeira** (`utils/fetch_banco_usd.py`, pedido do usuário em 05/12/2026,
+  caso Nubank/ROXO34): quando o ticker da fila é banco pela indústria do Yahoo mas cotado em R$ e
+  sediado fora do Brasil (`eh_banco_moeda_estrangeira`), o robô CVM acima NUNCA roda - delega pra
+  este módulo, que busca o CIK pelo NOME da empresa na SEC (BDR não tem o mesmo símbolo da bolsa
+  de origem), lê o 6-K/8-K mais recente e grava só em `utils/dados_usd.json`/`utils/banco_usd.json`
+  (nunca em `banco.json`/`biblioteca.json`/`contabil_br.json`/`dados_fixos.json`, que assumem R$
+  sem campo de moeda). Antes de abrir o PR, roda as 4 travas de `utils/revisao_pr.py` (chamada
+  direta da função `revisar()`, comparando `origin/main` com o arquivo recém-gravado) e inclui o
+  veredito no corpo do PR - trava falhou não impede o PR de abrir (sempre DRAFT de qualquer forma),
+  só destaca pra revisão humana. Todo PR automático de banco (CVM ou US$) abre SEMPRE em DRAFT
+  (`-F draft=true`) - nunca auto-aprovado, nunca mergeia sozinho.
 
 ---
 

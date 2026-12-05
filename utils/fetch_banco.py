@@ -631,7 +631,7 @@ def abrir_pr_banco(ticker: str, branch: str, resumo: dict, hoje: dt.date, *, tok
     _git(["push", "-f", "-u", "origin", branch], executar=executar, env=env)
     criado = (executar or subprocess.run)(
         ["gh", "api", f"repos/{repo}/pulls", "-f", f"title=Banco automático: {ticker}", "-f", f"head={branch}",
-         "-f", "base=main", "-f", f"body={corpo}"],
+         "-f", "base=main", "-f", f"body={corpo}", "-F", "draft=true"],
         cwd=_RAIZ, check=True, capture_output=True, text=True, env=env)
     try:
         return json.loads(criado.stdout).get("html_url")
@@ -657,6 +657,14 @@ def banco_fn_real(ticker: str, hoje: dt.date, *, token: str | None = None) -> di
         return {"motivo": f"não consegui confirmar o setor no Yahoo ({e.__class__.__name__})"}
     if not eh_banco(info):
         return None
+    # moeda estrangeira (05/12/2026, BDR Nubank/ROXO34): banco/fintech sediado fora do Brasil,
+    # cotado em R$ mas reportando em moeda diferente - nunca passa pelo caminho CVM/R$ abaixo
+    # (misturaria moeda sem dizer, CLAUDE.md 2.1). Delega pro robô dedicado, que grava só em
+    # utils/dados_usd.json/utils/banco_usd.json.
+    import utils.fetch_banco_usd as fb_usd
+
+    if fb_usd.eh_banco_moeda_estrangeira(info):
+        return fb_usd.banco_fn_usd_real(ticker, hoje, info=info, token=token)
     if ja_tem_banco(ticker):
         log.info("banco automático: %s já tem dados de banco, não reprocesso", ticker)
         return None
