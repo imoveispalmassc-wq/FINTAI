@@ -119,10 +119,17 @@ function montar(root, d) {
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
+    // Nota final do Pago x Declarado (05/12/2026, achado na auditoria do BRSR6): a frase genérica
+    // "são 2 datas diferentes" não cobre o caso de um ticker onde a diferença também é de ESCOPO
+    // (ex.: BRSR6 - Declarado exclui tranches "Complementar" de exercício por decisão do usuário,
+    // enquanto o Pago do Yahoo inclui todo pagamento nos últimos 365 dias). Quando `dados_fixos.json`
+    // já tem `dividendo_motivo` pra esse ticker (BPAC11/ITUB4/BRSR6...), usa o motivo real e
+    // específico no lugar da frase genérica; sem motivo salvo, mantém a frase genérica de sempre.
     const notaDiv = 'Pago = dinheiro que caiu na sua conta nos últimos 365 dias corridos (Yahoo Finance). '
       + 'Declarado = valor aprovado pela empresa, somado dos últimos 4 trimestres na CVM.'
       + (d.guidance && tem(d.guidance.dividendo) ? ' Projetado = estimativa da empresa pro ano em curso, ainda não paga nem declarada.' : '')
-      + ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.';
+      + (temDF && DF.dividendoMotivo ? ` ${DF.dividendoMotivo}`
+          : ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.');
     el.innerHTML = `<h2>Lucro e Preço vs Lucro</h2>
       <div class="pilha">
         <div class="card">
