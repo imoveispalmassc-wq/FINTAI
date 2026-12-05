@@ -361,5 +361,71 @@
         "dividendo": 0.29
       }
     ]
+  },
+  "BPAC11": {
+    "acoes_total": 3862552000.0,
+    "acoes_detalhe": "Quantidade de Units (não o total de ações ON+PN subjacentes) - mesma base do LPA contábil em contabil_br.json",
+    "tipo_acao": "Units (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "PDF RI (CVM/IPE) - ações e lucro: reusados de contabil_br.json; patrimônio líquido: BTG Pactual, Earnings Release 3T26 (CVM), Destaques e Principais Indicadores, linha \"Patrimônio líquido\" (R$81.659 milhões em 30/09/2026 - já atribuído aos acionistas controladores, participação de não controladores reportada em linha separada); dividendo: só valor agregado (R$ bilhões) de JCP divulgado em cada release, nunca por Unit/por ação - sem base pra DY/Payout declarado (CLAUDE.md 5.4)",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 18953000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "BTG Pactual só divulga o valor agregado do JCP/dividendo (ex.: \"R$3,0 bilhões em juros sobre capital próprio\"), nunca dividido por Unit ou por ação em nenhum dos 4 releases trimestrais oficiais - sem fonte pra valor por Unit, fica sem dado",
+    "patrimonio_liquido": 81659000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 69970000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 74510000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 79553000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 81659000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 4391000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1474692&numSequencia=999398&numVersao=1",
+        "dividendo": null
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 4570000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519393&numSequencia=1044099&numVersao=1",
+        "dividendo": null
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 4901000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1555533&numSequencia=1080239&numVersao=1",
+        "dividendo": null
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 5091000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1",
+        "dividendo": null
+      }
+    ]
   }
 }

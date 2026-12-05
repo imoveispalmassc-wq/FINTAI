@@ -347,5 +347,37 @@
         "pagina": "p. 23"
       }
     }
+  },
+  "BPAC11": {
+    "ri": [
+      "btgpactual.com"
+    ],
+    "indicadores": {
+      "carteira_credito": {
+        "valor": 301900000000,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "BTG Pactual, Earnings Release 3T26 (CVM) - \"Nossa carteira de crédito alcançou R$301,9 bilhões\"",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1",
+        "pagina": "p. 9",
+        "exibir_como": "R$ 301,9 bi"
+      },
+      "basileia": {
+        "valor": 16.3,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "BTG Pactual, Earnings Release 3T26 (CVM), Destaques e Principais Indicadores, linha \"Índice de Basileia\"",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1",
+        "pagina": "p. 2"
+      },
+      "capital_principal": {
+        "valor": 11.6,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "BTG Pactual, Earnings Release 3T26 (CVM), gráfico \"Nível 1: CET1 & AT1\", série \"CP (Capital Principal)\"",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1",
+        "pagina": "p. 24"
+      }
+    }
   }
 }
