@@ -409,6 +409,14 @@
         "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
         "pagina": "p. 4",
         "exibir_como": "R$ 66,14 bi"
+      },
+      "margem_financeira": {
+        "valor": 1657800000.0,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "CVM (IPE), release oficial (p. 5)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588181&numSequencia=1112887&numVersao=1",
+        "pagina": "p. 5"
       }
     }
   }
