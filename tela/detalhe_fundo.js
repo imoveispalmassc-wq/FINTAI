@@ -164,11 +164,17 @@ function montar(root, d) {
     const temDF = DF && DF.status === 'ok';
     const fonteDF = temDF ? `${DF.fonteOficial || 'CVM'} · balanço de ${DF.dataUltimoBalanco || '—'}.` : '';
     const avisoHtml = (temDF && DF.avisoBalancoNovo) ? `<div class="aviso" style="margin-bottom:10px">${DF.avisoBalancoNovo}</div>` : '';
+    // LPA/P/L não confirmados pelo robô contábil (CVM/SEC) caem no Yahoo (tela/dados.py,
+    // contabil_12m) - mesmo quando dados_fixos.json trava o TTM e mostra "Dados indisponíveis"
+    // no card "Lucro líquido (12 meses)" abaixo. Sem isso, os 2 cartões pareciam vir da mesma
+    // base contábil que o resto da tela (achado do usuário com INBR32, 05/12/2026).
+    const lpaConfirmadoCvm = d.lpaSec && d.lpaSec.status === 'ok';
+    const avisoFonteLpa = !lpaConfirmadoCvm && d.lpaFonte ? `Fonte: ${d.lpaFonte} - não é o TTM contábil` : '';
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
-      c('P/L atual', tem(d.pl) ? f(d.pl) : null, tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : '', `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}`),
+      c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
-      c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}`),
+      c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, 'declarado na CVM', `Lucro líquido total da empresa nos últimos 4 trimestres declarados na CVM. Fonte: ${fonteDF}`),
