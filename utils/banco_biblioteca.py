@@ -88,16 +88,21 @@ def _fonte_completa_ponto(ponto: dict) -> bool:
         and bool(str(ponto.get("link") or "").strip()) and bool(str(ponto.get("pagina") or "").strip())
 
 
-def _serie_em_ordem(valor: dict | None) -> list[tuple[str, float, str, str, str]]:
-    """Devolve [(trimestre, valor, fonte, link, pagina), ...] na ordem travada (ORDEM_TRIMESTRES),
-    só com os pontos que existem de verdade na série salva E têm fonte+link+página completos -
-    nunca completa um trimestre faltante nem usa a fonte de outro trimestre."""
+def _serie_em_ordem(valor: dict | None) -> list[tuple[str, float, str, str, str, str | None]]:
+    """Devolve [(trimestre, valor, fonte, link, pagina, moeda), ...] na ordem travada
+    (ORDEM_TRIMESTRES), só com os pontos que existem de verdade na série salva E têm fonte+link+
+    página completos - nunca completa um trimestre faltante nem usa a fonte de outro trimestre.
+    `moeda` (05/12/2026, fix de moeda pro Nubank/ROXO32 - CLAUDE.md 2.1): campo opcional por ponto
+    em biblioteca.json ("USD" quando a fonte é em US$); ausente = None, mesmo comportamento de
+    sempre (símbolo "R$", igual a todo banco já cadastrado)."""
     serie = (valor or {}).get("serie") or {}
     pontos = []
     for tri in ORDEM_TRIMESTRES:
         ponto = serie.get(tri)
         if _fonte_completa_ponto(ponto) and _numero(ponto.get("valor")):
-            pontos.append((tri, ponto["valor"], str(ponto["fonte"]), str(ponto["link"]), str(ponto["pagina"])))
+            moeda = ponto.get("moeda")
+            pontos.append((tri, ponto["valor"], str(ponto["fonte"]), str(ponto["link"]), str(ponto["pagina"]),
+                          str(moeda) if moeda else None))
     return pontos
 
 
@@ -121,11 +126,29 @@ def _fmt_bi(v: float) -> str:
     return _fmt(v / 1e9)
 
 
-def _fontes_por_trimestre(pontos: list[tuple[str, float, str, str, str]]) -> list[dict]:
+_SIMBOLOS_MOEDA = {"USD": "US$", "BRL": "R$"}
+
+
+def _simbolo(moeda: str | None) -> str:
+    """Símbolo pro texto do card (05/12/2026, fix de moeda pro Nubank/ROXO32): "R$" é o padrão
+    quando o ponto não informa moeda - mesmo comportamento de sempre, nenhuma mudança pros bancos
+    já cadastrados. Nunca mistura R$/US$ sem dizer qual é qual (CLAUDE.md 2.1)."""
+    return _SIMBOLOS_MOEDA.get((moeda or "").upper(), "R$")
+
+
+def _moeda_serie(pontos: list[tuple]) -> str | None:
+    """Moeda da série pro formatador do front (tela/detalhe.js, FMT_PONTOS) - usa a do ponto mais
+    recente (índice 5 da tupla); None = sem moeda informada, front cai no fallback `d.moeda` de
+    sempre. Mesma série nunca mistura moeda entre trimestres (CLAUDE.md 2.1 - cadastro trava
+    isso, este módulo só lê)."""
+    return next((mo for *_, mo in reversed(pontos) if mo), None)
+
+
+def _fontes_por_trimestre(pontos: list[tuple[str, float, str, str, str, str | None]]) -> list[dict]:
     """1 entrada por trimestre usado no card, cada uma com a fonte/link/página PRÓPRIA daquele
     trimestre - nunca uma fonte única "representando" os 4 (regra 2 da tarefa)."""
     return [{"trimestre": tri, "fonte": fonte, "link": link, "pagina": pagina}
-            for tri, _v, fonte, link, pagina in pontos]
+            for tri, _v, fonte, link, pagina, _mo in pontos]
 
 
 def _card_lucro(reg: dict | None) -> dict | None:
@@ -134,6 +157,7 @@ def _card_lucro(reg: dict | None) -> dict | None:
     if not tend or not tend["caindo"]:
         return None
     atual = pontos[-1][1]
+    moeda_atual = pontos[-1][5]
     # a queda é decidida comparando a SOMA dos 2 trimestres mais recentes com a SOMA dos 2
     # anteriores (mesma conta de `_tendencia`/`caindo`) - o texto tem que usar a MESMA comparação,
     # nunca trimestre-contra-trimestre-anterior isolado (bug achado em produção com SANB11: 2T26
@@ -142,14 +166,16 @@ def _card_lucro(reg: dict | None) -> dict | None:
     variacao = (tend["somaDepois"] / tend["somaAntes"] - 1) * 100 if tend["somaAntes"] else None
     return {
         "chave": "lucro", "tituloCurto": "Lucro",
-        "titulo": "Lucro - " + " → ".join(f"R$ {_fmt_bi(v)} bi ({tri})" for tri, v, *_ in pontos),
-        "linhaAlerta": f"Lucro em queda (R$ {_fmt_bi(atual)} bi)",
-        "texto": f"Lucro em queda: R$ {_fmt_bi(atual)} bi no {pontos[-1][0]}"
+        "titulo": "Lucro - " + " → ".join(
+            f"{_simbolo(mo)} {_fmt_bi(v)} bi ({tri})" for tri, v, _f, _l, _p, mo in pontos),
+        "linhaAlerta": f"Lucro em queda ({_simbolo(moeda_atual)} {_fmt_bi(atual)} bi)",
+        "texto": f"Lucro em queda: {_simbolo(moeda_atual)} {_fmt_bi(atual)} bi no {pontos[-1][0]}"
                 + (f", queda de {_fmt(abs(variacao), 1)}% nos 2 trimestres mais recentes "
                    "em relação aos 2 anteriores." if variacao is not None else "."),
         "fontes": _fontes_por_trimestre(pontos),
-        "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
+        "pontos": [{"label": tri, "valor": val, "moeda": mo} for tri, val, _f, _l, _p, mo in pontos],
         "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "bi",
+        "moeda": _moeda_serie(pontos),
     }
 
 
@@ -178,15 +204,18 @@ def _card_dividendo(reg: dict | None) -> dict | None:
     if not tend or not tend["caindo"]:
         return None
     ultimo_tri, ultimo_val = pontos[-1][0], pontos[-1][1]
+    moeda_atual = pontos[-1][5]
     return {
         "chave": "dividendo", "tituloCurto": "Dividendo",
-        "titulo": "Dividendo - " + " → ".join(f"R$ {_fmt(v)} ({tri})" for tri, v, *_ in pontos),
-        "linhaAlerta": f"Dividendo reduzido (R$ {_fmt(ultimo_val)})",
-        "texto": f"Dividendo reduzido: R$ {_fmt(ultimo_val)} por ação no {ultimo_tri}. "
+        "titulo": "Dividendo - " + " → ".join(
+            f"{_simbolo(mo)} {_fmt(v)} ({tri})" for tri, v, _f, _l, _p, mo in pontos),
+        "linhaAlerta": f"Dividendo reduzido ({_simbolo(moeda_atual)} {_fmt(ultimo_val)})",
+        "texto": f"Dividendo reduzido: {_simbolo(moeda_atual)} {_fmt(ultimo_val)} por ação no {ultimo_tri}. "
                 "Lucro menor gera dividendo menor.",
         "fontes": _fontes_por_trimestre(pontos),
-        "pontos": [{"label": tri, "valor": val} for tri, val, *_ in pontos],
+        "pontos": [{"label": tri, "valor": val, "moeda": mo} for tri, val, _f, _l, _p, mo in pontos],
         "somaAntes": tend["somaAntes"], "somaDepois": tend["somaDepois"], "unidadePontos": "reais",
+        "moeda": _moeda_serie(pontos),
     }
 
 

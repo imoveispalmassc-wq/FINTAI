@@ -62,7 +62,11 @@ function passoBonito(x) {
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
   const app = root.querySelector('.app');
-  const din = (v, casas = 2) => tem(v) ? `${d.moeda} ${f(v, casas)}` : '—';
+  // moeda (05/12/2026, fix pro Nubank/ROXO32 - CLAUDE.md 2.1): `din`/FMT_PONTOS.bi usam a moeda
+  // da COTAÇÃO (d.moeda) por padrão - certo pra 99% dos casos (ativo próprio, BDR cadastrado só
+  // em R$). Um ponto/card vindo de biblioteca.json pode informar sua PRÓPRIA moeda (ex. BDR com
+  // dado da matriz em US$) - aí usa essa, nunca mistura "R$ 1,09 bi" onde o valor real é em US$.
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   // bolinha de atualização (verde <2h, amarelo <24h, vermelho 24h+) a partir de {em, iso, tri, triData}
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
@@ -140,9 +144,13 @@ function montar(root, d) {
   // biblioteca.json) - só formata. frac1: ROE em FRAÇÃO (Selo de Fundamentos, tela.dados.
   // _roe_trimestral) - precisa de ×100 (bug achado em produção: BBAS3 mostrava "0,0%" reusando
   // pct1 sem escalar).
+  // bi/reais/reais4 (05/12/2026, fix de moeda): aceitam um 2º argumento opcional com a moeda do
+  // PONTO (ou do card, pras somas) - ausente = undefined, cai no fallback de sempre (d.moeda,
+  // dentro de `din`/aqui). pct/pct1/frac1 ignoram o 2º argumento (sem moeda nenhuma).
   const FMT_PONTOS = {
     pct: v => `${f(v, 2)}%`, pct1: v => `${f(v, 1)}%`, frac1: v => `${f(v * 100, 1)}%`,
-    bi: v => `${d.moeda} ${qtd(v)}`, lpa: v => din(v, 2), reais: v => din(v, 2), reais4: v => din(v, 4),
+    bi: (v, moeda) => `${moeda || d.moeda} ${qtd(v)}`, lpa: v => din(v, 2),
+    reais: (v, moeda) => din(v, 2, moeda), reais4: v => din(v, 4),
   };
   const provaMotivoHtml = m => {
     if (m.pontos && m.pontos.length) {
@@ -152,13 +160,13 @@ function montar(root, d) {
       const cols = m.pontos.map((p, i) => {
         const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
         return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
-          <div class="pf-rot">${p.label}</div><div class="pf-val">${fmt(p.valor)}</div></div>`;
+          <div class="pf-rot">${p.label}</div><div class="pf-val">${fmt(p.valor, p.moeda || m.moeda)}</div></div>`;
       }).join('');
-      const atualHtml = tem(m.atual) ? `<div class="pf-atual">ROE atual (12 meses): <b>${fmt(m.atual)}</b></div>` : '';
+      const atualHtml = tem(m.atual) ? `<div class="pf-atual">ROE atual (12 meses): <b>${fmt(m.atual, m.moeda)}</b></div>` : '';
       return `<div class="pf-item">
         <div class="pf-titulo">${m.tituloCurto}</div>
         <div class="pf-barras">${cols}</div>
-        <div class="pf-soma">${fmt(m.somaAntes)} (2 primeiros) → ${fmt(m.somaDepois)} (2 últimos)</div>
+        <div class="pf-soma">${fmt(m.somaAntes, m.moeda)} (2 primeiros) → ${fmt(m.somaDepois, m.moeda)} (2 últimos)</div>
         ${atualHtml}
         <div class="pf-frase">${m.frase}</div>
       </div>`;

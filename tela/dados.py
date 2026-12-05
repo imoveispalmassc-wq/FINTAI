@@ -944,7 +944,12 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco
                 "pontos": None, "somaAntes": None, "somaDepois": None, "unidadePontos": None,
                 "atual": None, "valorUnico": None, "triUnico": None,
                 "fonteUnico": None, "linkUnico": None, "paginaUnico": None,
-                "titulo": None, "texto": None, "fontes": None}
+                "titulo": None, "texto": None, "fontes": None,
+                # moeda (05/12/2026, fix pro Nubank/ROXO32): None aqui porque este card vem do
+                # Selo (ativo não-BDR ou dado contábil próprio) - mesma moeda da cotação, igual
+                # sempre. Só o card vindo de bancoAlerta/biblioteca.json (abaixo) pode sobrescrever
+                # com a moeda real da fonte, quando o ponto cadastrado informa uma diferente.
+                "moeda": None}
             if chave == "lucro" and prova:
                 # "lpa": EUA, LPA por ação (contabil_sec.json, campo "lpa") - 2 casas, nunca bi/mi
                 # nem "%" (bug achado nesta revisão: unidade errada reaproveitava "pct1" do ROE).
@@ -999,6 +1004,11 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco
                 "linkUnico": (card.get("fontes") or [{}])[0].get("link") if card.get("valorUnico") is not None else None,
                 "paginaUnico": (card.get("fontes") or [{}])[0].get("pagina") if card.get("valorUnico") is not None else None,
                 "titulo": card["titulo"], "texto": card["texto"], "fontes": card["fontes"],
+                # moeda (05/12/2026, fix pro Nubank/ROXO32 - CLAUDE.md 2.1): vem do ponto
+                # cadastrado em biblioteca.json (utils.banco_biblioteca); None = sem moeda
+                # informada, front cai no fallback `d.moeda` de sempre (nenhuma mudança pros
+                # bancos já cadastrados, que nunca tiveram esse campo).
+                "moeda": card.get("moeda"),
             }
     if not motivos and inad is None:
         return None
