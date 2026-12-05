@@ -1053,5 +1053,75 @@
         }
       }
     }
+  },
+  "ROXO32": {
+    "banco_inadimplencia_90d": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+)",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+      "pagina": "p. 3",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 7.3,
+        "serie": {
+          "2T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+, coluna Q2'26)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 6.9
+          },
+          "3T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 7.3
+          }
+        }
+      }
+    },
+    "banco_cobertura": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Results Snapshot, texto \"Asset quality\" (\"Coverage of 90+ NPLs was 234%, consistent with historical trends.\") - sem valor de 2T26 informado no documento",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+      "pagina": "p. 2",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 234.0
+      }
+    },
+    "banco_roe": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (ROE) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "2T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (ROE, coluna Q2'26)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 33.0
+          },
+          "3T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (ROE)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 32.0
+          }
+        }
+      }
+    },
+    "banco_margem_financeira": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (Risk Adjusted NIM) - 3T26: 12,1% / 2T26: 12,4% (não é valor monetário - diferente do padrão R$ usado pra outros bancos neste campo; campo não tem renderização ativa hoje, só biblioteca.json)",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+      "pagina": "p. 3",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 12.1
+      }
+    }
   }
 }
