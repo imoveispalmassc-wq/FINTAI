@@ -559,6 +559,39 @@ def test_fundamentos_selo_roe_estavel_mostra_valor_mesmo_sem_cair():
     assert any(m.startswith("ROE estável (4,0%)") for m in s["motivos"])
 
 
+def test_tendencia_detalhe_tolerancia_ignora_ruido_de_ponto_flutuante():
+    """Bug achado com BPAC11 (05/12/2026): ROE 12,44%/12,38% vs 12,40%/12,41% - os 2 pares
+    arredondam pra "12,4%" na tela (1 casa), mas sem tolerância a soma crua já marca "caindo" por
+    uma diferença bem menor que a própria casa decimal exibida. Com a tolerância usada pro ROE
+    (0,006 na soma de 2 = 0,3pp de média), o ruído some; uma queda real de mais de 0,3pp continua
+    disparando "caindo"."""
+    pontos_ruido = [{"label": "4T25", "valor": 0.1244}, {"label": "1T26", "valor": 0.1238},
+                    {"label": "2T26", "valor": 0.1240}, {"label": "3T26", "valor": 0.1241}]
+    assert _tendencia_detalhe(pontos_ruido)["caindo"] is True          # comportamento antigo (sem tolerância)
+    assert _tendencia_detalhe(pontos_ruido, tolerancia=0.006)["caindo"] is False
+
+    pontos_queda_real = [{"label": "4T25", "valor": 0.130}, {"label": "1T26", "valor": 0.128},
+                         {"label": "2T26", "valor": 0.120}, {"label": "3T26", "valor": 0.118}]
+    assert _tendencia_detalhe(pontos_queda_real, tolerancia=0.006)["caindo"] is True
+
+
+def test_fundamentos_selo_roe_ruido_de_ponto_flutuante_nao_dispara_queda():
+    """Mesmo cenário do BPAC11 (ROE oscila dentro da margem de ruído, igual pra quem olha a tela -
+    "12,4% -> 12,4%") passado por `_fundamentos_selo` de ponta a ponta: não pode virar "ROE em
+    queda" com os 2 lados mostrando o mesmo valor arredondado."""
+    lpa_sec = _lpa_sec_br([12.44, 12.38, 12.40, 12.41])
+    dados_fixos = {
+        "trimestres": [{"dividendo": None}, {"dividendo": None}, {"dividendo": None}, {"dividendo": None}],
+        "lucro_12m": 12.41, "patrimonio_liquido": 100.0,
+        "patrimonio_trimestres": [
+            {"trimestre": "4T25", "valor": 100.0}, {"trimestre": "1T26", "valor": 100.0},
+            {"trimestre": "2T26", "valor": 100.0}, {"trimestre": "3T26", "valor": 100.0},
+        ],
+    }
+    s = _fundamentos_selo(lpa_sec, dados_fixos)
+    assert s is None or not any(m.startswith("ROE em queda") for m in (s.get("motivos") or []))
+
+
 def test_fundamentos_selo_petr4_real_lucro_subindo_sem_dados_fixos_fica_sem_selo():
     """Valores reais do PETR4 (utils/contabil_br.json, 28/11/2026): lucro 4T25=15.563bi
     1T26=32.663bi 2T26=52.445bi 3T26=39.750bi (últimos 2 bem ACIMA dos 2 anteriores - lucro

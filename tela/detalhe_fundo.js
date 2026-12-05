@@ -52,8 +52,18 @@ function montar(root, d) {
   // diferentes sem avisar (bug achado em produção no BBDC3/BBDC4: DY 11,20%/11,24% sobre o Pago do
   // Yahoo, Payout 48,3%/53,6% sobre o Declarado da CVM - looked like 2 contas diferentes, porque
   // eram). "DY atual (sobre o pago)" continua explicitamente sobre o Pago (dyPago), por definição.
-  const divDeclarado = d.dadosFixos && d.dadosFixos.status === 'ok' ? d.dadosFixos.dividendo12m : null;
-  const dividendoDy = tem(divDeclarado) ? divDeclarado : d.dividendo;
+  //
+  // 2º bug achado com BPAC11 (05/12/2026): `temFixosOficiais` (ticker com dados_fixos.json
+  // calculado, fonte oficial) é diferente de "tem dividendo Declarado". Antes, quando o ticker TEM
+  // dados_fixos oficiais mas `dividendo12m` é null porque a fonte oficial não divulga valor por
+  // ação/Unit (ex. BTG só divulga JCP agregado em R$, nunca por Unit), o código caía pro Pago do
+  // Yahoo mesmo assim - reintroduzindo a MESMA inconsistência de base que o fix do BBDC3/BBDC4 já
+  // tinha corrigido (DY de uma fonte, Payout de outra - aqui, Payout sem dado nenhum). Pago só
+  // pode ser fallback quando o ticker NÃO tem dados_fixos oficiais calculados (ticker fora desse
+  // cadastro) - nunca quando tem, mas a fonte oficial confirmou que não há valor por ação/Unit.
+  const temFixosOficiais = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
+  const divDeclarado = temFixosOficiais ? d.dadosFixos.dividendo12m : null;
+  const dividendoDy = temFixosOficiais ? divDeclarado : d.dividendo;
   const dyPago = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
   const dy = tem(dividendoDy) && d.preco ? dividendoDy / d.preco * 100 : null;
   const naoPagadora = tem(dyPago) && dyPago < 0.5;
