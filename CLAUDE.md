@@ -37,6 +37,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 4 travas dos PRs automáticos |
+| `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
@@ -326,6 +327,26 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   decidiu, e quais tickers divergiram e como foram resolvidos.
 
 ---
+
+### 6.2 Fluxo "entrada única" (`utils/pendente.py`, pedido do usuário em 05/12/2026)
+
+- O usuário manda só "adicionar TICKER" ou "novo ticker banco X" e não fica esperando no chat:
+  o robô classifica (B3/EUA, banco ou não, moeda do resultado vs. moeda da cotação), busca o
+  documento oficial (CVM/SEC), extrai os números e grava em `pendente/<TICKER>.json` - nunca no
+  arquivo oficial direto.
+- `estagiar()` recusa o rascunho (não grava nada pela metade) se faltar fonte/link/página em
+  qualquer valor, ou se o resultado estiver numa moeda diferente da cotação e o destino for
+  `dados_fixos.json`/`banco.json` (que assumem R$ sem campo de moeda) - esse caso só pode ir pro
+  par `dados_usd.json`/`banco_usd.json` (mesma regra do ROXO34, seção 2.1).
+- Pronto, o robô manda uma mensagem só ("TICKER pronto para revisar: ... Responda 'aprovar' ou
+  'rejeitar'") com valor, fonte, página e o que ainda falta (ex. "falta 1T26 para fechar TTM").
+  O usuário não revisa passo a passo; revisa essa tela e decide.
+- "Aprovar" só libera os dados pro merge manual no arquivo oficial - continuam valendo as regras
+  de sempre (rodar pytest + `verificar_alerta_bancario.py` quando tocar banco, mostrar o diff,
+  esperar confirmação explícita pro commit e outra, separada, pro push). Este módulo nunca grava
+  no arquivo oficial nem commita sozinho. "Rejeitar" só apaga o rascunho.
+- `pendente/*.json` não é versionado (git-ignorado dentro da pasta): é estado de trabalho local,
+  não histórico do projeto.
 
 ## 7. Limitações conhecidas
 
