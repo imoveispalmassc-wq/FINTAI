@@ -522,7 +522,7 @@ function passoBonito(x) {
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
   const app = root.querySelector('.app');
-  // moeda (05/12/2026, fix pro Nubank/ROXO32 - CLAUDE.md 2.1): `din`/FMT_PONTOS.bi usam a moeda
+  // moeda (05/12/2026, fix pro Nubank/ROXO34 - CLAUDE.md 2.1): `din`/FMT_PONTOS.bi usam a moeda
   // da COTAÇÃO (d.moeda) por padrão - certo pra 99% dos casos (ativo próprio, BDR cadastrado só
   // em R$). Um ponto/card vindo de biblioteca.json pode informar sua PRÓPRIA moeda (ex. BDR com
   // dado da matriz em US$) - aí usa essa, nunca mistura "R$ 1,09 bi" onde o valor real é em US$.

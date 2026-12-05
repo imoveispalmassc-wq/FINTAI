@@ -92,7 +92,7 @@ def _serie_em_ordem(valor: dict | None) -> list[tuple[str, float, str, str, str,
     """Devolve [(trimestre, valor, fonte, link, pagina, moeda), ...] na ordem travada
     (ORDEM_TRIMESTRES), só com os pontos que existem de verdade na série salva E têm fonte+link+
     página completos - nunca completa um trimestre faltante nem usa a fonte de outro trimestre.
-    `moeda` (05/12/2026, fix de moeda pro Nubank/ROXO32 - CLAUDE.md 2.1): campo opcional por ponto
+    `moeda` (05/12/2026, fix de moeda pro Nubank/ROXO34 - CLAUDE.md 2.1): campo opcional por ponto
     em biblioteca.json ("USD" quando a fonte é em US$); ausente = None, mesmo comportamento de
     sempre (símbolo "R$", igual a todo banco já cadastrado)."""
     serie = (valor or {}).get("serie") or {}
@@ -130,7 +130,7 @@ _SIMBOLOS_MOEDA = {"USD": "US$", "BRL": "R$"}
 
 
 def _simbolo(moeda: str | None) -> str:
-    """Símbolo pro texto do card (05/12/2026, fix de moeda pro Nubank/ROXO32): "R$" é o padrão
+    """Símbolo pro texto do card (05/12/2026, fix de moeda pro Nubank/ROXO34): "R$" é o padrão
     quando o ponto não informa moeda - mesmo comportamento de sempre, nenhuma mudança pros bancos
     já cadastrados. Nunca mistura R$/US$ sem dizer qual é qual (CLAUDE.md 2.1)."""
     return _SIMBOLOS_MOEDA.get((moeda or "").upper(), "R$")
