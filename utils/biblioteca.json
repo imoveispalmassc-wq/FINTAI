@@ -1123,5 +1123,58 @@
         "valor": 12.1
       }
     }
+  },
+  "INBR32": {
+    "banco_inadimplencia_90d": {
+      "data_hora": "05/12/2026 21:03",
+      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+      "pagina": "p. 5",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 5.1
+          }
+        }
+      }
+    },
+    "banco_lucro_trimestral": {
+      "data_hora": "05/12/2026 21:03",
+      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+      "pagina": "p. 17",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+            "pagina": "p. 17",
+            "valor": 395000000.0
+          }
+        }
+      }
+    },
+    "banco_roe": {
+      "data_hora": "05/12/2026 21:03",
+      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+      "pagina": "p. 5",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 15.5
+          }
+        }
+      }
+    }
   }
 }
