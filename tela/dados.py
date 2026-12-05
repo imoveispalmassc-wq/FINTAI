@@ -494,19 +494,27 @@ def dados_fixos_tela(fixos: dict | None, cotacao: float | None) -> dict | None:
             "contas": ind["contas"]}
 
 
-def _tendencia_detalhe(pontos: list[dict]) -> dict | None:
+def _tendencia_detalhe(pontos: list[dict], tolerancia: float = 0.0) -> dict | None:
     """pontos: [{"label": str, "valor": float}, ...], do trimestre mais antigo pro mais novo, já
     alinhados/filtrados por quem chama. Últimos 2 somados vs. os 2 anteriores - o máximo que dá pra
     comparar com só 4 trimestres guardados (sem 5-8, não dá pra fazer "mesmo trimestre do ano
     anterior"). Menos rigoroso que isso, mas real: só soma números que já estão salvos, nunca
     inventa nem busca de novo. Precisa de pelo menos 4; usa só os 4 últimos. Com menos de 4,
     devolve None (sem dado) - também serve de base pra prova visual do selo (Item 11, 28/11/2026:
-    os mesmos 4 pontos + as 2 somas aparecem na tela, não só o veredito "caindo"/"não caindo")."""
+    os mesmos 4 pontos + as 2 somas aparecem na tela, não só o veredito "caindo"/"não caindo").
+
+    `tolerancia` (05/12/2026, bug achado com BPAC11): sem ela, qualquer diferença de ponto flutuante
+    entre as 2 somas já marca "caindo", mesmo quando os 2 valores exibidos (1 casa, ex. ROE "12,4%"
+    -> "12,4%") são iguais pra quem olha a tela - não é queda real. Quem chama passa a tolerância na
+    MESMA unidade de `pontos[i]["valor"]` (ex. ROE em fração: 0,3pp de queda média entre os 2 pares
+    = 0,003 por trimestre = 0,006 na soma de 2). Default 0 preserva o comportamento exato de antes
+    pra quem não passar (Lucro/Dividendo/Inadimplência - nenhum pedido de tolerância pra esses)."""
     if len(pontos) < 4:
         return None
     p = pontos[-4:]
     soma_antes, soma_depois = p[0]["valor"] + p[1]["valor"], p[2]["valor"] + p[3]["valor"]
-    return {"pontos": p, "somaAntes": soma_antes, "somaDepois": soma_depois, "caindo": soma_depois < soma_antes}
+    return {"pontos": p, "somaAntes": soma_antes, "somaDepois": soma_depois,
+            "caindo": soma_depois < soma_antes - tolerancia}
 
 
 def _roe_trimestral(lpa_sec: dict | None, dados_fixos: dict | None) -> tuple[dict | None, float | None]:
@@ -525,7 +533,11 @@ def _roe_trimestral(lpa_sec: dict | None, dados_fixos: dict | None) -> tuple[dic
         roe_atual = lucro_12m / patrimonio_liquido
     pontos = [{"label": t["tri"], "valor": t["lucro"] / pats[t["tri"]]} for t in (lpa_sec or {}).get("trimestres") or []
              if t.get("tri") in pats and t.get("lucro") is not None]
-    return _tendencia_detalhe(pontos), roe_atual
+    # tolerância de 0,3pp na MÉDIA dos 2 pares (ver `_tendencia_detalhe`) = 0,006 na soma de 2
+    # trimestres em fração - bug achado com BPAC11 (05/12/2026): 12,4% -> 12,4% disparava "ROE em
+    # queda" por uma diferença de ponto flutuante bem menor que 0,1pp (a própria casa decimal
+    # exibida na tela). Só Lucro/Dividendo/Inadimplência continuam com tolerância 0 (não pedido).
+    return _tendencia_detalhe(pontos, tolerancia=0.006), roe_atual
 
 
 def _roe_texto(roe_caindo: bool | None, roe_atual: float | None) -> str | None:

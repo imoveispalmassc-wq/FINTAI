@@ -259,11 +259,15 @@ function montar(root, d) {
      Pago/Yahoo, d.lpa), nenhuma conta nova além da base do DY. Item sem dado simplesmente não
      entra; sem nenhum, a linha não aparece. */
   function resumoTopo() {
-    // mesma base do card "Indicadores" (ver utils/detalhe_fundo.js): Declarado (CVM,
-    // `dadosFixos.dividendo12m`) quando existe, senão Pago (Yahoo) - bug achado em produção no
-    // BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo quando o Declarado estava disponível.
-    const divDeclaradoTopo = d.dadosFixos && d.dadosFixos.status === 'ok' ? d.dadosFixos.dividendo12m : null;
-    const dividendoDyTopo = tem(divDeclaradoTopo) ? divDeclaradoTopo : d.dividendo;
+    // mesma base do card "Indicadores" (ver tela/detalhe_fundo.js): Declarado (CVM,
+    // `dadosFixos.dividendo12m`) quando o ticker TEM dados_fixos oficiais calculados, senão Pago
+    // (Yahoo) - bug achado em produção no BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo
+    // quando o Declarado estava disponível. 2º bug achado com BPAC11 (05/12/2026): ticker COM
+    // dados_fixos oficiais mas sem valor por ação/Unit divulgado (dividendo12m null) caía pro Pago
+    // do Yahoo do mesmo jeito - Pago só é fallback pra ticker SEM dados_fixos oficiais calculados.
+    const temFixosOficiaisTopo = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
+    const divDeclaradoTopo = temFixosOficiaisTopo ? d.dadosFixos.dividendo12m : null;
+    const dividendoDyTopo = temFixosOficiaisTopo ? divDeclaradoTopo : d.dividendo;
     const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
