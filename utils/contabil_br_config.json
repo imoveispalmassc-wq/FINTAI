@@ -43,5 +43,12 @@
     "acoes": 3862552000.0,
     "fonte_acoes": "BTG Pactual, Earnings Release 3T26 (CVM), Destaques e Principais Indicadores, linha \"Quantidade de Units (# em '000)\": 3.862.552 mil em 30/09/2026 - base de Units (não as 11.587.655 mil ações ON+PN subjacentes), porque o preço de mercado do BPAC11 é cotado por Unit (decisão do usuário, 05/12/2026)",
     "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1"
+  },
+  "BRSR6": {
+    "linha": "Lucro Líquido Atribuível aos Acionistas Controladores",
+    "fonte": "Banrisul, Demonstrações Financeiras (CVM/IPE), Demonstração do Resultado, linha \"Lucro Líquido Atribuível aos Acionistas Controladores\" (base Individual, contábil)",
+    "acoes": 409107497,
+    "fonte_acoes": "BRSR6 = Ação Preferencial B. \"acoes\" é um valor algébrico (lucro_12m da empresa ÷ LPA oficial da Ação Preferencial B = R$3,3266, Nota \"Lucro por Ação\" das Demonstrações Financeiras 3T2026), não a contagem real de ações PNB (202.536.545, mesma Nota) - decisão do usuário (05/12/2026): o Banrisul paga dividendo fixo preferencial de 6% a.a. + prêmio de 10% só para a Ação Preferencial A (Nota de Patrimônio Líquido), então o LPA da PNB difere do LPA médio ponderado das 3 classes (idêntico ao da Ação Ordinária em todos os períodos verificados); usar \"acoes\" derivado faz lucro_12m/acoes bater exatamente com o LPA oficial do PNB, mesmo princípio usado pro BPAC11 com Units.",
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1"
   }
 }

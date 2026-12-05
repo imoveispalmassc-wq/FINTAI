@@ -379,5 +379,37 @@
         "pagina": "p. 24"
       }
     }
+  },
+  "BRSR6": {
+    "ri": [
+      "banrisul.com.br"
+    ],
+    "indicadores": {
+      "basileia": {
+        "valor": 15.66,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Banrisul, Demonstrações Financeiras 3T2026 (CVM/IPE), Nota de Gerenciamento de Riscos, tabela \"composição do Patrimônio de Referência (PR), dos ativos ponderados pelo risco (RWAs) e do Índice de Basileia do Conglomerado Prudencial (IB)\", linha \"Índice de Basileia\"",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
+        "pagina": "p. 53"
+      },
+      "capital_principal": {
+        "valor": 12.12,
+        "unidade": "%",
+        "periodo": "3T26",
+        "fonte": "Banrisul, Demonstrações Financeiras 3T2026 (CVM/IPE), Nota de Gerenciamento de Riscos, tabela \"composição do Patrimônio de Referência (PR), dos ativos ponderados pelo risco (RWAs) e do Índice de Basileia do Conglomerado Prudencial (IB)\", linha \"Índice de Capital Principal\"",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
+        "pagina": "p. 53"
+      },
+      "carteira_credito": {
+        "valor": 66142161000.0,
+        "unidade": "R$",
+        "periodo": "3T26",
+        "fonte": "Banrisul, Demonstrações Financeiras 3T2026 (CVM/IPE), Relatório da Administração - \"Nossa carteira de crédito cresceu 3,2% em doze meses e 1,7% em nove meses, alcançando o saldo de R$66.142,2 milhões em setembro de 2026\"",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
+        "pagina": "p. 4",
+        "exibir_como": "R$ 66,14 bi"
+      }
+    }
   }
 }
