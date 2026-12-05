@@ -997,5 +997,61 @@
         }
       }
     }
+  },
+  "BRSR6": {
+    "banco_roe": {
+      "data_hora": "05/12/2026 00:56",
+      "fonte": "CVM (IPE), releases oficiais (3T25) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1445449&numSequencia=970161&numVersao=1",
+      "pagina": "p. 4",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "3T25": {
+            "fonte": "CVM (IPE), release oficial, trimestre 3T25",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1445449&numSequencia=970161&numVersao=1",
+            "pagina": "p. 4",
+            "valor": 12.2
+          }
+        }
+      }
+    },
+    "banco_inadimplencia_90d": {
+      "data_hora": "05/12/2026 00:00",
+      "fonte": "Banrisul, ITR 3T26 (Nota \"Qualidade do Crédito\", Estágio 3 \"Vencidos a mais de 90 dias\" ÷ \"Operações de Crédito e Arrendamento Mercantil Financeiro\", ambos Consolidado)",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
+      "pagina": "p. 38-39",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 4.74,
+        "serie": {
+          "4T25": {
+            "fonte": "Banrisul, DFP 4T25 (Nota \"Qualidade do Crédito\", Estágio 3 \"Vencidos a mais de 90 dias\" ÷ \"Operações de Crédito e Arrendamento Mercantil Financeiro\", ambos Consolidado)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1476513&numSequencia=1001219&numVersao=1",
+            "pagina": "p. 50",
+            "valor": 4.18
+          },
+          "1T26": {
+            "fonte": "Banrisul, ITR 1T26 (Nota \"Qualidade do Crédito\", Estágio 3 \"Vencidos a mais de 90 dias\" ÷ \"Operações de Crédito e Arrendamento Mercantil Financeiro\", ambos Consolidado)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521772&numSequencia=1046478&numVersao=1",
+            "pagina": "p. 39-41",
+            "valor": 4.81
+          },
+          "2T26": {
+            "fonte": "Banrisul, ITR 2T26 (Nota \"Qualidade do Crédito\", Estágio 3 \"Vencidos a mais de 90 dias\" ÷ \"Operações de Crédito e Arrendamento Mercantil Financeiro\", ambos Consolidado)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1556793&numSequencia=1081499&numVersao=1",
+            "pagina": "p. 41-43",
+            "valor": 4.62
+          },
+          "3T26": {
+            "fonte": "Banrisul, ITR 3T26 (Nota \"Qualidade do Crédito\", Estágio 3 \"Vencidos a mais de 90 dias\" ÷ \"Operações de Crédito e Arrendamento Mercantil Financeiro\", ambos Consolidado)",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
+            "pagina": "p. 38-39",
+            "valor": 4.74
+          }
+        }
+      }
+    }
   }
 }
