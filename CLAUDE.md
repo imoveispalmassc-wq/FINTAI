@@ -36,7 +36,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
-| `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 4 travas dos PRs automáticos |
+| `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
@@ -218,7 +218,7 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   este módulo, que busca o CIK pelo NOME da empresa na SEC (BDR não tem o mesmo símbolo da bolsa
   de origem), lê o 6-K/8-K mais recente e grava só em `utils/dados_usd.json`/`utils/banco_usd.json`
   (nunca em `banco.json`/`biblioteca.json`/`contabil_br.json`/`dados_fixos.json`, que assumem R$
-  sem campo de moeda). Antes de abrir o PR, roda as 4 travas de `utils/revisao_pr.py` (chamada
+  sem campo de moeda). Antes de abrir o PR, roda as 5 travas de `utils/revisao_pr.py` (chamada
   direta da função `revisar()`, comparando `origin/main` com o arquivo recém-gravado) e inclui o
   veredito no corpo do PR - trava falhou não impede o PR de abrir (sempre DRAFT de qualquer forma),
   só destaca pra revisão humana. Todo PR automático de banco (CVM ou US$) abre SEMPRE em DRAFT
@@ -303,12 +303,15 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   aprovado pelas 4 travas.
 - TTM e contábil vão por PR: `ttm/revisar`, `ttm/contabil-revisar`. Biblioteca: `biblioteca/revisar`.
   Divergência: `divergencia/revisar-N`. Banco automático da fila (seção 4): `banco/<ticker>-auto-<data>`.
-- Antes de mergear qualquer PR automático, rodar as 4 travas de `utils/revisao_pr.py`:
+- Antes de mergear qualquer PR automático, rodar as 5 travas de `utils/revisao_pr.py`
+  (`python utils/revisao_pr.py --arquivo <json1> --arquivo <json2> --base origin/main`, CLI real -
+  ver 6.3):
     1. Nenhum ticker apagado.
     2. Nenhum valor aprovado alterado no MESMO período (exceção legítima: correção da regra do 4º
      tri com fonte oficial; julgar pelo conteúdo).
     3. Toda entrada nova/alterada tem link de fonte oficial rastreável.
     4. Dois tickers nunca com o MESMO link + MESMO valor (troca de ticker).
+    5. Nenhum ticker que já era contábil/GAAP (campo `base`) vira ajustado/recorrente no mesmo campo.
 
   Falhou: corrigir de verdade (até 2 tentativas, cada uma aprendendo algo novo); só depois deixar
   em DRAFT e chamar o usuário fora do PR.
@@ -359,6 +362,39 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   no arquivo oficial nem commita sozinho. "Rejeitar" só apaga o rascunho.
 - `pendente/*.json` não é versionado (git-ignorado dentro da pasta): é estado de trabalho local,
   não histórico do projeto.
+
+### 6.3 Modo ausência (regra permanente, pedida pelo usuário em 06/12/2026)
+
+**Regra permanente - não expira em 30 dias, não é temporária. Só muda se o usuário pedir.**
+
+- **Nenhum robô (nem o Claude, em chat ou automação) mergeia PR sozinho.** Todo PR fica em DRAFT
+  até uma pessoa clicar em "Merge" no GitHub. Isso vale mesmo se as 5 travas da seção 6 passarem,
+  mesmo se os 2 ciclos de revisão cruzada (6.1) concordarem, mesmo sem nenhum achado.
+- **Exceção que continua igual** (não é "modo ausência", é o que já era automático e seguro,
+  seção 6/4): guidance que passa nas 4 travas de guidance (seção 4) e as listas de acompanhamento
+  (`guidance_tickers.json`, `biblioteca_tickers.json`, `queue_nao_validado.json`) continuam indo
+  direto pra `main`, sem PR. **Banco e TTM sempre em DRAFT, sempre esperando aprovação humana** -
+  nunca direto na main, mesmo passando em tudo.
+- **`.github/workflows/review.yml`**: roda em todo PR (`pull_request`) e marca o status check
+  vermelho (não mergeia nada, só reprova o check) se:
+    1. `python -m pytest` não passar 100%.
+    2. Faltar fonte oficial + link + página em qualquer número novo (TRAVA 3).
+    3. Trocar GAAP por ajustado num ticker que já era contábil (TRAVA 5).
+    4. Apagar dado que já estava na main (TRAVA 1).
+
+  Pra esse ❌ bloquear o botão "Merge" de verdade (não só aparecer vermelho), o repositório precisa
+  marcar o check como obrigatório em Settings > Branches > main > "Require status checks to pass"
+  - isso é configuração do GitHub, pedida separadamente, não some/aparece só por este arquivo.
+- **Todo PR automático (robô) termina com um relatório fixo de 5 linhas** (Mudou / Fonte+link+página
+  / Não mudou / Testes / Conflito) - ver o rodapé de `abrir_pr_banco`/`abrir_pr_banco_usd` em
+  `utils/fetch_banco.py`/`utils/fetch_banco_usd.py` e o corpo do PR de `ttm_diario.yml` como modelo.
+- **`CHECKLIST_MERGE.md`** (raiz do repo): 3 perguntas pra quem for revisar/mergear na ausência do
+  usuário. Qualquer resposta "não" = não clica em Merge.
+- Achado corrigindo este modo ausência: `.github/workflows/ttm_diario.yml` chamava
+  `python utils/revisao_pr.py --ciclo 1/2 --decisor --base origin/main`, mas o arquivo não tinha
+  CLI nenhuma (só funções) - o passo sempre "passava" (script vazio = exit 0) e o TTM ia direto pra
+  `main` sem trava real. Corrigido: `revisao_pr.py` ganhou CLI de verdade (`--arquivo`/`--base`) e o
+  workflow agora SEMPRE abre PR em DRAFT (nunca mais `git push origin main`).
 
 ## 7. Limitações conhecidas
 

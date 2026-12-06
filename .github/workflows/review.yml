@@ -1,0 +1,76 @@
+name: Revisão (gate de merge - modo ausência)
+
+# Pedido do usuário em 06/12/2026 ("modo ausência"): trava automaticamente (status check vermelho)
+# qualquer PR que:
+#   1. não passar 100% no pytest
+#   2. tiver número novo sem fonte oficial + link + página
+#   3. trocar GAAP por ajustado num ticker que já era contábil/GAAP
+#   4. apagar dado que já estava na main
+#
+# Isto NUNCA mergeia nada - só marca o PR como ✅/❌. O botão "Merge" continua manual, sempre
+# (ver CLAUDE.md 6.3 e CHECKLIST_MERGE.md). Pra o ❌ bloquear o botão de verdade, o repositório
+# precisa marcar este check como "obrigatório" em Settings > Branches > Branch protection rules
+# (main) > Require status checks to pass > "revisao-gate" - isso é uma mudança de configuração do
+# GitHub, não deste arquivo, e pede aprovação separada de quem administra o repositório.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# Arquivos de dados conhecidos onde a TRAVA 3 (fonte) e a TRAVA 5 (GAAP x ajustado) fazem sentido -
+# allowlist explícita, não "todo .json" (evita falso positivo em arquivo de configuração/lista de
+# acompanhamento que não carrega fonte por design, ver ARQUIVOS_SEM_FONTE_PROPRIA em revisao_pr.py).
+env:
+  ARQUIVOS_DADOS: >-
+    utils/contabil_br.json utils/contabil_sec.json utils/dados_fixos.json utils/dados_usd.json
+    utils/banco.json utils/banco_usd.json utils/biblioteca.json utils/guidance_auto.json
+    utils/guidance_inicial.json utils/contabil_br_config.json
+
+jobs:
+  revisao-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout (com histórico completo, pra comparar com a base do PR)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Dependências
+        run: pip install -r requirements.txt -r requirements-guidance.txt pytest
+
+      - name: 1) pytest tem que passar 100%
+        run: python -m pytest -q
+
+      - name: 2+3+4) Travas mecânicas (utils/revisao_pr.py) nos arquivos de dados que mudaram no PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -e
+          mudados=""
+          for arq in $ARQUIVOS_DADOS; do
+            if ! git diff --quiet "$BASE_SHA" -- "$arq" 2>/dev/null; then
+              mudados="$mudados $arq"
+            fi
+          done
+          if [ -z "$mudados" ]; then
+            echo "Nenhum arquivo de dados mudou neste PR - nada pra revisar aqui."
+            exit 0
+          fi
+          echo "Arquivos de dados alterados neste PR:$mudados"
+          args=""
+          for arq in $mudados; do args="$args --arquivo $arq"; done
+          python utils/revisao_pr.py $args --base "$BASE_SHA"

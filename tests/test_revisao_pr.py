@@ -1,6 +1,7 @@
 """Trava de segurança pros PRs do Automático (pedida pelo usuário, 28/11/2026): 4 travas, nenhuma
 pode falhar pra mergear. Ver utils/revisao_pr.py para a explicação de cada uma."""
 from utils.revisao_pr import (
+    base_gaap_trocada_por_ajustada,
     fonte_oficial_rastreavel,
     marcacoes_apagadas,
     revisar,
@@ -170,3 +171,52 @@ def test_revisar_isenta_trava3_so_pro_arquivo_na_allowlist():
     v_outro_arquivo = revisar(antes, depois, arquivo="dados_fixos.json")
     assert v_outro_arquivo["passou"] is False
     assert "TRAVA 3 - sem fonte rastreável" in v_outro_arquivo["falhas"]
+
+
+def test_trava5_detecta_gaap_trocado_por_ajustado():
+    # CLAUDE.md 2.4: "O LPA da tela é SEMPRE o contábil (GAAP) TTM" - um ticker que já era contábil
+    # nunca pode virar ajustado/recorrente no mesmo campo "base" (modo ausência, 06/12/2026).
+    antes = {"MU": {"base": "GAAP", "lpa_12m": 1.5}}
+    depois = {"MU": {"base": "Non-GAAP (adjusted)", "lpa_12m": 1.9}}
+    achados = base_gaap_trocada_por_ajustada(antes, depois)
+    assert achados == [{"ticker": "MU", "base_antes": "GAAP", "base_depois": "Non-GAAP (adjusted)"}]
+    v = revisar(antes, depois)
+    assert v["passou"] is False
+    assert "TRAVA 5 - GAAP trocado por ajustado" in v["falhas"]
+
+
+def test_trava5_passa_quando_continua_contabil():
+    antes = {"PETR4": {"base": "contábil", "lpa_12m": 3.0}}
+    depois = {"PETR4": {"base": "contábil", "lpa_12m": 3.2}}
+    assert base_gaap_trocada_por_ajustada(antes, depois) == []
+
+
+def test_trava5_nao_falsoposivo_sem_campo_base():
+    antes = {"XP": {"lpa_12m": 1.0}}
+    depois = {"XP": {"lpa_12m": 1.1}}
+    assert base_gaap_trocada_por_ajustada(antes, depois) == []
+
+
+def test_cli_main_roda_as_travas_de_verdade(tmp_path, monkeypatch):
+    # Achado corrigindo o "modo ausência" (06/12/2026): utils/revisao_pr.py não tinha CLI nenhuma -
+    # `python utils/revisao_pr.py --ciclo 1 --base origin/main` (chamado no ttm_diario.yml) sempre
+    # "passava" porque o arquivo só definia funções. Este teste garante que `_main` de verdade roda
+    # `revisar()` e devolve o código de saída certo.
+    import json
+    import subprocess
+
+    from utils.revisao_pr import _main
+
+    def git_show_vazio(cmd, **kwargs):
+        class R:
+            stdout = "{}"
+        return R()
+    monkeypatch.setattr(subprocess, "run", git_show_vazio)
+    monkeypatch.chdir(tmp_path)
+
+    arq = tmp_path / "dados.json"
+    arq.write_text(json.dumps({"XYZ9": {"valor": 1.0}}), encoding="utf-8")
+    assert _main(["--arquivo", "dados.json", "--base", "origin/main"]) == 1  # sem fonte - trava
+
+    arq.write_text(json.dumps({"XYZ9": {"valor": 1.0, "link": "https://rad.cvm.gov.br/x"}}), encoding="utf-8")
+    assert _main(["--arquivo", "dados.json", "--base", "origin/main"]) == 0  # com fonte - passa
