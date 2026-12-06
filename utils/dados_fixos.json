@@ -517,5 +517,29 @@
         "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1"
       }
     ]
+  },
+  "INBR32": {
+    "tipo_acao": "Total (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM (IPE), releases oficiais - robô automático de banco (04/12/2026)",
+    "data_ultimo_balanco": "05/12/2026",
+    "dividendo_12m": null,
+    "dividendo_motivo": "Sem valor por ação confirmado nos 4 trimestres (robô automático)",
+    "patrimonio_liquido": 10195000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "1T26",
+        "valor": 10195000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "1T26",
+        "lucro": 395000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1"
+      }
+    ]
   }
 }

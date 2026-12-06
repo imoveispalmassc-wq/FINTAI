@@ -1,4 +1,8 @@
 {
+  "ABCB4": {
+    "motivo": "faixa de lucro encontrada sem confiança: ano 2026 achado perto da faixa encontrada (não perto de 'guidance/projeção'): confirma pela API do Claude",
+    "data": "05/12/2026"
+  },
   "ALOS3": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "03/12/2026"
@@ -78,6 +82,10 @@
   "GAP": {
     "motivo": "TRAVADO - Número em 2 lugares: a faixa aparece 1 vez(es) no documento; precisa de 2 (texto + tabela); Variação até 20%: sem guidance anterior no app para comparar; API do Claude",
     "data": "21/11/2026"
+  },
+  "INBR32": {
+    "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
+    "data": "05/12/2026"
   },
   "INTC": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",

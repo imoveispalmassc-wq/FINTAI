@@ -159,21 +159,38 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
    ponto (3T26) em biblioteca.json, nunca inventa série de 4 trimestres. */
 .pf-valor-grande { font-size: 20px; font-weight: 700; margin-top: 2px; }
 .pf-fonte-item { font-size: 11px; color: var(--suave); margin-top: 6px; }
+/* Card neutro do resumo do topo (05/12/2026, 6ª revisão: Inadimplência real sem nenhum fundamento
+   em alerta - nunca tem classe .selo-fund-1/2/3, mas ainda precisa de fundo/borda de card, não só
+   texto flutuando). Vem ANTES de .selo-fund-1/2/3 de propósito: quando as 2 classes coexistem
+   (escada de verdade), a regra mais específica abaixo, mais tarde no arquivo, vence. */
+.selo-fund-topo { background: var(--card); color: var(--texto); border: 1px solid var(--borda); }
 .selo-fund-1 { background: #2a2a1f; color: #e3d9a0; }
 .selo-fund-2 { background: #40280f; color: #ffbf7a; }
 .selo-fund-3 { background: #3a1414; color: #ff9b9b; }
 
-/* Versão compacta do mesmo selo (item 11, follow-up): logo acima das abas de modo - mesmo dado
-   (d.seloFundamentos), nunca uma 2ª lógica. MESMA caixa do .selo-fund de baixo (coluna, título +
-   subtexto, quebra de linha normal) só com padding/fonte menores - nunca 1 linha forçada: dentro
-   de .modo-linha (flex coluna, align-items:center) um filho sem width:100% fica do tamanho do seu
-   CONTEÚDO, e texto em white-space:nowrap/ellipsis não tem como encolher - isso vazava pra fora da
-   tela (bug real, 28/11/2026, achado pelo usuário com BBAS3). width:100%+box-sizing corrige. */
+/* Badge/card do topo (item 11; restaurado 05/12/2026, 3ª revisão - achado real: #selo-fund-topo
+   NÃO é exclusivo de banco, é o selo geral de Lucro/ROE/Dividendo pra QUALQUER ativo). 5ª revisão:
+   pra banco, `tela/detalhe.js` desenha aqui um card RESUMIDO próprio (resumoAlertaBancoHtml,
+   mesmas classes .selo-fund-1/2/3) no lugar do badge geral - nunca os 2 ao mesmo tempo. O bloco
+   DETALHADO "Alerta - [Nome]" (4 cards grandes) é outra coisa, fica só embaixo. */
 #selo-fund-topo:empty { display: none; }
 .selo-fund-topo { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px;
   margin: 2px 0 10px; padding: 7px 10px; border-radius: 8px; }
 .selo-fund-topo b { font-size: 12px; }
-.selo-fund-topo .sub { font-size: 11px; opacity: .9; }
+/* color: inherit (05/12/2026, 5ª revisão - achado real com BRSR6: sem isso, ".sub" herdava a cor
+   genérica var(--suave) (cinza-azulado) do card comum, não o vermelho-claro do próprio card de
+   banco - mesmo bug já corrigido no bloco detalhado de baixo, `.card.alerta-vermelho .nota`). */
+.selo-fund-topo .sub { font-size: 11px; opacity: .9; color: inherit; }
+
+/* Cards do bloco DETALHADO "Alerta - [Nome do Banco]" (tela/detalhe_fundo.js, só embaixo - 05/12,
+   3ª revisão: bloco único, cada card com a sua cor). Reusa as mesmas cores de .selo-fund-1/2/3
+   (amarelo/laranja/vermelho), aplicadas direto no .card - TODOS os cards (Inadimplência +
+   Lucro/ROE/Dividendo) com a MESMA cor única, a da escada de `afetados` (nunca o nível do Selo). */
+.card.alerta-amarelo { background: #2a2a1f; color: #e3d9a0; border-color: transparent; }
+.card.alerta-laranja { background: #40280f; color: #ffbf7a; border-color: transparent; }
+.card.alerta-vermelho { background: #3a1414; color: #ff9b9b; border-color: transparent; }
+.card.alerta-amarelo .nota, .card.alerta-laranja .nota, .card.alerta-vermelho .nota { color: inherit; opacity: .9; }
+
 .duas { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .duas .dir { font-size: 17px; font-weight: 700; text-align: right; white-space: nowrap; }
 .duas .esq small { display: block; color: var(--suave); font-size: 12px; margin-top: 2px; }
@@ -401,13 +418,13 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
   <div id="t-topo-espaco"></div>
   <div class="modo-linha">
     <h2 class="visao-t">Visão geral</h2>
-    <div id="selo-fund-topo"></div>
     <div class="modos" role="group" aria-label="Modo de análise">
       <button data-modo="graham" aria-pressed="true">CONSERVADOR</button>
       <button data-modo="lynch" aria-pressed="false">CRESCIMENTO</button>
       <button data-modo="simons" aria-pressed="false">QUANTITATIVO</button>
     </div>
   </div>
+  <div id="selo-fund-topo"></div>
   <section id="grafico"></section>
   <section id="decisao"></section>
   <main id="visao">
@@ -505,7 +522,11 @@ function passoBonito(x) {
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
   const app = root.querySelector('.app');
-  const din = (v, casas = 2) => tem(v) ? `${d.moeda} ${f(v, casas)}` : '—';
+  // moeda (05/12/2026, fix pro Nubank/ROXO34 - CLAUDE.md 2.1): `din`/FMT_PONTOS.bi usam a moeda
+  // da COTAÇÃO (d.moeda) por padrão - certo pra 99% dos casos (ativo próprio, BDR cadastrado só
+  // em R$). Um ponto/card vindo de biblioteca.json pode informar sua PRÓPRIA moeda (ex. BDR com
+  // dado da matriz em US$) - aí usa essa, nunca mistura "R$ 1,09 bi" onde o valor real é em US$.
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   // bolinha de atualização (verde <2h, amarelo <24h, vermelho 24h+) a partir de {em, iso, tri, triData}
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
@@ -517,39 +538,79 @@ function montar(root, d) {
   const ex = chave => (d.exemplos && d.exemplos[chave] ? ' <span class="tag-proto">EXEMPLO</span>' : '');
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
-  // Alerta bancário - PADRÃO ÚNICO (04/12/2026, pedido do usuário: PR #115 tinha criado 2 visuais
-  // diferentes pra BBAS3 e BBDC4 - "3º banco seria um 3º padrão, inaceitável"). d.alertaBancario
-  // (tela.dados._alerta_bancario) já vem pronto do Python como a ÚNICA fonte de dado: funde
-  // o Selo de Fundamentos (Lucro/ROE/Dividendo/Inadimplência) e o Alerta de banco (biblioteca.json)
-  // numa lista ordenada de motivos (Inadimplência -> Lucro -> ROE -> Dividendo), sem duplicar métrica.
-  // Daqui pra baixo, SÓ 1 caminho de render - nenhuma lógica aqui decide se olha seloFundamentos
-  // ou bancoAlerta (isso já foi decidido no Python, uma vez só): badge do topo (1x), barras "Por
-  // que está em alerta?" logo abaixo (1x) e os cards do bloco "Alerta - [Nome]" lá embaixo
-  // (tela/detalhe_fundo.js, mesmo d.alertaBancario.cards) são as 3 ÚNICAS vezes que o alerta
-  // aparece na tela - nenhuma outra (a antiga versão compacta dentro da zona "Faixa inferior" foi
-  // removida de propósito, virava duplicata do badge do topo).
+  // Alerta bancário - BLOCO ÚNICO pra banco (05/12/2026, 3ª revisão, decisão travada do usuário:
+  // "bloco único, sem duplicar") - o bloco DETALHADO (4 cards grandes) "Alerta - [Nome do Banco]"
+  // mora só embaixo, tela/detalhe_fundo.js, lendo d.alertaBancario.cards (Inadimplência sempre em
+  // 1º, Lucro/ROE/Dividendo embaixo). No TOPO (4ª revisão, mesmo dia - decisão travada: "não
+  // copia o bloco detalhado pro topo"), banco ganha 1 card RESUMIDO (`resumoAlertaBancoHtml`
+  // abaixo), no MESMO lugar #selo-fund-topo que o badge geral de qualquer ativo ocuparia - nunca
+  // os 2 ao mesmo tempo (`topoAlertaHtml` escolhe 1 só). `seloFundamentosTopoHtml` continua
+  // existindo pro badge GERAL (ativo comum, sem bloco de banco embaixo). As barras "Por que está
+  // em alerta?" aqui (evolução, não alerta) continuam lendo d.alertaBancario.motivos, agora com a
+  // Inadimplência como 4º bloco de evolução.
   const seloMotivosHtml = A => (A.motivos || []).map(m => `<div class="selo-fund-motivo">• ${m.linha}</div>`).join('');
   const seloFundamentosTopoHtml = () => {
     const A = d.alertaBancario;
     if (!A || !A.motivos || !A.motivos.length) return '';
+    if (A.cards && A.cards.length) return '';   // banco: bloco "Alerta - [Nome]" ocupa este mesmo lugar
     const CLASSE = { 1: 'selo-fund-1', 2: 'selo-fund-2', 3: 'selo-fund-3' }[A.nivel] || 'selo-fund-2';
     const ICONE = A.nivel === 3 ? '⛔' : '⚠';
     const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
     return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${A.titulo}</b>${seloMotivosHtml(A)}${subHtml}</div>`;
+  };
+  // Card RESUMIDO de banco no topo (05/12/2026, 4ª revisão - decisão travada do usuário: não
+  // copia o bloco detalhado de 4 cards grandes pro topo, "já está no topo porque você só copiou,
+  // não criou o card"). O bloco detalhado continua só embaixo (tela/detalhe_fundo.js, "Alerta -
+  // [Nome]"); aqui, igual o selo geral de qualquer ativo (mesmo elemento #selo-fund-topo, nunca
+  // os 2 ao mesmo tempo - `topoAlertaHtml` escolhe 1 só): 1 card só, título/subtexto do Selo
+  // (`A.titulo`/`A.subtexto`, mesmo texto de sempre - "Fundamentos em alerta"/"Preço baixo não
+  // significa barato." no nível 2), 1 bullet por motivo (`resumoLinha` - já traz o valor real
+  // quando existe, "Inadimplência alta (4,74%)"/"ROE em queda (11,7%)"), cor ÚNICA da escada
+  // (`cards[0].cor` - mesma cor de `_NIVEIS_INADIMPLENCIA`, igual o bloco detalhado de baixo,
+  // nunca o nível do Selo - evita a mesma inconsistência já corrigida nos cards de baixo).
+  // Reusa as classes .selo-fund-1/2/3 do badge geral (mesmas cores). Ícone sempre ⚠ (pedido do
+  // usuário - não troca pra ⛔ no nível vermelho, diferente do badge geral). Regra travada
+  // (CLAUDE.md 5.4): só aparece nos modos Conservador/Crescimento, some no Quantitativo -
+  // decidido em `topoAlertaHtml` (recalculado a cada troca de modo, dentro de `renderModo()`).
+  const CLASSE_ESCADA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
+  const resumoAlertaBancoHtml = A => {
+    if (!A.titulo) return '';   // sem fundamento em alerta E sem Inadimplência real: nada a mostrar
+    const cor = A.cards[0] && A.cards[0].cor;
+    const CLASSE = cor && CLASSE_ESCADA[cor] ? ` ${CLASSE_ESCADA[cor]}` : '';   // Inadimplência sem
+    // fundamento em alerta: card neutro, sem classe de escada (mesmo tratamento do card "sem dado"
+    // do bloco detalhado - nunca inventa uma cor que a escada não prevê pra 0 de 3).
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const bullets = (A.motivos || []).filter(m => m.resumoLinha).map(m => `<div class="selo-fund-motivo">• ${esc(m.resumoLinha)}</div>`).join('');
+    const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
+    return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
+  };
+  const topoAlertaHtml = () => {
+    const A = d.alertaBancario;
+    if (A && A.cards && A.cards.length) {
+      if (modo === 'simons') return '';
+      const html = resumoAlertaBancoHtml(A);
+      if (html) return html;
+    }
+    return seloFundamentosTopoHtml();
   };
   // "Por que está em alerta?" (28/11/2026, follow-up do item 11; unificado em 04/12/2026): prova
   // visual de CADA motivo de d.alertaBancario.motivos, com os MESMOS pontos/somas que já saíram
   // prontos do Python (nenhuma conta nova aqui, só desenha) - formata pela `unidadePontos` de cada
   // motivo (nunca escolhe formato por ticker/bolsa travado aqui). Sem histórico de 4 pontos (só
   // Inadimplência tem fallback de 1 ponto só - `valorUnico`), mostra o valor único + fonte, nunca
-  // barra com ponto inventado.
+  // barra com ponto inventado. Inadimplência "sem dado" (nunca esconde o bloco - decisão travada
+  // do usuário, bug real do BPAC11): nem pontos nem valorUnico - mostra só a frase + "sem dado".
   // pct1: ROE já em percentual (bancoAlerta, utils/banco_biblioteca.py lê direto de
   // biblioteca.json) - só formata. frac1: ROE em FRAÇÃO (Selo de Fundamentos, tela.dados.
   // _roe_trimestral) - precisa de ×100 (bug achado em produção: BBAS3 mostrava "0,0%" reusando
   // pct1 sem escalar).
+  // bi/reais/reais4 (05/12/2026, fix de moeda): aceitam um 2º argumento opcional com a moeda do
+  // PONTO (ou do card, pras somas) - ausente = undefined, cai no fallback de sempre (d.moeda,
+  // dentro de `din`/aqui). pct/pct1/frac1 ignoram o 2º argumento (sem moeda nenhuma).
   const FMT_PONTOS = {
     pct: v => `${f(v, 2)}%`, pct1: v => `${f(v, 1)}%`, frac1: v => `${f(v * 100, 1)}%`,
-    bi: v => `${d.moeda} ${qtd(v)}`, lpa: v => din(v, 2), reais: v => din(v, 2), reais4: v => din(v, 4),
+    bi: (v, moeda) => `${moeda || d.moeda} ${qtd(v)}`, lpa: v => din(v, 2),
+    reais: (v, moeda) => din(v, 2, moeda), reais4: v => din(v, 4),
   };
   const provaMotivoHtml = m => {
     if (m.pontos && m.pontos.length) {
@@ -559,13 +620,13 @@ function montar(root, d) {
       const cols = m.pontos.map((p, i) => {
         const altura = Math.max(3, Math.round(Math.abs(vals[i]) / maxAbs * 36));
         return `<div class="pf-col"><div class="pf-barra-wrap"><div class="pf-barra" style="height:${altura}px"></div></div>
-          <div class="pf-rot">${p.label}</div><div class="pf-val">${fmt(p.valor)}</div></div>`;
+          <div class="pf-rot">${p.label}</div><div class="pf-val">${fmt(p.valor, p.moeda || m.moeda)}</div></div>`;
       }).join('');
-      const atualHtml = tem(m.atual) ? `<div class="pf-atual">ROE atual (12 meses): <b>${fmt(m.atual)}</b></div>` : '';
+      const atualHtml = tem(m.atual) ? `<div class="pf-atual">ROE atual (12 meses): <b>${fmt(m.atual, m.moeda)}</b></div>` : '';
       return `<div class="pf-item">
         <div class="pf-titulo">${m.tituloCurto}</div>
         <div class="pf-barras">${cols}</div>
-        <div class="pf-soma">${fmt(m.somaAntes)} (2 primeiros) → ${fmt(m.somaDepois)} (2 últimos)</div>
+        <div class="pf-soma">${fmt(m.somaAntes, m.moeda)} (2 primeiros) → ${fmt(m.somaDepois, m.moeda)} (2 últimos)</div>
         ${atualHtml}
         <div class="pf-frase">${m.frase}</div>
       </div>`;
@@ -576,6 +637,15 @@ function montar(root, d) {
         <div class="pf-valor-grande num">${f(m.valorUnico, 2)}%${m.triUnico ? ` - ${m.triUnico}` : ''}</div>
         <div class="pf-frase">${m.frase}</div>
         ${m.fonteUnico ? `<div class="pf-fonte-item">Fonte: <a href="${m.linkUnico}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${m.fonteUnico}</a>${m.paginaUnico ? `, ${m.paginaUnico}` : ''}</div>` : ''}
+      </div>`;
+    }
+    // Inadimplência "sem dado" (05/12/2026, decisão travada do usuário: nunca esconde o bloco de
+    // evolução de um banco de verdade, mesmo sem registro ainda - bug real do BPAC11).
+    if (m.chave === 'inadimplencia') {
+      return `<div class="pf-item">
+        <div class="pf-titulo">${m.tituloCurto}</div>
+        <div class="pf-valor-grande num">${INDISP}</div>
+        <div class="pf-frase">${m.frase}</div>
       </div>`;
     }
     return '';
@@ -626,7 +696,6 @@ function montar(root, d) {
   };
 
   /* ---------------- topo e decisão */
-  $('selo-fund-topo').innerHTML = seloFundamentosTopoHtml();
   $('prova-fundamento').innerHTML = provaFundamentosHtml();
   $('t-nome').textContent = d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;
@@ -698,10 +767,20 @@ function montar(root, d) {
   let aoMudarModo = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
-     os MESMOS valores do card "Indicadores" (d.pl, d.dividendo / d.preco, d.lpa), nenhuma conta
-     nova. Item sem dado simplesmente não entra; sem nenhum, a linha não aparece. */
+     os MESMOS valores do card "Indicadores" (d.pl, DY sobre Declarado/CVM quando existe senão
+     Pago/Yahoo, d.lpa), nenhuma conta nova além da base do DY. Item sem dado simplesmente não
+     entra; sem nenhum, a linha não aparece. */
   function resumoTopo() {
-    const dyTopo = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+    // mesma base do card "Indicadores" (ver tela/detalhe_fundo.js): Declarado (CVM,
+    // `dadosFixos.dividendo12m`) quando o ticker TEM dados_fixos oficiais calculados, senão Pago
+    // (Yahoo) - bug achado em produção no BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo
+    // quando o Declarado estava disponível. 2º bug achado com BPAC11 (05/12/2026): ticker COM
+    // dados_fixos oficiais mas sem valor por ação/Unit divulgado (dividendo12m null) caía pro Pago
+    // do Yahoo do mesmo jeito - Pago só é fallback pra ticker SEM dados_fixos oficiais calculados.
+    const temFixosOficiaisTopo = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
+    const divDeclaradoTopo = temFixosOficiaisTopo ? d.dadosFixos.dividendo12m : null;
+    const dividendoDyTopo = temFixosOficiaisTopo ? divDeclaradoTopo : d.dividendo;
+    const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
       tem(dyTopo) ? `DY <b>${f(dyTopo)}%</b>` : null,
@@ -1692,6 +1771,7 @@ function montar(root, d) {
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
+    $('selo-fund-topo').innerHTML = topoAlertaHtml();
     renderDecisao(); renderBloco(); aoMudarModo();
     // avisa a 2ª metade (tela/detalhe_fundo.js, componente/shadow root separado) que o modo mudou,
     // pra ela aplicar a MESMA visibilidade por modo nos 3 cards que moraram pra lá - evento no
@@ -1753,7 +1833,11 @@ function passoBonito(x) {
 
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
-  const din = (v, casas = 2) => tem(v) ? `${d.moeda} ${f(v, casas)}` : '—';
+  // moeda (05/12/2026, BDR Nubank/ROXO34 - CLAUDE.md 2.1): `din` usa a moeda da COTAÇÃO (d.moeda)
+  // por padrão - certo pra quase todo ticker (resultado e cotação na mesma moeda). Um valor vindo
+  // de `dados_fixos_tela`/`utils/dados_usd.json` pode ter sua PRÓPRIA moeda (dadosFixos.
+  // moedaResultado) - aí usa essa, nunca mistura "R$ X" onde o valor real da fonte é em US$.
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
     const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
@@ -1763,8 +1847,26 @@ function montar(root, d) {
   const limpar = [];
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
-  const dy = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
-  const naoPagadora = tem(dy) && dy < 0.5;
+  // DY/"Dividend yield" tem que usar a MESMA base do Payout (Declarado/CVM, `dadosFixos.dividendo12m`)
+  // quando ela existe - senão o card de DY e o de Payout mostram % calculado sobre dividendos
+  // diferentes sem avisar (bug achado em produção no BBDC3/BBDC4: DY 11,20%/11,24% sobre o Pago do
+  // Yahoo, Payout 48,3%/53,6% sobre o Declarado da CVM - looked like 2 contas diferentes, porque
+  // eram). "DY atual (sobre o pago)" continua explicitamente sobre o Pago (dyPago), por definição.
+  //
+  // 2º bug achado com BPAC11 (05/12/2026): `temFixosOficiais` (ticker com dados_fixos.json
+  // calculado, fonte oficial) é diferente de "tem dividendo Declarado". Antes, quando o ticker TEM
+  // dados_fixos oficiais mas `dividendo12m` é null porque a fonte oficial não divulga valor por
+  // ação/Unit (ex. BTG só divulga JCP agregado em R$, nunca por Unit), o código caía pro Pago do
+  // Yahoo mesmo assim - reintroduzindo a MESMA inconsistência de base que o fix do BBDC3/BBDC4 já
+  // tinha corrigido (DY de uma fonte, Payout de outra - aqui, Payout sem dado nenhum). Pago só
+  // pode ser fallback quando o ticker NÃO tem dados_fixos oficiais calculados (ticker fora desse
+  // cadastro) - nunca quando tem, mas a fonte oficial confirmou que não há valor por ação/Unit.
+  const temFixosOficiais = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
+  const divDeclarado = temFixosOficiais ? d.dadosFixos.dividendo12m : null;
+  const dividendoDy = temFixosOficiais ? divDeclarado : d.dividendo;
+  const dyPago = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
+  const dy = tem(dividendoDy) && d.preco ? dividendoDy / d.preco * 100 : null;
+  const naoPagadora = tem(dyPago) && dyPago < 0.5;
 
   function abrirFolha(titulo, html) {
     $('folha-t').textContent = titulo; $('folha-c').innerHTML = html; $('fundo').hidden = false; $('folha-x').focus();
@@ -1808,19 +1910,26 @@ function montar(root, d) {
     const cortou = tem(d.dividendo12Atras) && d.dividendo12Atras > 0 && d.dividendo < d.dividendo12Atras * 0.95;
     const linhasDiv = [
       tem(d.dividendo) ? ['Pago (365 dias)', din(d.dividendo)] : null,
-      temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m)] : null,
+      temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)] : null,
       d.guidance && tem(d.guidance.dividendo) ? [`Projetado${anoPrev ? ` ${anoPrev}` : ''}`, `${din(d.guidance.dividendo)} · DY ${f(d.guidance.dividendo / d.preco * 100, 1)}%`] : null,
-      tem(dy) ? ['DY atual (sobre o pago)', `${f(dy)}%`] : null,
+      tem(dyPago) ? ['DY atual (sobre o pago)', `${f(dyPago)}%`] : null,
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
     ].filter(Boolean);
     const fraseDiv = !tem(dy) ? ''
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
+    // Nota final do Pago x Declarado (05/12/2026, achado na auditoria do BRSR6): a frase genérica
+    // "são 2 datas diferentes" não cobre o caso de um ticker onde a diferença também é de ESCOPO
+    // (ex.: BRSR6 - Declarado exclui tranches "Complementar" de exercício por decisão do usuário,
+    // enquanto o Pago do Yahoo inclui todo pagamento nos últimos 365 dias). Quando `dados_fixos.json`
+    // já tem `dividendo_motivo` pra esse ticker (BPAC11/ITUB4/BRSR6...), usa o motivo real e
+    // específico no lugar da frase genérica; sem motivo salvo, mantém a frase genérica de sempre.
     const notaDiv = 'Pago = dinheiro que caiu na sua conta nos últimos 365 dias corridos (Yahoo Finance). '
       + 'Declarado = valor aprovado pela empresa, somado dos últimos 4 trimestres na CVM.'
       + (d.guidance && tem(d.guidance.dividendo) ? ' Projetado = estimativa da empresa pro ano em curso, ainda não paga nem declarada.' : '')
-      + ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.';
+      + (temDF && DF.dividendoMotivo ? ` ${DF.dividendoMotivo}`
+          : ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.');
     el.innerHTML = `<h2>Lucro e Preço vs Lucro</h2>
       <div class="pilha">
         <div class="card">
@@ -1851,12 +1960,18 @@ function montar(root, d) {
     const temDF = DF && DF.status === 'ok';
     const fonteDF = temDF ? `${DF.fonteOficial || 'CVM'} · balanço de ${DF.dataUltimoBalanco || '—'}.` : '';
     const avisoHtml = (temDF && DF.avisoBalancoNovo) ? `<div class="aviso" style="margin-bottom:10px">${DF.avisoBalancoNovo}</div>` : '';
+    // LPA/P/L não confirmados pelo robô contábil (CVM/SEC) caem no Yahoo (tela/dados.py,
+    // contabil_12m) - mesmo quando dados_fixos.json trava o TTM e mostra "Dados indisponíveis"
+    // no card "Lucro líquido (12 meses)" abaixo. Sem isso, os 2 cartões pareciam vir da mesma
+    // base contábil que o resto da tela (achado do usuário com INBR32, 05/12/2026).
+    const lpaConfirmadoCvm = d.lpaSec && d.lpaSec.status === 'ok';
+    const avisoFonteLpa = !lpaConfirmadoCvm && d.lpaFonte ? `Fonte: ${d.lpaFonte} - não é o TTM contábil` : '';
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
-      c('P/L atual', tem(d.pl) ? f(d.pl) : null, tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : '', `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}`),
+      c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
-      c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}`),
-      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(d.dividendo)} / ${f(d.preco)}` : '', `Quanto o dividendo representa sobre o preço. ${f(d.dividendo)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
+      c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
+      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, 'declarado na CVM', `Lucro líquido total da empresa nos últimos 4 trimestres declarados na CVM. Fonte: ${fonteDF}`),
     ];
@@ -1864,7 +1979,7 @@ function montar(root, d) {
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, 'dividendo declarado ÷ LPA',
-        `Payout = Dividendo declarado na CVM ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
+        `Payout = Dividendo declarado na CVM ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, 'lucro líquido ÷ patrimônio líquido',
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
     ].filter(Boolean);
@@ -1881,7 +1996,7 @@ function montar(root, d) {
     }; });
     FOLHAS.ind = () => ['Como calculamos os indicadores', `
       <p><b>P/L atual</b></p>${tem(d.pl) ? `<code>${f(d.preco)} ÷ ${f(d.lpa)} = ${f(d.pl)}</code>` : `<p>${INDISP}.</p>`}
-      <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(d.dividendo)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
+      <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(dividendoDy)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
       <p><b>LPA básico:</b> lucro líquido dos últimos 12 meses dividido pelo número de ações.</p>
       <p>Dividendo pago/declarado/projetado: card "Dividendos", no bloco "Lucro e Preço vs Lucro" acima.</p>
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
@@ -1890,21 +2005,25 @@ function montar(root, d) {
   /* ---------------- Alerta + Cards - PADRÃO ÚNICO (04/12/2026, pedido do usuário: padronizar o
      alerta entre bancos). Lê SÓ d.alertaBancario (tela.dados._alerta_bancario, já funde
      seloFundamentos + bancoAlerta numa fonte única - nenhuma lógica de qual sistema usar aqui).
-     Só os cards com título/texto/fonte detalhada (sempre vindos de utils/banco_biblioteca.py,
-     biblioteca.json) - nunca um motivo só do Selo sem fonte própria por trimestre. SEM selo/barra
-     aqui (removidos de propósito, 04/12/2026): o badge já aparece 1x no topo (tela/detalhe.js) e
-     as barras em "Por que está em alerta?" logo abaixo dele - mostrar de novo aqui seria duplicar
-     o mesmo selo/gráfico 2x na mesma tela. Sem nenhum card: d.alertaBancario é None ou sem
-     `cards`, e a seção não aparece. */
+     Só os cards com título/texto/fonte detalhada - nunca um motivo só do Selo sem fonte própria
+     por trimestre (card genérico à parte, `_card_generico_selo`, fonte "CVM"/"SEC EDGAR" sem
+     link). SEM selo/barra aqui (removidos de propósito, 04/12/2026): o card RESUMIDO já aparece
+     1x no topo (tela/detalhe.js, #selo-fund-topo) e as barras em "Por que está em alerta?" logo
+     abaixo dele - mostrar de novo aqui seria duplicar o mesmo selo/gráfico 2x na mesma tela. Sem
+     nenhum card: d.alertaBancario é None ou sem `cards`, e a seção não aparece. Cor ÚNICA por
+     card (05/12/2026, 3ª revisão - correção pedida pelo usuário com BRSR6: Inadimplência e
+     fundamentos usavam 2 níveis diferentes): todos os cards usam a MESMA cor, a da escada de
+     `afetados` (`cards[*].cor`, ver tela.dados._alerta_bancario) - nunca o nível do Selo. */
   (function BancoAlerta(el) {
     if (!el) return;
     const A = d.alertaBancario;
     if (!A || !A.cards || !A.cards.length) { el.hidden = true; el.innerHTML = ''; return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const cardHtml = c => `<div class="card">
+    const CLASSE_COR = { amarelo: 'alerta-amarelo', laranja: 'alerta-laranja', vermelho: 'alerta-vermelho' };
+    const cardHtml = c => `<div class="card${c.cor && CLASSE_COR[c.cor] ? ` ${CLASSE_COR[c.cor]}` : ''}">
         <strong>${esc(c.titulo)}</strong>
         <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
-        <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
+        ${(c.fontes || []).length ? `<div class="nota" style="margin-top:8px">${c.fontes.map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: ${ft.link ? `<a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>` : esc(ft.fonte)}${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>` : ''}
       </div>`;
     el.innerHTML = `<h2>Alerta - ${esc(A.nomeBanco)}</h2>
       <div class="pilha" style="margin-top:12px">

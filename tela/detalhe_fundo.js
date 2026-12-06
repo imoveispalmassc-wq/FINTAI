@@ -37,7 +37,11 @@ function passoBonito(x) {
 
 function montar(root, d) {
   const $ = id => root.querySelector('#' + id);
-  const din = (v, casas = 2) => tem(v) ? `${d.moeda} ${f(v, casas)}` : '—';
+  // moeda (05/12/2026, BDR Nubank/ROXO34 - CLAUDE.md 2.1): `din` usa a moeda da COTAÇÃO (d.moeda)
+  // por padrão - certo pra quase todo ticker (resultado e cotação na mesma moeda). Um valor vindo
+  // de `dados_fixos_tela`/`utils/dados_usd.json` pode ter sua PRÓPRIA moeda (dadosFixos.
+  // moedaResultado) - aí usa essa, nunca mistura "R$ X" onde o valor real da fonte é em US$.
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
     const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
@@ -110,7 +114,7 @@ function montar(root, d) {
     const cortou = tem(d.dividendo12Atras) && d.dividendo12Atras > 0 && d.dividendo < d.dividendo12Atras * 0.95;
     const linhasDiv = [
       tem(d.dividendo) ? ['Pago (365 dias)', din(d.dividendo)] : null,
-      temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m)] : null,
+      temDF && tem(DF.dividendo12m) ? ['Declarado (CVM)', din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)] : null,
       d.guidance && tem(d.guidance.dividendo) ? [`Projetado${anoPrev ? ` ${anoPrev}` : ''}`, `${din(d.guidance.dividendo)} · DY ${f(d.guidance.dividendo / d.preco * 100, 1)}%`] : null,
       tem(dyPago) ? ['DY atual (sobre o pago)', `${f(dyPago)}%`] : null,
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
@@ -160,11 +164,17 @@ function montar(root, d) {
     const temDF = DF && DF.status === 'ok';
     const fonteDF = temDF ? `${DF.fonteOficial || 'CVM'} · balanço de ${DF.dataUltimoBalanco || '—'}.` : '';
     const avisoHtml = (temDF && DF.avisoBalancoNovo) ? `<div class="aviso" style="margin-bottom:10px">${DF.avisoBalancoNovo}</div>` : '';
+    // LPA/P/L não confirmados pelo robô contábil (CVM/SEC) caem no Yahoo (tela/dados.py,
+    // contabil_12m) - mesmo quando dados_fixos.json trava o TTM e mostra "Dados indisponíveis"
+    // no card "Lucro líquido (12 meses)" abaixo. Sem isso, os 2 cartões pareciam vir da mesma
+    // base contábil que o resto da tela (achado do usuário com INBR32, 05/12/2026).
+    const lpaConfirmadoCvm = d.lpaSec && d.lpaSec.status === 'ok';
+    const avisoFonteLpa = !lpaConfirmadoCvm && d.lpaFonte ? `Fonte: ${d.lpaFonte} - não é o TTM contábil` : '';
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
-      c('P/L atual', tem(d.pl) ? f(d.pl) : null, tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : '', `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}`),
+      c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
-      c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}`),
+      c('LPA básico', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, 'declarado na CVM', `Lucro líquido total da empresa nos últimos 4 trimestres declarados na CVM. Fonte: ${fonteDF}`),
@@ -173,7 +183,7 @@ function montar(root, d) {
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, 'dividendo declarado ÷ LPA',
-        `Payout = Dividendo declarado na CVM ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
+        `Payout = Dividendo declarado na CVM ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, 'lucro líquido ÷ patrimônio líquido',
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
     ].filter(Boolean);
@@ -199,21 +209,25 @@ function montar(root, d) {
   /* ---------------- Alerta + Cards - PADRÃO ÚNICO (04/12/2026, pedido do usuário: padronizar o
      alerta entre bancos). Lê SÓ d.alertaBancario (tela.dados._alerta_bancario, já funde
      seloFundamentos + bancoAlerta numa fonte única - nenhuma lógica de qual sistema usar aqui).
-     Só os cards com título/texto/fonte detalhada (sempre vindos de utils/banco_biblioteca.py,
-     biblioteca.json) - nunca um motivo só do Selo sem fonte própria por trimestre. SEM selo/barra
-     aqui (removidos de propósito, 04/12/2026): o badge já aparece 1x no topo (tela/detalhe.js) e
-     as barras em "Por que está em alerta?" logo abaixo dele - mostrar de novo aqui seria duplicar
-     o mesmo selo/gráfico 2x na mesma tela. Sem nenhum card: d.alertaBancario é None ou sem
-     `cards`, e a seção não aparece. */
+     Só os cards com título/texto/fonte detalhada - nunca um motivo só do Selo sem fonte própria
+     por trimestre (card genérico à parte, `_card_generico_selo`, fonte "CVM"/"SEC EDGAR" sem
+     link). SEM selo/barra aqui (removidos de propósito, 04/12/2026): o card RESUMIDO já aparece
+     1x no topo (tela/detalhe.js, #selo-fund-topo) e as barras em "Por que está em alerta?" logo
+     abaixo dele - mostrar de novo aqui seria duplicar o mesmo selo/gráfico 2x na mesma tela. Sem
+     nenhum card: d.alertaBancario é None ou sem `cards`, e a seção não aparece. Cor ÚNICA por
+     card (05/12/2026, 3ª revisão - correção pedida pelo usuário com BRSR6: Inadimplência e
+     fundamentos usavam 2 níveis diferentes): todos os cards usam a MESMA cor, a da escada de
+     `afetados` (`cards[*].cor`, ver tela.dados._alerta_bancario) - nunca o nível do Selo. */
   (function BancoAlerta(el) {
     if (!el) return;
     const A = d.alertaBancario;
     if (!A || !A.cards || !A.cards.length) { el.hidden = true; el.innerHTML = ''; return; }
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const cardHtml = c => `<div class="card">
+    const CLASSE_COR = { amarelo: 'alerta-amarelo', laranja: 'alerta-laranja', vermelho: 'alerta-vermelho' };
+    const cardHtml = c => `<div class="card${c.cor && CLASSE_COR[c.cor] ? ` ${CLASSE_COR[c.cor]}` : ''}">
         <strong>${esc(c.titulo)}</strong>
         <p class="nota" style="margin-top:8px">${esc(c.texto)}</p>
-        <div class="nota" style="margin-top:8px">${(c.fontes || []).map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: <a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>
+        ${(c.fontes || []).length ? `<div class="nota" style="margin-top:8px">${c.fontes.map(ft => `${ft.trimestre ? `${esc(ft.trimestre)}: ` : ''}Fonte: ${ft.link ? `<a href="${esc(ft.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(ft.fonte)}</a>` : esc(ft.fonte)}${ft.pagina ? `, ${esc(ft.pagina)}` : ''}`).join('<br>')}</div>` : ''}
       </div>`;
     el.innerHTML = `<h2>Alerta - ${esc(A.nomeBanco)}</h2>
       <div class="pilha" style="margin-top:12px">

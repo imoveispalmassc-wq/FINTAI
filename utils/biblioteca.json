@@ -1001,6 +1001,23 @@
     }
   },
   "BRSR6": {
+    "banco_roe": {
+      "data_hora": "05/12/2026 00:56",
+      "fonte": "CVM (IPE), releases oficiais (3T25) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1445449&numSequencia=970161&numVersao=1",
+      "pagina": "p. 4",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "3T25": {
+            "fonte": "CVM (IPE), release oficial, trimestre 3T25",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1445449&numSequencia=970161&numVersao=1",
+            "pagina": "p. 4",
+            "valor": 12.2
+          }
+        }
+      }
+    },
     "banco_inadimplencia_90d": {
       "data_hora": "05/12/2026 00:00",
       "fonte": "Banrisul, ITR 3T26 (Nota \"Qualidade do Crédito\", Estágio 3 \"Vencidos a mais de 90 dias\" ÷ \"Operações de Crédito e Arrendamento Mercantil Financeiro\", ambos Consolidado)",
@@ -1034,6 +1051,129 @@
             "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
             "pagina": "p. 38-39",
             "valor": 4.74
+          }
+        }
+      }
+    }
+  },
+  "ROXO34": {
+    "banco_inadimplencia_90d": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+)",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+      "pagina": "p. 3",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 7.3,
+        "serie": {
+          "2T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+, coluna Q2'26)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 6.9
+          },
+          "3T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 7.3
+          }
+        }
+      }
+    },
+    "banco_cobertura": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Results Snapshot, texto \"Asset quality\" (\"Coverage of 90+ NPLs was 234%, consistent with historical trends.\") - sem valor de 2T26 informado no documento",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+      "pagina": "p. 2",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 234.0
+      }
+    },
+    "banco_roe": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (ROE) - ver fonte/página por trimestre em valor.serie",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "2T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (ROE, coluna Q2'26)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 33.0
+          },
+          "3T26": {
+            "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (ROE)",
+            "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+            "pagina": "p. 3",
+            "valor": 32.0
+          }
+        }
+      }
+    },
+    "banco_margem_financeira": {
+      "data_hora": "05/12/2026 18:07",
+      "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (Risk Adjusted NIM) - 3T26: 12,1% / 2T26: 12,4% (não é valor monetário - diferente do padrão R$ usado pra outros bancos neste campo; campo não tem renderização ativa hoje, só biblioteca.json)",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
+      "pagina": "p. 3",
+      "valor": {
+        "periodo": "3T26",
+        "unidade": "%",
+        "valor": 12.1
+      }
+    }
+  },
+  "INBR32": {
+    "banco_inadimplencia_90d": {
+      "data_hora": "05/12/2026 21:03",
+      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+      "pagina": "p. 5",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 5.1
+          }
+        }
+      }
+    },
+    "banco_lucro_trimestral": {
+      "data_hora": "05/12/2026 21:03",
+      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+      "pagina": "p. 17",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+            "pagina": "p. 17",
+            "valor": 395000000.0
+          }
+        }
+      }
+    },
+    "banco_roe": {
+      "data_hora": "05/12/2026 21:03",
+      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
+      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+      "pagina": "p. 5",
+      "valor": {
+        "periodoAtual": "3T26",
+        "serie": {
+          "1T26": {
+            "fonte": "CVM (IPE), release oficial, trimestre 1T26",
+            "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
+            "pagina": "p. 5",
+            "valor": 15.5
           }
         }
       }

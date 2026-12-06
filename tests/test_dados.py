@@ -629,7 +629,10 @@ def test_fundamentos_selo_bbas3_prova_lucro_nao_e_por_acao():
     assert s["prova"]["lucroPorAcao"] is False
 
 
-# ---------------- Selo de Fundamentos: Inadimplência (04/12/2026, mudança de escopo autorizada) ----------------
+# ---------------- Selo de Fundamentos: Inadimplência (05/12/2026, decisão travada do usuário:
+# "apagar de vez" a lógica antiga de limite fixo/tendência - o valor SEMPRE aparece em
+# `selo["inadimplencia"]`, nunca em `motivos`; o que muda é só a cor/nível da escada, contando
+# quantos dos 3 fundamentos reais (Lucro/ROE/Dividendo) estão em queda ao mesmo tempo) ----------------
 
 INFO_BANCO = {"sector": "Financial Services", "industry": "Banks - Regional"}
 INFO_PETR4 = {"sector": "Energy", "industry": "Oil & Gas Integrated"}
@@ -647,14 +650,39 @@ def _biblioteca_inadimplencia(valor=6.08, *, fonte="ok"):
     return {"BBAS3": {"banco_inadimplencia_90d": reg}}
 
 
-def test_fundamentos_selo_banco_com_inadimplencia_entra_primeiro_nos_motivos():
+def test_fundamentos_selo_banco_com_inadimplencia_valor_cru_sem_afetados_titulo_ou_cor():
+    """BBAS3: Lucro e Dividendo caindo, ROE sem dado -> 2 fundamentos afetados, NÍVEL 2 laranja.
+    `selo["inadimplencia"]` (05/12/2026, 3ª revisão) é só o valor CRU (fonte/link/página/pontos) -
+    `afetados`/`titulo`/`cor` da escada NÃO são decididos aqui (saíram pra `_alerta_bancario`, que
+    conta Selo + bancoAlerta já fundidos). `motivos`/nível/título continuam só do Selo tradicional
+    (Lucro/ROE/Dividendo), sem a inadimplência misturada aqui dentro."""
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
                           dados_biblioteca=_biblioteca_inadimplencia())
     assert s is not None
-    assert s["motivos"][0] == "Inadimplência alta (6,08%)"
-    assert s["motivos"][1:] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
-    # não muda nível/título/subtexto - só a lista de motivos (decisão do usuário)
+    assert s["inadimplencia"] == {
+        "valor": 6.08, "periodo": "3T26",
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+        "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13", "pontos": None,
+    }
+    assert "afetados" not in s["inadimplencia"] and "titulo" not in s["inadimplencia"] and "cor" not in s["inadimplencia"]
+    assert "Inadimplência alta (6,08%)" not in s["motivos"]
+    assert s["motivos"] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
+    # não muda nível/título/subtexto - decisão do usuário, inadimplência é campo à parte
     assert s["nivel"] == 2 and s["titulo"] == "Fundamentos em alerta"
+
+
+def test_fundamentos_selo_sem_fundamento_em_queda_ainda_carrega_a_inadimplencia():
+    """ITUB4-like: quando nenhum dos 3 fundamentos normais está em queda, a inadimplência ainda
+    aparece (valor sempre visível - nunca esconde). Os 3 fundamentos OK dariam selo None -
+    `_fundamentos_selo` devolve um selo "vazio" só pra carregar essa inadimplência; a escada
+    (afetados/titulo/cor) é decidida só depois, em `_alerta_bancario`."""
+    lpa_subindo = _lpa_sec_br([1.0, 1.1, 1.2, 1.3])
+    s = _fundamentos_selo(lpa_subindo, None, ticker_curto="BBAS3", info=INFO_BANCO,
+                          dados_biblioteca=_biblioteca_inadimplencia(valor=2.0))
+    assert s is not None
+    assert s["inadimplencia"]["valor"] == 2.0
+    assert "afetados" not in s["inadimplencia"]
+    assert s["nivel"] is None and s["motivos"] == []
 
 
 def test_fundamentos_selo_nao_banco_sem_registro_na_biblioteca_nunca_mostra_inadimplencia():
@@ -664,32 +692,39 @@ def test_fundamentos_selo_nao_banco_sem_registro_na_biblioteca_nunca_mostra_inad
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="PETR4", info=INFO_PETR4,
                           dados_biblioteca={})
     assert s is not None
-    assert "Inadimplência alta (6,08%)" not in s["motivos"]
+    assert s["inadimplencia"] is None
 
 
 def test_fundamentos_selo_info_do_yahoo_vazio_mas_biblioteca_tem_registro_mostra_inadimplencia():
     """Bug achado em produção (04/12/2026, Streamlit Cloud): tk.info pode vir vazio (rate-limit/
     timeout do Yahoo, não é só cache de 60s - confirmado com 3 recargas reais) - eh_banco({}) é
     False, mas o registro completo em biblioteca.json já prova que BBAS3 é banco
-    (_eh_banco_ou_tem_inadimplencia), então o motivo continua aparecendo mesmo sem info do Yahoo."""
+    (_eh_banco_ou_tem_inadimplencia), então o valor continua aparecendo mesmo sem info do Yahoo."""
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info={},
                           dados_biblioteca=_biblioteca_inadimplencia())
     assert s is not None
-    assert s["motivos"][0] == "Inadimplência alta (6,08%)"
+    assert s["inadimplencia"]["valor"] == 6.08
 
 
-def test_fundamentos_selo_banco_sem_fonte_completa_na_biblioteca_nao_mostra_inadimplencia():
+def test_fundamentos_selo_banco_sem_fonte_completa_na_biblioteca_mostra_sentinela_sem_dado():
+    """Bug real do BPAC11 (05/12/2026, 2ª revisão): banco de verdade sem fonte completa ainda
+    nunca vira `None` (não apaga a linha) - vira a sentinela "sem dado"."""
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
                           dados_biblioteca=_biblioteca_inadimplencia(fonte="incompleta"))
     assert s is not None
-    assert not any(m.startswith("Inadimplência") for m in s["motivos"])
+    assert s["inadimplencia"] == {"valor": None, "periodo": None, "fonte": None, "link": None,
+                                  "pagina": None, "pontos": None}
 
 
-def test_fundamentos_selo_banco_sem_dado_na_biblioteca_fica_igual_a_antes():
+def test_fundamentos_selo_banco_sem_dado_na_biblioteca_mostra_sentinela_sem_dado():
+    """Mesmo bug do BPAC11: banco sem NENHUM registro ainda na biblioteca também vira sentinela
+    "sem dado", nunca `None` - a linha de Inadimplência não pode desaparecer."""
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
                           dados_biblioteca={})
     assert s is not None
     assert s["motivos"] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
+    assert s["inadimplencia"] == {"valor": None, "periodo": None, "fonte": None, "link": None,
+                                  "pagina": None, "pontos": None}
 
 
 def test_fundamentos_selo_sem_ticker_curto_nem_info_fica_igual_a_antes():
@@ -698,16 +733,17 @@ def test_fundamentos_selo_sem_ticker_curto_nem_info_fica_igual_a_antes():
     s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3)
     assert s is not None
     assert s["motivos"] == ["Lucro em queda", "ROE: sem dado", "Dividendo reduzido"]
+    assert s["inadimplencia"] is None
 
 
-# ---------------- "Por que está em alerta?": prova.inadimplencia (04/12/2026, follow-up PR #113,
-# evoluído pra série de 4 trimestres com barras) ----------------
+# ---------------- _inadimplencia_valor_atual: valor mais recente, nos 2 formatos já salvos em
+# utils/biblioteca.json (05/12/2026) ----------------
 
 def _biblioteca_inadimplencia_serie(*, omitir_tri=None, tri_sem_link=None):
     """4 trimestres completos (4T25/1T26/2T26/3T26) na janela travada - mesmos valores oficiais
     usados em utils/biblioteca.json (BBAS3): 5,17% / 5,05% / 5,61% / 6,08%, cada um com sua própria
     fonte/link/página. `omitir_tri` tira um trimestre inteiro da série; `tri_sem_link` deixa um
-    trimestre sem link (fonte incompleta) - os 2 simulam "sem os 4 pontos completos"."""
+    trimestre sem link (fonte incompleta) - os 2 simulam "sem fonte própria nesse ponto"."""
     serie = {
         "4T25": {"fonte": "BB, Análise do Desempenho 4T25, Tabela 1 (INAD+90d)",
                  "link": "https://www.rad.cvm.gov.br/4t25.pdf", "pagina": "p. 14", "valor": 5.17},
@@ -722,113 +758,90 @@ def _biblioteca_inadimplencia_serie(*, omitir_tri=None, tri_sem_link=None):
         serie.pop(omitir_tri, None)
     if tri_sem_link:
         serie[tri_sem_link] = {**serie[tri_sem_link], "link": ""}
-    reg = {"valor": {"periodo": "3T26", "unidade": "%", "valor": 6.08, "serie": serie},
-          "data_hora": "04/12/2026 02:22",
-          "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
-          "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13"}
+    reg = {"valor": {"periodo": "3T26", "unidade": "%", "serie": serie}, "data_hora": "04/12/2026 02:22"}
     return {"BBAS3": {"banco_inadimplencia_90d": reg}}
 
 
-def test_fundamentos_selo_prova_inadimplencia_banco_com_serie_completa_mostra_barras():
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
-                          dados_biblioteca=_biblioteca_inadimplencia_serie())
-    assert s is not None
-    prova = s["prova"]["inadimplencia"]
-    assert prova["pontos"] == [
-        {"label": "4T25", "valor": 5.17}, {"label": "1T26", "valor": 5.05},
-        {"label": "2T26", "valor": 5.61}, {"label": "3T26", "valor": 6.08},
-    ]
-    assert prova["somaAntes"] == 5.17 + 5.05
-    assert prova["somaDepois"] == 5.61 + 6.08
-    # inadimplência subindo (soma dos 2 últimos > soma dos 2 primeiros) - o alerta que importa
-    assert prova["subindo"] is True
-    assert prova["caindo"] is False
+def test_inadimplencia_valor_atual_sem_campo_plano_usa_o_trimestre_mais_recente_da_serie():
+    """Formato do ITUB4/SANB11 (sem valor.valor): usa o trimestre mais recente de valor.serie que
+    tem fonte própria completa."""
+    from tela.dados import _inadimplencia_valor_atual
+    s = _inadimplencia_valor_atual("BBAS3", INFO_BANCO, dados=_biblioteca_inadimplencia_serie())
+    assert s == {"valor": 6.08, "periodo": "3T26",
+                "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+                "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13"}
 
 
-def test_fundamentos_selo_prova_inadimplencia_sem_serie_cai_pro_bloco_de_texto():
-    """Registro antigo (ponto único, sem valor.serie) - fallback pro bloco de texto, igual antes
-    da evolução pra barras; não tem "pontos"/"caindo" (nunca inventa série pra forçar gráfico)."""
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
-                          dados_biblioteca=_biblioteca_inadimplencia())
-    assert s is not None
-    prova = s["prova"]["inadimplencia"]
-    assert prova == {
-        "valor": 6.08, "tri": "3T26",
-        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
-        "link": "https://www.rad.cvm.gov.br/doc.pdf", "pagina": "p. 13",
-    }
-    assert "pontos" not in prova and "caindo" not in prova
+def test_inadimplencia_valor_atual_prioriza_campo_plano_sobre_a_serie():
+    """Formato do BBAS3/BBDC4 (valor.valor plano) tem prioridade sobre valor.serie, mesmo quando
+    os 2 existem no mesmo registro - nunca mistura trimestre de um formato com valor do outro."""
+    from tela.dados import _inadimplencia_valor_atual
+    dados = _biblioteca_inadimplencia_serie()
+    dados["BBAS3"]["banco_inadimplencia_90d"]["valor"]["valor"] = 99.9
+    dados["BBAS3"]["banco_inadimplencia_90d"].update(
+        fonte="BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+        link="https://www.rad.cvm.gov.br/doc.pdf", pagina="p. 13")
+    s = _inadimplencia_valor_atual("BBAS3", INFO_BANCO, dados=dados)
+    assert s["valor"] == 99.9
 
 
-def test_fundamentos_selo_prova_inadimplencia_serie_com_trimestre_faltando_cai_pro_texto():
-    """3 pontos só (1 trimestre faltando na série) não é suficiente pra _tendencia_detalhe (precisa
-    de 4) - cai pro bloco de texto (ponto mais recente), nunca completa com um 4º ponto inventado."""
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
-                          dados_biblioteca=_biblioteca_inadimplencia_serie(omitir_tri="4T25"))
-    assert s is not None
-    prova = s["prova"]["inadimplencia"]
-    assert "pontos" not in prova
-    assert prova["valor"] == 6.08 and prova["tri"] == "3T26"
+def test_inadimplencia_valor_atual_pula_trimestre_mais_recente_sem_fonte_propria():
+    """Trimestre mais recente sem fonte própria completa é descartado - nunca usa a fonte de
+    outro trimestre como fallback; cai pro trimestre anterior válido."""
+    from tela.dados import _inadimplencia_valor_atual
+    s = _inadimplencia_valor_atual("BBAS3", INFO_BANCO,
+                                   dados=_biblioteca_inadimplencia_serie(tri_sem_link="3T26"))
+    assert s["valor"] == 5.61 and s["periodo"] == "2T26"
 
 
-def test_fundamentos_selo_prova_inadimplencia_ponto_da_serie_sem_fonte_e_descartado():
-    """Trimestre com fonte incompleta (sem link) dentro da série é descartado, nunca usa a fonte de
-    outro trimestre - sobra 3 pontos válidos, insuficiente pra barras, cai pro texto."""
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
-                          dados_biblioteca=_biblioteca_inadimplencia_serie(tri_sem_link="1T26"))
-    assert s is not None
-    assert "pontos" not in s["prova"]["inadimplencia"]
+def test_inadimplencia_valor_atual_trimestre_faltando_cai_pro_anterior():
+    from tela.dados import _inadimplencia_valor_atual
+    s = _inadimplencia_valor_atual("BBAS3", INFO_BANCO,
+                                   dados=_biblioteca_inadimplencia_serie(omitir_tri="3T26"))
+    assert s["valor"] == 5.61 and s["periodo"] == "2T26"
 
 
-def test_fundamentos_selo_prova_inadimplencia_nao_banco_sem_registro_e_none():
+def test_inadimplencia_valor_atual_nao_banco_sem_registro_e_none():
     """PETR4 sem registro de banco_inadimplencia_90d na biblioteca (caso real) - nem eh_banco(info)
     nem o fallback de _eh_banco_ou_tem_inadimplencia encontram motivo pra considerar banco."""
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="PETR4", info=INFO_PETR4,
-                          dados_biblioteca={})
-    assert s is not None
-    assert s["prova"]["inadimplencia"] is None
+    from tela.dados import _inadimplencia_valor_atual
+    assert _inadimplencia_valor_atual("PETR4", INFO_PETR4, dados={}) is None
 
 
-def test_fundamentos_selo_prova_inadimplencia_info_vazio_mas_biblioteca_tem_registro_mostra_barras():
-    """Mesmo bug de produção do teste acima (info vazio do Yahoo) - com a série completa na
-    biblioteca, o card de barras aparece mesmo sem info."""
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info={},
-                          dados_biblioteca=_biblioteca_inadimplencia_serie())
-    assert s is not None
-    assert s["prova"]["inadimplencia"]["pontos"][-1] == {"label": "3T26", "valor": 6.08}
+def test_inadimplencia_valor_atual_info_vazio_mas_biblioteca_tem_registro_funciona():
+    """Mesmo bug de produção do teste acima (info vazio do Yahoo) - com registro completo na
+    biblioteca, o valor aparece mesmo sem info."""
+    from tela.dados import _inadimplencia_valor_atual
+    s = _inadimplencia_valor_atual("BBAS3", {}, dados=_biblioteca_inadimplencia())
+    assert s is not None and s["valor"] == 6.08
 
 
-def test_fundamentos_selo_prova_inadimplencia_sem_fonte_completa_e_none():
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
-                          dados_biblioteca=_biblioteca_inadimplencia(fonte="incompleta"))
-    assert s is not None
-    assert s["prova"]["inadimplencia"] is None
+_SEM_DADO_INAD = {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}
 
 
-def test_fundamentos_selo_prova_inadimplencia_sem_dado_na_biblioteca_e_none():
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBAS3", info=INFO_BANCO,
-                          dados_biblioteca={})
-    assert s is not None
-    assert s["prova"]["inadimplencia"] is None
+def test_inadimplencia_valor_atual_sem_fonte_completa_mostra_sentinela_sem_dado():
+    """Bug real do BPAC11 (05/12/2026, 2ª revisão): banco de verdade, registro sem fonte completa
+    -> sentinela "sem dado", nunca `None` (que apagaria a linha inteira)."""
+    from tela.dados import _inadimplencia_valor_atual
+    assert _inadimplencia_valor_atual("BBAS3", INFO_BANCO, dados=_biblioteca_inadimplencia(fonte="incompleta")) == _SEM_DADO_INAD
 
 
-def test_fundamentos_selo_prova_inadimplencia_bbdc4_real_mostra_barras_com_info_vazio():
+def test_inadimplencia_valor_atual_sem_dado_na_biblioteca_mostra_sentinela_sem_dado():
+    """Mesmo bug: banco de verdade sem NENHUM registro ainda -> sentinela "sem dado", nunca `None`."""
+    from tela.dados import _inadimplencia_valor_atual
+    assert _inadimplencia_valor_atual("BBAS3", INFO_BANCO, dados={}) == _SEM_DADO_INAD
+
+
+def test_inadimplencia_valor_atual_bbdc4_real_pega_campo_plano_com_info_vazio():
     """BBDC4 (04/12/2026, PR de layout): lê o utils/biblioteca.json REAL (não mockado) - prova que
-    os 4 trimestres gravados (4T25=4,1% / 1T26=4,2% / 2T26=4,3% / 3T26=4,6%) viram barras, e que
-    info={} (bug de produção do Yahoo) não derruba o bloco."""
+    o campo plano salvo (4,6% no 3T26) aparece, e que info={} (bug de produção do Yahoo) não
+    derruba a detecção de banco."""
     import json as _json
     from pathlib import Path as _Path
+    from tela.dados import _inadimplencia_valor_atual
     biblioteca = _json.loads((_Path(__file__).parent.parent / "utils" / "biblioteca.json").read_text(encoding="utf-8"))
-    s = _fundamentos_selo(_LPA_SEC_BBAS3, _DIV_BBAS3, ticker_curto="BBDC4", info={},
-                          dados_biblioteca=biblioteca)
-    assert s is not None
-    prova = s["prova"]["inadimplencia"]
-    assert prova["pontos"] == [
-        {"label": "4T25", "valor": 4.1}, {"label": "1T26", "valor": 4.2},
-        {"label": "2T26", "valor": 4.3}, {"label": "3T26", "valor": 4.6},
-    ]
-    assert prova["subindo"] is True
-    assert s["motivos"][0] == "Inadimplência alta (4,60%)"
+    s = _inadimplencia_valor_atual("BBDC4", {}, dados=biblioteca)
+    assert s is not None and s["valor"] == 4.6
 
 
 # ---------------- _alerta_bancario (04/12/2026, padronização do alerta - pedido do usuário:
@@ -850,53 +863,129 @@ def test_alerta_bancario_nenhum_dos_2_e_none():
 
 
 def test_alerta_bancario_so_bancoalerta_bbdc4_like():
-    """BBDC4 real: sem seloFundamentos (sem lucro trimestral em contabil_br.json), só bancoAlerta
-    com 1 card (Inadimplência). titulo cai pro texto fixo "Atenção aos fundamentos"."""
+    """BBDC4 real: `selo` sem motivos de Lucro/ROE/Dividendo (só a Inadimplência, "sem dado" nesse
+    cenário) e bancoAlerta com 1 card (Lucro) -> 1 de 3 fundamentos -> escada por dados (05/12/2026,
+    7ª revisão): nivel 1, titulo "Observar: <linha>", nunca o texto fixo antigo "Atenção aos
+    fundamentos" (título/cor/texto sempre calculados juntos a partir da contagem final)."""
     banco_alerta = {"nomeBanco": "Bradesco", "cards": [
-        _card("inadimplencia", "Inadimplência", "Inadimplência alta (4,60%)",
-             "Inadimplência alta: mais clientes...", FONTE_CARD,
+        _card("lucro", "Lucro", "Lucro em queda (R$ 1,22 bi)", "Lucro em queda: mais...", FONTE_CARD,
              pontos=[{"label": "4T25", "valor": 4.1}, {"label": "1T26", "valor": 4.2},
-                    {"label": "2T26", "valor": 4.3}, {"label": "3T26", "valor": 4.6}],
-             somaAntes=8.3, somaDepois=8.9, unidadePontos="pct"),
+                    {"label": "2T26", "valor": 1.3}, {"label": "3T26", "valor": 1.2}],
+             somaAntes=8.3, somaDepois=2.5, unidadePontos="bi"),
     ]}
-    A = _alerta_bancario(None, banco_alerta)
+    selo = {"nivel": None, "titulo": None, "subtexto": None, "motivos": [],
+           "inadimplencia": {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}}
+    A = _alerta_bancario(selo, banco_alerta)
     assert A is not None
-    assert A["nivel"] is None and A["titulo"] == "Atenção aos fundamentos" and A["nomeBanco"] == "Bradesco"
-    assert len(A["motivos"]) == 1 and A["motivos"][0]["chave"] == "inadimplencia"
-    assert len(A["cards"]) == 1 and A["cards"][0]["titulo"] == "Inadimplência"
+    assert A["nivel"] == 1 and A["titulo"] == "Observar: Lucro em queda (R$ 1,22 bi)" and A["nomeBanco"] == "Bradesco"
+    assert A["subtexto"] == "1 fundamento em alerta"
+    chaves = [m["chave"] for m in A["motivos"]]
+    assert chaves == ["inadimplencia", "lucro"]
+    cards_chaves = [c["chave"] for c in A["cards"]]
+    assert cards_chaves == ["inadimplencia", "lucro"] and A["cards"][1]["titulo"] == "Lucro"
+    assert A["cards"][1]["cor"] == "amarelo"
 
 
 def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
-    """BBAS3 real: Selo E bancoAlerta têm Inadimplência/Lucro/ROE/Dividendo - cada métrica aparece
-    só 1 vez em "motivos" (nunca 2 barras pra Inadimplência), mas o card detalhado (titulo/texto/
-    fonte por trimestre) continua vindo de bancoAlerta mesmo quando o Selo também cobre a métrica -
-    nunca descarta a fonte detalhada só porque o Selo decidiu primeiro."""
+    """BBAS3 real: Selo E bancoAlerta têm Lucro/ROE/Dividendo - cada métrica aparece só 1 vez em
+    "motivos", mas o card detalhado (titulo/texto/fonte por trimestre) continua vindo de
+    bancoAlerta mesmo quando o Selo também cobre a métrica - nunca descarta a fonte detalhada só
+    porque o Selo decidiu primeiro. A Inadimplência (05/12/2026, 3ª revisão - decisão travada do
+    usuário: "bloco único, sem duplicar") agora entra como PRIMEIRO item de motivos/cards.
+    Escada por dados (05/12/2026, 6ª revisão): nivel/titulo/subtexto SEMPRE da contagem final
+    `afetados` (Selo + bancoAlerta fundidos: aqui só "lucro" -> 1 fundamento -> nivel 1, "Observar:
+    Lucro em queda", amarelo), nunca o nivel/titulo que o Selo tinha isolado (3, "Fundamentos em
+    alerta" - só pra provar que esse valor antigo é ignorado)."""
     lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
                                       {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
-    inad_prova = {"pontos": [{"label": "4T25", "valor": 5.17}, {"label": "1T26", "valor": 5.05},
-                            {"label": "2T26", "valor": 5.61}, {"label": "3T26", "valor": 6.08}],
-                 "somaAntes": 10.22, "somaDepois": 11.69, "caindo": False, "subindo": True}
+    inad_cru = {"valor": 6.08, "periodo": "3T26", "fonte": "f", "link": "https://x", "pagina": "p", "pontos": None}
     selo = {"nivel": 3, "titulo": "Fundamentos em alerta", "subtexto": "sub",
-           "motivos": ["Inadimplência alta (6,08%)", "Lucro em queda"],
-           "prova": {"lucro": lucro_prova, "roe": None, "dividendo": None, "lucroPorAcao": False,
-                     "inadimplencia": inad_prova}}
+           "motivos": ["Lucro em queda"],
+           "prova": {"lucro": lucro_prova, "roe": None, "dividendo": None, "lucroPorAcao": False},
+           "inadimplencia": inad_cru}
     banco_alerta = {"nomeBanco": "Banco do Brasil", "cards": [
-        _card("inadimplencia", "Inadimplência", "Inadimplência alta (6,08%)", "texto inad", FONTE_CARD),
         _card("lucro", "Lucro", "Lucro em queda (R$ 1,22 bi)", "texto lucro", FONTE_CARD),
     ]}
     A = _alerta_bancario(selo, banco_alerta)
-    assert A["nivel"] == 3 and A["titulo"] == "Fundamentos em alerta" and A["nomeBanco"] == "Banco do Brasil"
+    assert A["nivel"] == 1 and A["titulo"] == "Observar: Lucro em queda" and A["nomeBanco"] == "Banco do Brasil"
+    assert A["subtexto"] == "1 fundamento em alerta"
     chaves = [m["chave"] for m in A["motivos"]]
-    assert chaves == ["inadimplencia", "lucro"]   # ordem fixa, cada métrica 1 vez só
-    assert A["motivos"][0]["pontos"] == inad_prova["pontos"]   # barra vem do Selo (prioridade)
+    assert chaves == ["inadimplencia", "lucro"]
+    assert chaves.count("lucro") == 1   # nunca duplica a métrica, mesmo cobrindo os 2 sistemas
     cards_chaves = [c["chave"] for c in A["cards"]]
     assert cards_chaves == ["inadimplencia", "lucro"]   # card detalhado continua vindo de bancoAlerta
-    assert A["cards"][0]["texto"] == "texto inad"
+    assert A["cards"][1]["texto"] == "texto lucro"
+    # cor ÚNICA pro bloco inteiro: a escada de afetados finais (Selo + bancoAlerta fundidos = só
+    # "lucro" -> 1 fundamento -> amarelo), nunca o nível 3 do Selo isolado (que daria vermelho).
+    assert A["cards"][1]["cor"] == "amarelo"
+    assert A["inadimplencia"]["chave"] == "inadimplencia" and A["inadimplencia"]["cor"] == "amarelo"
 
 
-def test_alerta_bancario_selo_sem_bancoalerta_nunca_ganha_card_detalhado():
-    """Selo de uma empresa que não é banco (sem bancoAlerta): motivo aparece no topo/barras, mas
-    SEM card detalhado embaixo (nenhuma fonte por trimestre existe pra inventar um)."""
+def test_alerta_bancario_inadimplencia_real_sem_fundamento_ganha_card_neutro_bbdc4_like():
+    """BBDC4/BBDC3 real (05/12/2026, 7ª revisão, bug reportado pelo usuário - trava final): 0 dos 3
+    fundamentos (Lucro/ROE/Dividendo) em queda, mas a Inadimplência do próprio banco tem valor real
+    - tinha alerta no bloco detalhado de baixo e NENHUM card no topo. Agora ganha card NEUTRO (nivel
+    None, sem cor de escada - Inadimplência nunca entra na escada): titulo é só o da Inadimplência
+    (`resumoLinha`), NUNCA com o prefixo "Observar:" (isso sugeriria que ela conta pra escada, o
+    que é expressamente proibido)."""
+    inad_cru = {"valor": 4.60, "periodo": "3T26", "fonte": "f", "link": "https://x", "pagina": "p", "pontos": None}
+    selo = {"inadimplencia": inad_cru}
+    A = _alerta_bancario(selo, None)
+    assert A is not None
+    assert A["nivel"] is None
+    assert A["titulo"] == "Inadimplência alta (4,60%)"
+    assert A["subtexto"] == "Lucro, ROE e Dividendo não estão em queda."
+    assert len(A["cards"]) == 1 and A["cards"][0]["chave"] == "inadimplencia" and A["cards"][0]["cor"] is None
+    assert A["inadimplencia"]["cor"] is None
+
+
+def test_alerta_bancario_banco_confirmado_sem_dado_de_inadimplencia_mostra_sem_dado():
+    """Banco confirmado (gate `_eh_banco_ou_tem_inadimplencia`), 0 de 3 fundamentos, mas ainda SEM
+    registro de Inadimplência em biblioteca.json - a sentinela "sem dado" (nunca None, nunca
+    escondida: regra travada do usuário, "se não tiver dado, mostra 'sem dado', não esconde e não
+    inventa") também ganha card no topo, igual o valor real, só que com o texto neutro."""
+    inad_sentinela = {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}
+    selo = {"inadimplencia": inad_sentinela}
+    A = _alerta_bancario(selo, None)
+    assert A is not None
+    assert A["nivel"] is None
+    assert A["titulo"] == "Inadimplência >90 dias: sem dado"
+    assert A["subtexto"] == "Lucro, ROE e Dividendo não estão em queda."
+    assert A["cards"][0]["cor"] is None
+
+
+def test_alerta_bancario_contagem_final_corrige_nivel_do_selo_isolado_sanb11_like():
+    """SANB11 real (05/12/2026, 7ª revisão, bug reportado pelo usuário): o Selo via sozinho só
+    "Lucro em queda" (1 fundamento, nivel 1), mas bancoAlerta acrescenta o ROE depois (só em
+    biblioteca.json) - a contagem final é 2 de 3, então nivel/titulo/subtexto/cor TODOS têm que
+    virar o nível 2 (laranja, "Fundamentos em alerta", subtexto "2 fundamentos em alerta" - sem
+    frase de marketing), nunca o nivel 1 do Selo isolado (bug real: título dizia 1 fundamento,
+    subtexto dizia 2, numa mistura que não batia em lugar nenhum)."""
+    lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
+                                      {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
+    selo = {"nivel": 1, "titulo": "Observar: Lucro em queda", "subtexto": "1 fundamento em alerta.",
+           "motivos": ["Lucro em queda"],
+           "prova": {"lucro": lucro_prova, "roe": None, "dividendo": None, "lucroPorAcao": False},
+           "inadimplencia": {"valor": 3.40, "periodo": "3T26", "fonte": "f", "link": "https://x",
+                             "pagina": "p", "pontos": None}}
+    banco_alerta = {"nomeBanco": "Santander", "cards": [
+        _card("roe", "ROE", "ROE em queda (11,9%)", "texto roe", FONTE_CARD),
+    ]}
+    A = _alerta_bancario(selo, banco_alerta)
+    assert A["nivel"] == 2
+    assert A["titulo"] == "Fundamentos em alerta"
+    assert A["subtexto"] == "2 fundamentos em alerta"
+    chaves = [m["chave"] for m in A["motivos"]]
+    assert chaves == ["inadimplencia", "lucro", "roe"]
+    assert all(c["cor"] == "laranja" for c in A["cards"])
+
+
+def test_alerta_bancario_nao_banco_sem_inadimplencia_nunca_ganha_card_de_fundamento():
+    """Selo de uma empresa que NÃO é banco (sem `selo["inadimplencia"]` - nunca passou pelo gate
+    de `_eh_banco_ou_tem_inadimplencia`): motivo aparece na evolução/barras, mas SEM card no bloco
+    "Alerta - [Nome]" - senão PETR4 com Lucro em queda ganharia um bloco que não deveria existir
+    (card genérico do Selo, `_card_generico_selo`, é SÓ pra banco - ver `test_alerta_bancario_
+    banco_sem_bancoalerta_ganha_card_generico_do_selo` abaixo, modelo BRSR6)."""
     lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4}, {"label": "1T26", "valor": 3},
                                       {"label": "2T26", "valor": 3}, {"label": "3T26", "valor": 1}])
     selo = {"nivel": 2, "titulo": "Fundamentos em alerta", "subtexto": "sub",
@@ -907,3 +996,32 @@ def test_alerta_bancario_selo_sem_bancoalerta_nunca_ganha_card_detalhado():
     assert A is not None and A["nomeBanco"] is None
     assert len(A["motivos"]) == 1 and A["motivos"][0]["chave"] == "lucro"
     assert A["cards"] == []
+
+
+def test_alerta_bancario_banco_sem_bancoalerta_ganha_card_generico_do_selo():
+    """Modelo BRSR6 (05/12/2026, 3ª revisão - bug real: biblioteca.json só tem banco_roe (1
+    trimestre) e banco_inadimplencia_90d pra esse banco, sem banco_lucro_trimestral nem
+    banco_dividendo_por_acao - `bancoAlerta` (bb.montar_alerta) devolve None, mas o Selo (contabil_
+    br.json/dados_fixos.json) já tem os 4 trimestres de Lucro/ROE/Dividendo). Sendo BANCO (`selo
+    ["inadimplencia"]` não-None), o card de fundamentos aparece mesmo sem bancoAlerta - com fonte
+    genérica "CVM" (B3) / "SEC EDGAR" (EUA), sem link por trimestre (decisão travada do usuário)."""
+    lucro_prova = _tendencia_detalhe([{"label": "4T25", "valor": 4e9}, {"label": "1T26", "valor": 3e9},
+                                      {"label": "2T26", "valor": 3e9}, {"label": "3T26", "valor": 1e9}])
+    roe_prova = {**_tendencia_detalhe([{"label": "4T25", "valor": 0.1}, {"label": "1T26", "valor": 0.09},
+                                       {"label": "2T26", "valor": 0.08}, {"label": "3T26", "valor": 0.02}]),
+                "atual": 0.02}
+    dividendo_prova = _tendencia_detalhe([{"label": "4T25", "valor": 0.3}, {"label": "1T26", "valor": 0.2},
+                                          {"label": "2T26", "valor": 0.2}, {"label": "3T26", "valor": 0.1}])
+    selo = {"nivel": 2, "titulo": "Fundamentos em alerta", "subtexto": "sub",
+           "motivos": ["Lucro em queda", "ROE em queda (2,0%)", "Dividendo reduzido"],
+           "prova": {"lucro": lucro_prova, "roe": roe_prova, "dividendo": dividendo_prova, "lucroPorAcao": False},
+           "inadimplencia": {"valor": 4.74, "periodo": "3T26", "fonte": "f", "link": "https://x",
+                             "pagina": "p", "pontos": None}}
+    A = _alerta_bancario(selo, None, nome_banco="Banrisul")
+    assert A is not None and A["nomeBanco"] == "Banrisul"
+    cards_chaves = [c["chave"] for c in A["cards"]]
+    assert cards_chaves == ["inadimplencia", "lucro", "roe", "dividendo"]
+    for c in A["cards"][1:]:
+        assert c["titulo"] and c["texto"]
+        assert c["fontes"] == [{"trimestre": None, "fonte": "CVM", "link": None, "pagina": None}]
+    assert "R$ 1,00 bi" in A["cards"][1]["titulo"]  # lucro em reais totais (B3, lucroPorAcao=False)
