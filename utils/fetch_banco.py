@@ -624,7 +624,14 @@ def abrir_pr_banco(ticker: str, branch: str, resumo: dict, hoje: dt.date, *, tok
             f"API do Claude, só grava quando concordam e o trecho é confirmado no documento).\n\n"
             f"**Preenchido**: {preenchidos}\n\n**Deixado vazio** (sem fonte oficial confirmada ou "
             f"convenção não bateu, nunca inventado): {vazios}\n\n"
-            "Revisar antes de mergear - este PR não é auto-aprovado.\n\n"
+            "Revisar antes de mergear - este PR não é auto-aprovado, sempre aberto como DRAFT "
+            "(modo ausência, CLAUDE.md 6.3).\n\n"
+            "**Relatório**\n"
+            f"- Mudou: {preenchidos}\n"
+            "- Fonte: CVM (IPE) - link e página por campo no diff de cada arquivo\n"
+            f"- Não mudou: nenhum outro ticker/arquivo além dos 5 arquivos de banco ({ticker})\n"
+            "- Testes: ver o status check \"Revisão (gate de merge - modo ausência)\" deste PR\n"
+            "- Conflito: ver o indicador de mergeable deste PR no GitHub\n\n"
             "🤖 Generated with [Claude Code](https://claude.com/claude-code)")
     _git(["add", *ARQUIVOS_BANCO], executar=executar)
     _git(["commit", "-m", f"Banco automático: preenche dados oficiais de {ticker}"], executar=executar)

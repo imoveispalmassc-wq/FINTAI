@@ -384,9 +384,17 @@ def abrir_pr_banco_usd(ticker: str, branch: str, resumo: dict, hoje: dt.date, ve
         "grava só em `utils/dados_usd.json`/`utils/banco_usd.json`.\n\n"
         f"**Preenchido**: {preenchidos}\n\n"
         f"**Deixado vazio** (sem fonte oficial confirmada ou convenção não bateu, nunca inventado): {vazios}\n\n"
-        f"**4 travas de `utils/revisao_pr.py`**:\n{linhas_travas}\n\n"
+        f"**5 travas de `utils/revisao_pr.py`**:\n{linhas_travas}\n\n"
         + ("" if passou else "⚠️ **Uma ou mais travas falharam - revisar com atenção antes de mergear.**\n\n")
-        + "Revisar antes de mergear - este PR nunca é auto-aprovado, sempre aberto como DRAFT.\n\n"
+        + "Revisar antes de mergear - este PR nunca é auto-aprovado, sempre aberto como DRAFT "
+          "(modo ausência, CLAUDE.md 6.3).\n\n"
+        "**Relatório**\n"
+        f"- Mudou: {preenchidos}\n"
+        "- Fonte: SEC EDGAR (Form 6-K/8-K) - link e página por campo acima/no diff\n"
+        f"- Não mudou: nenhum outro ticker/arquivo além de `utils/dados_usd.json`/`utils/banco_usd.json`"
+        f" ({ticker})\n"
+        "- Testes: ver o status check \"Revisão (gate de merge - modo ausência)\" deste PR\n"
+        "- Conflito: ver o indicador de mergeable deste PR no GitHub\n\n"
         "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
     )
     _git(["add", *ARQUIVOS_BANCO_USD], executar=executar)

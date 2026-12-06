@@ -50,44 +50,53 @@ jobs:
           python utils/ttm_auto.py
           echo "Executor OK - cálculo feito"
 
-      - name: Revisão cruzada - Ciclo 1 (Revisor)
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - name: Travas mecânicas (utils/revisao_pr.py - 5 travas reais)
         run: |
           set -e
-          python utils/revisao_pr.py --ciclo 1 --base origin/main
-          echo "Ciclo 1 OK - Revisor conferiu"
+          python utils/revisao_pr.py --arquivo utils/ttm_diario.json --arquivo utils/last_run.json --base origin/main
+        continue-on-error: true
+        id: travas
 
-      - name: Revisão cruzada - Ciclo 2 (Troca de papéis)
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: |
-          set -e
-          python utils/revisao_pr.py --ciclo 2 --base origin/main
-          echo "Ciclo 2 OK - Troca de papéis conferiu"
-
-      - name: Decisor - 4 travas + decisão final
-        run: |
-          set -e
-          python utils/revisao_pr.py --decisor --base origin/main
-          echo "Decisor OK - 2 ciclos concordam + 4 travas passaram"
-
-      - name: Publicar direto na main (só se passou em tudo)
-        if: success()
+      - name: Abrir PR em DRAFT (modo ausência - NUNCA publica direto na main)
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
           arquivos="utils/ttm_diario.json utils/last_run.json"
-          if git diff --quiet -- $arquivos; then
+          if git diff --quiet -- $arquivos && [ -z "$(git status --porcelain -- $arquivos)" ]; then
             echo "Sem mudanças no TTM."
             exit 0
           fi
+          ramo="ttm/robo-$(date -u +%Y%m%d-%H%M)"
           git config user.name "fintai-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
-          git checkout main
+          git checkout -b "$ramo"
           git add $arquivos
-          git commit -m "Atualização automática TTM - $(date -u +%d/%m/%Y) [auto-aprovado: revisor + decisor OK]"
-          git push origin main
-          echo "Publicado direto na main - revisor e decisor aprovaram"
+          git commit -m "Atualização automática TTM - $(date -u +%d/%m/%Y)"
+          git push -u origin "$ramo"
+          if [ "${{ steps.travas.outcome }}" = "success" ]; then
+            situacao="Passou nas 5 travas mecânicas (utils/revisao_pr.py: nenhum ticker apagado, nenhum valor aprovado regredido, fonte rastreável, nenhuma troca de ticker, GAAP não trocado por ajustado)."
+          else
+            situacao="TRAVOU em pelo menos 1 das 5 travas mecânicas (utils/revisao_pr.py) - ver o log do passo anterior nesta Action antes de revisar."
+          fi
+          corpo_arquivo="$(mktemp)"
+          {
+            echo "Atualização automática de TTM (utils/ttm_auto.py) - $(date -u +%d/%m/%Y)."
+            echo
+            echo "**Travas**: $situacao"
+            echo
+            echo "**Relatório**"
+            echo "- Mudou: utils/ttm_diario.json, utils/last_run.json (ver diff)"
+            echo "- Fonte: releases/documentos oficiais já usados pelo cálculo de TTM (ver cada trimestre no JSON)"
+            echo "- Não mudou: nenhum outro arquivo"
+            echo "- Testes: python -m pytest rodou nesta Action antes do cálculo (passo anterior)"
+            echo "- Conflito: ver o indicador de mergeable deste PR no GitHub"
+            echo
+            echo "Revisar antes de mergear - este PR NUNCA é auto-aprovado nem mergeado pelo robô (modo ausência, CLAUDE.md 6.3)."
+            echo
+            echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+          } > "$corpo_arquivo"
+          gh api "repos/${GITHUB_REPOSITORY}/pulls" -f "title=TTM automático: $(date -u +%d/%m/%Y)" \
+            -f "head=$ramo" -f "base=main" -F "body=@${corpo_arquivo}" -F "draft=true"
+          echo "PR aberto em DRAFT - nunca publicado direto na main"

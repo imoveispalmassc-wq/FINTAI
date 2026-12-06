@@ -183,6 +183,28 @@ def tickers_trocados(depois: dict) -> list[dict]:
             for chave, tks in por_chave.items() if len(set(tks)) > 1]
 
 
+PALAVRAS_CONTABIL = ("contáb", "gaap")
+PALAVRAS_AJUSTADO = ("ajust", "recorrente", "non-gaap", "adjusted")
+
+
+def base_gaap_trocada_por_ajustada(antes: dict, depois: dict) -> list[dict]:
+    """TRAVA 5 (CLAUDE.md 2.4 - "O LPA da tela é SEMPRE o contábil (GAAP) TTM"): o campo `base` de
+    um ticker que já era contábil/GAAP em `antes` nunca pode virar ajustado/recorrente em `depois` -
+    isso trocaria o número que entra no P/L por um que a regra proíbe (ajustado só como nota
+    `[Ajustado]`, nunca no cálculo). Lista vazia = trava passou."""
+    achados = []
+    for ticker in sorted(set(antes) & set(depois)):
+        reg_antes, reg_depois = antes[ticker], depois[ticker]
+        if not isinstance(reg_antes, dict) or not isinstance(reg_depois, dict):
+            continue
+        base_antes, base_depois = str(reg_antes.get("base") or ""), str(reg_depois.get("base") or "")
+        era_contabil = any(p in base_antes.lower() for p in PALAVRAS_CONTABIL)
+        virou_ajustado = any(p in base_depois.lower() for p in PALAVRAS_AJUSTADO)
+        if era_contabil and virou_ajustado:
+            achados.append({"ticker": ticker, "base_antes": base_antes, "base_depois": base_depois})
+    return achados
+
+
 def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
     """Roda as 4 travas e devolve o veredito: {"passou": bool, "falhas": {trava: [...]}}.
     `arquivo` é o nome (basename) do JSON sendo revisado - quando está em
@@ -208,4 +230,57 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
     trocados = tickers_trocados(depois)
     if trocados:
         falhas["TRAVA 4 - ticker trocado"] = trocados
+    gaap_trocado = base_gaap_trocada_por_ajustada(antes, depois)
+    if gaap_trocado:
+        falhas["TRAVA 5 - GAAP trocado por ajustado"] = gaap_trocado
     return {"passou": not falhas, "falhas": falhas}
+
+
+# ------------------------------------------------------------ CLI (modo ausência, 06/12/2026)
+# Antes desta função, `python utils/revisao_pr.py --ciclo 1 --base origin/main` (chamado em
+# .github/workflows/ttm_diario.yml) não fazia NADA - o arquivo só definia funções, sem bloco
+# `__main__`/argparse nenhum. O passo "Revisão cruzada" sempre "passava" (exit 0 de um script vazio)
+# e o workflow publicava TTM direto na main sem rodar trava real nenhuma. Achado corrigindo o "modo
+# ausência" pedido pelo usuário em 06/12/2026 - esta CLI roda as 5 travas de verdade (`revisar()`),
+# de verdade, pra qualquer workflow chamar.
+def _main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json as _json
+    import subprocess as _sp
+
+    ap = argparse.ArgumentParser(description="Roda as travas de revisão (utils.revisao_pr.revisar) "
+                                              "comparando um JSON no working tree com a versão em --base.")
+    ap.add_argument("--arquivo", action="append", required=True, dest="arquivos",
+                    help="Caminho do JSON a revisar (repetível).")
+    ap.add_argument("--base", default="origin/main", help="Ref git da versão aprovada (antes).")
+    args = ap.parse_args(argv)
+
+    algo_falhou = False
+    for caminho in args.arquivos:
+        try:
+            antes_txt = _sp.run(["git", "show", f"{args.base}:{caminho}"], capture_output=True,
+                                text=True, check=True).stdout
+            antes = _json.loads(antes_txt) if antes_txt.strip() else {}
+        except (_sp.CalledProcessError, _json.JSONDecodeError):
+            antes = {}
+        try:
+            with open(caminho, encoding="utf-8") as f:
+                depois = _json.load(f)
+        except (FileNotFoundError, _json.JSONDecodeError):
+            print(f"{caminho}: não encontrado ou JSON inválido no working tree - trava.")
+            algo_falhou = True
+            continue
+        veredito = revisar(antes, depois, arquivo=caminho.rsplit("/", 1)[-1])
+        if veredito["passou"]:
+            print(f"{caminho}: OK (5 travas passaram)")
+        else:
+            algo_falhou = True
+            print(f"{caminho}: TRAVOU")
+            for trava, achados in veredito["falhas"].items():
+                print(f"  {trava}: {achados}")
+    return 1 if algo_falhou else 0
+
+
+if __name__ == "__main__":
+    import sys
+    raise SystemExit(_main(sys.argv[1:]))
