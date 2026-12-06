@@ -957,22 +957,43 @@ function montar(root, d) {
       // sobrepunha visualmente. Testado com dados reais da MU (Playwright, viewport de celular):
       // 16px e 20px ainda deixavam o texto colado; 24px foi o primeiro valor que separou de verdade.
       const FOLGA_MIN_LINHA = 24;
-      linhas.sort((a, b) => a.y - b.y);
-      linhas.forEach((r, k) => { if (k && r.y - linhas[k - 1].y < FOLGA_MIN_LINHA) r.y = linhas[k - 1].y + FOLGA_MIN_LINHA; });
-      // A cascata de afastar linhas só empurra pra baixo - com muitas linhas próximas (ex. PETR4:
+      // Bug real (relatado pelo usuário com print, 06/12/2026, ex. ABCB4: preço 23,87 aparecendo
+      // ACIMA da linha "Média 200d 24,92", quando 23,87 < 24,92 deveria ficar abaixo): a cascata
+      // de afastar linhas abaixo empurrava o PRÓPRIO TRAÇO (`r.y`, usado tanto pro texto quanto pro
+      // desenho da linha tracejada) pra baixo pra não sobrepor o rótulo vizinho - então o traço
+      // parava de representar o valor real (ex. Média 200d desenhada mais abaixo do que o 24,92
+      // de verdade), enquanto a linha do preço atual (yPreco, mais abaixo no código) continua na
+      // posição VERDADEIRA. Resultado: a ordem visual entre o preço e as linhas de referência podia
+      // inverter mesmo sem a ordem real ter invertido. `afastar()` (topo do arquivo) já documenta a
+      // regra certa pra isso - "só move o texto, não o traço" - e o modo Simons (abaixo) já segue
+      // essa regra; aqui não seguia. Correção: `r.y` continua a posição REAL (nunca se move - é o
+      // que o traço desenha); `r.yTxt` é a posição só do texto, essa sim pode ser afastada pra não
+      // sobrepor o rótulo vizinho. Quando o texto precisa sair da altura do traço, um conector
+      // vertical curto liga os dois (senão ficaria ambíguo de qual traço é aquele rótulo).
+      linhas.forEach(r => { r.yTxt = r.y; });
+      linhas.sort((a, b) => a.yTxt - b.yTxt);
+      linhas.forEach((r, k) => { if (k && r.yTxt - linhas[k - 1].yTxt < FOLGA_MIN_LINHA) r.yTxt = linhas[k - 1].yTxt + FOLGA_MIN_LINHA; });
+      // A cascata de afastar texto só empurra pra baixo - com muitos rótulos próximos (ex. PETR4:
       // Faixa superior + Média 200d + Faixa neutra + Faixa inferior 1/2/3, 6 linhas competindo pelo
-      // mesmo espaço depois da Faixa neutra virar uma linha própria), a última podia passar do fundo
+      // mesmo espaço depois da Faixa neutra virar uma linha própria), o último podia passar do fundo
       // da área visível (yPlot, onde o clip() abaixo corta) e sumir da tela sem aviso nenhum. Desloca
-      // TODAS as linhas pra cima juntas (mantém a distância entre elas) até a última caber.
-      const sobra = linhas.length ? linhas[linhas.length - 1].y - yPlot : 0;
-      if (sobra > 0) linhas.forEach(r => { r.y -= sobra; });
+      // TODOS os textos pra cima juntos (mantém a distância entre eles) até o último caber.
+      const sobra = linhas.length ? linhas[linhas.length - 1].yTxt - yPlot : 0;
+      if (sobra > 0) linhas.forEach(r => { r.yTxt -= sobra; });
       ctx.textAlign = 'left'; ctx.font = '10.5px Inter, system-ui, sans-serif';
       linhas.forEach(r => {
         const texto = r.v ? `${r.t}    ${r.v}` : r.t;
-        const largura = ctx.measureText(texto).width;
+        const deslocado = Math.abs(r.yTxt - r.y) > 0.5;
         ctx.setLineDash([5, 4]); ctx.strokeStyle = r.c; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(x0 + 10 + largura, r.y); ctx.lineTo(x1, r.y); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = r.c; ctx.fillText(texto, x0 + 6, r.y);
+        if (deslocado) {
+          // traço na altura REAL (nunca muda); conector vertical até o texto, afastado pra não sobrepor
+          ctx.beginPath(); ctx.moveTo(x0, r.y); ctx.lineTo(x1, r.y); ctx.stroke(); ctx.setLineDash([]);
+          ctx.beginPath(); ctx.moveTo(x0 + 4, r.y); ctx.lineTo(x0 + 4, r.yTxt); ctx.stroke();
+        } else {
+          const largura = ctx.measureText(texto).width;
+          ctx.beginPath(); ctx.moveTo(x0 + 10 + largura, r.y); ctx.lineTo(x1, r.y); ctx.stroke(); ctx.setLineDash([]);
+        }
+        ctx.fillStyle = r.c; ctx.fillText(texto, x0 + 6, r.yTxt);
       });
       ctx.font = '11px Inter, system-ui, sans-serif';
       ctx.restore();

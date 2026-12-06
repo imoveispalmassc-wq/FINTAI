@@ -96,6 +96,25 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   `[Ajustado]`, cinza, nunca entra no P/L nem em conta nenhuma.
 - Com operações descontinuadas: usa operações CONTÍNUAS; o total fica só como nota.
 
+### 2.5 Posição real nunca se move (réguas, barras e linhas de referência)
+
+**Regra permanente** (bug relatado pelo usuário com print, 06/12/2026, ex. ABCB4: preço 23,87
+aparecendo ACIMA da linha "Média 200d 24,92" na tela, quando 23,87 < 24,92 deveria ficar abaixo -
+corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
+
+- Em qualquer régua, barra ou gráfico com várias marcações (Faixa de preço, MM200, Faixa de 52
+  semanas, Zona neutra, "Você está aqui" etc.): o **traço/corte** (a linha ou ponto que representa
+  o valor) SEMPRE fica na posição matematicamente real do valor. Nunca se desloca pra abrir espaço
+  pra outro rótulo.
+- Só o **texto/rótulo** pode se afastar pra não sobrepor o rótulo vizinho (técnica `afastar()` em
+  `tela/detalhe.js`, já usada na Faixa de preço - ver 3.2). Quando o texto precisa sair da altura
+  do próprio traço, usa um conector visual (linha curta) ligando os dois - nunca deixa o texto
+  "solto" sem indicar de qual traço ele é, e nunca move o traço até o texto.
+- Antes de aprovar qualquer código novo de régua/gráfico com rótulos que podem colidir (ativo com
+  valores próximos, ex. Neutra e Média 200d quase iguais), conferir à mão com um valor real desse
+  tipo: a ordem visual das linhas/traços tem que bater com a ordem real dos valores, mesmo quando
+  os rótulos precisam se afastar.
+
 ---
 
 ## 3. Regras de cálculo
