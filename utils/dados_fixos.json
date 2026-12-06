@@ -267,7 +267,7 @@
     "tipo_acao": "Total (contabil_br.json)",
     "fator_adr": 1,
     "moeda_resultado": "BRL",
-    "fonte_oficial": "CVM (IPE), releases oficiais - robô automático de banco (04/12/2026)",
+    "fonte_oficial": "CVM (IPE), releases oficiais - robô automático de banco (04/12/2026); patrimônio líquido (05/12/2026): mesmos releases (Informe de Resultados), \"Balanço patrimonial\", linha \"Patrimônio líquido\" - já exclui \"Participação dos acionistas minoritários\" (linha separada no mesmo balanço) - 4T25 p. 20, 1T26/2T26/3T26 p. 14",
     "data_ultimo_balanco": "04/12/2026",
     "acoes_total": 7488000000.0,
     "lucro_12m": 13248000000.0,
@@ -293,6 +293,29 @@
         "tri": "3T26",
         "lucro": 2833000000.0,
         "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1"
+      }
+    ],
+    "patrimonio_liquido": 99219000000.0,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 95650000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 97523000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 98210000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 99219000000.0
       }
     ]
   },
