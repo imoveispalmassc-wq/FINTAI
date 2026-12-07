@@ -19,6 +19,10 @@
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
     "data": "21/11/2026"
   },
+  "AURA33": {
+    "motivo": "CNPJ não encontrado no cadastro da CVM",
+    "data": "07/12/2026"
+  },
   "AXIA3": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "22/11/2026"
