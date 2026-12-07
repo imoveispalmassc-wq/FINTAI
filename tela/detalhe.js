@@ -589,10 +589,27 @@ function montar(root, d) {
       // o primeiro podia passar do topo da área visível (yTop) e sumir da tela sem aviso nenhum;
       // o mesmo vale pro grupo ABAIXO estourando o fundo (yPlot). Desloca TODO o grupo (mantém a
       // distância entre eles e do preço) até caber.
+      // 3º bug, mesma família (relatado pelo usuário com print, 07/12/2026, ABCB4 na escala 5A/Máx):
+      // esse deslocamento empurrava o grupo inteiro pra perto do preço SEM checar de novo a folga
+      // mínima - em 5A/Máx as linhas de referência (ex. Faixa superior) ficam de fora do domínio do
+      // eixo Y (`refsS` vazio nessas escalas), então "sobraTopo" podia ser grande o bastante pra
+      // empurrar "Média 200d" (rótulo mais próximo do preço no grupo) pra baixo da própria linha do
+      // preço - o mesmo bug do rótulo cruzando pro lado errado, só que causado pelo ajuste de borda,
+      // não pela cascata inicial. Correção: o deslocamento nunca pode ultrapassar o espaço que falta
+      // até a folga mínima do preço (FOLGA_PRECO); sobrando espaço, a sobra fica mesmo cortada no
+      // topo/fundo da área - cortar rótulo é muito menos grave que inverter a ordem com o preço.
       const sobraTopo = acima.length ? yTop - acima[0].yTxt : 0;
-      if (sobraTopo > 0) acima.forEach(r => { r.yTxt += sobraTopo; });
+      if (sobraTopo > 0) {
+        const folgaDisponivel = Math.max(0, (yPreco - FOLGA_PRECO) - acima[acima.length - 1].yTxt);
+        const deslocamento = Math.min(sobraTopo, folgaDisponivel);
+        if (deslocamento > 0) acima.forEach(r => { r.yTxt += deslocamento; });
+      }
       const sobraFundo = abaixo.length ? abaixo[abaixo.length - 1].yTxt - yPlot : 0;
-      if (sobraFundo > 0) abaixo.forEach(r => { r.yTxt -= sobraFundo; });
+      if (sobraFundo > 0) {
+        const folgaDisponivel = Math.max(0, abaixo[0].yTxt - (yPreco + FOLGA_PRECO));
+        const deslocamento = Math.min(sobraFundo, folgaDisponivel);
+        if (deslocamento > 0) abaixo.forEach(r => { r.yTxt -= deslocamento; });
+      }
       ctx.textAlign = 'left'; ctx.font = '10.5px Inter, system-ui, sans-serif';
       linhas.forEach(r => {
         r.texto = r.v ? `${r.t}    ${r.v}` : r.t;
