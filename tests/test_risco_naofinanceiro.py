@@ -1,0 +1,125 @@
+from utils.risco_naofinanceiro import montar_alerta_risco
+
+TRIS_8 = ["1T24", "2T24", "3T24", "4T24", "1T25", "2T25", "3T25", "4T25"]
+
+
+def _pontos(valores, tris=TRIS_8):
+    return [{"tri": t, "valor": v} for t, v in zip(tris, valores)]
+
+
+# Baselines de 8 trimestres que NUNCA disparam sozinhos - usados pros 3 indicadores que não estão
+# sob teste em cada caso, pra isolar o efeito de só 1 indicador (ou provar que nenhum dispara).
+BASE_DIVIDA_EBITDA = [2.0, 2.5, 1.8, 2.2, 1.9, 2.3, 2.1, 2.0]       # atual no percentil 50
+BASE_FCO = [5e9, 4e9, 6e9, 5e9, 4e9, 6e9, 5e9, 4e9]                 # sempre positivo
+BASE_MARGEM_BRUTA = [40.0, 41.0, 39.0, 40.0, 41.0, 39.0, 40.0, 41.0]  # estável, sem outlier
+BASE_LIQUIDEZ = [1.5] * 8                                           # sempre >= 1
+
+
+def _base(**overrides):
+    indic = {
+        "divida_ebitda": _pontos(BASE_DIVIDA_EBITDA),
+        "fco": _pontos(BASE_FCO),
+        "margem_bruta": _pontos(BASE_MARGEM_BRUTA),
+        "liquidez_corrente": _pontos(BASE_LIQUIDEZ),
+    }
+    indic.update(overrides)
+    return indic
+
+
+def test_sem_nenhum_dado_vira_cinza_nunca_none_nunca_cor():
+    vazio = {"divida_ebitda": [], "fco": [], "margem_bruta": [], "liquidez_corrente": []}
+    r = montar_alerta_risco(vazio)
+    assert r is not None
+    assert r["nivel"] == "cinza"
+    assert r["titulo"] == "Dado não validado"
+    assert r["motivos"] == []
+
+
+def test_1_indicador_com_so_1_trimestre_os_outros_completos_ainda_vira_cinza():
+    """Bug corrigido 07/12/2026: faltar QUALQUER UM dos 4 (mesmo com os outros 3 completos) tem
+    que virar cinza inteiro - nunca um amarelo/vermelho "parcial" que pareça ter checado os 4."""
+    indic = _base(divida_ebitda=[{"tri": "4T25", "valor": 2.0}])
+    r = montar_alerta_risco(indic)
+    assert r["nivel"] == "cinza"
+    assert r["motivos"] == []
+
+
+def test_menos_de_8_trimestres_em_1_indicador_vira_cinza_mesmo_que_desse_pra_calcular():
+    # liquidez_corrente dispara com 1 trimestre só matematicamente (limiar absoluto), mas a trava
+    # de 8 trimestres tem prioridade - cinza, nunca amarelo.
+    indic = _base(liquidez_corrente=_pontos([0.8] * 3, tris=TRIS_8[:3]))
+    r = montar_alerta_risco(indic)
+    assert r["nivel"] == "cinza"
+
+
+def test_nenhum_indicador_fora_do_padrao_sem_selo():
+    r = montar_alerta_risco(_base())
+    assert r["nivel"] is None
+    assert r["motivos"] == []
+
+
+def test_divida_ebitda_acima_do_percentil_75_dispara_amarelo():
+    valores = [1.5, 1.6, 1.7, 1.9, 2.1, 2.3, 3.1, 3.8]
+    r = montar_alerta_risco(_base(divida_ebitda=_pontos(valores)))
+    assert r["nivel"] == "amarelo"
+    assert "Dívida Líq/EBITDA" in r["titulo"]
+    assert len(r["motivos"]) == 1
+    m = r["motivos"][0]
+    assert m["chave"] == "divida_ebitda"
+    assert m["somaAntes"] == 4.4 and round(m["somaDepois"], 1) == 6.9
+    assert "3,8x" in m["frase"] and "2,1x" in m["frase"]
+    assert "EBITDA aproximado CVM" in m["frase"]
+
+
+def test_fco_negativo_2_trimestres_seguidos_dispara():
+    valores = [10e9, 9e9, 8e9, 9e9, 10e9, 9e9, -2e9, -5e9]
+    r = montar_alerta_risco(_base(fco=_pontos(valores)))
+    assert r["nivel"] == "amarelo"
+    assert "queimando caixa" in r["motivos"][0]["frase"]
+
+
+def test_fco_so_1_trimestre_negativo_nao_dispara():
+    valores = [10e9, 9e9, 8e9, 9e9, 10e9, 9e9, 3e9, -5e9]
+    r = montar_alerta_risco(_base(fco=_pontos(valores)))
+    assert r["nivel"] is None
+
+
+def test_margem_bruta_abaixo_media_menos_desvio_dispara():
+    valores = [40.0, 41.0, 39.5, 40.5, 40.0, 39.0, 38.5, 25.0]
+    r = montar_alerta_risco(_base(margem_bruta=_pontos(valores)))
+    assert r["nivel"] == "amarelo"
+    assert "Margem Bruta" in r["titulo"]
+
+
+def test_liquidez_corrente_abaixo_de_1_dispara():
+    valores = [1.5, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.8]
+    r = montar_alerta_risco(_base(liquidez_corrente=_pontos(valores)))
+    assert r["nivel"] == "amarelo"
+    assert "0,80" in r["motivos"][0]["frase"]
+
+
+def test_liquidez_corrente_acima_de_1_nao_dispara():
+    r = montar_alerta_risco(_base())
+    assert r["nivel"] is None
+
+
+def test_2_indicadores_disparados_vira_vermelho_so_com_os_que_dispararam():
+    indic = _base(
+        fco=_pontos([10e9, 9e9, 8e9, 9e9, 10e9, 9e9, -2e9, -5e9]),
+        liquidez_corrente=_pontos([1.5, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.8]),
+    )
+    r = montar_alerta_risco(indic)
+    assert r["nivel"] == "vermelho"
+    assert len(r["motivos"]) == 2
+    assert {m["chave"] for m in r["motivos"]} == {"fco", "liquidez_corrente"}
+
+
+def test_valores_ausentes_nao_viram_zero():
+    # 9 trimestres brutos, 1 com valor None no meio - só os 8 válidos contam, e o None nunca vira
+    # ponto 0 nas barras.
+    pontos = _pontos([1.0] * 4 + [1.0] * 4, tris=TRIS_8)
+    pontos.insert(4, {"tri": "X24", "valor": None})
+    r = montar_alerta_risco(_base(liquidez_corrente=pontos))
+    assert all(p["valor"] is not None for p in r.get("motivos") or [] for p in (p.get("pontos") or []))
+    # com todos os valores reais = 1.0 (nunca abaixo de 1), não deveria disparar
+    assert r["nivel"] is None

@@ -34,6 +34,7 @@ import utils.formato
 import utils.lynch
 import utils.override
 import utils.percentile
+import utils.risco_pdf_ri
 import utils.seo
 import utils.signals
 import utils.simons
@@ -436,6 +437,14 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # classificação; só acrescenta d.alertaBancario (seloFundamentos/bancoAlerta continuam iguais).
     dados = {**dados, "alertaBancario": tela.dados._alerta_bancario(
                 dados.get("seloFundamentos"), dados["bancoAlerta"], nome_banco=dados.get("nome") or curto(ticker))}
+    # Alerta de Risco - Modo Conservador, pra empresa NÃO-financeira (CLAUDE.md): 4 indicadores de
+    # balanço (Dívida Líq/EBITDA, FCO, Margem Bruta, Liquidez Corrente), só CVM estruturada
+    # (utils/balanco_cvm.json). None pra banco (usa o alerta próprio acima) ou sem registro ainda.
+    dados = {**dados, "alertaRisco": tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"])}
+    # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
+    # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
+    # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.
+    dados = {**dados, "contextoPdfRi": utils.risco_pdf_ri.contexto_pdf_ri(curto(ticker))}
     return dados
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"

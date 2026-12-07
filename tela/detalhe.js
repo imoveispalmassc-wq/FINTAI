@@ -151,6 +151,9 @@ function montar(root, d) {
     pct: v => `${f(v, 2)}%`, pct1: v => `${f(v, 1)}%`, frac1: v => `${f(v * 100, 1)}%`,
     bi: (v, moeda) => `${moeda || d.moeda} ${qtd(v)}`, lpa: v => din(v, 2),
     reais: (v, moeda) => din(v, 2, moeda), reais4: v => din(v, 4),
+    // x1/dec2 (Alerta de Risco - Modo Conservador, empresas não-financeiras): "2,1x" (Dívida
+    // Líq/EBITDA) e "1,23" sem unidade (Liquidez Corrente - é uma razão, não tem "%"/moeda).
+    x1: v => `${f(v, 1)}x`, dec2: v => f(v, 2),
   };
   const provaMotivoHtml = m => {
     if (m.pontos && m.pontos.length) {
@@ -204,6 +207,51 @@ function montar(root, d) {
       <div class="destaque">Por que está em alerta?</div>
       ${partes.join('')}
       <div class="pf-fonte">${fonte}</div>
+    </div>`;
+  };
+  // Alerta de Risco - Modo Conservador (empresas NÃO-financeiras, d.alertaRisco): MESMO
+  // componente visual do alerta bancário (badge no topo + bloco "Por que está em alerta?" com
+  // barras/comparação/frase, `provaMotivoHtml` acima) - layout idêntico, só o conteúdo muda
+  // (Dívida Líq/EBITDA, FCO, Margem Bruta, Liquidez Corrente em vez de Inadimplência/Lucro/ROE/
+  // Dividendo). Nunca aparece junto com o alerta bancário (banco usa `d.alertaBancario`, gate
+  // `eh_banco` já decide isso em `tela/dados.py` - só 1 dos 2 tem motivos pra um ticker). Só no
+  // modo Conservador ("graham" no código) - `renderModo()` zera os 2 elementos fora dele.
+  const CLASSE_RISCO = { amarelo: 'selo-fund-1', vermelho: 'selo-fund-3', cinza: 'selo-fund-cinza' };
+  const riscoTopoHtml = () => {
+    const A = d.alertaRisco;
+    if (!A || !A.titulo || modo !== 'graham') return '';
+    const CLASSE = CLASSE_RISCO[A.nivel] || '';
+    const ICONE = A.nivel === 'vermelho' ? '⛔' : A.nivel === 'cinza' ? 'ⓘ' : '⚠';
+    const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
+    return `<div class="selo-fund-topo ${CLASSE}"><b>${ICONE} ${A.titulo}</b>${subHtml}</div>`;
+  };
+  const provaRiscoHtml = () => {
+    const A = d.alertaRisco;
+    if (!A || !A.motivos || !A.motivos.length || modo !== 'graham') return '';
+    const partes = A.motivos.map(provaMotivoHtml).filter(Boolean);
+    if (!partes.length) return '';
+    return `<div class="card pf-card" style="margin-top:10px">
+      <div class="destaque">Por que está em alerta?</div>
+      ${partes.join('')}
+      <div class="pf-fonte">Fonte: CVM, balanço estruturado (Balanço Patrimonial, DRE e DFC).</div>
+    </div>`;
+  };
+  // Contexto do PDF do RI (d.contextoPdfRi, Backlog/Distratos/Estoque parado - `utils.risco_pdf_ri`):
+  // NUNCA dispara o alerta acima, só texto simples abaixo dele - layout DIFERENTE do bloco de 4
+  // barras de propósito (pedido do usuário: "pra não confundir" com um indicador que decide cor).
+  // Some inteiro sem nenhum campo aprovado (`d.contextoPdfRi` é None/[]).
+  const contextoPdfRiHtml = () => {
+    const linhas = d.contextoPdfRi;
+    if (!linhas || !linhas.length || modo !== 'graham') return '';
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const itens = linhas.map(l => `<div class="ctx-pdf-item">
+      <b>${esc(l.titulo)}:</b> ${esc(l.valor)}${l.unidade ? ` ${esc(l.unidade)}` : ''}
+      <div class="ctx-pdf-trecho">"${esc(l.trecho)}"</div>
+      <div class="ctx-pdf-fonte">Fonte: <a href="${esc(l.link)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">${esc(l.fonte)}</a>${l.pagina ? `, ${esc(l.pagina)}` : ''}</div>
+    </div>`).join('');
+    return `<div class="card ctx-pdf-card" style="margin-top:10px">
+      <div class="destaque">Contexto do release (RI) - não validado pela CVM</div>
+      ${itens}
     </div>`;
   };
   // faixa de preço do período escolhido no gráfico: 52 semanas (padrão), 5 anos ou todo o histórico
@@ -1401,6 +1449,9 @@ function montar(root, d) {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     $('selo-fund-topo').innerHTML = topoAlertaHtml();
+    $('alerta-risco-topo').innerHTML = riscoTopoHtml();
+    $('prova-risco').innerHTML = provaRiscoHtml();
+    $('contexto-pdf-risco').innerHTML = contextoPdfRiHtml();
     renderDecisao(); renderBloco(); aoMudarModo();
     // avisa a 2ª metade (tela/detalhe_fundo.js, componente/shadow root separado) que o modo mudou,
     // pra ela aplicar a MESMA visibilidade por modo nos 3 cards que moraram pra lá - evento no
