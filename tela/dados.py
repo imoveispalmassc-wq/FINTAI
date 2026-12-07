@@ -16,7 +16,9 @@ from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
                       teto_valuation_conservador)
 from utils import dados_fixos as _df
+from utils.balanco_cvm import indicadores_do_ticker as _indicadores_risco_cvm
 from utils.banco import eh_banco
+from utils.risco_naofinanceiro import montar_alerta_risco as _montar_alerta_risco
 from utils.biblioteca import buscar_na_biblioteca
 from utils.lynch import crescimento_anual, peg, preco_lynch, regra_prejuizo, veredito
 from utils.override import guidance as guidance_oficial
@@ -1083,6 +1085,17 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco
     cards += [{**m, "cor": cor_geral} for m in ordenados_fundamentos if m.get("titulo") and m.get("texto")]
     return {"nivel": nivel, "titulo": titulo, "subtexto": subtexto, "nomeBanco": nome_banco_final,
            "motivos": ordenados, "cards": cards, "inadimplencia": inad_motivo}
+
+
+def alerta_risco_naofinanceiro(ticker_curto: str, info: dict | None) -> dict | None:
+    """Alerta de Risco - Modo Conservador, pra empresa NÃO-financeira (ver CLAUDE.md, seção sobre
+    o Alerta de Risco não-bancário - 4 indicadores de balanço, só CVM estruturada). Banco usa o
+    bloco de Inadimplência/PDD/etc. próprio (`utils.banco`/`d.alertaBancario`) - nunca os 2 ao
+    mesmo tempo pro mesmo ticker, por isso o gate `eh_banco` aqui."""
+    if eh_banco(info):
+        return None
+    indicadores = _indicadores_risco_cvm(ticker_curto)
+    return _montar_alerta_risco(indicadores)
 
 
 def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, dados_fixos: dict | None = None,
