@@ -3,8 +3,11 @@
 `utils/risco_naofinanceiro.py`/`utils/balanco_cvm.py`) direto na CVM estruturada (ITR/DFP),
 mesmo endpoint que `utils/ttm_auto.py` já usa pro TTM de lucro.
 
-ESTADO (07/12/2026): aprovados PETR4, WEGE3, AURA33 - cada ticker exigiu aprovação explícita antes
-de rodar (nunca ampliar a lista sozinho). Nunca escreve em `utils/balanco_cvm.json` sozinho - só
+ESTADO (07/12/2026): robô EM PAUSA, travado exatamente em PETR4, WEGE3, AURA33 - lista fechada,
+pedida pelo próprio usuário depois dos 3 primeiros ciclos. `montar_trimestres`/`main()` recusam
+(ValueError / exit 1) qualquer ticker fora de `TICKERS_APROVADOS`, mostrando a lista aprovada -
+nunca ampliar sozinho; próximo ticker só quando o usuário pedir, 1 por vez. Nunca escreve em
+`utils/balanco_cvm.json` sozinho - só
 imprime o relatório (JSON) pra revisão humana; quem decide gravar é uma pessoa, à mão, depois de
 conferir (mesmo espírito do fluxo "entrada única", `utils/pendente.py` - aqui simplificado porque é
 1 ticker por vez, sob comando direto do usuário).
@@ -286,7 +289,10 @@ class Trimestre:
 
 def montar_trimestres(ticker: str) -> list[Trimestre]:
     if ticker not in TICKERS_APROVADOS:
-        raise ValueError(f"{ticker}: rodar o robô pra esse ticker precisa de aprovação explícita antes.")
+        raise ValueError(
+            f"{ticker}: fora da lista aprovada. Rodar o robô pra esse ticker precisa de aprovação "
+            f"explícita antes (ver TICKERS_APROVADOS). Aprovados hoje: {', '.join(TICKERS_APROVADOS)}."
+        )
     cnpj = CNPJS[ticker]
     fonte = FonteCvm(cnpj)
 
@@ -344,7 +350,9 @@ def montar_trimestres(ticker: str) -> list[Trimestre]:
 
 def main() -> None:
     if len(sys.argv) != 2 or sys.argv[1].upper() not in TICKERS_APROVADOS:
-        print(f"Uso: python -m utils.fetch_balanco_cvm {TICKERS_APROVADOS[0]}", file=sys.stderr)
+        print(f"Uso: python -m utils.fetch_balanco_cvm <TICKER>", file=sys.stderr)
+        print(f"Tickers aprovados hoje: {', '.join(TICKERS_APROVADOS)}", file=sys.stderr)
+        print("Outro ticker exige aprovação explícita antes (ver TICKERS_APROVADOS).", file=sys.stderr)
         raise SystemExit(1)
     trimestres = montar_trimestres(sys.argv[1].upper())
     saida = [vars(t) for t in trimestres]

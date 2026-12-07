@@ -1,4 +1,6 @@
-from utils.fetch_balanco_cvm import _fatos_conta, _fatos_por_texto, _isolar
+import pytest
+
+from utils.fetch_balanco_cvm import TICKERS_APROVADOS, _fatos_conta, _fatos_por_texto, _isolar, montar_trimestres
 
 
 def _row(cd_conta, ds_conta, ini, fim, val, ordem="ÚLTIMO", versao="1"):
@@ -6,6 +8,19 @@ def _row(cd_conta, ds_conta, ini, fim, val, ordem="ÚLTIMO", versao="1"):
         "CD_CONTA": cd_conta, "DS_CONTA": ds_conta, "DT_INI_EXERC": ini, "DT_FIM_EXERC": fim,
         "VL_CONTA": str(val), "ORDEM_EXERC": ordem, "VERSAO": versao,
     }
+
+
+def test_ticker_fora_da_lista_aprovada_e_recusado_sem_rodar():
+    """Trava pedida pelo usuário (07/12/2026): robô em pausa, fechado em PETR4/WEGE3/AURA33 - um
+    ticker novo nunca pode rodar sozinho, mesmo que o CNPJ exista em algum outro dict do projeto.
+    Recusa ANTES de qualquer busca de rede (nenhum request.get chega a ser chamado) e a mensagem
+    mostra a lista aprovada, pra deixar claro que não é erro de digitação."""
+    assert TICKERS_APROVADOS == ("PETR4", "WEGE3", "AURA33")
+    with pytest.raises(ValueError) as exc:
+        montar_trimestres("VALE3")
+    assert "VALE3" in str(exc.value)
+    for aprovado in TICKERS_APROVADOS:
+        assert aprovado in str(exc.value)
 
 
 def test_metodo_de_dfc_e_por_trimestre_md_e_mi_juntos_nunca_perdem_trimestre():
