@@ -52,6 +52,20 @@ def test_menos_de_8_trimestres_em_1_indicador_vira_cinza_mesmo_que_desse_pra_cal
     assert r["nivel"] == "cinza"
 
 
+def test_empresa_sem_depreciacao_em_nenhum_trimestre_vira_cinza_inteiro_nao_parcial():
+    """Caso real AURA33 (07/12/2026): a empresa nunca divulga Depreciação separada, nem no método
+    direto (só mostra o lucro líquido, sem reconciliação) nem no indireto (some dentro de um balde
+    único "Itens que não afetam caixa", sem sub-conta). Isso faz `divida_ebitda` chegar aqui com 0
+    pontos válidos (não 1, nem "menos de 8" - ZERO), enquanto os outros 3 indicadores (FCO, Margem
+    Bruta, Liquidez Corrente) têm os 8 trimestres completos. Mesma regra da PETR4 (nenhum resultado
+    parcial): o alerta inteiro fica cinza, nunca "3 calculados + 1 cinza"."""
+    indic = _base(divida_ebitda=[])
+    r = montar_alerta_risco(indic)
+    assert r["nivel"] == "cinza"
+    assert r["titulo"] == "Dado não validado"
+    assert r["motivos"] == []
+
+
 def test_nenhum_indicador_fora_do_padrao_sem_selo():
     r = montar_alerta_risco(_base())
     assert r["nivel"] is None

@@ -69,6 +69,36 @@ def test_ebitda_ttm_zero_ou_negativo_nao_calcula_divida_ebitda():
     assert r["divida_ebitda"] == []
 
 
+def test_depreciacao_faltando_em_1_dos_4_trimestres_do_ttm_nao_calcula_divida_ebitda():
+    """Regra pedida pelo usuário pra depreciação ausente (07/12/2026): se faltar em QUALQUER UM
+    dos 4 trimestres da janela TTM, não calcula EBITDA parcial - fica sem dado pra aquele
+    trimestre (nunca soma só lucro_operacional, sem a depreciação dos 4)."""
+    trimestres = [
+        _tri("4T25", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0),
+        _tri("1T26", lucro_operacional=10.0, depreciacao_amortizacao=None, divida_bruta=100.0, caixa_equivalentes=20.0),
+        _tri("2T26", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0),
+        _tri("3T26", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0),
+    ]
+    base = {"ABCD3": {"trimestres": trimestres}}
+    r = indicadores_do_ticker("ABCD3", base=base)
+    # 1T26 sem depreciação quebra a janela TTM que termina em 3T26 (os 4 trimestres, 4T25..3T26) -
+    # sem dado nenhum pra divida_ebitda, nunca EBITDA parcial.
+    assert r["divida_ebitda"] == []
+
+
+def test_depreciacao_ausente_em_todos_os_trimestres_nunca_calcula_divida_ebitda():
+    """Caso real AURA33 (07/12/2026): empresa nunca divulga depreciação separada em NENHUM
+    trimestre (nem direto nem indireto) - não é "falta em 1 de 4", é falta em TODOS. Resultado:
+    `divida_ebitda` fica com 0 pontos válidos (nunca uma janela TTM fecha), não um valor parcial."""
+    trimestres = [
+        _tri(f"T{i}", lucro_operacional=10.0, depreciacao_amortizacao=None, divida_bruta=100.0, caixa_equivalentes=20.0)
+        for i in range(8)
+    ]
+    base = {"ABCD3": {"trimestres": trimestres}}
+    r = indicadores_do_ticker("ABCD3", base=base)
+    assert r["divida_ebitda"] == []
+
+
 def test_so_os_8_trimestres_mais_recentes():
     trimestres = [_tri(f"T{i}", fco=float(i)) for i in range(10)]
     base = {"ABCD3": {"trimestres": trimestres}}

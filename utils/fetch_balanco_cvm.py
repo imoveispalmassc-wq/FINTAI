@@ -3,11 +3,20 @@
 `utils/risco_naofinanceiro.py`/`utils/balanco_cvm.py`) direto na CVM estruturada (ITR/DFP),
 mesmo endpoint que `utils/ttm_auto.py` já usa pro TTM de lucro.
 
-ESTADO (07/12/2026): restrito a PETR4 - teste piloto aprovado pelo usuário. Rodar pra outro
-ticker exige aprovação explícita (nunca ampliar a lista sozinho). Nunca escreve em
-`utils/balanco_cvm.json` sozinho - só imprime o relatório (JSON) pra revisão humana; quem decide
-gravar é uma pessoa, à mão, depois de conferir (mesmo espírito do fluxo "entrada única",
-`utils/pendente.py` - aqui simplificado porque é 1 ticker só, sob comando direto do usuário).
+ESTADO (07/12/2026): aprovados PETR4, WEGE3, AURA33 - cada ticker exigiu aprovação explícita antes
+de rodar (nunca ampliar a lista sozinho). Nunca escreve em `utils/balanco_cvm.json` sozinho - só
+imprime o relatório (JSON) pra revisão humana; quem decide gravar é uma pessoa, à mão, depois de
+conferir (mesmo espírito do fluxo "entrada única", `utils/pendente.py` - aqui simplificado porque é
+1 ticker por vez, sob comando direto do usuário).
+
+Achado AURA33 (07/12/2026): depreciação pode faltar mesmo no método INDIRETO, não só no direto -
+algumas empresas (caso real: AURA) nunca quebram "Itens que não afetam caixa" numa sub-conta de
+Depreciação/Amortização, em NENHUM trimestre, nos 2 métodos. `_fatos_por_texto` corretamente não
+encontra nada (não é bug de busca) - o campo fica None pra sempre nessa empresa, e por consequência
+`divida_ebitda` nunca tem EBITDA TTM calculável (nenhum dos 4 trimestres fecha). Isso NÃO vira
+"3 indicadores normais + 1 cinza parcial" - a trava de 8 trimestres por indicador em
+`utils.risco_naofinanceiro.montar_alerta_risco` já cobria esse caso (decisão do usuário: manter a
+regra da PETR4, nunca resultado parcial) - o alerta inteiro fica cinza.
 
 Arquitetura (aprovada antes de codar):
     1. BPA/BPP (Ativo/Passivo): FOTO na data de cada trimestre - ativo_circulante (1.01),
@@ -44,13 +53,21 @@ from pathlib import Path
 
 import requests
 
-from utils.ttm_auto import ATIVOS, link_oficial_valido
+from utils.ttm_auto import link_oficial_valido
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_BALANCO = RAIZ / "utils" / "balanco_cvm.json"
 CABECALHO = {"User-Agent": "fintai-balanco/1.0 (+https://github.com/imoveispalmassc-wq/fintai)"}
 
-TICKERS_APROVADOS = ("PETR4", "WEGE3")  # trava: rodar pra outro ticker exige aprovação explícita antes.
+# CNPJ só deste robô - NUNCA reaproveita `utils.ttm_auto.ATIVOS` (esse dict também alimenta o robô
+# diário de TTM de lucro via GitHub Actions; colocar um ticker aqui não pode ligar aquele robô pra
+# ele sem o usuário pedir separadamente).
+CNPJS = {
+    "PETR4": "33.000.167/0001-01",
+    "WEGE3": "84.429.695/0001-11",
+    "AURA33": "07.857.093/0001-14",
+}
+TICKERS_APROVADOS = ("PETR4", "WEGE3", "AURA33")  # trava: outro ticker exige aprovação explícita antes.
 
 _FIM_TRI_LABEL = {"03-31": "1T", "06-30": "2T", "09-30": "3T", "12-31": "4T"}
 
@@ -270,8 +287,7 @@ class Trimestre:
 def montar_trimestres(ticker: str) -> list[Trimestre]:
     if ticker not in TICKERS_APROVADOS:
         raise ValueError(f"{ticker}: rodar o robô pra esse ticker precisa de aprovação explícita antes.")
-    cfg = ATIVOS[ticker]
-    cnpj = cfg["cnpj"]
+    cnpj = CNPJS[ticker]
     fonte = FonteCvm(cnpj)
 
     anos = (2024, 2025, 2026)
@@ -283,9 +299,16 @@ def montar_trimestres(ticker: str) -> list[Trimestre]:
             linhas_bpa += fonte.linhas(tipo, ano, "BPA_con_")
             linhas_bpp += fonte.linhas(tipo, ano, "BPP_con_")
             linhas_dre += fonte.linhas(tipo, ano, "DRE_con_")
-            # DFC: tenta direto, cai pro indireto - nunca mistura os 2 pro mesmo trimestre.
-            dfc_md = fonte.linhas(tipo, ano, "DFC_MD_con_")
-            linhas_dfc += dfc_md if dfc_md else fonte.linhas(tipo, ano, "DFC_MI_con_")
+            # DFC: método decidido POR TRIMESTRE, nunca pro ano inteiro (bug corrigido 07/12/2026,
+            # achado real com a AURA33: ela publica o 1T em método DIRETO e 2T/3T/4T em INDIRETO,
+            # todo ano - decidir "o ano usa direto porque o 1T tem dado" perderia 2T/3T inteiros,
+            # que só existem no arquivo indireto). Os 2 arquivos nunca têm o MESMO DT_REFER pra
+            # essa empresa (confirmado), então concatenar é seguro: "6.01" (FCO) tem o MESMO
+            # significado nos 2 métodos (convergem pro mesmo subtotal, exigência do IFRS); já a
+            # Depreciação/Amortização só existe no indireto (método direto não tem linha de
+            # reconciliação) - some sozinha pros trimestres em método direto, nunca inventada.
+            linhas_dfc += fonte.linhas(tipo, ano, "DFC_MD_con_")
+            linhas_dfc += fonte.linhas(tipo, ano, "DFC_MI_con_")
 
     receita = _isolar(_fatos_conta(linhas_dre, "3.01"))
     lucro_bruto = _isolar(_fatos_conta(linhas_dre, "3.03"))
@@ -313,7 +336,7 @@ def montar_trimestres(ticker: str) -> list[Trimestre]:
         t.passivo_circulante = valor_foto(linhas_bpp, fim, "2.01")
         t.divida_bruta, t.divida_bruta_contas = valor_divida_bruta(linhas_bpp, fim)
         link = links.get(fim, "")
-        t.fonte = f"CVM ITR/DFP (BPA/BPP/DRE/DFC), {cfg['cnpj']}"
+        t.fonte = f"CVM ITR/DFP (BPA/BPP/DRE/DFC), {cnpj}"
         t.link = link if link_oficial_valido(link) else ""
         trimestres.append(t)
     return trimestres
