@@ -178,17 +178,30 @@ def _fmt_dec(v: float) -> str:
     return f"{v:.2f}".replace(".", ",")
 
 
+def _frase_composicao(composicao: dict | None) -> str:
+    """Detalhamento da Dívida Bruta (pedido do usuário, 07/12/2026, achado com LREN3: arrendamento
+    IFRS 16 pode ser maior que o empréstimo tradicional) - nunca esconde a composição num número
+    só, mesmo quando falta (empresa sem o dado de composição salvo)."""
+    if not composicao:
+        return ""
+    emp, arr = composicao.get("emprestimos"), composicao.get("arrendamento")
+    if emp is None or arr is None:
+        return ""
+    return f" Dívida Bruta: {_fmt_bi(emp)} empréstimos + {_fmt_bi(arr)} arrendamento (IFRS 16)."
+
+
 def _frase(chave: str, pontos: list[Ponto], disparou: bool) -> str:
     ultimo = pontos[-1]
     primeiro = pontos[0]
     nota_ebitda = " EBITDA aproximado CVM, não é o EBITDA ajustado do release."
     if chave == "divida_ebitda":
+        composicao = _frase_composicao(ultimo.get("composicao"))
         if disparou:
             return (f"Dívida Líquida / EBITDA em alta: {_fmt_x(ultimo['valor'])} no {ultimo['tri']}, "
                     f"acima dos {_fmt_x(primeiro['valor'])} do {primeiro['tri']}. Dívida crescendo mais "
-                    f"que o lucro operacional.{nota_ebitda}")
+                    f"que o lucro operacional.{nota_ebitda}{composicao}")
         return (f"Dívida Líquida / EBITDA: {_fmt_x(ultimo['valor'])} no {ultimo['tri']}, dentro do "
-               f"padrão histórico da própria empresa.{nota_ebitda}")
+               f"padrão histórico da própria empresa.{nota_ebitda}{composicao}")
     if chave == "fco":
         if disparou:
             return (f"Fluxo de Caixa Operacional negativo por 2 trimestres seguidos: "

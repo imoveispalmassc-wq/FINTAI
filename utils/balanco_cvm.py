@@ -84,11 +84,16 @@ def _derivar(trimestres: list[dict], indice: int) -> dict:
     trimestre (regra 2.3: dado ausente some, nunca vira 0 nem é estimado)."""
     t = trimestres[indice]
     r = {chave: None for chave in ("divida_ebitda", "fco", "margem_bruta", "liquidez_corrente")}
+    r["divida_ebitda_composicao"] = None
     divida_bruta, caixa = t.get("divida_bruta"), t.get("caixa_equivalentes")
     if _numero(divida_bruta) and _numero(caixa):
         ebitda_ttm = _ebitda_ttm(trimestres, indice)
         if ebitda_ttm is not None and ebitda_ttm > 0:
             r["divida_ebitda"] = (divida_bruta - caixa) / ebitda_ttm
+            # Composição (empréstimo x arrendamento IFRS 16) pra tela nunca esconder num número só
+            # (pedido do usuário, 07/12/2026, achado com LREN3) - só anexada quando o indicador
+            # em si deu pra calcular, nunca inventada à parte.
+            r["divida_ebitda_composicao"] = t.get("divida_bruta_composicao")
     if _numero(t.get("fco")):
         r["fco"] = t["fco"]
     lucro_bruto, receita = t.get("lucro_bruto"), t.get("receita_liquida")
@@ -114,7 +119,12 @@ def indicadores_do_ticker(ticker_curto: str, base: dict | None = None) -> dict[s
     inicio_janela = max(0, len(trimestres) - 8)
     for i in range(inicio_janela, len(trimestres)):
         derivados = _derivar(trimestres, i)
-        for chave, valor in derivados.items():
-            if valor is not None:
-                saida[chave].append({"tri": trimestres[i]["tri"], "valor": valor})
+        for chave in saida:
+            valor = derivados.get(chave)
+            if valor is None:
+                continue
+            ponto = {"tri": trimestres[i]["tri"], "valor": valor}
+            if chave == "divida_ebitda":
+                ponto["composicao"] = derivados.get("divida_ebitda_composicao")
+            saida[chave].append(ponto)
     return saida

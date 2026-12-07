@@ -37,7 +37,7 @@ def test_divida_ebitda_usa_ebitda_ttm_dos_4_trimestres_nunca_1_isolado():
     base = {"ABCD3": {"trimestres": trimestres}}
     r = indicadores_do_ticker("ABCD3", base=base)
     # EBITDA TTM = 4 x (10+2) = 48; Dívida Líquida = 100-20 = 80; 80/48 - NUNCA 80/12 (1 trimestre só)
-    assert r["divida_ebitda"] == [{"tri": "3T26", "valor": 80.0 / 48.0}]
+    assert r["divida_ebitda"] == [{"tri": "3T26", "valor": 80.0 / 48.0, "composicao": None}]
 
 
 def test_trimestre_sem_fonte_ou_link_e_descartado_inteiro():
@@ -97,6 +97,22 @@ def test_depreciacao_ausente_em_todos_os_trimestres_nunca_calcula_divida_ebitda(
     base = {"ABCD3": {"trimestres": trimestres}}
     r = indicadores_do_ticker("ABCD3", base=base)
     assert r["divida_ebitda"] == []
+
+
+def test_divida_ebitda_carrega_composicao_emprestimo_e_arrendamento():
+    """Pedido do usuário (07/12/2026, achado com LREN3): a tela nunca pode esconder quanto da
+    Dívida Bruta é empréstimo tradicional e quanto é arrendamento (IFRS 16) - o ponto de
+    divida_ebitda carrega a composição do próprio trimestre, pronta pra UI usar."""
+    trimestres = [
+        _tri("4T25", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0),
+        _tri("1T26", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0),
+        _tri("2T26", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0),
+        _tri("3T26", lucro_operacional=10.0, depreciacao_amortizacao=2.0, divida_bruta=100.0, caixa_equivalentes=20.0,
+             divida_bruta_composicao={"emprestimos": 70.0, "arrendamento": 30.0}),
+    ]
+    base = {"ABCD3": {"trimestres": trimestres}}
+    r = indicadores_do_ticker("ABCD3", base=base)
+    assert r["divida_ebitda"][0]["composicao"] == {"emprestimos": 70.0, "arrendamento": 30.0}
 
 
 def test_so_os_8_trimestres_mais_recentes():
