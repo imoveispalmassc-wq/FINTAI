@@ -87,6 +87,48 @@ def test_divida_bruta_financiamento_por_arrendamento_singular_nunca_duplica():
     assert set(usados) == {"2.01.04", "2.02.01"}
 
 
+def test_divida_bruta_passivo_de_arrendamento_singular_e_captado_mesmo_assim():
+    """Achado real AMER3 (07/12/2026): a empresa chama a linha separada só de "Passivo de
+    arrendamento" (SINGULAR, mas é uma conta separada, fora da árvore de Empréstimos) - nem
+    "arrendamentos a pagar" nem "arrendamentos" (plural) bateriam nela. A distinção real não é
+    singular/plural - é o texto exato de cada caso."""
+    linhas = [
+        _row("2.01.04", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 100),
+        _row("2.01.05.02.07", "Passivo de arrendamento", "2026-09-30", "2026-09-30", 1),
+        _row("2.02.01", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 50),
+        _row("2.02.02.02.05", "Passivo de arrendamento", "2026-09-30", "2026-09-30", 3),
+    ]
+    total, usados, composicao = valor_divida_bruta(linhas, "2026-09-30")
+    assert composicao == {"emprestimos": 150.0, "arrendamento": 4.0}
+    assert total == 154.0
+
+
+def test_divida_bruta_financiamento_por_arrendamento_singular_generico_nunca_bate():
+    """"Financiamento por Arrendamento" (sub-conta dentro da árvore de Empréstimos, já incluída na
+    conta-pai) nunca deve bater nem em "arrendamentos" nem em "passivo de arrendamento" - são
+    textos distintos, sem sobreposição de substring."""
+    linhas = [
+        _row("2.01.04", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 100),  # já inclui o filho abaixo
+        _row("2.01.04.03", "Financiamento por Arrendamento", "2026-09-30", "2026-09-30", 30),
+        _row("2.02.01", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 20),
+    ]
+    total, usados, composicao = valor_divida_bruta(linhas, "2026-09-30")
+    assert composicao["arrendamento"] == 0.0
+
+
+def test_divida_bruta_mesma_conta_batendo_em_2_termos_conta_1_vez_so():
+    """Uma conta cujo texto bate em "arrendamentos" E "passivo de arrendamento" ao mesmo tempo
+    (hipotético: "Passivo de arrendamentos") não pode ser somada 2x - dedup por CD_CONTA."""
+    linhas = [
+        _row("2.01.04", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 100),
+        _row("2.01.05.02.07", "Passivo de arrendamentos", "2026-09-30", "2026-09-30", 50),
+        _row("2.02.01", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 20),
+    ]
+    total, usados, composicao = valor_divida_bruta(linhas, "2026-09-30")
+    assert composicao == {"emprestimos": 120.0, "arrendamento": 50.0}
+    assert total == 170.0
+
+
 def test_divida_bruta_2_contas_arrendamento_no_mesmo_nivel_trava_ambiguidade():
     linhas = [
         _row("2.01.04", "Empréstimos e Financiamentos", "2026-09-30", "2026-09-30", 100),
@@ -102,7 +144,7 @@ def test_ticker_fora_da_lista_aprovada_e_recusado_sem_rodar():
     ticker novo nunca pode rodar sozinho, mesmo que o CNPJ exista em algum outro dict do projeto.
     Recusa ANTES de qualquer busca de rede (nenhum request.get chega a ser chamado) e a mensagem
     mostra a lista aprovada, pra deixar claro que não é erro de digitação."""
-    assert TICKERS_APROVADOS == ("PETR4", "WEGE3", "AURA33", "LREN3")
+    assert TICKERS_APROVADOS == ("PETR4", "WEGE3", "AURA33", "LREN3", "AMER3")
     with pytest.raises(ValueError) as exc:
         montar_trimestres("VALE3")
     assert "VALE3" in str(exc.value)
