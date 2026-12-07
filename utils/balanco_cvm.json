@@ -13,6 +13,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 308955000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 57689000000.0,
         "ativo_circulante": 165964000000.0,
         "passivo_circulante": 153876000000.0,
@@ -32,6 +36,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 331473000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 43829000000.0,
         "ativo_circulante": 159310000000.0,
         "passivo_circulante": 177972000000.0,
@@ -51,6 +59,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 322157000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 47367000000.0,
         "ativo_circulante": 167371000000.0,
         "passivo_circulante": 178932000000.0,
@@ -70,6 +82,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 373467000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 20254000000.0,
         "ativo_circulante": 135212000000.0,
         "passivo_circulante": 194808000000.0,
@@ -89,6 +105,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 370314000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 26960000000.0,
         "ativo_circulante": 124853000000.0,
         "passivo_circulante": 173828000000.0,
@@ -108,6 +128,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 371437000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 38177000000.0,
         "ativo_circulante": 135859000000.0,
         "passivo_circulante": 179180000000.0,
@@ -127,6 +151,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 376083000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 47675000000.0,
         "ativo_circulante": 149361000000.0,
         "passivo_circulante": 182367000000.0,
@@ -146,6 +174,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 384025000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 35608000000.0,
         "ativo_circulante": 140026000000.0,
         "passivo_circulante": 198368000000.0,
@@ -165,6 +197,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 371691000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 34294000000.0,
         "ativo_circulante": 140533000000.0,
         "passivo_circulante": 189166000000.0,
@@ -184,6 +220,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 366533000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 33560000000.0,
         "ativo_circulante": 154971000000.0,
         "passivo_circulante": 181372000000.0,
@@ -203,6 +243,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 362505000000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 35569000000.0,
         "ativo_circulante": 181761000000.0,
         "passivo_circulante": 202387000000.0,
@@ -221,11 +265,17 @@
         "lucro_bruto": 2670704000.0,
         "lucro_operacional": 1603347000.0,
         "depreciacao_amortizacao": 166533000.0,
-        "divida_bruta": 2685099000.0,
+        "divida_bruta": 3293864000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2685099000.0,
+          "arrendamento": 608765000.0
+        },
         "caixa_equivalentes": 5921085000.0,
         "ativo_circulante": 21484977000.0,
         "passivo_circulante": 11688883000.0,
@@ -240,11 +290,17 @@
         "lucro_bruto": 3126195000.0,
         "lucro_operacional": 1931290000.0,
         "depreciacao_amortizacao": 189524000.0,
-        "divida_bruta": 4180977000.0,
+        "divida_bruta": 4941285000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 4180977000.0,
+          "arrendamento": 760308000.0
+        },
         "caixa_equivalentes": 6610785000.0,
         "ativo_circulante": 25019368000.0,
         "passivo_circulante": 14218966000.0,
@@ -259,11 +315,17 @@
         "lucro_bruto": 3398719000.0,
         "lucro_operacional": 2012841000.0,
         "depreciacao_amortizacao": 211758000.0,
-        "divida_bruta": 3027026000.0,
+        "divida_bruta": 3776237000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 3027026000.0,
+          "arrendamento": 749211000.0
+        },
         "caixa_equivalentes": 5474203000.0,
         "ativo_circulante": 23752129000.0,
         "passivo_circulante": 13328901000.0,
@@ -278,11 +340,17 @@
         "lucro_bruto": 3618227000.0,
         "lucro_operacional": 2143050000.0,
         "depreciacao_amortizacao": 244670000.0,
-        "divida_bruta": 3595237000.0,
+        "divida_bruta": 4418355000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 3595237000.0,
+          "arrendamento": 823118000.0
+        },
         "caixa_equivalentes": 7347599000.0,
         "ativo_circulante": 27221359000.0,
         "passivo_circulante": 15454265000.0,
@@ -297,11 +365,17 @@
         "lucro_bruto": 3316020000.0,
         "lucro_operacional": 1943387000.0,
         "depreciacao_amortizacao": 229607000.0,
-        "divida_bruta": 3235284000.0,
+        "divida_bruta": 3998317000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 3235284000.0,
+          "arrendamento": 763033000.0
+        },
         "caixa_equivalentes": 4989220000.0,
         "ativo_circulante": 25120512000.0,
         "passivo_circulante": 14715666000.0,
@@ -316,11 +390,17 @@
         "lucro_bruto": 3435581000.0,
         "lucro_operacional": 2021942000.0,
         "depreciacao_amortizacao": 237597000.0,
-        "divida_bruta": 2584148000.0,
+        "divida_bruta": 3352291000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2584148000.0,
+          "arrendamento": 768143000.0
+        },
         "caixa_equivalentes": 4983527000.0,
         "ativo_circulante": 25299344000.0,
         "passivo_circulante": 14256179000.0,
@@ -335,11 +415,17 @@
         "lucro_bruto": 3448548000.0,
         "lucro_operacional": 2036845000.0,
         "depreciacao_amortizacao": 238654000.0,
-        "divida_bruta": 3850855000.0,
+        "divida_bruta": 4617109000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 3850855000.0,
+          "arrendamento": 766254000.0
+        },
         "caixa_equivalentes": 6416587000.0,
         "ativo_circulante": 26776141000.0,
         "passivo_circulante": 15054797000.0,
@@ -354,11 +440,17 @@
         "lucro_bruto": 3481484000.0,
         "lucro_operacional": 1996567000.0,
         "depreciacao_amortizacao": 295438000.0,
-        "divida_bruta": 4590822000.0,
+        "divida_bruta": 5437975000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 4590822000.0,
+          "arrendamento": 847153000.0
+        },
         "caixa_equivalentes": 6296498000.0,
         "ativo_circulante": 26910845000.0,
         "passivo_circulante": 17386401000.0,
@@ -373,11 +465,17 @@
         "lucro_bruto": 2995816000.0,
         "lucro_operacional": 1848752000.0,
         "depreciacao_amortizacao": 254050000.0,
-        "divida_bruta": 4092481000.0,
+        "divida_bruta": 4866904000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 4092481000.0,
+          "arrendamento": 774423000.0
+        },
         "caixa_equivalentes": 6360547000.0,
         "ativo_circulante": 27341315000.0,
         "passivo_circulante": 17662876000.0,
@@ -392,11 +490,17 @@
         "lucro_bruto": 3372575000.0,
         "lucro_operacional": 1956643000.0,
         "depreciacao_amortizacao": 255987000.0,
-        "divida_bruta": 5066346000.0,
+        "divida_bruta": 5834735000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 5066346000.0,
+          "arrendamento": 768389000.0
+        },
         "caixa_equivalentes": 7750256000.0,
         "ativo_circulante": 30055127000.0,
         "passivo_circulante": 18925658000.0,
@@ -411,11 +515,17 @@
         "lucro_bruto": 3570493000.0,
         "lucro_operacional": 2082525000.0,
         "depreciacao_amortizacao": 262642000.0,
-        "divida_bruta": 3754445000.0,
+        "divida_bruta": 4546537000.0,
         "divida_bruta_contas": [
           "2.01.04",
-          "2.02.01"
+          "2.01.05.02.07",
+          "2.02.01",
+          "2.02.02.02.05"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 3754445000.0,
+          "arrendamento": 792092000.0
+        },
         "caixa_equivalentes": 5484016000.0,
         "ativo_circulante": 28416086000.0,
         "passivo_circulante": 18461100000.0,
@@ -439,6 +549,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 1633947000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1069517000.0,
         "ativo_circulante": 1796034000.0,
         "passivo_circulante": 900880000.0,
@@ -458,6 +572,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 1858990000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1067103000.0,
         "ativo_circulante": 1753805000.0,
         "passivo_circulante": 1128857000.0,
@@ -477,6 +595,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 1855400000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1067713000.0,
         "ativo_circulante": 1830175000.0,
         "passivo_circulante": 1626192000.0,
@@ -496,6 +618,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2743833000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1673091000.0,
         "ativo_circulante": 2410879000.0,
         "passivo_circulante": 1556144000.0,
@@ -515,6 +641,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2685552000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1137335000.0,
         "ativo_circulante": 1915344000.0,
         "passivo_circulante": 1630210000.0,
@@ -534,6 +664,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2476939000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 916454000.0,
         "ativo_circulante": 1642832000.0,
         "passivo_circulante": 1460590000.0,
@@ -553,6 +687,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2285806000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1869032000.0,
         "ativo_circulante": 2703721000.0,
         "passivo_circulante": 1673359000.0,
@@ -572,6 +710,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2262411000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1573995000.0,
         "ativo_circulante": 2819904000.0,
         "passivo_circulante": 2895659000.0,
@@ -591,6 +733,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2134986000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1397698000.0,
         "ativo_circulante": 2693955000.0,
         "passivo_circulante": 2745394000.0,
@@ -610,6 +756,10 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 2284143000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 1285464000.0,
         "ativo_circulante": 2558271000.0,
         "passivo_circulante": 2403117000.0,
@@ -629,12 +779,295 @@
           "2.01.04",
           "2.02.01"
         ],
+        "divida_bruta_composicao": {
+          "emprestimos": 3271676000.0,
+          "arrendamento": 0.0
+        },
         "caixa_equivalentes": 2166886000.0,
         "ativo_circulante": 3519598000.0,
         "passivo_circulante": 2701021000.0,
         "fco": 863524000.0,
         "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 07.857.093/0001-14",
         "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162081"
+      }
+    ]
+  },
+  "LREN3": {
+    "trimestres": [
+      {
+        "tri": "1T24",
+        "fim": "2024-03-31",
+        "receita_liquida": 2908249000.0,
+        "lucro_bruto": 1769515000.0,
+        "lucro_operacional": 76210000.0,
+        "depreciacao_amortizacao": 307311000.0,
+        "divida_bruta": 4108079000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 1414575000.0,
+          "arrendamento": 2693504000.0
+        },
+        "caixa_equivalentes": 1965874000.0,
+        "ativo_circulante": 10827084000.0,
+        "passivo_circulante": 6560820000.0,
+        "fco": 493065000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=136671"
+      },
+      {
+        "tri": "2T24",
+        "fim": "2024-06-30",
+        "receita_liquida": 3520391000.0,
+        "lucro_bruto": 2157569000.0,
+        "lucro_operacional": 354718000.0,
+        "depreciacao_amortizacao": 310660000.0,
+        "divida_bruta": 3896444000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 1255009000.0,
+          "arrendamento": 2641435000.0
+        },
+        "caixa_equivalentes": 1832734000.0,
+        "ativo_circulante": 11159253000.0,
+        "passivo_circulante": 6724844000.0,
+        "fco": 520509000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=140580"
+      },
+      {
+        "tri": "3T24",
+        "fim": "2024-09-30",
+        "receita_liquida": 3390509000.0,
+        "lucro_bruto": 2042727000.0,
+        "lucro_operacional": 272953000.0,
+        "depreciacao_amortizacao": 308349000.0,
+        "divida_bruta": 3742768000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 1186085000.0,
+          "arrendamento": 2556683000.0
+        },
+        "caixa_equivalentes": 1784367000.0,
+        "ativo_circulante": 11223346000.0,
+        "passivo_circulante": 6825304000.0,
+        "fco": 512619000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=142690"
+      },
+      {
+        "tri": "4T24",
+        "fim": "2024-12-31",
+        "receita_liquida": 4617217000.0,
+        "lucro_bruto": 2772138000.0,
+        "lucro_operacional": 555462000.0,
+        "depreciacao_amortizacao": 317934000.0,
+        "divida_bruta": 3576911000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 945500000.0,
+          "arrendamento": 2631411000.0
+        },
+        "caixa_equivalentes": 1926110000.0,
+        "ativo_circulante": 12316659000.0,
+        "passivo_circulante": 7647557000.0,
+        "fco": 960814000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=144903"
+      },
+      {
+        "tri": "1T25",
+        "fim": "2025-03-31",
+        "receita_liquida": 3257576000.0,
+        "lucro_bruto": 2021470000.0,
+        "lucro_operacional": 273006000.0,
+        "depreciacao_amortizacao": 316463000.0,
+        "divida_bruta": 2990956000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 424456000.0,
+          "arrendamento": 2566500000.0
+        },
+        "caixa_equivalentes": 915570000.0,
+        "ativo_circulante": 10556391000.0,
+        "passivo_circulante": 6322978000.0,
+        "fco": 419922000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=147068"
+      },
+      {
+        "tri": "2T25",
+        "fim": "2025-06-30",
+        "receita_liquida": 4167566000.0,
+        "lucro_bruto": 2603800000.0,
+        "lucro_operacional": 557901000.0,
+        "depreciacao_amortizacao": 334569000.0,
+        "divida_bruta": 3101498000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 590597000.0,
+          "arrendamento": 2510901000.0
+        },
+        "caixa_equivalentes": 833472000.0,
+        "ativo_circulante": 10994642000.0,
+        "passivo_circulante": 6313301000.0,
+        "fco": 402197000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=151202"
+      },
+      {
+        "tri": "3T25",
+        "fim": "2025-09-30",
+        "receita_liquida": 3563472000.0,
+        "lucro_bruto": 2186090000.0,
+        "lucro_operacional": 278703000.0,
+        "depreciacao_amortizacao": 318566000.0,
+        "divida_bruta": 2869152000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 373879000.0,
+          "arrendamento": 2495273000.0
+        },
+        "caixa_equivalentes": 866881000.0,
+        "ativo_circulante": 10617415000.0,
+        "passivo_circulante": 6036040000.0,
+        "fco": 1032839000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=152754"
+      },
+      {
+        "tri": "4T25",
+        "fim": "2025-12-31",
+        "receita_liquida": 4840846000.0,
+        "lucro_bruto": 2956522000.0,
+        "lucro_operacional": 687550000.0,
+        "depreciacao_amortizacao": 321360000.0,
+        "divida_bruta": 2885366000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 379875000.0,
+          "arrendamento": 2505491000.0
+        },
+        "caixa_equivalentes": 978066000.0,
+        "ativo_circulante": 11633757000.0,
+        "passivo_circulante": 6866734000.0,
+        "fco": 946999000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155117"
+      },
+      {
+        "tri": "1T26",
+        "fim": "2026-03-31",
+        "receita_liquida": 3365695000.0,
+        "lucro_bruto": 2127535000.0,
+        "lucro_operacional": 289452000.0,
+        "depreciacao_amortizacao": 327742000.0,
+        "divida_bruta": 2895010000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 399040000.0,
+          "arrendamento": 2495970000.0
+        },
+        "caixa_equivalentes": 1013229000.0,
+        "ativo_circulante": 10955027000.0,
+        "passivo_circulante": 6172158000.0,
+        "fco": 661644000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156873"
+      },
+      {
+        "tri": "2T26",
+        "fim": "2026-06-30",
+        "receita_liquida": 4201496000.0,
+        "lucro_bruto": 2630544000.0,
+        "lucro_operacional": 526619000.0,
+        "depreciacao_amortizacao": 328671000.0,
+        "divida_bruta": 3287978000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 757830000.0,
+          "arrendamento": 2530148000.0
+        },
+        "caixa_equivalentes": 1215940000.0,
+        "ativo_circulante": 11276420000.0,
+        "passivo_circulante": 6659043000.0,
+        "fco": 643010000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160266"
+      },
+      {
+        "tri": "3T26",
+        "fim": "2026-09-30",
+        "receita_liquida": 3521992000.0,
+        "lucro_bruto": 2169227000.0,
+        "lucro_operacional": 247804000.0,
+        "depreciacao_amortizacao": 331232000.0,
+        "divida_bruta": 3384488000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.01.05.02.09",
+          "2.02.01",
+          "2.02.02.02.05"
+        ],
+        "divida_bruta_composicao": {
+          "emprestimos": 847129000.0,
+          "arrendamento": 2537359000.0
+        },
+        "caixa_equivalentes": 1310447000.0,
+        "ativo_circulante": 11060183000.0,
+        "passivo_circulante": 6604707000.0,
+        "fco": 871422000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 92.754.738/0001-62",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162059"
       }
     ]
   }

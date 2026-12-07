@@ -85,6 +85,30 @@ def test_divida_ebitda_acima_do_percentil_75_dispara_amarelo():
     assert "EBITDA aproximado CVM" in m["frase"]
 
 
+def test_divida_ebitda_disparado_mostra_composicao_emprestimo_e_arrendamento_na_frase():
+    """Pedido do usuário (07/12/2026, achado com LREN3): quando Dívida Líq/EBITDA dispara, a frase
+    mostrada na tela tem que detalhar quanto é empréstimo e quanto é arrendamento (IFRS 16) -
+    nunca um número só escondendo a composição."""
+    valores = [1.5, 1.6, 1.7, 1.9, 2.1, 2.3, 3.1, 3.8]
+    pontos = _pontos(valores)
+    pontos[-1]["composicao"] = {"emprestimos": 1e9, "arrendamento": 3e9}
+    r = montar_alerta_risco(_base(divida_ebitda=pontos))
+    assert r["nivel"] == "amarelo"
+    frase = r["motivos"][0]["frase"]
+    assert "Dívida Bruta" in frase
+    assert "R$ 1,00 bi empréstimos" in frase
+    assert "R$ 3,00 bi arrendamento (IFRS 16)" in frase
+
+
+def test_divida_ebitda_disparado_sem_composicao_salva_nao_quebra_a_frase():
+    """Dado antigo sem composição salva (trimestre gravado antes da regra nova) - a frase some a
+    parte de composição, nunca quebra nem inventa número."""
+    valores = [1.5, 1.6, 1.7, 1.9, 2.1, 2.3, 3.1, 3.8]
+    r = montar_alerta_risco(_base(divida_ebitda=_pontos(valores)))
+    assert r["nivel"] == "amarelo"
+    assert "Dívida Bruta" not in r["motivos"][0]["frase"]
+
+
 def test_divida_ebitda_caixa_liquido_nunca_dispara_mesmo_com_percentil_alto():
     # dados reais da WEGE3 (07/12/2026): empresa sempre com caixa líquido (dívida líquida < 0);
     # sem a trava, o percentil do atual bateria 87,5 (>75, "disparava"); com caixa líquido, nunca.

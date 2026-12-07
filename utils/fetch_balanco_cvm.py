@@ -69,8 +69,9 @@ CNPJS = {
     "PETR4": "33.000.167/0001-01",
     "WEGE3": "84.429.695/0001-11",
     "AURA33": "07.857.093/0001-14",
+    "LREN3": "92.754.738/0001-62",
 }
-TICKERS_APROVADOS = ("PETR4", "WEGE3", "AURA33")  # trava: outro ticker exige aprovação explícita antes.
+TICKERS_APROVADOS = ("PETR4", "WEGE3", "AURA33", "LREN3")  # trava: outro ticker exige aprovação explícita antes.
 
 _FIM_TRI_LABEL = {"03-31": "1T", "06-30": "2T", "09-30": "3T", "12-31": "4T"}
 
@@ -200,41 +201,83 @@ def valor_foto(linhas: list[dict], dt_refer: str, cd_conta: str) -> float | None
     return None
 
 
-def valor_divida_bruta(linhas_bpp: list[dict], dt_refer: str) -> tuple[float | None, list[str]]:
-    """Soma 'Empréstimos e Financiamentos' em 2.01.* (circulante) + 2.02.* (não circulante), SÓ a
-    conta mais rasa que bate em cada prefixo (nunca pai+filho). Devolve (valor, [CD_CONTA usados])
-    - levanta ErroAmbiguidade se houver 2+ contas no MESMO nível raso dentro do mesmo prefixo."""
-    termo = "emprestimos e financiamentos"
+def _conta_rasa_por_termo(linhas_bpp: list[dict], dt_refer: str, prefixo: str, termo: str,
+                           rotulo: str) -> tuple[str, float] | None:
+    """Dentro de `prefixo.*`, acha a conta MAIS RASA cujo texto bate com `termo` (nunca pai+filho).
+    None se não achar nenhuma (empresa sem essa linha - decidido pelo chamador se isso é "zero" ou
+    "trava"). ErroAmbiguidade se 2+ contas no MESMO nível raso baterem."""
+    candidatos = []
+    for row in linhas_bpp:
+        if (row.get("ORDEM_EXERC") or "").upper() not in ("ÚLTIMO", "ULTIMO"):
+            continue
+        if row.get("DT_FIM_EXERC") != dt_refer and row.get("DT_REFER") != dt_refer:
+            continue
+        conta = row.get("CD_CONTA", "")
+        if not conta.startswith(prefixo + "."):
+            continue
+        desc = _sem_acento((row.get("DS_CONTA") or "").lower())
+        if termo not in desc:
+            continue
+        candidatos.append((conta.count("."), conta, float(row["VL_CONTA"]) * _escala(row)))
+    if not candidatos:
+        return None
+    nivel_min = min(c[0] for c in candidatos)
+    no_nivel_min = [c for c in candidatos if c[0] == nivel_min]
+    if len(no_nivel_min) > 1:
+        raise ErroAmbiguidade(
+            f"{prefixo}: {len(no_nivel_min)} contas no mesmo nível batem em "
+            f"'{rotulo}': {[c[1] for c in no_nivel_min]} - "
+            "preciso de decisão humana, não somo nem escolho sozinho."
+        )
+    _, conta, val = no_nivel_min[0]
+    return conta, val
+
+
+def valor_divida_bruta(linhas_bpp: list[dict], dt_refer: str) -> tuple[float | None, list[str], dict | None]:
+    """Dívida Bruta = Empréstimos e Financiamentos + Arrendamentos a pagar (IFRS 16) - regra pedida
+    pelo usuário 07/12/2026, achado real com LREN3: o passivo de arrendamento de loja alugada (IFRS
+    16) é reportado numa linha SEPARADA, dentro de "Outras Obrigações" (não dentro da árvore de
+    "Empréstimos e Financiamentos"), e pode ser maior que a dívida financeira tradicional - ignorar
+    arrendamento subestimava a dívida real de empresas com muitas lojas/imóveis alugados.
+
+    Busca pelo texto "arrendamentos" (PLURAL, achado 07/12/2026: WEGE3 chama a linha só de
+    "Arrendamentos", sem "a pagar" - "arrendamentos a pagar" sozinho perderia R$792 milhões dela).
+    NUNCA usa "arrendamento" no singular - PETR4/AURA33 têm uma sub-conta "Financiamento por
+    Arrendamento" (singular) DENTRO da árvore de "Empréstimos e Financiamentos", já incluída no
+    valor que pegamos daquela conta-pai; buscar o singular também somaria esse valor de novo, por
+    fora, duplicando. Confirmado nos 3 tickers: plural = linha separada (fora da árvore de
+    empréstimos); singular = sub-item já contado dentro dela.
+
+    "Empréstimos e Financiamentos" continua OBRIGATÓRIO por prefixo (2.01/2.02) - se não achar,
+    trava a Dívida Bruta inteira em None (estrutura desconhecida, não adivinha onde está a dívida
+    financeira). "Arrendamentos" (plural) é OPCIONAL - empresa sem essa linha simplesmente não tem
+    passivo de arrendamento relevante fora da árvore de empréstimos (soma 0, não trava).
+
+    Devolve (valor_total, [CD_CONTA usados], {"emprestimos": valor, "arrendamento": valor}) - a
+    composição é pra tela mostrar o detalhamento, nunca esconder quanto é empréstimo e quanto é
+    arrendamento num número só. `valor_total`/composição None se "Empréstimos e Financiamentos"
+    não foi achado em algum prefixo."""
     total = 0.0
     usados: list[str] = []
+    breakdown = {"emprestimos": 0.0, "arrendamento": 0.0}
     for prefixo in ("2.01", "2.02"):
-        candidatos = []
-        for row in linhas_bpp:
-            if (row.get("ORDEM_EXERC") or "").upper() not in ("ÚLTIMO", "ULTIMO"):
-                continue
-            if row.get("DT_FIM_EXERC") != dt_refer and row.get("DT_REFER") != dt_refer:
-                continue
-            conta = row.get("CD_CONTA", "")
-            if not conta.startswith(prefixo + "."):
-                continue
-            desc = _sem_acento((row.get("DS_CONTA") or "").lower())
-            if termo not in desc:
-                continue
-            candidatos.append((conta.count("."), conta, float(row["VL_CONTA"]) * _escala(row)))
-        if not candidatos:
-            return None, usados
-        nivel_min = min(c[0] for c in candidatos)
-        no_nivel_min = [c for c in candidatos if c[0] == nivel_min]
-        if len(no_nivel_min) > 1:
-            raise ErroAmbiguidade(
-                f"{prefixo}: {len(no_nivel_min)} contas no mesmo nível batem em "
-                f"'Empréstimos e Financiamentos': {[c[1] for c in no_nivel_min]} - "
-                "preciso de decisão humana, não somo nem escolho sozinho."
-            )
-        _, conta, val = no_nivel_min[0]
+        emp = _conta_rasa_por_termo(linhas_bpp, dt_refer, prefixo, "emprestimos e financiamentos",
+                                     "Empréstimos e Financiamentos")
+        if emp is None:
+            return None, [], None
+        conta, val = emp
         total += val
         usados.append(conta)
-    return total, usados
+        breakdown["emprestimos"] += val
+
+        arr = _conta_rasa_por_termo(linhas_bpp, dt_refer, prefixo, "arrendamentos",
+                                     "Arrendamentos (plural)")
+        if arr is not None:
+            conta, val = arr
+            total += val
+            usados.append(conta)
+            breakdown["arrendamento"] += val
+    return total, usados, breakdown
 
 
 def _isolar(fatos: list[dict]) -> dict[str, dict]:
@@ -279,6 +322,7 @@ class Trimestre:
     depreciacao_amortizacao: float | None = None
     divida_bruta: float | None = None
     divida_bruta_contas: list[str] = field(default_factory=list)
+    divida_bruta_composicao: dict | None = None  # {"emprestimos": valor, "arrendamento": valor}
     caixa_equivalentes: float | None = None
     ativo_circulante: float | None = None
     passivo_circulante: float | None = None
@@ -340,7 +384,7 @@ def montar_trimestres(ticker: str) -> list[Trimestre]:
         t.caixa_equivalentes = valor_foto(linhas_bpa, fim, "1.01.01")
         t.ativo_circulante = valor_foto(linhas_bpa, fim, "1.01")
         t.passivo_circulante = valor_foto(linhas_bpp, fim, "2.01")
-        t.divida_bruta, t.divida_bruta_contas = valor_divida_bruta(linhas_bpp, fim)
+        t.divida_bruta, t.divida_bruta_contas, t.divida_bruta_composicao = valor_divida_bruta(linhas_bpp, fim)
         link = links.get(fim, "")
         t.fonte = f"CVM ITR/DFP (BPA/BPP/DRE/DFC), {cnpj}"
         t.link = link if link_oficial_valido(link) else ""
