@@ -436,7 +436,59 @@ function montar(root, d) {
       const X = i => x0 + (x1 - x0) * (n === 1 ? 0 : i / (n - 1));
       ctx.font = '11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
 
-      // zonas, linhas e rótulos: nos modos Graham e Lynch
+      // eixo Y
+      const yPreco = Y(d.preco);
+      ctx.textAlign = 'left';
+      for (let k = 0; k < 6; k++) {
+        const v = vmin + (vmax - vmin) * k / 5, y = Y(v);
+        ctx.strokeStyle = '#26314766'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
+        if (modo !== 'simons' && Math.abs(y - yPreco) > 13) { ctx.fillStyle = css('--suave'); ctx.fillText(f(v), x1 + 7, y); }
+      }
+
+      // volume
+      const vm = Math.max(...s.v, 1), bw = Math.max(1, (x1 - x0) / n * 0.6);
+      ctx.fillStyle = '#8c99b040';
+      for (let i = 0; i < n; i++) { if (i / (n - 1) > prog) break; const h = s.v[i] / vm * volH; ctx.fillRect(X(i) - bw / 2, yBase - h, bw, h); }
+
+      // preço
+      ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, 0, (x1 - x0) * prog + 4, H); ctx.clip();
+      if (velas) {
+        const cw = Math.max(1.5, (x1 - x0) / n * 0.62);
+        for (let i = 0; i < n; i++) {
+          const a = tem(s.o[i]) ? s.o[i] : s.c[i], c = s.c[i];
+          ctx.strokeStyle = ctx.fillStyle = c >= a ? css('--verde') : css('--vermelho'); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(X(i), Y(hi[i])); ctx.lineTo(X(i), Y(lo[i])); ctx.stroke();
+          ctx.fillRect(X(i) - cw / 2, Math.min(Y(a), Y(c)), cw, Math.max(1, Math.abs(Y(a) - Y(c))));
+        }
+      } else {
+        ctx.beginPath(); s.c.forEach((c, i) => (i ? ctx.lineTo(X(i), Y(c)) : ctx.moveTo(X(i), Y(c))));
+        ctx.strokeStyle = css('--azul'); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.lineTo(x1, yPlot); ctx.lineTo(x0, yPlot); ctx.closePath();
+        const g = ctx.createLinearGradient(0, yTop, 0, yPlot); g.addColorStop(0, '#5b8def55'); g.addColorStop(1, '#5b8def00');
+        ctx.fillStyle = g; ctx.fill();
+      }
+      ctx.restore();
+
+      // linha e etiqueta do preço atual - azul sólida (28/11/2026: antes era tracejada branca,
+      // ficava confundindo com a linha cinza tracejada "Neutra" quando os dois valores ficam perto)
+      if (yPreco > yTop - 6 && yPreco < yPlot) {
+        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(x0, yPreco); ctx.lineTo(x1, yPreco); ctx.stroke();
+        const etq = f(d.preco); ctx.font = '600 11px Inter, system-ui, sans-serif';
+        const ew = ctx.measureText(etq).width + 12;
+        ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.roundRect(x1 + 2, yPreco - 10, ew, 20, 7); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(etq, x1 + 8, yPreco + 0.5);
+      }
+
+      // zonas, linhas e rótulos: nos modos Graham e Lynch - desenhado DEPOIS do preço (área e linha
+      // acima), nunca antes. Bug relatado pelo usuário com print, 06/12/2026 (ABCB4): "Neutra 25,01"
+      // aparecia cortada/ilegível em cima da linha e da área preenchida do preço - antes essas
+      // zonas/linhas/rótulos eram desenhadas ANTES do preço, então a área semi-transparente e a
+      // própria linha do preço (desenhadas depois, por cima) lavavam o texto. Correção: inverte a
+      // ordem (preço primeiro, zonas/rótulos por cima, igual o modo Simons já fazia) e cada rótulo
+      // ganha uma "pílula" de fundo opaco atrás do texto (mesma técnica do modo Simons, abaixo) -
+      // garante legibilidade mesmo cruzando a área do preço, sem precisar mover o traço real (regra
+      // 2.5 do CLAUDE.md: só o texto pode se afastar, nunca o traço que representa o valor).
       if (modo !== 'simons') {
       const LPg = modo === 'lynch' && d.lynch && d.lynch.preco;
       const Cg = modo === 'graham' && d.conservadorFaixa;
@@ -511,76 +563,75 @@ function montar(root, d) {
       // sobrepor o rótulo vizinho. Quando o texto precisa sair da altura do traço, um conector
       // vertical curto liga os dois (senão ficaria ambíguo de qual traço é aquele rótulo).
       linhas.forEach(r => { r.yTxt = r.y; });
-      linhas.sort((a, b) => a.yTxt - b.yTxt);
-      linhas.forEach((r, k) => { if (k && r.yTxt - linhas[k - 1].yTxt < FOLGA_MIN_LINHA) r.yTxt = linhas[k - 1].yTxt + FOLGA_MIN_LINHA; });
-      // A cascata de afastar texto só empurra pra baixo - com muitos rótulos próximos (ex. PETR4:
-      // Faixa superior + Média 200d + Faixa neutra + Faixa inferior 1/2/3, 6 linhas competindo pelo
-      // mesmo espaço depois da Faixa neutra virar uma linha própria), o último podia passar do fundo
-      // da área visível (yPlot, onde o clip() abaixo corta) e sumir da tela sem aviso nenhum. Desloca
-      // TODOS os textos pra cima juntos (mantém a distância entre eles) até o último caber.
-      const sobra = linhas.length ? linhas[linhas.length - 1].yTxt - yPlot : 0;
-      if (sobra > 0) linhas.forEach(r => { r.yTxt -= sobra; });
+      // 2º bug, mesma família (relatado pelo usuário com print, 07/12/2026, ABCB4): mesmo com o
+      // traço certo, uma cascata ÚNICA (de cima pra baixo, ignorando onde está o preço) podia
+      // empurrar o RÓTULO de "Média 200d" (24,92, valor ACIMA do preço 23,87) pra tão baixo que ele
+      // passava por baixo da própria linha do preço atual - dava a impressão de "Média 200d abaixo
+      // do preço", o contrário do real, mesmo o traço tracejado continuando no lugar certo (em cima
+      // do preço). O preço é a referência mais importante da tela - nenhum rótulo pode cruzar pro
+      // lado errado dele. Correção: separa os rótulos em 2 grupos pela posição REAL (`r.y`) relativa
+      // a `yPreco`, e empilha cada grupo se afastando do preço (nunca em direção a ele): o grupo
+      // ACIMA do preço se afasta pra CIMA a partir de uma folga mínima do preço; o grupo ABAIXO se
+      // afasta pra BAIXO. Nenhum rótulo dos 2 grupos pode ficar mais perto do preço que FOLGA_PRECO.
+      const FOLGA_PRECO = 16;
+      const acima = linhas.filter(r => r.y <= yPreco).sort((a, b) => a.yTxt - b.yTxt);
+      const abaixo = linhas.filter(r => r.y > yPreco).sort((a, b) => a.yTxt - b.yTxt);
+      for (let k = acima.length - 1; k >= 0; k--) {
+        const limite = k === acima.length - 1 ? yPreco - FOLGA_PRECO : acima[k + 1].yTxt - FOLGA_MIN_LINHA;
+        if (acima[k].yTxt > limite) acima[k].yTxt = limite;
+      }
+      for (let k = 0; k < abaixo.length; k++) {
+        const limite = k === 0 ? yPreco + FOLGA_PRECO : abaixo[k - 1].yTxt + FOLGA_MIN_LINHA;
+        if (abaixo[k].yTxt < limite) abaixo[k].yTxt = limite;
+      }
+      // Cada grupo só empurra pra longe do preço - com muitos rótulos próximos (ex. PETR4: Faixa
+      // superior + Média 200d + Faixa neutra, 3 linhas competindo pelo mesmo espaço ACIMA do preço),
+      // o primeiro podia passar do topo da área visível (yTop) e sumir da tela sem aviso nenhum;
+      // o mesmo vale pro grupo ABAIXO estourando o fundo (yPlot). Desloca TODO o grupo (mantém a
+      // distância entre eles e do preço) até caber.
+      const sobraTopo = acima.length ? yTop - acima[0].yTxt : 0;
+      if (sobraTopo > 0) acima.forEach(r => { r.yTxt += sobraTopo; });
+      const sobraFundo = abaixo.length ? abaixo[abaixo.length - 1].yTxt - yPlot : 0;
+      if (sobraFundo > 0) abaixo.forEach(r => { r.yTxt -= sobraFundo; });
       ctx.textAlign = 'left'; ctx.font = '10.5px Inter, system-ui, sans-serif';
       linhas.forEach(r => {
-        const texto = r.v ? `${r.t}    ${r.v}` : r.t;
-        const deslocado = Math.abs(r.yTxt - r.y) > 0.5;
+        r.texto = r.v ? `${r.t}    ${r.v}` : r.t;
+        r.deslocado = Math.abs(r.yTxt - r.y) > 0.5;
+        r.largura = ctx.measureText(r.texto).width;
+        r.pillW = r.largura + 10;
+      });
+      // 2 passadas separadas (bug relatado pelo usuário com print, 06/12/2026, ABCB4: mesmo com a
+      // pílula, "Neutra" aparecia com um traço atravessando por cima) - antes, cada rótulo desenhava
+      // SUA PRÓPRIA linha+pílula junto, na ordem de yTxt; quando 2 valores são quase iguais (Neutra
+      // 25,01 e Média 200d 24,92), a linha verdadeira de um (desenhada na iteração dele, depois)
+      // caía bem em cima da pílula do outro (já desenhada numa iteração anterior) e furava ela. Pra
+      // nenhuma linha JAMAIS ficar por cima de uma pílula, desenha TODAS as linhas tracejadas
+      // primeiro (passada 1), e só depois TODAS as pílulas+texto (passada 2, sempre por cima).
+      linhas.forEach(r => {
         ctx.setLineDash([5, 4]); ctx.strokeStyle = r.c; ctx.lineWidth = 1;
-        if (deslocado) {
-          // traço na altura REAL (nunca muda); conector vertical até o texto, afastado pra não sobrepor
+        if (r.deslocado) {
+          // traço na altura REAL (nunca muda)
           ctx.beginPath(); ctx.moveTo(x0, r.y); ctx.lineTo(x1, r.y); ctx.stroke(); ctx.setLineDash([]);
-          ctx.beginPath(); ctx.moveTo(x0 + 4, r.y); ctx.lineTo(x0 + 4, r.yTxt); ctx.stroke();
         } else {
-          const largura = ctx.measureText(texto).width;
-          ctx.beginPath(); ctx.moveTo(x0 + 10 + largura, r.y); ctx.lineTo(x1, r.y); ctx.stroke(); ctx.setLineDash([]);
+          // a linha só começa depois da pílula do texto (nunca passa atrás dela)
+          ctx.beginPath(); ctx.moveTo(x0 + 16 + r.largura, r.y); ctx.lineTo(x1, r.y); ctx.stroke(); ctx.setLineDash([]);
         }
-        ctx.fillStyle = r.c; ctx.fillText(texto, x0 + 6, r.yTxt);
+      });
+      linhas.forEach(r => {
+        if (r.deslocado) {
+          // conector vertical do traço real até o texto afastado (senão ficaria ambíguo de qual traço é aquele rótulo)
+          ctx.strokeStyle = r.c; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(x0 + 4, r.y); ctx.lineTo(x0 + 4, r.yTxt); ctx.stroke();
+        }
+        // pílula de fundo TOTALMENTE opaco atrás do texto (sem canal alpha - bug relatado pelo
+        // usuário com print, 06/12/2026: a cor usada antes, '#0e1420d9', tem ~85% de opacidade só -
+        // o suficiente pra qualquer linha tracejada por baixo (ex. Média 200d bem perto de Neutra)
+        // continuar "vazando" visível através da pílula, mesmo com as 2 passadas separadas acima)
+        ctx.fillStyle = '#0e1420'; ctx.beginPath(); ctx.roundRect(x0 + 2, r.yTxt - 7, r.pillW, 14, 4); ctx.fill();
+        ctx.fillStyle = r.c; ctx.fillText(r.texto, x0 + 6, r.yTxt);
       });
       ctx.font = '11px Inter, system-ui, sans-serif';
       ctx.restore();
-      }
-
-      // eixo Y
-      const yPreco = Y(d.preco);
-      ctx.textAlign = 'left';
-      for (let k = 0; k < 6; k++) {
-        const v = vmin + (vmax - vmin) * k / 5, y = Y(v);
-        ctx.strokeStyle = '#26314766'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-        if (modo !== 'simons' && Math.abs(y - yPreco) > 13) { ctx.fillStyle = css('--suave'); ctx.fillText(f(v), x1 + 7, y); }
-      }
-
-      // volume
-      const vm = Math.max(...s.v, 1), bw = Math.max(1, (x1 - x0) / n * 0.6);
-      ctx.fillStyle = '#8c99b040';
-      for (let i = 0; i < n; i++) { if (i / (n - 1) > prog) break; const h = s.v[i] / vm * volH; ctx.fillRect(X(i) - bw / 2, yBase - h, bw, h); }
-
-      // preço
-      ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, 0, (x1 - x0) * prog + 4, H); ctx.clip();
-      if (velas) {
-        const cw = Math.max(1.5, (x1 - x0) / n * 0.62);
-        for (let i = 0; i < n; i++) {
-          const a = tem(s.o[i]) ? s.o[i] : s.c[i], c = s.c[i];
-          ctx.strokeStyle = ctx.fillStyle = c >= a ? css('--verde') : css('--vermelho'); ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(X(i), Y(hi[i])); ctx.lineTo(X(i), Y(lo[i])); ctx.stroke();
-          ctx.fillRect(X(i) - cw / 2, Math.min(Y(a), Y(c)), cw, Math.max(1, Math.abs(Y(a) - Y(c))));
-        }
-      } else {
-        ctx.beginPath(); s.c.forEach((c, i) => (i ? ctx.lineTo(X(i), Y(c)) : ctx.moveTo(X(i), Y(c))));
-        ctx.strokeStyle = css('--azul'); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
-        ctx.lineTo(x1, yPlot); ctx.lineTo(x0, yPlot); ctx.closePath();
-        const g = ctx.createLinearGradient(0, yTop, 0, yPlot); g.addColorStop(0, '#5b8def55'); g.addColorStop(1, '#5b8def00');
-        ctx.fillStyle = g; ctx.fill();
-      }
-      ctx.restore();
-
-      // linha e etiqueta do preço atual - azul sólida (28/11/2026: antes era tracejada branca,
-      // ficava confundindo com a linha cinza tracejada "Neutra" quando os dois valores ficam perto)
-      if (yPreco > yTop - 6 && yPreco < yPlot) {
-        ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(x0, yPreco); ctx.lineTo(x1, yPreco); ctx.stroke();
-        const etq = f(d.preco); ctx.font = '600 11px Inter, system-ui, sans-serif';
-        const ew = ctx.measureText(etq).width + 12;
-        ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.roundRect(x1 + 2, yPreco - 10, ew, 20, 7); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(etq, x1 + 8, yPreco + 0.5);
       }
 
       // eixo X: 4 rótulos curtos, sem sobrepor
