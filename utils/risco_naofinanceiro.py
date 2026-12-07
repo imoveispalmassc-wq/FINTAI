@@ -93,10 +93,19 @@ def _media_desvio(serie: list[float]) -> tuple[float | None, float | None]:
 
 
 def avaliar_divida_ebitda(valores: list[float]) -> dict | None:
-    """`valores`: série cronológica (mais recente por último). None = dado insuficiente."""
+    """`valores`: série cronológica (mais recente por último). None = dado insuficiente.
+
+    Trava de caixa líquido (achado real do usuário, 07/12/2026, testando com WEGE3): o EBITDA
+    aproximado usado aqui (`utils.balanco_cvm._derivar`) já garante denominador > 0, então o SINAL
+    da razão é só o sinal da Dívida Líquida. Atual <= 0 (empresa com caixa líquido, dívida menor
+    que o caixa) NUNCA dispara, mesmo que o percentil dentro da própria série (que pode oscilar
+    perto de zero por ruído, sem tendência real) passe de 75 - caixa líquido não é risco de
+    alavancagem, não interessa se "subiu" dentro do próprio ruído estatístico."""
     if len(valores) < MIN_TRIMESTRES_PERCENTIL:
         return None
     atual = valores[-1]
+    if atual <= 0:
+        return {"disparou": False, "percentil": None, "atual": atual}
     p = _percentil_proprio(atual, valores)
     return {"disparou": p > PERCENTIL_CORTE_DIVIDA_EBITDA, "percentil": p, "atual": atual}
 
@@ -119,12 +128,18 @@ def avaliar_margem_bruta(valores: list[float]) -> dict | None:
     return {"disparou": atual < limite, "atual": atual, "media": media, "desvio": desvio, "limite": limite}
 
 
+QUEDA_FORTE_1_TRIMESTRE = 0.05  # 5% abaixo do próprio corte já dispara sem precisar do 2º trimestre
+
+
 def avaliar_liquidez_corrente(valores: list[float]) -> dict | None:
-    """Mesma regra de `avaliar_margem_bruta` (abaixo de média(8T) - 1 desvio) - trocado do limiar
+    """Mesma régua de `avaliar_margem_bruta` (abaixo de média(8T) - 1 desvio) - trocado do limiar
     fixo <1,0 (achado real do usuário, 07/12/2026, testando com PETR4: empresa com Liquidez
-    Corrente estruturalmente <1 pela natureza do negócio ficaria amarela PRA SEMPRE, mesmo
-    melhorando ano a ano, o que não é "fora do padrão da própria empresa" - é só a empresa sendo
-    ela mesma). Dispara só quando a liquidez PIORA vs. o próprio histórico, igual aos outros 3."""
+    Corrente estruturalmente <1 pela natureza do negócio ficaria amarela PRA SEMPRE).
+
+    Trava de ruído de 1 trimestre só (achado real do usuário, 07/12/2026, testando com WEGE3: série
+    historicamente muito estável faz "1 desvio" ser um corte apertado, e uma oscilação normal de
+    ~1% já cruzava) - dispara só com 2 trimestres CONSECUTIVOS abaixo do corte, OU 1 trimestre só
+    se a queda for forte (mais de 5% abaixo do próprio corte, não só 1 ponto abaixo por pouco)."""
     if len(valores) < MIN_TRIMESTRES_MEDIA:
         return None
     atual = valores[-1]
@@ -132,7 +147,11 @@ def avaliar_liquidez_corrente(valores: list[float]) -> dict | None:
     if media is None or desvio is None:
         return None
     limite = media - desvio
-    return {"disparou": atual < limite, "atual": atual, "media": media, "desvio": desvio, "limite": limite}
+    penultimo = valores[-2] if len(valores) >= 2 else None
+    dois_seguidos = atual < limite and penultimo is not None and penultimo < limite
+    queda_forte = atual < limite - abs(limite) * QUEDA_FORTE_1_TRIMESTRE
+    disparou = dois_seguidos or queda_forte
+    return {"disparou": disparou, "atual": atual, "media": media, "desvio": desvio, "limite": limite}
 
 
 _AVALIADORES = {

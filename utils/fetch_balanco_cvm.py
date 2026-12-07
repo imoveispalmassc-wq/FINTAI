@@ -50,7 +50,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 ARQ_BALANCO = RAIZ / "utils" / "balanco_cvm.json"
 CABECALHO = {"User-Agent": "fintai-balanco/1.0 (+https://github.com/imoveispalmassc-wq/fintai)"}
 
-TICKERS_APROVADOS = ("PETR4",)  # trava: rodar pra outro ticker exige aprovação explícita antes.
+TICKERS_APROVADOS = ("PETR4", "WEGE3")  # trava: rodar pra outro ticker exige aprovação explícita antes.
 
 _FIM_TRI_LABEL = {"03-31": "1T", "06-30": "2T", "09-30": "3T", "12-31": "4T"}
 
@@ -120,7 +120,10 @@ class FonteCvm:
 
 def _fatos_conta(linhas: list[dict], cd_conta: str) -> list[dict]:
     """Linhas (já filtradas por CNPJ) -> fatos {ini, fim, val, versao} pra UMA conta exata,
-    ORDEM_EXERC ÚLTIMO, deduplicados por (ini,fim) mantendo a maior VERSAO (retificação)."""
+    ORDEM_EXERC ÚLTIMO, deduplicados por (ini,fim) mantendo a maior VERSAO (retificação). SÓ pra
+    códigos de 1º/2º nível do plano de contas da CVM (padronizados pela própria CVM, iguais pra
+    TODAS as empresas: 1.01, 1.01.01, 2.01, 3.01, 3.03, 3.05, 6.01 - nunca pra sub-itens mais
+    profundos, que cada empresa ordena do seu jeito - ver `_fatos_por_texto`)."""
     melhores: dict[tuple, dict] = {}
     for row in linhas:
         if (row.get("ORDEM_EXERC") or "").upper() not in ("ÚLTIMO", "ULTIMO"):
@@ -133,6 +136,38 @@ def _fatos_conta(linhas: list[dict], cd_conta: str) -> list[dict]:
         if k not in melhores or versao >= melhores[k]["versao"]:
             melhores[k] = {"ini": ini, "fim": fim, "val": float(row["VL_CONTA"]) * _escala(row), "versao": versao}
     return list(melhores.values())
+
+
+def _fatos_por_texto(linhas: list[dict], termos: tuple[str, ...], prefixo: str) -> list[dict]:
+    """Fluxos (DRE/DFC) cujo código NÃO é padronizado pela CVM abaixo de `prefixo` (cada empresa
+    ordena os sub-itens do seu jeito - achado real com WEGE3: '6.01.01.04' é Depreciação na
+    Petrobras e 'Despesas com Plano de Opções de Compra de Ações' na WEG). Busca por TEXTO
+    (qualquer um dos `termos`, sem acento/caixa) dentro de `prefixo.*`, só no nível MAIS RASO que
+    bate; contas DISTINTAS no mesmo nível raso são somadas (são itens-irmãos aditivos, diferente
+    da Dívida Bruta que soma pai E filho por engano) - trava (ErroAmbiguidade) só se o mesmo nível
+    raso tiver versões conflitantes sem dar pra decidir qual usar."""
+    por_periodo: dict[tuple, dict[str, dict]] = {}
+    for row in linhas:
+        if (row.get("ORDEM_EXERC") or "").upper() not in ("ÚLTIMO", "ULTIMO"):
+            continue
+        conta = row.get("CD_CONTA", "")
+        if not conta.startswith(prefixo + "."):
+            continue
+        desc = _sem_acento((row.get("DS_CONTA") or "").lower())
+        if not any(termo in desc for termo in termos):
+            continue
+        ini, fim = row.get("DT_INI_EXERC"), row.get("DT_FIM_EXERC")
+        k = (ini, fim)
+        versao = int(row.get("VERSAO") or 0)
+        existente = por_periodo.setdefault(k, {}).get(conta)
+        if existente is None or versao >= existente["versao"]:
+            por_periodo[k][conta] = {"versao": versao, "val": float(row["VL_CONTA"]) * _escala(row), "nivel": conta.count(".")}
+    fatos = []
+    for (ini, fim), contas in por_periodo.items():
+        nivel_min = min(c["nivel"] for c in contas.values())
+        soma = sum(c["val"] for c in contas.values() if c["nivel"] == nivel_min)
+        fatos.append({"ini": ini, "fim": fim, "val": soma, "versao": max(c["versao"] for c in contas.values())})
+    return fatos
 
 
 def valor_foto(linhas: list[dict], dt_refer: str, cd_conta: str) -> float | None:
@@ -256,7 +291,7 @@ def montar_trimestres(ticker: str) -> list[Trimestre]:
     lucro_bruto = _isolar(_fatos_conta(linhas_dre, "3.03"))
     lucro_operacional = _isolar(_fatos_conta(linhas_dre, "3.05"))
     fco = _isolar(_fatos_conta(linhas_dfc, "6.01"))
-    depreciacao = _isolar(_fatos_conta(linhas_dfc, "6.01.01.04"))
+    depreciacao = _isolar(_fatos_por_texto(linhas_dfc, ("deprecia", "amortiza", "exaust"), "6.01.01"))
 
     fins_disponiveis = sorted(set(receita) | set(lucro_bruto) | set(lucro_operacional) | set(fco))
 

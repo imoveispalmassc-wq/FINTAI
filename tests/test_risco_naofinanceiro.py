@@ -1,4 +1,4 @@
-from utils.risco_naofinanceiro import montar_alerta_risco
+from utils.risco_naofinanceiro import avaliar_divida_ebitda, avaliar_liquidez_corrente, montar_alerta_risco
 
 TRIS_8 = ["1T24", "2T24", "3T24", "4T24", "1T25", "2T25", "3T25", "4T25"]
 
@@ -69,6 +69,41 @@ def test_divida_ebitda_acima_do_percentil_75_dispara_amarelo():
     assert m["somaAntes"] == 4.4 and round(m["somaDepois"], 1) == 6.9
     assert "3,8x" in m["frase"] and "2,1x" in m["frase"]
     assert "EBITDA aproximado CVM" in m["frase"]
+
+
+def test_divida_ebitda_caixa_liquido_nunca_dispara_mesmo_com_percentil_alto():
+    # dados reais da WEGE3 (07/12/2026): empresa sempre com caixa líquido (dívida líquida < 0);
+    # sem a trava, o percentil do atual bateria 87,5 (>75, "disparava"); com caixa líquido, nunca.
+    valores = [-0.4413, -0.1969, -0.2653, -0.2821, -0.1895, -0.2540, -0.3021, -0.1932]
+    av = avaliar_divida_ebitda(valores)
+    assert av["percentil"] is None
+    assert av["disparou"] is False
+    r = montar_alerta_risco(_base(divida_ebitda=_pontos(valores)))
+    assert r["nivel"] is None
+
+
+def test_liquidez_corrente_oscilacao_pequena_de_1_trimestre_nao_dispara():
+    # dados reais da WEGE3 (07/12/2026): queda de só ~0,9% abaixo do corte em 1 trimestre - ruído,
+    # não "fora do padrão".
+    valores = [1.7614, 1.7071, 1.7746, 1.7786, 1.5478, 1.5480, 1.5881, 1.5392]
+    av = avaliar_liquidez_corrente(valores)
+    assert av["disparou"] is False
+    r = montar_alerta_risco(_base(liquidez_corrente=_pontos(valores)))
+    assert r["nivel"] is None
+
+
+def test_liquidez_corrente_2_trimestres_seguidos_abaixo_do_corte_dispara():
+    # nenhum dos 2 últimos, isolado, seria "queda forte" (>5% abaixo do corte) - mas 2 seguidos já
+    # é padrão suficiente pra disparar.
+    valores = [1.70, 1.75, 1.72, 1.78, 1.74, 1.76, 1.50, 1.49]
+    av = avaliar_liquidez_corrente(valores)
+    assert av["disparou"] is True
+
+
+def test_liquidez_corrente_1_trimestre_com_queda_forte_dispara_sem_precisar_do_2o():
+    valores = [1.70, 1.75, 1.72, 1.78, 1.74, 1.76, 1.75, 1.00]
+    av = avaliar_liquidez_corrente(valores)
+    assert av["disparou"] is True
 
 
 def test_fco_negativo_2_trimestres_seguidos_dispara():

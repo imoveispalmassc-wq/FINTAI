@@ -211,5 +211,218 @@
         "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162255"
       }
     ]
+  },
+  "WEGE3": {
+    "trimestres": [
+      {
+        "tri": "1T24",
+        "fim": "2024-03-31",
+        "receita_liquida": 8033304000.0,
+        "lucro_bruto": 2670704000.0,
+        "lucro_operacional": 1603347000.0,
+        "depreciacao_amortizacao": 166533000.0,
+        "divida_bruta": 2685099000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 5921085000.0,
+        "ativo_circulante": 21484977000.0,
+        "passivo_circulante": 11688883000.0,
+        "fco": 1578370000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=136105"
+      },
+      {
+        "tri": "2T24",
+        "fim": "2024-06-30",
+        "receita_liquida": 9274426000.0,
+        "lucro_bruto": 3126195000.0,
+        "lucro_operacional": 1931290000.0,
+        "depreciacao_amortizacao": 189524000.0,
+        "divida_bruta": 4180977000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 6610785000.0,
+        "ativo_circulante": 25019368000.0,
+        "passivo_circulante": 14218966000.0,
+        "fco": 1500446000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=140081"
+      },
+      {
+        "tri": "3T24",
+        "fim": "2024-09-30",
+        "receita_liquida": 9856935000.0,
+        "lucro_bruto": 3398719000.0,
+        "lucro_operacional": 2012841000.0,
+        "depreciacao_amortizacao": 211758000.0,
+        "divida_bruta": 3027026000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 5474203000.0,
+        "ativo_circulante": 23752129000.0,
+        "passivo_circulante": 13328901000.0,
+        "fco": 1591467000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=142418"
+      },
+      {
+        "tri": "4T24",
+        "fim": "2024-12-31",
+        "receita_liquida": 10822276000.0,
+        "lucro_bruto": 3618227000.0,
+        "lucro_operacional": 2143050000.0,
+        "depreciacao_amortizacao": 244670000.0,
+        "divida_bruta": 3595237000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 7347599000.0,
+        "ativo_circulante": 27221359000.0,
+        "passivo_circulante": 15454265000.0,
+        "fco": 2581986000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=145023"
+      },
+      {
+        "tri": "1T25",
+        "fim": "2025-03-31",
+        "receita_liquida": 10078571000.0,
+        "lucro_bruto": 3316020000.0,
+        "lucro_operacional": 1943387000.0,
+        "depreciacao_amortizacao": 229607000.0,
+        "divida_bruta": 3235284000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 4989220000.0,
+        "ativo_circulante": 25120512000.0,
+        "passivo_circulante": 14715666000.0,
+        "fco": 540543000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=146659"
+      },
+      {
+        "tri": "2T25",
+        "fim": "2025-06-30",
+        "receita_liquida": 10207227000.0,
+        "lucro_bruto": 3435581000.0,
+        "lucro_operacional": 2021942000.0,
+        "depreciacao_amortizacao": 237597000.0,
+        "divida_bruta": 2584148000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 4983527000.0,
+        "ativo_circulante": 25299344000.0,
+        "passivo_circulante": 14256179000.0,
+        "fco": 1426302000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=150076"
+      },
+      {
+        "tri": "3T25",
+        "fim": "2025-09-30",
+        "receita_liquida": 10271522000.0,
+        "lucro_bruto": 3448548000.0,
+        "lucro_operacional": 2036845000.0,
+        "depreciacao_amortizacao": 238654000.0,
+        "divida_bruta": 3850855000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 6416587000.0,
+        "ativo_circulante": 26776141000.0,
+        "passivo_circulante": 15054797000.0,
+        "fco": 2271486000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=152433"
+      },
+      {
+        "tri": "4T25",
+        "fim": "2025-12-31",
+        "receita_liquida": 10246790000.0,
+        "lucro_bruto": 3481484000.0,
+        "lucro_operacional": 1996567000.0,
+        "depreciacao_amortizacao": 295438000.0,
+        "divida_bruta": 4590822000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 6296498000.0,
+        "ativo_circulante": 26910845000.0,
+        "passivo_circulante": 17386401000.0,
+        "fco": 2212702000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154872"
+      },
+      {
+        "tri": "1T26",
+        "fim": "2026-03-31",
+        "receita_liquida": 9468313000.0,
+        "lucro_bruto": 2995816000.0,
+        "lucro_operacional": 1848752000.0,
+        "depreciacao_amortizacao": 254050000.0,
+        "divida_bruta": 4092481000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 6360547000.0,
+        "ativo_circulante": 27341315000.0,
+        "passivo_circulante": 17662876000.0,
+        "fco": 1262449000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156459"
+      },
+      {
+        "tri": "2T26",
+        "fim": "2026-06-30",
+        "receita_liquida": 10143555000.0,
+        "lucro_bruto": 3372575000.0,
+        "lucro_operacional": 1956643000.0,
+        "depreciacao_amortizacao": 255987000.0,
+        "divida_bruta": 5066346000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 7750256000.0,
+        "ativo_circulante": 30055127000.0,
+        "passivo_circulante": 18925658000.0,
+        "fco": 1188789000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159608"
+      },
+      {
+        "tri": "3T26",
+        "fim": "2026-09-30",
+        "receita_liquida": 10860809000.0,
+        "lucro_bruto": 3570493000.0,
+        "lucro_operacional": 2082525000.0,
+        "depreciacao_amortizacao": 262642000.0,
+        "divida_bruta": 3754445000.0,
+        "divida_bruta_contas": [
+          "2.01.04",
+          "2.02.01"
+        ],
+        "caixa_equivalentes": 5484016000.0,
+        "ativo_circulante": 28416086000.0,
+        "passivo_circulante": 18461100000.0,
+        "fco": 1421379000.0,
+        "fonte": "CVM ITR/DFP (BPA/BPP/DRE/DFC), 84.429.695/0001-11",
+        "link": "http://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161774"
+      }
+    ]
   }
 }
