@@ -19,9 +19,12 @@ CVM não valida por ativo):
     - Dívida Líq/EBITDA: valor atual acima do percentil 75 da própria série (mín. 4 trimestres).
     - FCO: negativo nos 2 trimestres mais recentes seguidos (mín. 2 trimestres).
     - Margem Bruta: abaixo de média(8T) - 1 desvio padrão (mín. 4 trimestres).
-    - Liquidez Corrente: abaixo de 1,0 - este é o único limiar ABSOLUTO (não histórico): ativo
-      circulante menor que passivo circulante é risco de liquidez em qualquer contexto, não
-      depende de comparar com o passado da própria empresa.
+    - Liquidez Corrente: abaixo de média(8T) - 1 desvio padrão (mín. 4 trimestres) - TROCADO do
+      limiar fixo <1,0 (achado real do usuário, 07/12/2026, testando com PETR4: Liquidez Corrente
+      estruturalmente <1 pela natureza do negócio da empresa deixava o selo amarelo PRA SEMPRE,
+      mesmo com a liquidez melhorando trimestre a trimestre - não é "fora do padrão da própria
+      empresa", é só a empresa sendo ela mesma). Mesma regra dos outros 3: só dispara quando o
+      indicador PIORA vs. o próprio histórico, nunca contra um número de corte fixo por setor.
 
 Cor do badge: amarelo (1 indicador fora do padrão), vermelho (2+), sem selo (nenhum fora do
 padrão) ou cinza "dado não validado". CINZA é a trava principal (bug corrigido, 07/12/2026,
@@ -117,10 +120,19 @@ def avaliar_margem_bruta(valores: list[float]) -> dict | None:
 
 
 def avaliar_liquidez_corrente(valores: list[float]) -> dict | None:
-    if not valores:
+    """Mesma regra de `avaliar_margem_bruta` (abaixo de média(8T) - 1 desvio) - trocado do limiar
+    fixo <1,0 (achado real do usuário, 07/12/2026, testando com PETR4: empresa com Liquidez
+    Corrente estruturalmente <1 pela natureza do negócio ficaria amarela PRA SEMPRE, mesmo
+    melhorando ano a ano, o que não é "fora do padrão da própria empresa" - é só a empresa sendo
+    ela mesma). Dispara só quando a liquidez PIORA vs. o próprio histórico, igual aos outros 3."""
+    if len(valores) < MIN_TRIMESTRES_MEDIA:
         return None
     atual = valores[-1]
-    return {"disparou": atual < 1.0, "atual": atual}
+    media, desvio = _media_desvio(valores)
+    if media is None or desvio is None:
+        return None
+    limite = media - desvio
+    return {"disparou": atual < limite, "atual": atual, "media": media, "desvio": desvio, "limite": limite}
 
 
 _AVALIADORES = {
@@ -172,9 +184,10 @@ def _frase(chave: str, pontos: list[Ponto], disparou: bool) -> str:
                "histórico da própria empresa.")
     if chave == "liquidez_corrente":
         if disparou:
-            return (f"Liquidez Corrente abaixo de 1: {_fmt_dec(ultimo['valor'])} no {ultimo['tri']}. "
-                    "Ativo circulante não cobre o passivo circulante.")
-        return (f"Liquidez Corrente: {_fmt_dec(ultimo['valor'])} no {ultimo['tri']}, acima de 1.")
+            return (f"Liquidez Corrente em queda: {_fmt_dec(ultimo['valor'])} no {ultimo['tri']}, abaixo do "
+                    "padrão dos últimos 8 trimestres da própria empresa.")
+        return (f"Liquidez Corrente: {_fmt_dec(ultimo['valor'])} no {ultimo['tri']}, dentro do padrão "
+               "histórico da própria empresa.")
     return ""
 
 

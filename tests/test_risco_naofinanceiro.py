@@ -12,7 +12,7 @@ def _pontos(valores, tris=TRIS_8):
 BASE_DIVIDA_EBITDA = [2.0, 2.5, 1.8, 2.2, 1.9, 2.3, 2.1, 2.0]       # atual no percentil 50
 BASE_FCO = [5e9, 4e9, 6e9, 5e9, 4e9, 6e9, 5e9, 4e9]                 # sempre positivo
 BASE_MARGEM_BRUTA = [40.0, 41.0, 39.0, 40.0, 41.0, 39.0, 40.0, 41.0]  # estável, sem outlier
-BASE_LIQUIDEZ = [1.5] * 8                                           # sempre >= 1
+BASE_LIQUIDEZ = [1.5, 1.6, 1.4, 1.55, 1.45, 1.6, 1.4, 1.5]           # estável, sem outlier
 
 
 def _base(**overrides):
@@ -91,14 +91,23 @@ def test_margem_bruta_abaixo_media_menos_desvio_dispara():
     assert "Margem Bruta" in r["titulo"]
 
 
-def test_liquidez_corrente_abaixo_de_1_dispara():
-    valores = [1.5, 1.5, 1.4, 1.3, 1.2, 1.1, 1.0, 0.8]
+def test_liquidez_corrente_abaixo_da_media_menos_desvio_dispara():
+    # mesma estrutura do teste de Margem Bruta: 8 valores estáveis + 1 outlier bem abaixo no fim.
+    valores = [1.5, 1.6, 1.4, 1.55, 1.45, 1.6, 1.4, 0.3]
     r = montar_alerta_risco(_base(liquidez_corrente=_pontos(valores)))
     assert r["nivel"] == "amarelo"
-    assert "0,80" in r["motivos"][0]["frase"]
+    assert "Liquidez Corrente" in r["titulo"]
 
 
-def test_liquidez_corrente_acima_de_1_nao_dispara():
+def test_liquidez_corrente_estruturalmente_abaixo_de_1_mas_estavel_nao_dispara():
+    # bug corrigido 07/12/2026 (achado com PETR4 real): empresa com liquidez SEMPRE <1 por
+    # natureza do negócio, mas estável/melhorando, não é "fora do padrão da própria empresa".
+    valores = [0.70, 0.72, 0.76, 0.82, 0.71, 0.74, 0.85, 0.90]
+    r = montar_alerta_risco(_base(liquidez_corrente=_pontos(valores)))
+    assert r["nivel"] is None
+
+
+def test_liquidez_corrente_dentro_do_padrao_nao_dispara():
     r = montar_alerta_risco(_base())
     assert r["nivel"] is None
 
