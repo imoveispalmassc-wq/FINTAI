@@ -455,6 +455,15 @@ def test_obrigatorio_acm_sai_2_84_continuas_e_2_25_total_so_na_nota():
     assert c["lpa_12m_total"] == pytest.approx(2.25) and "2.25" in c["nota"]
 
 
+def test_ano_fiscal_completo_com_soma_diferente_deixa_nota_ttm_explicita():
+    """Revisão manual 09/12/2026 (AAPL soma 8,97 x anual 10-K 8,98): a diferença entre a soma dos
+    4 trimestres e o LPA anual oficial fica escrita em nota_ttm, sem apagar a nota de descontinuadas."""
+    c = fg.contabil_ajustado(fg.lpa_ttm_sec(_fatos_acm(), dt.date(2026, 11, 22), "ACM"), {})
+    assert c["lpa_12m"] == pytest.approx(2.84) and c["soma_trimestres"] == pytest.approx(2.82)
+    assert "2.82" in c["nota_ttm"] and "2.84" in c["nota_ttm"] and "0.02" in c["nota_ttm"]
+    assert "2.25" in c["nota"]
+
+
 def _fatos_panw():
     """PANW (ano fiscal ago-jul). 2T26 0,61 · 3T26 -0,22 · 9M FY26 0,79 · ano FY26 0,40 · 1T27 0,57."""
     e = [_fato("2025-08-01", "2025-10-31", 0.47, "10-Q", "2025-11-20"),
