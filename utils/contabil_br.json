@@ -1,284 +1,4 @@
 {
-  "BBAS3": {
-    "status": "ok",
-    "base": "contábil",
-    "lucro_12m": 12453000000.0,
-    "acoes": 5708922664.0,
-    "lpa_12m": 2.1813,
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 4972000000.0,
-        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
-        "data": "24/02/2026",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
-        "lucro_ajustado": 5742000000.0
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 3090000000.0,
-        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
-        "data": "13/05/2026",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
-        "lucro_ajustado": 3431000000.0
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 3175000000.0,
-        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
-        "data": "17/08/2026",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
-        "lucro_ajustado": 3908000000.0
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 1216000000.0,
-        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
-        "data": "13/11/2026",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
-        "lucro_ajustado": 1270000000.0
-      }
-    ],
-    "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
-    "data": "13/11/2026",
-    "lucro_ajustado_12m": 14351000000.0,
-    "lpa_ajustado": 2.5138
-  },
-  "BBDC4": {
-    "status": "ok",
-    "base": "contábil",
-    "lucro_12m": 25665000000.0,
-    "acoes": 10592012028.0,
-    "lpa_12m": 2.4231,
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 6476000000.0,
-        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1"
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 5030000000.0,
-        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1"
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 7050000000.0,
-        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1"
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 7109000000.0,
-        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
-      }
-    ],
-    "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil"
-  },
-  "ITUB4": {
-    "status": "ok",
-    "base": "contábil",
-    "lucro_12m": 48220000000.0,
-    "acoes": 11022000000.0,
-    "lpa_12m": 4.3749,
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 11937000000.0,
-        "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
-        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2"
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 11938000000.0,
-        "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
-        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2"
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 12181000000.0,
-        "fonte": "Itaú Unibanco, RAO 3T26, coluna comparativa 2T26, Managerial Income Statement / Reconciliation, linha Net Income",
-        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 12164000000.0,
-        "fonte": "Itaú Unibanco, RAO 3T26, Managerial Income Statement / Reconciliation, linha Net Income",
-        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
-      }
-    ],
-    "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido"
-  },
-  "PETR4": {
-    "status": "ok",
-    "base": "contábil",
-    "lucro_12m": 140421000000.0,
-    "acoes": 12888732761.0,
-    "lpa_12m": 10.8949,
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 15563000000.0,
-        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
-        "data": "05/03/2026",
-        "lucro_ajustado": 25653000000.0
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 32663000000.0,
-        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
-        "data": "13/05/2026",
-        "lucro_ajustado": 23811000000.0
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 52445000000.0,
-        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
-        "data": "06/08/2026",
-        "lucro_ajustado": 55763000000.0
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 39750000000.0,
-        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
-        "data": "10/11/2026",
-        "lucro_ajustado": 47877000000.0
-      }
-    ],
-    "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
-    "data": "10/11/2026",
-    "lucro_ajustado_12m": 153104000000.0,
-    "lpa_ajustado": 11.8789
-  },
-  "VALE3": {
-    "status": "ok",
-    "base": "contábil",
-    "lucro_12m": 2188000000.0,
-    "acoes": 4439159764.0,
-    "lpa_12m": 0.4929,
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": -21048000000.0,
-        "fonte": "Vale, release 'Desempenho da Vale no 4T25 e 2025' (R$), p.5: Lucro líquido atribuído aos acionistas da Vale 4T25 = (21.048) mi; DFP 2025 13.814 - 9M25 34.862 = (21.048) (REGRA 3 sem conflito)",
-        "data": "12/02/2026",
-        "url": "https://api.mziq.com/mzfilemanager/v2/d/53207d1c-63b4-48f1-96b7-19869fae19fe/10a6f9c5-55f7-311d-0fb5-3884bf69b359?origin=2",
-        "q4_calculado": -21048000000.0,
-        "q4_release": -21048000000.0,
-        "q4_usado": -21048000000.0
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 9953000000.0,
-        "fonte": "Vale, demonstrações BRGAAP 1T26 (R$), 6-K SEC, DRE p.3: atribuído aos acionistas da Vale",
-        "data": "30/04/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426002634/valedfbrgaap1q26_6k.htm"
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 6847000000.0,
-        "fonte": "Vale, demonstrações BRGAAP 2T26 (R$), 6-K SEC, DRE p.3: atribuído aos acionistas da Vale",
-        "data": "30/07/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426004010/valedfbrgaap2q26_6k.htm"
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 6436000000.0,
-        "fonte": "Vale, demonstrações BRGAAP 3T26 (R$), 6-K SEC, DRE p.3: atribuído aos acionistas da Vale",
-        "data": "29/10/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426005054/valedfbrgaap3q26_6k.htm",
-        "lucro_usd": 1255000000.0
-      }
-    ],
-    "fonte": "Vale, demonstrações BRGAAP (R$, 6-K SEC/DFP), Lucro líquido atribuído aos acionistas da Vale (contábil; sem operações descontinuadas)",
-    "data": "29/10/2026",
-    "fonte_acoes": "Vale, demonstrações BRGAAP 3T26 (6-K SEC), nota 25(a): 4.439.159.764 ações emitidas (inclui 12 golden shares e tesouraria) em 30/09/2026",
-    "url_acoes": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426005054/valedfbrgaap3q26_6k.htm",
-    "acoes_anterior": 4490000000.0,
-    "nota": "4T25 com prejuízo contábil de R$ 21,0 bi (impairments) entra na soma; release em US$ não convertido",
-    "trimestre_ref": "3T26",
-    "source_date": "29/10/2026",
-    "last_updated": "05/12/2026 às 10:00",
-    "updated_by": "robo-claude-10h",
-    "revisao": "Executor e Revisor independentes concordaram em todos os trimestres, ações e LPA (divergência 0,0000)"
-  },
-  "WEGE3": {
-    "status": "ok",
-    "base": "contábil",
-    "lucro_12m": 6268804000.0,
-    "acoes": 4197317998.0,
-    "lpa_12m": 1.4935,
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 1587762000.0,
-        "fonte": "WEG, Release 4T25, Anexo I p.11: 4T25 divulgado explicitamente = 1.587.762 mil (DFP 2025 12M 6.376.219 - 9M25 4.788.457 = 1.587.762, REGRA 3 sem conflito)",
-        "data": "25/02/2026",
-        "url": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/e93d71d4-7174-addd-7179-527d63dc51ce?origin=2",
-        "q4_calculado": 1587762000.0,
-        "q4_release": 1587762000.0,
-        "q4_usado": 1587762000.0
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 1457187000.0,
-        "fonte": "WEG, Release 1T26, Anexo I p.11 (Lucro Líquido após minoritários)",
-        "data": "29/04/2026",
-        "url": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/e63c061a-638d-99dc-19c1-22a71328872a?origin=2"
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 1558633000.0,
-        "fonte": "WEG, Release 2T26 (CVM/IPE), Anexo I p.11 (Lucro Líquido após minoritários)",
-        "data": "22/07/2026",
-        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?Tela=99&numSequencia=1071462&numVersao=1&numProtocolo=1546756&descTipo=IPE&CodigoInstituicao=1"
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 1665222000.0,
-        "fonte": "WEG, Release 3T26, Tabela 1 p.1 / Anexo I p.11 (1.762.671 - minoritários 97.449)",
-        "data": "21/10/2026",
-        "url": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/0d843d22-bfd2-85e7-70be-4cfd65c4b0c4?origin=2"
-      }
-    ],
-    "fonte": "WEG, Release de Resultados, Lucro Líquido (após minoritários = acionistas controladores, contábil)",
-    "data": "21/10/2026",
-    "fonte_acoes": "WEG, DFP 2025, Relatório da Administração p.8: 4.197.317.998 ações ordinárias emitidas (inclui tesouraria)",
-    "url_acoes": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/82dc7059-c26b-2e2d-c09b-278dde76456a?origin=2",
-    "acoes_anterior": 4200000000.0,
-    "trimestre_ref": "3T26",
-    "source_date": "21/10/2026",
-    "last_updated": "05/12/2026 às 10:00",
-    "updated_by": "robo-claude-10h",
-    "revisao": "Executor e Revisor independentes concordaram em todos os trimestres, ações e LPA (divergência 0,0000)"
-  },
   "B3SA3": {
     "status": "ok",
     "base": "contábil",
@@ -340,41 +60,113 @@
     "updated_by": "robo-claude-10h",
     "revisao": "Executor e Revisor independentes concordaram em todos os trimestres, ações e LPA (divergência 0,0000)"
   },
-  "SANB11": {
+  "BBAS3": {
     "status": "ok",
     "base": "contábil",
-    "lucro_12m": 13248000000.0,
-    "acoes": 7488000000.0,
-    "lpa_12m": 1.7692,
+    "lucro_12m": 12453000000.0,
+    "acoes": 5708922664.0,
+    "lpa_12m": 2.1813,
     "trimestres": [
       {
         "tri": "4T25",
-        "lucro": 4023000000.0,
-        "fonte": "Lucro líquido contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1"
+        "fim": "31/12/2025",
+        "lucro": 4972000000.0,
+        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
+        "data": "24/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481390&numSequencia=1006096&numVersao=3",
+        "leitura": "tabela do relatório",
+        "anterior": 3028000000.0,
+        "lucro_ajustado": 5742000000.0
       },
       {
         "tri": "1T26",
-        "lucro": 3725000000.0,
-        "fonte": "Lucro líquido contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1"
+        "fim": "31/03/2026",
+        "lucro": 3090000000.0,
+        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
+        "data": "13/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1521600&numSequencia=1046306&numVersao=1",
+        "leitura": "tabela do relatório",
+        "anterior": 4972000000.0,
+        "lucro_ajustado": 3431000000.0
       },
       {
         "tri": "2T26",
-        "lucro": 2667000000.0,
-        "fonte": "Lucro líquido contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1"
+        "fim": "30/06/2026",
+        "lucro": 3175000000.0,
+        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
+        "data": "17/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1558772&numSequencia=1083478&numVersao=2",
+        "leitura": "tabela do relatório",
+        "anterior": 3090000000.0,
+        "lucro_ajustado": 3908000000.0
       },
       {
         "tri": "3T26",
-        "lucro": 2833000000.0,
-        "fonte": "Lucro líquido contábil",
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1"
+        "fim": "30/09/2026",
+        "lucro": 1216000000.0,
+        "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
+        "data": "13/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "leitura": "tabela do relatório",
+        "anterior": 3175000000.0,
+        "lucro_ajustado": 1270000000.0
       }
     ],
-    "fonte": "CVM (IPE), release oficial, linha \"Lucro líquido contábil\""
+    "fonte": "BB, Análise do Desempenho, Lucro Líquido Contábil",
+    "data": "13/11/2026",
+    "atualizado": "09/12/2026",
+    "lucro_ajustado_12m": 14351000000.0,
+    "lpa_ajustado": 2.5138,
+    "nota_ajustado": "Lucro ajustado 12m R$ 14.35 bi (LPA 2.51) só como nota; a tela usa o contábil.",
+    "lidos": {
+      "4T25": 4.972,
+      "1T26": 3.09,
+      "2T26": 3.175,
+      "3T26": 1.216
+    },
+    "atualizado_em": "09/12 09:41",
+    "trimestre_ref": "3T26",
+    "trimestre_data": "set/26"
   },
   "BBDC3": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 25665000000.0,
+    "acoes": 10592012028.0,
+    "lpa_12m": 2.4231,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 6476000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 5030000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 7050000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 7109000000.0,
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+      }
+    ],
+    "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil"
+  },
+  "BBDC4": {
     "status": "ok",
     "base": "contábil",
     "lucro_12m": 25665000000.0,
@@ -503,5 +295,234 @@
       }
     ],
     "fonte": "CVM (IPE)"
+  },
+  "ITUB4": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 48220000000.0,
+    "acoes": 11022000000.0,
+    "lpa_12m": 4.3749,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 11937000000.0,
+        "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
+        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 11938000000.0,
+        "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
+        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 12181000000.0,
+        "fonte": "Itaú Unibanco, RAO 3T26, coluna comparativa 2T26, Managerial Income Statement / Reconciliation, linha Net Income",
+        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 12164000000.0,
+        "fonte": "Itaú Unibanco, RAO 3T26, Managerial Income Statement / Reconciliation, linha Net Income",
+        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
+      }
+    ],
+    "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
+    "ultima_tentativa": "só 0 trimestre(s) lidos dos releases"
+  },
+  "PETR4": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 140421000000.0,
+    "acoes": 12888732761.0,
+    "lpa_12m": 10.8949,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 15563000000.0,
+        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
+        "data": "05/03/2026",
+        "lucro_ajustado": 25653000000.0
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 32663000000.0,
+        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
+        "data": "13/05/2026",
+        "lucro_ajustado": 23811000000.0
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 52445000000.0,
+        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
+        "data": "06/08/2026",
+        "lucro_ajustado": 55763000000.0
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 39750000000.0,
+        "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
+        "data": "10/11/2026",
+        "lucro_ajustado": 47877000000.0
+      }
+    ],
+    "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
+    "data": "10/11/2026",
+    "lucro_ajustado_12m": 153104000000.0,
+    "lpa_ajustado": 11.8789,
+    "ultima_tentativa": "coluna suspeita (comparativo não bate): 2T25: release do 2T25 diz 26.65 bi, comparativo no release do 3T25 diz 4.73 bi; 3T25: release do 3T25 diz 6.03 bi, comparativo no release do 4T25 diz 32.70 bi; 4T25: release do 4T25 diz 15.56 bi, comparativo no release do 1T26 diz 0.18 bi"
+  },
+  "SANB11": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 13248000000.0,
+    "acoes": 7488000000.0,
+    "lpa_12m": 1.7692,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "lucro": 4023000000.0,
+        "fonte": "Lucro líquido contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "lucro": 3725000000.0,
+        "fonte": "Lucro líquido contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "lucro": 2667000000.0,
+        "fonte": "Lucro líquido contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "lucro": 2833000000.0,
+        "fonte": "Lucro líquido contábil",
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1"
+      }
+    ],
+    "fonte": "CVM (IPE), release oficial, linha \"Lucro líquido contábil\""
+  },
+  "VALE3": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 2188000000.0,
+    "acoes": 4439159764.0,
+    "lpa_12m": 0.4929,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": -21048000000.0,
+        "fonte": "Vale, release 'Desempenho da Vale no 4T25 e 2025' (R$), p.5: Lucro líquido atribuído aos acionistas da Vale 4T25 = (21.048) mi; DFP 2025 13.814 - 9M25 34.862 = (21.048) (REGRA 3 sem conflito)",
+        "data": "12/02/2026",
+        "url": "https://api.mziq.com/mzfilemanager/v2/d/53207d1c-63b4-48f1-96b7-19869fae19fe/10a6f9c5-55f7-311d-0fb5-3884bf69b359?origin=2",
+        "q4_calculado": -21048000000.0,
+        "q4_release": -21048000000.0,
+        "q4_usado": -21048000000.0
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 9953000000.0,
+        "fonte": "Vale, demonstrações BRGAAP 1T26 (R$), 6-K SEC, DRE p.3: atribuído aos acionistas da Vale",
+        "data": "30/04/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426002634/valedfbrgaap1q26_6k.htm"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 6847000000.0,
+        "fonte": "Vale, demonstrações BRGAAP 2T26 (R$), 6-K SEC, DRE p.3: atribuído aos acionistas da Vale",
+        "data": "30/07/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426004010/valedfbrgaap2q26_6k.htm"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 6436000000.0,
+        "fonte": "Vale, demonstrações BRGAAP 3T26 (R$), 6-K SEC, DRE p.3: atribuído aos acionistas da Vale",
+        "data": "29/10/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426005054/valedfbrgaap3q26_6k.htm",
+        "lucro_usd": 1255000000.0
+      }
+    ],
+    "fonte": "Vale, demonstrações BRGAAP (R$, 6-K SEC/DFP), Lucro líquido atribuído aos acionistas da Vale (contábil; sem operações descontinuadas)",
+    "data": "29/10/2026",
+    "fonte_acoes": "Vale, demonstrações BRGAAP 3T26 (6-K SEC), nota 25(a): 4.439.159.764 ações emitidas (inclui 12 golden shares e tesouraria) em 30/09/2026",
+    "url_acoes": "https://www.sec.gov/Archives/edgar/data/0000917851/000129281426005054/valedfbrgaap3q26_6k.htm",
+    "acoes_anterior": 4490000000.0,
+    "nota": "4T25 com prejuízo contábil de R$ 21,0 bi (impairments) entra na soma; release em US$ não convertido",
+    "trimestre_ref": "3T26",
+    "source_date": "29/10/2026",
+    "last_updated": "05/12/2026 às 10:00",
+    "updated_by": "robo-claude-10h",
+    "revisao": "Executor e Revisor independentes concordaram em todos os trimestres, ações e LPA (divergência 0,0000)"
+  },
+  "WEGE3": {
+    "status": "ok",
+    "base": "contábil",
+    "lucro_12m": 6268804000.0,
+    "acoes": 4197317998.0,
+    "lpa_12m": 1.4935,
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1587762000.0,
+        "fonte": "WEG, Release 4T25, Anexo I p.11: 4T25 divulgado explicitamente = 1.587.762 mil (DFP 2025 12M 6.376.219 - 9M25 4.788.457 = 1.587.762, REGRA 3 sem conflito)",
+        "data": "25/02/2026",
+        "url": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/e93d71d4-7174-addd-7179-527d63dc51ce?origin=2",
+        "q4_calculado": 1587762000.0,
+        "q4_release": 1587762000.0,
+        "q4_usado": 1587762000.0
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1457187000.0,
+        "fonte": "WEG, Release 1T26, Anexo I p.11 (Lucro Líquido após minoritários)",
+        "data": "29/04/2026",
+        "url": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/e63c061a-638d-99dc-19c1-22a71328872a?origin=2"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1558633000.0,
+        "fonte": "WEG, Release 2T26 (CVM/IPE), Anexo I p.11 (Lucro Líquido após minoritários)",
+        "data": "22/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?Tela=99&numSequencia=1071462&numVersao=1&numProtocolo=1546756&descTipo=IPE&CodigoInstituicao=1"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1665222000.0,
+        "fonte": "WEG, Release 3T26, Tabela 1 p.1 / Anexo I p.11 (1.762.671 - minoritários 97.449)",
+        "data": "21/10/2026",
+        "url": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/0d843d22-bfd2-85e7-70be-4cfd65c4b0c4?origin=2"
+      }
+    ],
+    "fonte": "WEG, Release de Resultados, Lucro Líquido (após minoritários = acionistas controladores, contábil)",
+    "data": "21/10/2026",
+    "fonte_acoes": "WEG, DFP 2025, Relatório da Administração p.8: 4.197.317.998 ações ordinárias emitidas (inclui tesouraria)",
+    "url_acoes": "https://api.mziq.com/mzfilemanager/v2/d/50c1bd3e-8ac6-42d9-884f-b9d69f690602/82dc7059-c26b-2e2d-c09b-278dde76456a?origin=2",
+    "acoes_anterior": 4200000000.0,
+    "trimestre_ref": "3T26",
+    "source_date": "21/10/2026",
+    "last_updated": "05/12/2026 às 10:00",
+    "updated_by": "robo-claude-10h",
+    "revisao": "Executor e Revisor independentes concordaram em todos os trimestres, ações e LPA (divergência 0,0000)"
   }
 }
