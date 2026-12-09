@@ -55,6 +55,48 @@ CAMPOS_MARCACAO_MANUAL = ("last_updated", "updated_by", "source_date", "correcao
 ARQUIVOS_SEM_FONTE_PROPRIA = ("contabil_br_config.json",)
 
 
+def _indexar_log(lista: list) -> dict:
+    """Arquivo em formato LOG (lista de registros, ex. `ttm_diario.json`: 1 linha por ticker por
+    dia) vira dict `"TICKER@data" -> registro`, pra as travas (que esperam dict por ticker) rodarem
+    sem quebrar. Achado em 08/12/2026 (run #32 do "TTM diário", PR #170): `set(lista_de_dicts)`
+    dava `TypeError: unhashable type: 'dict'` e o passo das travas morria sem veredito - todo dia,
+    desde que a CLI passou a ser chamada com `--arquivo utils/ttm_diario.json`.
+    Com a chave TICKER@data: TRAVA 1 = nenhuma linha do log apagada; TRAVA 2 = nenhuma linha de
+    um dia já publicado reescrita (valor ou marcação)."""
+    out: dict = {}
+    for i, reg in enumerate(lista):
+        if isinstance(reg, dict) and reg.get("ticker") and reg.get("data"):
+            chave = f"{reg['ticker']}@{reg['data']}"
+        else:
+            chave = f"#{i}"
+        while chave in out:  # linha repetida no log: não some na indexação
+            chave += "+"
+        out[chave] = reg
+    return out
+
+
+def _ticker_da_chave(chave: str) -> str:
+    return chave.split("@", 1)[0]
+
+
+def _publica_numero(registro: dict) -> bool:
+    """Linha do log que carrega número (LPA ou lucro TTM). Linha só de pendência
+    (status PENDENTE_*, lpa_ttm/lucro_ttm nulos) não publica número, então não precisa de link."""
+    return registro.get("lpa_ttm") is not None or registro.get("lucro_ttm") is not None
+
+
+def _ultimo_por_ticker(log: dict) -> dict:
+    """Última linha (maior data) de cada ticker no log, com `base` = base ou lpa_tipo - pra TRAVA 5."""
+    ultimos: dict = {}
+    for chave, reg in log.items():
+        if not isinstance(reg, dict):
+            continue
+        t = _ticker_da_chave(chave)
+        if t not in ultimos or str(reg.get("data") or "") >= str(ultimos[t].get("data") or ""):
+            ultimos[t] = reg
+    return {t: {"base": r.get("base") or r.get("lpa_tipo")} for t, r in ultimos.items()}
+
+
 def _dominio(url: str) -> str:
     if not url:
         return ""
@@ -142,7 +184,7 @@ def fonte_oficial_rastreavel(registro: dict) -> bool:
     {..., "link": ...}}}`, usado por BBAS3/BBDC4/ITUB4 - achado rodando a TRAVA 3 contra BBDC3,
     PR #142: nenhum ticker manual desse arquivo tem link/url no nível raiz nem em `trimestres`, só
     dentro de cada indicador)."""
-    if registro.get("link") or registro.get("url"):
+    if registro.get("link") or registro.get("url") or registro.get("link_oficial"):
         return True
     trimestres = registro.get("trimestres")
     if isinstance(trimestres, list) and any(
@@ -155,7 +197,7 @@ def fonte_oficial_rastreavel(registro: dict) -> bool:
 
 
 def _chave_dedup(registro: dict) -> tuple | None:
-    link = registro.get("link") or registro.get("url")
+    link = registro.get("link") or registro.get("url") or registro.get("link_oficial")
     valor = registro.get("valor") if "valor" in registro else registro.get("lpa_ttm") or registro.get("lpa")
     # "valor" em formato de série (ex.: biblioteca.json, {"periodoAtual": ..., "serie": {...}}) não
     # é hashable e não tem sentido comparar por igualdade de dict/list pra achar troca de ticker -
@@ -178,12 +220,14 @@ def tickers_trocados(depois: dict) -> list[dict]:
                 continue
             chave = _chave_dedup(alvo)
             if chave:
-                por_chave.setdefault(chave, []).append(ticker)
+                # no formato log a chave é TICKER@data: o mesmo ticker em dias diferentes com o
+                # mesmo link+valor é normal (TTM não mudou), não troca de ticker
+                por_chave.setdefault(chave, []).append(_ticker_da_chave(ticker))
     return [{"chave": chave, "tickers": sorted(set(tks))}
             for chave, tks in por_chave.items() if len(set(tks)) > 1]
 
 
-PALAVRAS_CONTABIL = ("contáb", "gaap")
+PALAVRAS_CONTABIL = ("contáb", "contabil", "gaap")
 PALAVRAS_AJUSTADO = ("ajust", "recorrente", "non-gaap", "adjusted")
 
 
@@ -208,7 +252,13 @@ def base_gaap_trocada_por_ajustada(antes: dict, depois: dict) -> list[dict]:
 def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
     """Roda as 4 travas e devolve o veredito: {"passou": bool, "falhas": {trava: [...]}}.
     `arquivo` é o nome (basename) do JSON sendo revisado - quando está em
-    `ARQUIVOS_SEM_FONTE_PROPRIA`, a TRAVA 3 não roda pra ele (nunca carrega link/url por design)."""
+    `ARQUIVOS_SEM_FONTE_PROPRIA`, a TRAVA 3 não roda pra ele (nunca carrega link/url por design).
+    Aceita também arquivo em formato LOG (lista de registros, ex. ttm_diario.json) - ver `_indexar_log`."""
+    formato_log = isinstance(antes, list) or isinstance(depois, list)
+    if isinstance(antes, list):
+        antes = _indexar_log(antes)
+    if isinstance(depois, list):
+        depois = _indexar_log(depois)
     falhas = {}
     removidos = tickers_removidos(antes, depois)
     if removidos:
@@ -224,13 +274,17 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
                      if isinstance(reg, dict) and t not in antes
                      and not (all(isinstance(v, dict) for v in reg.values()) and reg
                               and any(fonte_oficial_rastreavel(v) for v in reg.values()))
-                     and not fonte_oficial_rastreavel(reg)]
+                     and not fonte_oficial_rastreavel(reg)
+                     and (not formato_log or _publica_numero(reg))]
         if sem_fonte:
             falhas["TRAVA 3 - sem fonte rastreável"] = sem_fonte
     trocados = tickers_trocados(depois)
     if trocados:
         falhas["TRAVA 4 - ticker trocado"] = trocados
-    gaap_trocado = base_gaap_trocada_por_ajustada(antes, depois)
+    if formato_log:
+        gaap_trocado = base_gaap_trocada_por_ajustada(_ultimo_por_ticker(antes), _ultimo_por_ticker(depois))
+    else:
+        gaap_trocado = base_gaap_trocada_por_ajustada(antes, depois)
     if gaap_trocado:
         falhas["TRAVA 5 - GAAP trocado por ajustado"] = gaap_trocado
     return {"passou": not falhas, "falhas": falhas}
@@ -270,7 +324,14 @@ def _main(argv: list[str] | None = None) -> int:
             print(f"{caminho}: não encontrado ou JSON inválido no working tree - trava.")
             algo_falhou = True
             continue
-        veredito = revisar(antes, depois, arquivo=caminho.rsplit("/", 1)[-1])
+        try:
+            veredito = revisar(antes, depois, arquivo=caminho.rsplit("/", 1)[-1])
+        except Exception as e:  # noqa: BLE001 - erro interno nunca pode impedir os outros arquivos
+            # nem passar como "OK": trava, mas deixa claro que é ERRO do script, não veredito
+            print(f"{caminho}: ERRO INTERNO da revisão (não é veredito, trava por segurança): "
+                  f"{type(e).__name__}: {e}")
+            algo_falhou = True
+            continue
         if veredito["passou"]:
             print(f"{caminho}: OK (5 travas passaram)")
         else:

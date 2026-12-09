@@ -220,3 +220,49 @@ def test_cli_main_roda_as_travas_de_verdade(tmp_path, monkeypatch):
 
     arq.write_text(json.dumps({"XYZ9": {"valor": 1.0, "link": "https://rad.cvm.gov.br/x"}}), encoding="utf-8")
     assert _main(["--arquivo", "dados.json", "--base", "origin/main"]) == 0  # com fonte - passa
+
+
+# ---- formato LOG (lista de registros, ex. utils/ttm_diario.json) - bug do run #32, 08/12/2026:
+# revisar() quebrava com "TypeError: unhashable type: 'dict'" antes de dar veredito.
+def _linha(ticker, data, lpa=10.77, link="https://www.sec.gov/Archives/edgar/data/27419/x/", **extra):
+    return {"data": data, "ticker": ticker, "lpa_ttm": lpa, "lucro_ttm": 1e9 if lpa is not None else None,
+            "lpa_tipo": "diluido_gaap", "link_oficial": link, "status": "SEM_NOVO_DOCUMENTO", **extra}
+
+
+def test_log_lista_nao_quebra_e_passa_so_com_linhas_novas():
+    antes = [_linha("TGT", "2026-12-06"), _linha("AAPL", "2026-12-06", lpa=8.97, link="https://www.sec.gov/a/")]
+    depois = antes + [_linha("TGT", "2026-12-07"), _linha("AAPL", "2026-12-07", lpa=8.97, link="https://www.sec.gov/a/")]
+    assert revisar(antes, depois, arquivo="ttm_diario.json") == {"passou": True, "falhas": {}}
+
+
+def test_log_trava1_linha_apagada():
+    antes = [_linha("TGT", "2026-12-06"), _linha("TGT", "2026-12-07")]
+    v = revisar(antes, antes[:1], arquivo="ttm_diario.json")
+    assert v["falhas"]["TRAVA 1 - ticker apagado"] == ["TGT@2026-12-07"]
+
+
+def test_log_trava2_dia_publicado_reescrito():
+    antes = [_linha("TGT", "2026-12-06", lpa=10.77)]
+    depois = [_linha("TGT", "2026-12-06", lpa=10.91)]
+    assert "TRAVA 2 - valor regredido" in revisar(antes, depois, arquivo="ttm_diario.json")["falhas"]
+
+
+def test_log_trava3_linha_nova_com_numero_sem_link_trava_pendencia_sem_numero_passa():
+    antes = [_linha("TGT", "2026-12-06")]
+    sem_link = antes + [_linha("TGT", "2026-12-07", link=None)]
+    assert "TRAVA 3 - sem fonte rastreável" in revisar(antes, sem_link, arquivo="ttm_diario.json")["falhas"]
+    pendencia = antes + [_linha("TGT", "2026-12-07", lpa=None, link=None, status="PENDENTE_SEC")]
+    assert revisar(antes, pendencia, arquivo="ttm_diario.json")["passou"]
+
+
+def test_log_trava4_mesmo_ticker_em_dias_diferentes_nao_e_troca_mas_ticker_diferente_e():
+    antes = [_linha("AAPL", "2026-12-06")]
+    assert revisar(antes, antes + [_linha("AAPL", "2026-12-07")], arquivo="ttm_diario.json")["passou"]
+    v = revisar(antes, antes + [_linha("MSFT", "2026-12-07")], arquivo="ttm_diario.json")
+    assert v["falhas"]["TRAVA 4 - ticker trocado"][0]["tickers"] == ["AAPL", "MSFT"]
+
+
+def test_log_trava5_gaap_trocado_por_ajustado_na_linha_nova():
+    antes = [_linha("TGT", "2026-12-06")]
+    depois = antes + [_linha("TGT", "2026-12-07", lpa=10.91, lpa_tipo="diluido_ajustado")]
+    assert "TRAVA 5 - GAAP trocado por ajustado" in revisar(antes, depois, arquivo="ttm_diario.json")["falhas"]
