@@ -1509,6 +1509,12 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
         res["lpa_12m"] = round(anual, 4)
         res["soma_trimestres"] = soma
         res["ttm_regra"] = "ano fiscal completo: LPA anual oficial do 10-K"
+        if abs(res["lpa_12m"] - soma) >= 0.005:
+            # revisão manual 09/12/2026 (AAPL 8,97 x 8,98): deixar a diferença explícita, sem
+            # inventar causa (CLAUDE.md 2.1) - só os dois números e qual regra decidiu
+            res["nota_ttm"] = (f"Soma dos 4 trimestres = {soma:.2f}; LPA anual oficial do 10-K = "
+                               f"{res['lpa_12m']:.2f} (diferença {abs(res['lpa_12m'] - soma):.2f}). "
+                               "Ano fiscal completo: vale o anual oficial, não a soma.")
     q = [dict(q4[f], fim=f"{f:%d/%m/%Y}") for f in ultimos if f in q4]
     if q:
         res.update({k: v for k, v in q[-1].items() if k != "fim"}, q4_fim=q[-1]["fim"])
@@ -1698,7 +1704,7 @@ def contabil_ajustado(gaap: dict, ajustados: dict) -> dict:
                     "data": gaap.get("data", ""), "url": t.get("url", ""),
                     **({"lpa_ajustado": round(float(a["lpa"]), 4), "fonte_ajustado": a.get("fonte", "SEC 8-K Exhibit 99.1"),
                         "url_ajustado": a.get("url", "")} if a and a.get("lpa") is not None else {})})
-    extras = {k: gaap[k] for k in ("tem_descontinuadas", "lpa_12m_total", "nota", "soma_trimestres", "ttm_regra",
+    extras = {k: gaap[k] for k in ("tem_descontinuadas", "lpa_12m_total", "nota", "soma_trimestres", "ttm_regra", "nota_ttm",
                                    "q4_calculado", "q4_release", "q4_usado", "q4_fonte", "q4_url", "q4_fim") if k in gaap}
     res = {"status": "ok", "base": "GAAP", "lpa_12m": gaap["lpa_12m"], "trimestres": tri, "trimestres_gaap": len(tri),
            "fonte": gaap.get("fonte", "SEC 10-Q/10-K, lucro por ação diluído (GAAP)"), "data": gaap.get("data", ""),
