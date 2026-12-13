@@ -144,3 +144,20 @@ def test_teto_valuation_descarta_limite_longo_acima_da_faixa_inferior():
     r = teto_valuation_conservador(4.96, 17.93, 467.82)
     assert r["teto"] == pytest.approx(4.96)
     assert r["limite3a"] is None and r["limite5a"] is None
+
+
+def test_media_longa_descartada_quando_janela_atravessa_agrupamento_ou_colapso():
+    """Regra geral de agrupamento/desdobramento: salto de 2x+ ou queda de metade+
+    num pregão dentro da janela invalida a média de 3/5 anos (evento não ajustado
+    pela fonte ou ruptura tipo AMER3). Sem salto, a média continua valendo."""
+    from calculos import _media_fechamento_semanal
+    idx = pd.bdate_range("2020-01-01", "2026-11-13", tz="America/New_York")
+    base = pd.Series(10.0, idx)
+    hist_ok = pd.DataFrame({"Close": base})
+    assert _media_fechamento_semanal(hist_ok, idx[-1], 5) == pytest.approx(10.0)
+    agrupamento = base.copy(); agrupamento.iloc[-500:] = 100.0  # 10 para 1 não ajustado
+    assert _media_fechamento_semanal(pd.DataFrame({"Close": agrupamento}), idx[-1], 5) is None
+    desdobramento = base.copy(); desdobramento.iloc[-500:] = 5.0  # 2 para 1 não ajustado
+    assert _media_fechamento_semanal(pd.DataFrame({"Close": desdobramento}), idx[-1], 5) is None
+    colapso = base.copy(); colapso.iloc[-500:] = 2.0  # ruptura tipo AMER3
+    assert _media_fechamento_semanal(pd.DataFrame({"Close": colapso}), idx[-1], 5) is None
