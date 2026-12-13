@@ -29,7 +29,7 @@ jobs:
         run: pip install -r requirements-guidance.txt
 
       # documentos já tentados sem confiança: evita chamar a API do Claude todo dia no mesmo documento
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .guidance_cache
           key: guidance-vistos-${{ github.run_id }}
