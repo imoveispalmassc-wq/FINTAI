@@ -1,8 +1,7 @@
 # FINTAI
-Fintai - Sua grana investida pela IA. App que analisa, sugere e investe por você.
+Painel de análise de ações do Brasil e dos EUA, com dados rastreáveis e linguagem neutra.
 
-Painel de ações do Brasil e dos EUA: estado do ativo (COMPRAR, AGUARDAR, CARO, VENDER) pelo
-percentil da faixa de 52 semanas, validado por teste histórico, com fundamentos, preço justo
+Painel de ações do Brasil e dos EUA: posição do preço na faixa de preço e nas zonas de valuation, validado por teste histórico, com fundamentos, preço justo
 e comparação com o índice.
 
 ## Rodar
@@ -13,7 +12,7 @@ e comparação com o índice.
 ## Regras
 
 As regras de dados e de cálculo do projeto estão em `CLAUDE.md`: todo número vem de fonte
-confiável (Yahoo Finance ou Banco Central), nada é inventado nem travado por ativo.
+identificável (Yahoo Finance, Banco Central/SGS, CVM, SEC EDGAR ou RI da empresa), nada é inventado nem travado por ativo.
 
 ## Estrutura
 
@@ -33,6 +32,9 @@ confiável (Yahoo Finance ou Banco Central), nada é inventado nem travado por a
 - `tools/gerar_demo.py`: gera `docs/index.html`, a tela atual com dados de exemplo da Micron
   (publicada pelo GitHub Pages). Rode de novo sempre que a tela mudar.
 - `prototipos/fintai-micron.html`: protótipo da tela com dados de exemplo (Micron).
+- `utils/fetch_guidance.py`, `utils/ttm_auto.py`, `utils/fetch_banco.py`: robôs de dados oficiais
+  (guidance, TTM contábil e bancos), sempre via PR revisável, nunca merge automático.
+- `utils/revisao_pr.py`: travas mecânicas de revisão dos PRs automáticos.
 - `tests/`: testes unitários.
 
 ## Testes
@@ -41,3 +43,4 @@ confiável (Yahoo Finance ou Banco Central), nada é inventado nem travado por a
     python -m pytest
 
 Ferramenta de estudo, não é recomendação de investimento.
+

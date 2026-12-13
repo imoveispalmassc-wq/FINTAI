@@ -190,3 +190,15 @@ def test_zona_comparativo_sem_conservador_faixa_cai_pra_faixa_de_52_semanas():
     assert decisao == {"zona": "Faixa inferior"}
     assert oport_ate == 10.0 + 0.30 * (30.0 - 10.0)
     assert cara_acima == 10.0 + 0.70 * (30.0 - 10.0)
+
+
+
+def test_tela_fundo_nao_mostra_placeholder_xtxx():
+    """Issue #150: a linha de fonte do card Lucro e Preço vs Lucro mostrava o texto
+    literal "release XTXX". O trimestre tem que vir do dado contábil real."""
+    raiz = Path(__file__).resolve().parent.parent
+    for rel in ("tela/detalhe_fundo.js", "docs/index.html"):
+        texto = (raiz / rel).read_text(encoding="utf-8")
+        assert "XTXX" not in texto, rel
+    fundo = (raiz / "tela/detalhe_fundo.js").read_text(encoding="utf-8")
+    assert "S.trimestre_ref" in fundo
