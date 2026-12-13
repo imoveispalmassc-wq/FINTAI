@@ -27,6 +27,20 @@
     "trecho": "net earnings 1 of $858 million • EPS 2 of $1.70, with adjusted EPS 1,2 of $1.77 2026 Outlook 3 : • ADM now expects 2026 adjusted EPS 1,2 of approximately $5.50 to $5.80, up from the prior adjusted EPS guidanc",
     "escolha": "faixa nova escolhida; ignorada(s): 5.15 a 5.60"
   },
+  "B3SA3": {
+    "lucro_min": 90000000.0,
+    "lucro_max": 110000000.0,
+    "acoes": 4973779255.0,
+    "payout": null,
+    "fonte": "B3 S.A. - BRASIL, BOLSA, BALCÃO, Fato Relevante de 11/12/2026 (CVM)",
+    "data": "11/12/2026",
+    "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599861&numSequencia=1124567&numVersao=1",
+    "documento": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599861&numSequencia=1124567&numVersao=1",
+    "ano": 2026,
+    "metodo": "padrões de texto",
+    "trecho": "Lucro Líquido2 90 – 110",
+    "acoes_fonte": "Yahoo Finance"
+  },
   "HSIC": {
     "lpa_min": 5.42,
     "lpa_max": 5.48,
