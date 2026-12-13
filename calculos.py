@@ -386,11 +386,21 @@ def teto_valuation_conservador(media_1a: float | None, media_3a: float | None,
     52 semanas como alternativa, como antes."""
     if not media_1a or media_1a <= 0:
         return {"teto": None, "ancora1a": None, "limite3a": None, "limite5a": None}
-    return {
-        "teto": media_1a, "ancora1a": media_1a,
-        "limite3a": media_3a * 0.60 if media_3a and media_3a > 0 else None,
-        "limite5a": media_5a * 0.50 if media_5a and media_5a > 0 else None,
-    }
+    oportunidade_ate = media_1a * 0.70
+    limite3a = media_3a * 0.60 if media_3a and media_3a > 0 else None
+    limite5a = media_5a * 0.50 if media_5a and media_5a > 0 else None
+    # Faixa inferior 2/3 só existe se ficar ABAIXO da faixa inferior 1. Em ativo que
+    # desabou ou fez agrupamento (ex. AMER3, 13/12/2026: média de 5 anos contaminada
+    # por preço pré-agrupamento), a média longa pode gerar limite acima da zona neutra
+    # e até acima do preço - desenhar isso como "faixa inferior" inverte o sentido da
+    # tela. Nesse caso a referência longa é descartada, nunca mostrada no lugar errado.
+    if limite3a is not None and limite3a >= oportunidade_ate:
+        limite3a = None
+    if limite5a is not None and limite5a >= oportunidade_ate:
+        limite5a = None
+    if limite3a is not None and limite5a is not None and limite5a >= limite3a:
+        limite5a = None
+    return {"teto": media_1a, "ancora1a": media_1a, "limite3a": limite3a, "limite5a": limite5a}
 
 
 
@@ -507,3 +517,4 @@ def calcular(hist: pd.DataFrame, dividendos: pd.Series | None) -> Resultado:
         media_fech_5a=_media_fechamento_semanal(hist, fim, 5),
     )
 retorno_periodo = _retorno
+
