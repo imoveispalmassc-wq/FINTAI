@@ -6,4 +6,4 @@ pypdf>=4.0
 yfinance==1.8.0
 anthropic>=0.70
 pdfplumber>=0.11
-pymupdf>=1.24
+pymupdf>=2.2
