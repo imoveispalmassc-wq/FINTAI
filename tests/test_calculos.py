@@ -132,3 +132,32 @@ def test_calcular_marcador_7_pregoes_sem_historico_suficiente_e_none():
                          "Volume": 1000, "Dividends": 0.0, "Stock Splits": 0.0})
     r = calcular(hist, None)
     assert r.ifr_7d is None and r.dist_mm200_7d is None
+
+
+
+def test_teto_valuation_descarta_limite_longo_acima_da_faixa_inferior():
+    """Bug AMER3 (13/12/2026): preço 3,69, âncora de 1 ano ~4,96, mas a média de
+    5 anos contaminada por preço pré-agrupamento gerava Faixa inferior 3 em 233,91
+    e a de 3 anos em 10,76 - acima da zona neutra e do preço. Limite que não fica
+    abaixo da faixa inferior 1 é descartado, nunca desenhado no lugar errado."""
+    from calculos import teto_valuation_conservador
+    r = teto_valuation_conservador(4.96, 17.93, 467.82)
+    assert r["teto"] == pytest.approx(4.96)
+    assert r["limite3a"] is None and r["limite5a"] is None
+
+
+def test_media_longa_descartada_quando_janela_atravessa_agrupamento_ou_colapso():
+    """Regra geral de agrupamento/desdobramento: salto de 2x+ ou queda de metade+
+    num pregão dentro da janela invalida a média de 3/5 anos (evento não ajustado
+    pela fonte ou ruptura tipo AMER3). Sem salto, a média continua valendo."""
+    from calculos import _media_fechamento_semanal
+    idx = pd.bdate_range("2020-01-01", "2026-11-13", tz="America/New_York")
+    base = pd.Series(10.0, idx)
+    hist_ok = pd.DataFrame({"Close": base})
+    assert _media_fechamento_semanal(hist_ok, idx[-1], 5) == pytest.approx(10.0)
+    agrupamento = base.copy(); agrupamento.iloc[-500:] = 100.0  # 10 para 1 não ajustado
+    assert _media_fechamento_semanal(pd.DataFrame({"Close": agrupamento}), idx[-1], 5) is None
+    desdobramento = base.copy(); desdobramento.iloc[-500:] = 5.0  # 2 para 1 não ajustado
+    assert _media_fechamento_semanal(pd.DataFrame({"Close": desdobramento}), idx[-1], 5) is None
+    colapso = base.copy(); colapso.iloc[-500:] = 2.0  # ruptura tipo AMER3
+    assert _media_fechamento_semanal(pd.DataFrame({"Close": colapso}), idx[-1], 5) is None
