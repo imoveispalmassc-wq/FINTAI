@@ -132,3 +132,15 @@ def test_calcular_marcador_7_pregoes_sem_historico_suficiente_e_none():
                          "Volume": 1000, "Dividends": 0.0, "Stock Splits": 0.0})
     r = calcular(hist, None)
     assert r.ifr_7d is None and r.dist_mm200_7d is None
+
+
+
+def test_teto_valuation_descarta_limite_longo_acima_da_faixa_inferior():
+    """Bug AMER3 (13/12/2026): preço 3,69, âncora de 1 ano ~4,96, mas a média de
+    5 anos contaminada por preço pré-agrupamento gerava Faixa inferior 3 em 233,91
+    e a de 3 anos em 10,76 - acima da zona neutra e do preço. Limite que não fica
+    abaixo da faixa inferior 1 é descartado, nunca desenhado no lugar errado."""
+    from calculos import teto_valuation_conservador
+    r = teto_valuation_conservador(4.96, 17.93, 467.82)
+    assert r["teto"] == pytest.approx(4.96)
+    assert r["limite3a"] is None and r["limite5a"] is None
