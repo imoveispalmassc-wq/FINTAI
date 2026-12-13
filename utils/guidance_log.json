@@ -31,5 +31,38 @@
     ],
     "duvidas": [],
     "motivo": "TRAVADO - Variação até 20%: sem guidance anterior no app para comparar"
+  },
+  {
+    "data": "2026-12-13",
+    "ticker": "B3SA3",
+    "decisao": "travado",
+    "faixa": "lucro R$ 0,1 a 0,1 bi (2026)",
+    "fonte": "B3 S.A. - BRASIL, BOLSA, BALCÃO, Fato Relevante de 11/12/2026 (CVM)",
+    "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599861&numSequencia=1124567&numVersao=1",
+    "documento": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599861&numSequencia=1124567&numVersao=1",
+    "travas": [
+      {
+        "nome": "Fonte oficial",
+        "ok": true,
+        "detalhe": "comunicado da empresa em www.rad.cvm.gov.br"
+      },
+      {
+        "nome": "Número em 2 lugares",
+        "ok": false,
+        "detalhe": "a faixa aparece 0 vez(es) no documento; precisa de 2 (texto + tabela)"
+      },
+      {
+        "nome": "Variação até 20%",
+        "ok": false,
+        "detalhe": "sem guidance anterior no app para comparar"
+      },
+      {
+        "nome": "P/L plausível",
+        "ok": false,
+        "detalhe": "P/L 744.1 fora de 0 a 100"
+      }
+    ],
+    "duvidas": [],
+    "motivo": "TRAVADO - Número em 2 lugares: a faixa aparece 0 vez(es) no documento; precisa de 2 (texto + tabela); Variação até 20%: sem guidance anterior no app para comparar; P/L plausível: P/L 744.1 fora de 0 a 100"
   }
 ]
