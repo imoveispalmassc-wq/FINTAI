@@ -92,6 +92,16 @@ def _media_fechamento_semanal(hist: pd.DataFrame, fim: pd.Timestamp, anos: int) 
     if hist.index[0] > inicio_alvo + pd.Timedelta(days=30):
         return None
     janela = hist[hist.index > inicio_alvo]
+    # Agrupamento/desdobramento e colapso: o Yahoo já entrega OHLC ajustado por
+    # split/reverse split, então evento societário normal NÃO aparece como salto.
+    # Se mesmo assim houver salto de um pregão para outro de 2x ou mais (ou queda
+    # de metade ou mais), a janela mistura regimes incompatíveis: evento não
+    # ajustado pela fonte ou ruptura como a da AMER3. Média longa atravessando
+    # isso não é âncora confiável para faixa inferior - melhor sem referência
+    # de 3/5 anos do que referência no lugar errado (bug AMER3, 13/12/2026).
+    razoes = janela["Close"].pct_change().add(1)
+    if bool(((razoes <= 0.5) | (razoes >= 2.0)).any()):
+        return None
     semanal = janela["Close"].resample("W-FRI").last().dropna()
     return float(semanal.mean()) if len(semanal) else None
 
