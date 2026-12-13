@@ -99,7 +99,11 @@ function montar(root, d) {
     const lpaIni = tem(GI.lpa) && GI.lpa > 0 ? GI.lpa : null;
     const plIni = tem(lpaIni) ? d.preco / lpaIni : null;
     const fonteLinha = (() => { const S = d.lpaSec && d.lpaSec.status === 'ok' ? d.lpaSec : null;
-      if (S && S.trimestres && S.trimestres.length) return `Fonte: ${d.lpaFonte || 'Yahoo Finance'} · release XTXX · ${d.balanco && d.balanco.data ? d.balanco.data : ''}`;
+      if (S && S.trimestres && S.trimestres.length) {
+        const ultimo = S.trimestres[S.trimestres.length - 1] || {};
+        const release = S.trimestre_ref || ultimo.tri || ultimo.fim || (d.balanco && d.balanco.data) || '';
+        return `Fonte: ${d.lpaFonte || 'Yahoo Finance'}${release ? ` · release ${release}` : ''}`;
+      }
       return d.lpaFonte ? `Fonte: ${d.lpaFonte}` : ''; })();
     const contexto = [
       lpaIni ? `Início do ano ${din(lpaIni)}${GI.ano ? ` (${GI.ano})` : ''}` : null,
@@ -311,3 +315,4 @@ export default function (component) {
   parentElement.__fintaiLimparFundo = montar(parentElement, data.dados);
   return parentElement.__fintaiLimparFundo;
 }
+
