@@ -1,0 +1,16 @@
+[project]
+name = "fintai"
+version = "0.1.0"
+description = "Painel de análise de ações do Brasil e dos EUA com dados rastreáveis."
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+# Base inicial: erros que quebram o programa e nomes não definidos.
+# Apertar as regras aos poucos, arquivo por arquivo, sem reformatar tudo de uma vez.
+[tool.ruff.lint]
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
