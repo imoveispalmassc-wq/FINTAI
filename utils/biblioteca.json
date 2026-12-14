@@ -953,6 +953,15 @@
       }
     }
   },
+  "META": {
+    "lpa_atual": {
+      "data_hora": "14/12/2026 13:14",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 10-Q 3T26 (período encerrado em 30/09/2026); release 3T26)",
+      "link": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm",
+      "pagina": "10-Q, p. 7",
+      "valor": 3.83
+    }
+  },
   "MSFT": {
     "lpa_atual": {
       "data_hora": "29/11/2026 12:28",
