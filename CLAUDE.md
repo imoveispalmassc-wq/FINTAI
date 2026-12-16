@@ -241,6 +241,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   inicial (`segurar_retroativo`): só fica como visto. Código CVM/CIK nunca se repete entre tickers
   (teste em `tests/test_lista_ampliada.py`). Código CVM sem conferência oficial fica com
   `conferido: false` (o robô acha a empresa pelo ticker, nunca pelo código).
+  MU entrou em 16/12/2026 (`desde`), saindo de `queue_nao_validado.json`: mesmas regras de lote dos
+  novos (pagos só quando divulga documento; gratuitos no rodízio).
 - **Banco automático na fila** (pedido pelo usuário em 04/12/2026, `utils/fetch_banco.py`): todo
   ticker da fila é checado pela indústria do Yahoo (`utils.banco.eh_banco`); se for banco, o robô
   busca sozinho nos documentos oficiais da CVM os mesmos campos já cadastrados manualmente para
