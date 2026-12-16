@@ -247,3 +247,13 @@ def test_cor_do_peg_e_lista_de_anos_na_tela():
     # Passado: só anos e números; o card grande do PEG saiu
     assert "Lucro por ação de cada ano fiscal" in js and "Média dos últimos" not in js
     assert "PEG (lucro realizado)</span>${tem(P.peg)" not in js
+
+
+def test_indicadores_dizem_sec_para_empresa_dos_eua():
+    """Achado do usuário (NVDA, 16/12/2026): "Lucro líquido (12 meses) - declarado na CVM" e
+    "LPA básico" numa empresa dos EUA, com dado da SEC e LPA diluído."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
+    assert "const orgao = temFixosOficiais && /SEC/.test(d.dadosFixos.fonteOficial || '') ? 'SEC' : 'CVM';" in js
+    assert "'declarado na CVM'" not in js and "'Declarado (CVM)'" not in js and "LPA básico" not in js
+    assert "Cotação: ${d.fonte}" in js
