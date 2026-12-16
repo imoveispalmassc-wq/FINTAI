@@ -607,9 +607,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.ticker:
             resultados = atualizar_tickers(tickers, args.campo)
         else:
-            from utils.lotes import Prazo, TetoPago, ordem_de_execucao
+            # atuais primeiro, como sempre; novos: checagem barata (índice SEC/CVM) de todos e só quem
+            # divulgou resultado/guidance na janela pode gastar Perplexity/Claude (utils/checagem.py)
+            from utils.lotes import Prazo, TetoPago, ordem_pagos
             hoje = dt.date.today()
-            tickers, novos_hoje = ordem_de_execucao(tickers, hoje)
+            tickers, novos_hoje = ordem_pagos(tickers, hoje)
             resultados = atualizar_tickers(tickers, args.campo, hoje, novos=novos_hoje,
                                            teto=TetoPago.do_ambiente(TETO_PAGO_BIBLIOTECA),
                                            prazo=Prazo.do_ambiente(PRAZO_BIBLIOTECA_MIN))

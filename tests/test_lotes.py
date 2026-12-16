@@ -14,6 +14,11 @@ import utils.ttm_auto as ttm
 HOJE = dt.date(2026, 12, 16)
 
 
+def todos_divulgaram(tickers, hoje):
+    """Checagem barata falsa: todo novo divulgou hoje (sem rede)."""
+    return {t: [{"fonte": "SEC", "form": "8-K", "data": hoje.isoformat()}] for t in tickers}, {}
+
+
 class Relogio:
     def __init__(self):
         self.t = 0.0
@@ -99,7 +104,7 @@ def robo(tmp_path, monkeypatch):
 
 
 def test_teto_adia_ticker_novo_sem_gravar_visto_e_nao_toca_no_atual(robo):
-    plano = {i["ticker"]: i for i in fg.planejar(HOJE, teto=lotes.TetoPago(1), prazo=lotes.Prazo(0))}
+    plano = {i["ticker"]: i for i in fg.planejar(HOJE, teto=lotes.TetoPago(1), prazo=lotes.Prazo(0), buscar_divulgacao=todos_divulgaram)}
     assert plano["NVDA"]["acao"] == "nada"                   # atual: roda e é contado (usa 1)
     assert plano["AVGO"]["acao"] == "adiado" and plano["JPM"]["acao"] == "adiado"
     vistos = json.loads(robo.read_text(encoding="utf-8"))
@@ -108,7 +113,7 @@ def test_teto_adia_ticker_novo_sem_gravar_visto_e_nao_toca_no_atual(robo):
 
 
 def test_teto_com_saldo_deixa_novo_rodar(robo):
-    plano = {i["ticker"]: i for i in fg.planejar(HOJE, teto=lotes.TetoPago(5), prazo=lotes.Prazo(0))}
+    plano = {i["ticker"]: i for i in fg.planejar(HOJE, teto=lotes.TetoPago(5), prazo=lotes.Prazo(0), buscar_divulgacao=todos_divulgaram)}
     assert all(i["acao"] == "nada" for i in plano.values()) and len(plano) == 3
 
 
@@ -116,7 +121,7 @@ def test_prazo_esgotado_roda_atuais_e_para_antes_dos_novos(robo):
     rel = Relogio()
     prazo = lotes.Prazo(1, relogio=rel)
     rel.t = 10_000                                           # passou do prazo antes de começar
-    plano = fg.planejar(HOJE, teto=lotes.TetoPago(99), prazo=prazo)
+    plano = fg.planejar(HOJE, teto=lotes.TetoPago(99), prazo=prazo, buscar_divulgacao=todos_divulgaram)
     assert [i["ticker"] for i in plano] == ["NVDA"]
 
 
@@ -130,7 +135,7 @@ def test_cache_da_execucao_baixa_a_lista_da_sec_uma_vez(robo, monkeypatch):
     monkeypatch.setattr(fg, "planejar_ticker", lambda t, *a, **k: (
         fg.cik_do_ticker(t, {"User-Agent": "x"}),
         {"ticker": t, "acao": "nada", "motivo": "", "novo": None, "anterior": None})[1])
-    fg.planejar(HOJE, teto=lotes.TetoPago(99), prazo=lotes.Prazo(0))
+    fg.planejar(HOJE, teto=lotes.TetoPago(99), prazo=lotes.Prazo(0), buscar_divulgacao=todos_divulgaram)
     assert len(chamadas) == 1
     fg.tickers_sec({"User-Agent": "x"})
     fg.tickers_sec({"User-Agent": "x"})

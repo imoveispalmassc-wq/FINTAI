@@ -52,6 +52,7 @@ jobs:
         env:
           PERPLEXITY_API_KEY: ${{ secrets.PERPLEXITY_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}   # checagem barata de documento novo na SEC (utils/checagem.py)
           TICKER_UNICO: ${{ github.event.inputs.ticker }}
         run: |
           if [ -n "$TICKER_UNICO" ]; then
