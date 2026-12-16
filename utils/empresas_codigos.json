@@ -195,7 +195,8 @@
     },
     "MU": {
       "cik": "0000723125",
-      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000723125"
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000723125",
+      "desde": "16/12/2026"
     },
     "AMAT": {
       "cik": "0000006951",
