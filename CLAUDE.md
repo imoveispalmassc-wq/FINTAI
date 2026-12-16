@@ -84,6 +84,13 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
     - Faixa inferior → "Faixa inferior até [limite de 30%]"
     - Zona neutra → "Faixa neutra a partir de [limite de 30%]"
     - Faixa superior → "Faixa superior acima de [limite de 70%]"
+- Modo Crescimento (16/12/2026): nunca "Lynch aprova", "Lynch não compra", "fica de olho",
+  "Crescimento aprovado" nem outro texto de juízo. Só a informação: o número, a conta, o período,
+  a fonte e os avisos de fato (cíclica, sem PEG e o motivo). Única marca visual (pedido do usuário):
+  o número do PEG em verde abaixo de 1 e vermelho acima de 1 (referência do Lynch), 1 exato neutro.
+  Layout (pedido do usuário): no topo, P/L, PEG, "Crescimento do lucro" (LPA final ÷ inicial, Nx) e
+  "Crescimento ao ano", só os dados (sem texto de explicação; sem PEG, uma linha com o motivo); o card "Passado" mostra só os anos e
+  os números da janela do PEG (sem média nem conta); não existe card grande separado do PEG realizado.
 - Nunca simular renda ("Se você investir R$ 10.000...").
 - Nunca "percentil" nem sigla IFR como título. Card de IFR: "Força - RSI", subtítulo "Últimos 14 dias".
 - Nunca a palavra em inglês para operação de curto prazo: sempre "movimento curto".
@@ -153,7 +160,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   informado (= último realizado + 1) e ações oficiais; ajustado/sem tipo/outro ano fica fora com o
   motivo na tela. Sem PEG (com o motivo) se: P/L não oficial, lucro sem crescer, ou crescimento
   > 100% a.a. (base quase zero). Cíclica = queda ≥ 20% num ano ou crescimento > 50% a.a.: aviso
-  na tela e o veredito nunca fica verde. Tela mostra período (anos fiscais, LPA início → fim) e
+  na tela. Série anual da SEC sempre na base ATUAL de ações: desdobramento detectado nos próprios
+  10-K (mesmo ano com valor n× maior num filing antigo) divide os anos antigos (`desdobramentos_sec`). Tela mostra período (anos fiscais, LPA início → fim) e
   fonte. B3 fica sem PEG até existir histórico anual oficial da CVM. `utils.lynch.peg_realizado`.
 - PEG futuro do próximo trimestre (16/12/2026, `tela.modos.peg_futuro_trimestre`): P/L contábil ÷
   crescimento do LPA GAAP guiado pela empresa para o próximo trimestre (ponto médio, 8-K/6-K) contra
@@ -201,6 +209,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil).
   EUA: `utils/contabil_sec.json` (LPA diluído GAAP).
 - Todo registro leva `last_updated`, `updated_by`, `source_date`; nunca apagar essas marcações.
+- 5º trimestre (16/12/2026, `quinto_trimestre_sec`, só EUA): o registro da SEC guarda também
+  `trimestre_ano_antes` (LPA GAAP do mesmo trimestre do ano anterior ao último) e `receita_trimestres`
+  (5 trimestres de receita), cada um com link do filing. NUNCA entram no TTM. Servem só para os
+  quadrinhos "Receita/Lucro por ação no trimestre" (último x mesmo do ano anterior), que nunca usam o
+  Yahoo: sem o dado oficial, somem. Card "Últimos trimestres" (pedido do usuário): os 5 trimestres (o do
+  ano anterior marcado + os 4 do TTM), com LPA e receita de cada um, só números; sem o 5º, mostra os 4.
 
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em

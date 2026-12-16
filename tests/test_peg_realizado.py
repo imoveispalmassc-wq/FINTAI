@@ -130,8 +130,7 @@ def test_prejuizo_recorrente_continua_sem_peg():
 def test_tela_mostra_periodo_fonte_e_aviso():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    for trecho in ("PEG (lucro realizado)", "Anos fiscais ${P.anoIni} → ${P.anoFim}", "Crescimento: ${P.fonteCrescimento}",
-                   "Lucro cíclico:", "Crescimento passado não garante crescimento futuro."):
+    for trecho in ("PEG (lucro realizado)", "Crescimento passado não garante crescimento futuro."):
         assert trecho in js
     assert "pegYahoo" not in js and "PEG (Yahoo)" not in js and "PEG do Futuro" not in js
     assert "L.pegFuturo)" not in js and "d.lynch.pegFuturo)" not in js   # o antigo, do consenso do Yahoo
@@ -216,7 +215,38 @@ def test_b3_sem_historico_cvm_fica_sem_peg_mesmo_com_guidance():
 def test_tela_mostra_guidance_e_exclusao():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    assert "guidance oficial da empresa" in js and "P.guidanceMotivo" in js and "' (guidance oficial)'" in js
+    # só o dado na tela: o ano que veio do guidance fica marcado na lista do Passado (a conta é no Python)
+    assert "a.guidance ? ' (guidance)' : ''" in js
+
+
+def test_aba_crescimento_so_informa_sem_juizo():
+    """Pedido do usuário (16/12/2026): a aba Crescimento não dá indicação de compra ou não compra."""
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    for proibido in ("Lynch aprova", "Lynch não compra", "Lynch fica de olho", "não compra",
+                     "Crescimento aprovado", "Fica de olho", "L.veredito", "d.lynch.veredito"):
+        assert proibido not in js, proibido
+    # pedido do usuário (16/12/2026): crescimento no topo (Nx e % ao ano) com a explicação logo abaixo
+    assert "Crescimento do lucro" in js and "'Crescimento ao ano'" in js
+    # pedido do usuário: sem o texto de explicação, só os dados; sem PEG, só o motivo
+    assert "Como é calculado" not in js and "Sem PEG${P.motivo ? `: ${P.motivo}` : ''}." in js
+
+
+def test_serie_do_peg_vai_inteira_para_a_tela():
+    r = peg_realizado(10.47, MU_SEC)
+    assert [x["ano"] for x in r["serie"]] == [2022, 2023, 2024, 2025, 2026]
+    assert [x["ano"] for x in r["serie"] if x["excluido"]] == [2023]
+    r2 = peg_realizado(20.0, REAL, (2026, 6.6))
+    assert r2["serie"][-1] == {"ano": 2026, "lpa": 6.6, "guidance": True, "excluido": False}
+
+
+def test_cor_do_peg_e_lista_de_anos_na_tela():
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit'" in js
+    # Passado: só anos e números; o card grande do PEG saiu
+    assert "Lucro por ação de cada ano fiscal" in js and "Média dos últimos" not in js
+    assert "PEG (lucro realizado)</span>${tem(P.peg)" not in js
 
 
 def test_indicadores_dizem_sec_para_empresa_dos_eua():

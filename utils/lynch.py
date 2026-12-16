@@ -80,12 +80,16 @@ def peg_realizado(pl: float | None, pontos: list[tuple[int, float]],
     p = sorted((int(a), float(v)) for a, v in pontos if v is not None and not math.isnan(float(v)))
     saida = {"peg": None, "crescimento": None, "anoIni": None, "anoFim": None, "anos": 0,
              "lpaIni": None, "lpaFim": None, "ciclica": False, "avisos": [], "motivo": "",
-             "excluidos": [], "comGuidance": False}
+             "excluidos": [], "comGuidance": False, "serie": []}
     com_guia = bool(p and proximo and proximo[1] is not None and proximo[1] > 0 and int(proximo[0]) == p[-1][0] + 1)
     serie = (p + [(int(proximo[0]), float(proximo[1]))]) if com_guia else p
     janela = serie[-PEG_JANELA_ANOS:]
     if len(janela) < PEG_MIN_ANOS:
         return {**saida, "motivo": f"Menos de {PEG_MIN_ANOS} anos fiscais fechados na fonte oficial"}
+    # a série da janela vai inteira para a tela (cada ano usado, o excluído e o guidance marcados)
+    ult_real = p[-1][0] if p else None
+    saida["serie"] = [{"ano": a, "lpa": v, "guidance": com_guia and a > ult_real, "excluido": v <= 0}
+                      for a, v in janela]
     prejuizo = [a for a, v in janela if v <= 0]
     if len(prejuizo) >= 2:
         anos_txt = " e ".join(str(a) for a in prejuizo)

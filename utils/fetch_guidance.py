@@ -1232,6 +1232,7 @@ def lpa_anual_sec(fatos: dict) -> list[dict]:
     converter_lpa_anual_para_usd/taxa_cambio_historica_eur_usd)."""
     unidades = (((fatos.get("facts") or {}).get("us-gaap") or {}).get("EarningsPerShareDiluted") or {}).get("units", {})
     anuais: dict[tuple[dt.date, str], dict] = {}
+    historico: dict[tuple[dt.date, str], list[tuple[str, float]]] = {}   # (filed, valor) de cada ano
     for unidade, moeda in (("USD/shares", None), ("EUR/shares", "EUR")):
         for e in unidades.get(unidade, []):
             if e.get("form") not in ("10-K", "10-K/A", "20-F", "20-F/A") or "start" not in e or "end" not in e:
@@ -1241,6 +1242,7 @@ def lpa_anual_sec(fatos: dict) -> list[dict]:
                 continue
             chave = (fim, unidade)
             filed, val = e.get("filed", ""), round(float(e["val"]), 4)
+            historico.setdefault(chave, []).append((filed, val))
             atual = anuais.get(chave)
             if atual is None:
                 anuais[chave] = {**e, "moeda": moeda, "primeiro_filed": filed}
@@ -1254,10 +1256,60 @@ def lpa_anual_sec(fatos: dict) -> list[dict]:
                 # em emissoras estrangeiras, que sempre repetem 2-3 anos de comparativo) - guarda a
                 # data do anúncio ORIGINAL pro câmbio EUR->USD, não a da reapresentação mais recente
                 atual["primeiro_filed"] = filed
-    return [{"ano": fim.year, "lpa": round(float(anuais[(fim, unidade)]["val"]), 4), "fim": f"{fim:%d/%m/%Y}",
+    eventos = desdobramentos_sec(historico)
+    return [{"ano": fim.year, "lpa": _ajustar_desdobramento(round(float(anuais[(fim, unidade)]["val"]), 4),
+                                                           anuais[(fim, unidade)].get("filed", ""), eventos.get(unidade, [])),
+             "fim": f"{fim:%d/%m/%Y}",
             "anuncio": _data_br(anuais[(fim, unidade)].get("primeiro_filed", "")) or f"{fim:%d/%m/%Y}",
             "form": anuais[(fim, unidade)].get("form", ""), "moeda": anuais[(fim, unidade)]["moeda"]}
             for fim, unidade in sorted(anuais)]
+
+
+def _fator_desdobramento(antes: float, depois: float) -> float | None:
+    """Fator de desdobramento (split) entre dois valores do MESMO ano em filings diferentes: n (antes ≈
+    n × depois, split n:1) ou 1/n (grupamento). None se não for um múltiplo inteiro (reapresentação
+    comum, ex. 10-K/A corrigindo o número - essa a regra de "mais recente ganha" já trata). Tolerância
+    pela casa de centavo: o valor novo vem arredondado (ex. NVDA FY2023 1,74 -> 0,17 depois do 10:1)."""
+    if not antes or not depois or (antes > 0) != (depois > 0):
+        return None
+    for a, b, inverso in ((antes, depois, False), (depois, antes, True)):
+        n = round(a / b)
+        if n >= 2 and abs(a - n * b) <= n * 0.005 + 0.005:
+            return 1 / n if inverso else float(n)
+    return None
+
+
+def desdobramentos_sec(historico: dict) -> dict[str, list[tuple[str, float]]]:
+    """Desdobramentos detectados nos próprios dados da SEC (sem fonte externa): o mesmo ano fiscal
+    aparece num filing antigo com o valor original e num filing novo já ajustado (ex. NVDA: FY2023
+    1,74 no 10-K de 2024 e 0,17 no de 2025 -> 10:1). Devolve {unidade: [(filed do 1º filing ajustado,
+    fator), ...]}; eventos com o mesmo fator a menos de 400 dias são o mesmo desdobramento."""
+    eventos: dict[str, list[tuple[str, float]]] = {}
+    for (_fim, unidade), vals in historico.items():
+        vs = sorted(vals)
+        for (fa, va), (fb, vb) in zip(vs, vs[1:]):
+            fator = _fator_desdobramento(va, vb)
+            if fator is None:
+                continue
+            lista = eventos.setdefault(unidade, [])
+            db = _data(fb)
+            mesmo = [i for i, (f, x) in enumerate(lista) if x == fator and db and _data(f)
+                     and abs((_data(f) - db).days) < 400]
+            if not mesmo:
+                lista.append((fb, fator))
+            elif fb < lista[mesmo[0]][0]:
+                lista[mesmo[0]] = (fb, fator)
+    return eventos
+
+
+def _ajustar_desdobramento(valor: float, filed: str, eventos: list[tuple[str, float]]) -> float:
+    """Divide o LPA pelos desdobramentos que aconteceram DEPOIS do último filing que trouxe esse ano
+    (o número ficou na base antiga de ações). Sem isso a série anual mistura bases: NVDA FY2022 3,85
+    (antes do 10:1) contra FY2026 4,90 dava crescimento de 6% ao ano em vez de ~89%."""
+    for fb, fator in eventos:
+        if filed < fb:
+            valor = valor / fator
+    return round(valor, 4)
 
 
 TAG_LPA_TOTAL = "EarningsPerShareDiluted"
@@ -1371,6 +1423,100 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
     if q:
         res.update({k: v for k, v in q[-1].items() if k != "fim"}, q4_fim=q[-1]["fim"])
     return res
+
+
+# ------------------------------------------------------------ 5º trimestre (comparação com o ano anterior)
+# Pedido do usuário (16/12/2026): além dos 4 trimestres do TTM, guardar o MESMO trimestre do ano
+# anterior ao último (LPA) e os 5 últimos trimestres de receita, direto do XBRL da SEC, para os
+# quadrinhos "Receita/Lucro por ação no trimestre" usarem dado oficial em vez do Yahoo.
+TAGS_RECEITA = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues", "SalesRevenueNet",
+                "RevenueFromContractWithCustomerIncludingAssessedTax")
+
+
+def _link_filing_sec(cik: str | None, accn: str | None) -> str:
+    """Pasta do filing na SEC EDGAR (fonte rastreável de cada número do XBRL)."""
+    if not cik or not accn:
+        return ""
+    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace('-', '')}/"
+
+
+def trimestrais_sec(fatos: dict, tag: str, unidade: str, q4_rel: dict | None = None) -> dict:
+    """Valor de cada trimestre (3 meses) de uma tag do XBRL da SEC: {fim: {"val", "filed", "form",
+    "accn"}}. Mesma regra do TTM (REGRA 3): 4º tri = ano - 9 meses do mesmo ano fiscal, salvo release
+    explícito em q4_release.json (só para LPA). Reapresentação mais recente do mesmo período ganha."""
+    eps = (((fatos.get("facts") or {}).get("us-gaap") or {}).get(tag) or {}).get("units", {}).get(unidade, [])
+    por_periodo = {}
+    for e in eps:
+        if e.get("form") not in ("10-Q", "10-K", "10-Q/A", "10-K/A") or "start" not in e or "end" not in e:
+            continue
+        ini, fim = _data(e["start"]), _data(e["end"])
+        if not ini or not fim:
+            continue
+        if (ini, fim) not in por_periodo or e.get("filed", "") > por_periodo[(ini, fim)].get("filed", ""):
+            por_periodo[(ini, fim)] = e
+    tri, longos = {}, []
+    for (ini, fim), e in por_periodo.items():
+        dias = (fim - ini).days
+        reg = {"val": float(e["val"]), "filed": e.get("filed", ""), "form": e.get("form", ""), "accn": e.get("accn", "")}
+        if 80 <= dias <= 100:
+            tri[fim] = reg
+        elif 255 <= dias <= 285 or 350 <= dias <= 380:
+            longos.append((ini, fim, dias, reg))
+    for ini, fim, dias, reg in longos:
+        if dias < 350 or fim in tri:
+            continue
+        nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
+        if nove:
+            rel = (q4_rel or {}).get(f"{fim:%d/%m/%Y}")
+            val = float(rel["lpa"]) if rel and rel.get("lpa") is not None else reg["val"] - nove[3]["val"]
+            tri[fim] = {**reg, "val": val, "q4": "release" if rel else "10-K - 9 meses",
+                        "url_release": (rel or {}).get("url", "")}
+    return tri
+
+
+def _ano_antes(tri: dict, fim_ultimo: dt.date):
+    """Fim do mesmo trimestre do ano anterior (350-380 dias antes do último), ou None."""
+    alvos = [f for f in tri if 350 <= (fim_ultimo - f).days <= 380]
+    return max(alvos) if alvos else None
+
+
+def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str | None = None) -> dict:
+    """Campos extras para o registro de contabil_sec.json: `trimestre_ano_antes` (LPA GAAP do mesmo
+    trimestre do ano anterior ao último da janela) e `receita_trimestres` (5 trimestres consecutivos
+    de receita, terminando no mesmo trimestre do LPA). Só entra o que a SEC tem; nada é estimado."""
+    saida = {}
+    if gaap.get("status") != "ok" or not gaap.get("trimestres"):
+        return saida
+    fim_ultimo = _data(gaap["trimestres"][-1]["fim"])
+    if not fim_ultimo:
+        return saida
+    tag = TAG_LPA_CONTINUAS if gaap.get("tem_descontinuadas") else TAG_LPA_TOTAL
+    lpa = trimestrais_sec(fatos, tag, "USD/shares", q4_release_cfg(ticker))
+    f_antes = _ano_antes(lpa, fim_ultimo)
+    if f_antes:
+        r = lpa[f_antes]
+        saida["trimestre_ano_antes"] = {
+            "fim": f"{f_antes:%d/%m/%Y}", "lpa": round(r["val"], 4), "tipo": "GAAP",
+            "fonte": f"SEC {r['form']} (GAAP)" + (f", 4º tri = {r['q4']}" if r.get("q4") else ""),
+            "url": r.get("url_release") or _link_filing_sec(cik, r.get("accn")), "data": _data_br(r.get("filed", ""))}
+    melhor = None
+    for tag_r in TAGS_RECEITA:
+        rec = trimestrais_sec(fatos, tag_r, "USD")
+        if fim_ultimo not in rec:
+            continue
+        fins = sorted(f for f in rec if f <= fim_ultimo)[-5:]
+        if len(fins) == 5 and all(80 <= (b - a).days <= 100 for a, b in zip(fins, fins[1:])) \
+                and 350 <= (fim_ultimo - fins[0]).days <= 380:
+            melhor = (tag_r, rec, fins)
+            break
+    if melhor:
+        tag_r, rec, fins = melhor
+        saida["receita_trimestres"] = [
+            {"fim": f"{f:%d/%m/%Y}", "valor": round(rec[f]["val"], 2), "form": rec[f]["form"],
+             "url": _link_filing_sec(cik, rec[f].get("accn")), "data": _data_br(rec[f].get("filed", "")),
+             **({"q4": rec[f]["q4"]} if rec[f].get("q4") else {})} for f in fins]
+        saida["receita_fonte"] = f"SEC 10-Q/10-K, receita ({tag_r})"
+    return saida
 
 
 def lpa_ttm_sec(fatos: dict, hoje: dt.date, ticker: str | None = None, extra_total: dict | None = None) -> dict:
@@ -1557,7 +1703,8 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
                                      buscar_pendente=buscar_pendente)
     if gaap.get("status") != "ok":
         return gaap
-    return contabil_ajustado(gaap, ajustados_sec(cik, cab, [t["fim"] for t in gaap["trimestres"]]))
+    res = contabil_ajustado(gaap, ajustados_sec(cik, cab, [t["fim"] for t in gaap["trimestres"]]))
+    return {**res, **quinto_trimestre_sec(fatos, cik, gaap, ticker)}
 
 
 BRASILIA = dt.timezone(dt.timedelta(hours=-3))       # Brasília não tem horário de verão
