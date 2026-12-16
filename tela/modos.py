@@ -150,6 +150,28 @@ def peg_futuro_trimestre(ot: dict | None, lpa_sec: dict | None, pl, lpa_fonte: s
     return {**base, **r}
 
 
+def trimestre_oficial(lpa_sec: dict | None) -> dict:
+    """Último trimestre contra o mesmo trimestre do ano anterior, só com dado oficial gravado pelo robô
+    da SEC (`contabil_sec.json`: último dos 4 trimestres do TTM x `trimestre_ano_antes`; receita de
+    `receita_trimestres`). Sem o dado, None - o quadrinho some (nunca cai no Yahoo)."""
+    saida = {"lucroTrimestre": None, "receitaTrimestre": None, "trimestreFim": "", "trimestreAntes": "",
+             "trimestreFonte": ""}
+    if not lpa_sec or lpa_sec.get("status") != "ok" or not lpa_sec.get("trimestres"):
+        return saida
+    ult = lpa_sec["trimestres"][-1]
+    antes = lpa_sec.get("trimestre_ano_antes") or {}
+    if antes.get("lpa") is not None and ult.get("lpa") is not None and antes["lpa"] > 0:
+        saida.update(lucroTrimestre=_n((ult["lpa"] / antes["lpa"] - 1) * 100, 2),
+                     trimestreFim=ult.get("fim", ""), trimestreAntes=antes.get("fim", ""))
+    rec = lpa_sec.get("receita_trimestres") or []
+    if len(rec) == 5 and rec[0].get("valor") and rec[-1].get("valor") is not None and rec[0]["valor"] > 0:
+        saida.update(receitaTrimestre=_n((rec[-1]["valor"] / rec[0]["valor"] - 1) * 100, 2),
+                     trimestreFim=rec[-1].get("fim", ""), trimestreAntes=rec[0].get("fim", ""))
+    if saida["lucroTrimestre"] is not None or saida["receitaTrimestre"] is not None:
+        saida["trimestreFonte"] = "SEC 10-Q/10-K (GAAP)"
+    return saida
+
+
 def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance: dict | None = None) -> dict:
     """Passado (demonstrativos anuais), futuro (estimativas de analistas no Yahoo, só informativo) e
     PEG realizado (só dado oficial: P/L contábil ÷ crescimento do LPA anual da SEC/CVM)."""

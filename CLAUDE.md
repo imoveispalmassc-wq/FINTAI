@@ -209,6 +209,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil).
   EUA: `utils/contabil_sec.json` (LPA diluído GAAP).
 - Todo registro leva `last_updated`, `updated_by`, `source_date`; nunca apagar essas marcações.
+- 5º trimestre (16/12/2026, `quinto_trimestre_sec`, só EUA): o registro da SEC guarda também
+  `trimestre_ano_antes` (LPA GAAP do mesmo trimestre do ano anterior ao último) e `receita_trimestres`
+  (5 trimestres de receita), cada um com link do filing. NUNCA entram no TTM. Servem só para os
+  quadrinhos "Receita/Lucro por ação no trimestre" (último x mesmo do ano anterior), que nunca usam o
+  Yahoo: sem o dado oficial, somem.
 
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em
