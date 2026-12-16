@@ -26,6 +26,7 @@ import components.retorno_chart
 import tela.dados
 import utils.banco
 import utils.biblioteca
+import utils.contabil_br_leitura
 import utils.banco_biblioteca
 import utils.benchmarks
 import utils.dados_fixos
@@ -45,7 +46,7 @@ import utils.simons
 for _modulo in (utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
-                utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
+                utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
                 components.retorno_chart, calculos, tela.dados):
     importlib.reload(_modulo)
 
