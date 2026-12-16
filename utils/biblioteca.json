@@ -37,6 +37,16 @@
       "valor": 1.89
     }
   },
+  "AZN": {
+    "lpa_atual": {
+      "data_hora": "16/12/2026 05:15",
+      "fonte": "Perplexity, confirmado pela API do Claude (RI AstraZeneca, anúncio de resultados 9M e Q3 2026)",
+      "link": "https://www.astrazeneca.com/content/dam/az/PDF/2026/9mq3/9M-and-Q3-2026-results-announcement.pdf",
+      "pagina": "Anúncio Q3 2026, tabelas 8 e 11, pp. 20–21",
+      "valor": 2.02,
+      "valor_ajustado": 2.79
+    }
+  },
   "B3SA3": {
     "lpa_atual": {
       "data_hora": "28/11/2026 12:26",
@@ -970,6 +980,25 @@
       "pagina": "SEC 10-Q, p. 3",
       "valor": 4.27,
       "valor_ajustado": 4.27
+    }
+  },
+  "MSTR": {
+    "lpa_atual": {
+      "data_hora": "16/12/2026 05:15",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 10-Q 3T26 (Strategy Inc, filed 2026-11-02))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1050446/000105044626000060/mstr-20260930.htm",
+      "pagina": "10-Q, p. 2",
+      "valor": 44.75
+    }
+  },
+  "NET": {
+    "lpa_atual": {
+      "data_hora": "16/12/2026 05:17",
+      "fonte": "Perplexity, confirmado pela API do Claude (RI Cloudflare, release de resultados do 3T26)",
+      "link": "https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-third-quarter-2026-financial-results/",
+      "pagina": "3T26 release, seção “Net Income (Loss)”",
+      "valor": -0.1,
+      "valor_ajustado": 0.38
     }
   },
   "NVDA": {
