@@ -155,7 +155,7 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
     da SEC (`contabil_sec.json`: último dos 4 trimestres do TTM x `trimestre_ano_antes`; receita de
     `receita_trimestres`). Sem o dado, None - o quadrinho some (nunca cai no Yahoo)."""
     saida = {"lucroTrimestre": None, "receitaTrimestre": None, "trimestreFim": "", "trimestreAntes": "",
-             "trimestreFonte": ""}
+             "trimestreFonte": "", "trimestres5": []}
     if not lpa_sec or lpa_sec.get("status") != "ok" or not lpa_sec.get("trimestres"):
         return saida
     ult = lpa_sec["trimestres"][-1]
@@ -169,6 +169,14 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
                      trimestreFim=rec[-1].get("fim", ""), trimestreAntes=rec[0].get("fim", ""))
     if saida["lucroTrimestre"] is not None or saida["receitaTrimestre"] is not None:
         saida["trimestreFonte"] = "SEC 10-Q/10-K (GAAP)"
+    # card "Últimos trimestres" (pedido do usuário): o mesmo trimestre do ano anterior + os 4 do TTM,
+    # com lucro por ação e receita de cada um - só números gravados pelo robô da SEC
+    if all(t.get("lpa") is not None for t in lpa_sec["trimestres"]):
+        rec_por_fim = {r.get("fim"): r.get("valor") for r in rec}
+        linhas = ([{"fim": antes["fim"], "lpa": antes.get("lpa"), "anoAntes": True}] if antes.get("fim") else []) \
+            + [{"fim": t["fim"], "lpa": t["lpa"], "anoAntes": False} for t in lpa_sec["trimestres"]]
+        saida["trimestres5"] = [{**x, "lpa": _n(x["lpa"], 4), "receita": _n(rec_por_fim.get(x["fim"]), 2)}
+                                for x in linhas]
     return saida
 
 

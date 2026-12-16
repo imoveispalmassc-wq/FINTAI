@@ -126,6 +126,8 @@
       if (!G) { const gp = el.querySelector('#g-nota-proj'); if (gp) gp.textContent = textoProjecaoCompleto; }
     } else if (modo === 'lynch') {
       const L = d.lynch, F = L.futuro;
+      const MESES_TRI = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+      const mesAno = fim => { const [, m, a] = (fim || '').split('/'); return m && a ? `${MESES_TRI[+m - 1]}/${a.slice(2)}` : fim; };
       const mini = (r, val) => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span></div>`;
       const rg = d.regra, anos = d.lpaAnos;
       const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
@@ -168,6 +170,9 @@
           <div class="card"><span class="rot">Passado</span><div class="nota">Lucro por ação de cada ano fiscal${anosPeg ? `, ${serieP[0].ano} a ${serieP[serieP.length - 1].ano}` : ''}</div>
             ${anosPeg ? `<div class="lista-v num" style="margin-bottom:0">${anosPeg}</div>` : lpas ? `<div class="lista-v num" style="margin-bottom:0">${lpas}</div>` : `<div class="nota" style="margin-top:8px">Sem dado</div>`}
           </div>
+          ${(L.trimestres5 || []).length ? `<div class="card"><span class="rot">Últimos trimestres</span><div class="nota">Lucro por ação e receita de cada trimestre · SEC</div>
+            <div class="lista-v num" style="margin-bottom:0"><div><span class="nota">Fim do trimestre</span><b class="nota">LPA · Receita</b></div>${L.trimestres5.map(t => `<div>${mesAno(t.fim)}${t.anoAntes ? ' (ano anterior)' : ''}<b style="color:${tem(t.lpa) && t.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(t.lpa)}${tem(t.receita) ? ` · ${din(t.receita / 1e9, 1)} bi` : ''}</b></div>`).join('')}</div>
+          </div>` : ''}
           <div class="card"><span class="rot">Futuro</span><div class="nota">O que o Yahoo fornece de estimativa</div>
             ${semEstimativa ? '<div class="destaque">Sem estimativa no Yahoo para este ativo</div>' : ''}
             ${fut('Lucro - Longo prazo', tem(F.lucroLongo) ? `${sinal(F.lucroLongo, 1)} ao ano` : 'Sem dado', 'Estimativa longo prazo Yahoo', 'lucroLongo')}

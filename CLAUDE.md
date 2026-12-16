@@ -213,7 +213,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `trimestre_ano_antes` (LPA GAAP do mesmo trimestre do ano anterior ao último) e `receita_trimestres`
   (5 trimestres de receita), cada um com link do filing. NUNCA entram no TTM. Servem só para os
   quadrinhos "Receita/Lucro por ação no trimestre" (último x mesmo do ano anterior), que nunca usam o
-  Yahoo: sem o dado oficial, somem.
+  Yahoo: sem o dado oficial, somem. Card "Últimos trimestres" (pedido do usuário): os 5 trimestres (o do
+  ano anterior marcado + os 4 do TTM), com LPA e receita de cada um, só números; sem o 5º, mostra os 4.
 
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em

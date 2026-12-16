@@ -76,3 +76,18 @@ def test_quadrinhos_somem_sem_dado():
     js = js_da_tela("detalhe")
     assert "${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ?" in js
     assert "Lucro por ação no trimestre" in js and "Fonte: ${L.trimestreFonte}" in js
+
+
+def test_card_ultimos_trimestres():
+    reg = {**GAAP, **fg.quinto_trimestre_sec(FATOS, "0001045810", GAAP)}
+    t5 = trimestre_oficial(reg)["trimestres5"]
+    assert [x["fim"] for x in t5] == ["26/10/2025", "25/01/2026", "26/04/2026", "26/07/2026", "25/10/2026"]
+    assert t5[0]["anoAntes"] and t5[0]["lpa"] == 1.30 and t5[0]["receita"] == 57.0e9
+    assert t5[1]["receita"] == 68.0e9 and not t5[-1]["anoAntes"]
+    from tela.montagem_js import js_da_tela
+    assert "Últimos trimestres" in js_da_tela("detalhe")
+
+
+def test_card_sem_quinto_trimestre_mostra_so_os_4():
+    t5 = trimestre_oficial(GAAP)["trimestres5"]
+    assert len(t5) == 4 and all(x["receita"] is None for x in t5)
