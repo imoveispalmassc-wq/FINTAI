@@ -147,11 +147,22 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Ignora a faixa; usa só a MM200: "Bem abaixo da MM200" < −10%; Faixa inferior −10% a +5%;
   Neutro +5% a +15%; Faixa superior ≥ +15%.
 - PEG (16/12/2026): SÓ dado oficial, nunca Yahoo nem analista. PEG = P/L contábil TTM ÷ CAGR do
-  LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3). Sem PEG (com
-  o motivo) se: P/L não oficial, ano de prejuízo no período, lucro sem crescer, ou crescimento
+  LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3 com lucro).
+  1 ano de prejuízo na janela sai da conta (avisado); 2+: sem PEG. Próximo ano fiscal entra como
+  último ponto SÓ com guidance oficial da empresa CONTÁBIL/GAAP dito no `lucro_tipo`, com ano
+  informado (= último realizado + 1) e ações oficiais; ajustado/sem tipo/outro ano fica fora com o
+  motivo na tela. Sem PEG (com o motivo) se: P/L não oficial, lucro sem crescer, ou crescimento
   > 100% a.a. (base quase zero). Cíclica = queda ≥ 20% num ano ou crescimento > 50% a.a.: aviso
   na tela e o veredito nunca fica verde. Tela mostra período (anos fiscais, LPA início → fim) e
   fonte. B3 fica sem PEG até existir histórico anual oficial da CVM. `utils.lynch.peg_realizado`.
+- PEG futuro do próximo trimestre (16/12/2026, `tela.modos.peg_futuro_trimestre`): P/L contábil ÷
+  crescimento do LPA GAAP guiado pela empresa para o próximo trimestre (ponto médio, 8-K/6-K) contra
+  o MESMO trimestre do ano anterior (`contabil_sec.json`, GAAP). Sem anualizar. Só entra guidance com
+  base GAAP confirmada (`base_lpa_outlook`: coluna GAAP antes da Non-GAAP; rótulo non-GAAP = fora;
+  sem confirmação = fora), em dólar, saído até 120 dias após o último trimestre. Mesmas travas do
+  realizado (prejuízo, queda, > 100%, P/L não oficial). Card próprio, não entra no veredito.
+- Sem PEG oficial (nem realizado nem do próximo trimestre), o botão CRESCIMENTO fica desabilitado, com o motivo logo abaixo dos modos; modo
+  salvo "lynch" abre no Conservador só naquela tela (não apaga a escolha salva). Vale nas 2 metades.
 
 ### 3.4 Simons (Quantitativo)
 1. MM200 com preço e distância %.
@@ -241,6 +252,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   inicial (`segurar_retroativo`): só fica como visto. Código CVM/CIK nunca se repete entre tickers
   (teste em `tests/test_lista_ampliada.py`). Código CVM sem conferência oficial fica com
   `conferido: false` (o robô acha a empresa pelo ticker, nunca pelo código).
+  MU entrou em 16/12/2026 (`desde`), saindo de `queue_nao_validado.json`: mesmas regras de lote dos
+  novos (pagos só quando divulga documento; gratuitos no rodízio).
 - **Banco automático na fila** (pedido pelo usuário em 04/12/2026, `utils/fetch_banco.py`): todo
   ticker da fila é checado pela indústria do Yahoo (`utils.banco.eh_banco`); se for banco, o robô
   busca sozinho nos documentos oficiais da CVM os mesmos campos já cadastrados manualmente para

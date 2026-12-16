@@ -352,6 +352,22 @@ function montar(root, d) {
   let modo = 'graham';
   try { modo = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'graham';
+  /* Aba Crescimento só com PEG (pedido do usuário, 16/12/2026): sem PEG com dado oficial, o botão
+     fica desabilitado e o motivo aparece logo abaixo. Modo salvo "lynch" cai no Conservador SÓ
+     nesta tela - não grava, então o próximo ticker com PEG abre de novo em Crescimento. A 2ª metade
+     (tela/detalhe_fundo.js) aplica a mesma regra com o mesmo dado. */
+  const pegR = (d.lynch && d.lynch.pegRealizado) || {}, pegT = (d.lynch && d.lynch.pegFuturoTri) || {};
+  const temNum = x => x !== null && x !== undefined;
+  // basta um dos dois PEGs oficiais (realizado ou futuro do próximo trimestre) para a aba abrir
+  const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg);
+  if (modo === 'lynch' && !crescimentoOk) modo = 'graham';
+  if (!crescimentoOk) {
+    const motivoSemPeg = `Crescimento indisponível: sem PEG com dado oficial${pegR.motivo ? ` (${pegR.motivo})` : ''}.`;  // motivo do PEG realizado (o principal)
+    const bCresc = root.querySelector('.modos button[data-modo="lynch"]');
+    if (bCresc) { bCresc.disabled = true; bCresc.setAttribute('aria-disabled', 'true'); bCresc.title = motivoSemPeg; }
+    const avisoModo = $('modo-aviso');
+    if (avisoModo) { avisoModo.textContent = motivoSemPeg; avisoModo.hidden = false; }
+  }
   let aoMudarModo = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
@@ -410,7 +426,7 @@ function montar(root, d) {
       const stV = { verde: 'bom', vermelho: 'ruim' }[v.cor] || 'neutro';
       const PR = d.lynch.pegRealizado || {};
       extra = `<div class="lynch-linha"><span class="st ${stV}">${v.titulo}</span>
-        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}) = ${f(PR.peg)}</div>` : ''}
+        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : ''}
         <div class="destaque">${conclusao}</div></div>`;
     } else {
       const sm = d.simons, hA = sm.histAtual;
@@ -496,6 +512,7 @@ function montar(root, d) {
     document.dispatchEvent(new CustomEvent('fintai-modo-mudou', { detail: { modo } }));
   }
   root.querySelectorAll('.modos button').forEach(b => { b.onclick = () => {
+    if (b.disabled) return;
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
     renderModo();

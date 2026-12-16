@@ -20,7 +20,7 @@ sys.path.insert(0, str(RAIZ))
 from tela.dados import faixas_por_periodo, modo_simons, series_do_grafico  # noqa: E402
 from tela.montagem_js import js_da_tela  # noqa: E402
 from calculos import graham_duas_versoes  # noqa: E402
-from utils.lynch import crescimento_anual, peg_realizado, regra_prejuizo, veredito  # noqa: E402
+from utils.lynch import crescimento_anual, peg_realizado, peg_trimestre, regra_prejuizo, veredito  # noqa: E402
 from utils.percentile import percentil_na_faixa, zonas  # noqa: E402
 from utils.seo import tags_og  # noqa: E402
 from utils.signals import decidir_estado  # noqa: E402
@@ -135,7 +135,11 @@ def pacote() -> dict:
     # Crescimento de longo prazo e receita do próximo ano: sem o valor real, ficam vazios.
     lucro_longo, receita_prox, lpa_este_ano = None, None, 176.50
     # PEG realizado: P/L contábil ÷ crescimento do LPA anual oficial (mesma função da tela real)
-    peg_r = {**peg_realizado(pl, lpa_anos), "fontePL": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+    # LPA diluído GAAP anual da SEC (Exhibit 99.1 dos 8-K de resultado anual de 27/09/2023, 25/09/2024
+    # e 30/09/2026) - só para o PEG (5 anos fiscais); FY2027 sem guidance ANUAL (só do 1º tri), não entra
+    lpa_sec_5a = [(2022, 7.75), (2023, -5.34), (2024, 0.70), (2025, 7.59), (2026, 74.33)]
+    peg_r = {**peg_realizado(pl, lpa_sec_5a), "guidance": None,
+             "guidanceMotivo": "", "fontePL": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
              "fonteCrescimento": "SEC 10-K, lucro por ação diluído (GAAP)"}
     sem_peg = veredito(peg_r["peg"], rec_pass, regra["status"], ciclica=peg_r["ciclica"])
     if sem_peg["cor"] == "cinza":
@@ -160,6 +164,13 @@ def pacote() -> dict:
                         "receita": arred(rec_pass), "anosReceita": anos_rec},
             "futuro": {"lucroLongo": lucro_longo, "receitaProx": receita_prox, "lpaEsteAno": lpa_este_ano,
                        "lpaBaixa": None, "lpaAlta": None, "analistas": None, "analistasReceita": None},
+            # PEG futuro do próximo trimestre: guidance GAAP FQ1-27 37,84 ± 1,00 (8-K 30/09/2026) x 1º tri
+            # do ano fiscal 2026, LPA diluído GAAP 4,60 (release de 17/12/2025, fim 27/11/2025)
+            "pegFuturoTri": {**peg_trimestre(pl, 37.84, 4.60), "periodo": "1T FY2027", "lpaGuia": 37.84,
+                             "lpaGuiaMin": 36.84, "lpaGuiaMax": 38.84,
+                             "fonteGuia": "MICRON TECHNOLOGY INC, Form 8-K Exhibit 99.1 de 30/09/2026 (SEC)",
+                             "dataGuia": "30/09/2026", "urlGuia": "", "lpaAnoAntes": 4.60, "fimAnoAntes": "27/11/2025",
+                             "fonteAnoAntes": "Micron, release do 1º tri do ano fiscal 2026 (GAAP)"},
             "pegRealizado": {**peg_r, "peg": arred(peg_r["peg"], 4), "crescimento": arred(peg_r["crescimento"])},
             "lucroTrimestre": None, "receitaTrimestre": None,
             "veredito": sem_peg,

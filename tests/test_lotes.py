@@ -51,7 +51,7 @@ def test_ordem_atuais_primeiro_na_ordem_original_depois_lote_de_novos():
 def test_lista_ampliada_real_vira_lote_de_20_por_dia():
     tickers = json.loads((Path(fg.__file__).parent / "guidance_tickers.json").read_text(encoding="utf-8"))
     ordem, lote = lotes.ordem_de_execucao(tickers, HOJE, tamanho=20)
-    assert len(lotes.novos_da_lista()) == 158 and len(lote) == 20
+    assert len(lotes.novos_da_lista()) == 159 and len(lote) == 20   # 158 de 15/12 + MU (16/12)
     assert ordem[:19] == tickers[:19]                       # os 19 atuais, na ordem de sempre
 
 

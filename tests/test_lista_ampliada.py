@@ -21,7 +21,7 @@ SEC, CVM = CODIGOS["sec"], CODIGOS["cvm"]
 ATUAIS = ["BBAS3", "ADM", "HSIC", "ACM", "XP", "PETR4", "AAPL", "NVDA", "TGT", "PANW", "VALE3", "ITUB4",
           "WEGE3", "B3SA3", "MSFT", "META", "GOOGL", "AMZN", "TSLA"]
 # da lista, já existiam no app (fila de não validados / banco / contábil): não entram no acompanhamento
-JA_EXISTIAM = {"AMD", "INTC", "ARM", "MU", "ASML", "NVO", "SNDK",
+JA_EXISTIAM = {"AMD", "INTC", "ARM", "ASML", "NVO", "SNDK",
                "MGLU3", "SUZB3", "BBDC4", "SANB11", "BPAC11", "PSSA3", "TAEE11", "CSMG3", "ALOS3", "LREN3"}
 FORA = {"GOLL4", "CRFB3", "WBD", "JFRO", "INFA"}
 # códigos CVM informados/corrigidos pelo usuário em 16/12/2026 (ALUP11 incluída com 021490)
@@ -34,8 +34,8 @@ def test_contagem_da_lista():
     assert len(CVM) == 52                        # 52 CVM da lista (ALUP11 incluída em 16/12/2026)
     novos_sec = [t for t, r in SEC.items() if "desde" in r]
     novos_cvm = [t for t, r in CVM.items() if "desde" in r]
-    assert len(novos_sec) == 123 - 7 and len(novos_cvm) == 52 - 10
-    assert len(TICKERS) == len(ATUAIS) + len(novos_sec) + len(novos_cvm) == 177
+    assert len(novos_sec) == 123 - 6 and len(novos_cvm) == 52 - 10   # MU entrou em 16/12/2026
+    assert len(TICKERS) == len(ATUAIS) + len(novos_sec) + len(novos_cvm) == 178
 
 
 def test_sem_ticker_cik_ou_codigo_cvm_duplicado():
@@ -50,7 +50,8 @@ def test_sem_ticker_cik_ou_codigo_cvm_duplicado():
 def test_formato_dos_codigos():
     assert all(len(r["cik"]) == 10 and r["cik"].isdigit() for r in SEC.values())
     assert all(len(r["codigo_cvm"]) == 6 and r["codigo_cvm"].isdigit() for r in CVM.values())
-    assert all(r.get("desde") in (None, "15/12/2026") for r in [*SEC.values(), *CVM.values()])
+    assert all(r.get("desde") in (None, "15/12/2026") for t, r in [*SEC.items(), *CVM.items()] if t != "MU")
+    assert SEC["MU"]["desde"] == "16/12/2026"   # pedido do usuário: MU no acompanhamento (lotes/evento)
 
 
 def test_pendentes_ficam_fora():
@@ -90,7 +91,8 @@ def test_empresas_atuais_intactas():
 
 def test_datas_de_inclusao_so_para_quem_entrou_pela_lista():
     inc = fg.datas_de_inclusao(CODIGOS)
-    assert len(inc) == 158 and set(inc.values()) == {dt.date(2026, 12, 15)}
+    assert len(inc) == 159 and set(inc.values()) == {dt.date(2026, 12, 15), dt.date(2026, 12, 16)}
+    assert inc["MU"] == dt.date(2026, 12, 16)
     assert not set(inc) & (set(ATUAIS) | JA_EXISTIAM)
 
 
@@ -138,3 +140,11 @@ def test_planejar_segura_so_o_ticker_novo(tmp_path, monkeypatch):
     plano = {i["ticker"]: i for i in fg.planejar(dt.date(2026, 12, 16), buscar_divulgacao=divulgou)}
     assert plano["NVDA"]["acao"] == "pr"
     assert plano["AVGO"]["acao"] == "nada" and "inicialização" in plano["AVGO"]["motivo"]
+
+
+def test_mu_entra_no_acompanhamento_como_novo():
+    """16/12/2026: MU sai da fila de não validados e entra no acompanhamento pelas regras de lote
+    (robôs pagos só quando divulgar documento; gratuitos no rodízio de novos)."""
+    assert "MU" in TICKERS and TICKERS[-1] == "MU"
+    assert "MU" not in NAO_VALIDADOS
+    assert SEC["MU"]["cik"] == "0000723125"
