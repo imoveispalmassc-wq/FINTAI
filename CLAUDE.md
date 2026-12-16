@@ -36,6 +36,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/signals.py`, `utils/lynch.py`, `utils/simons.py`, `utils/percentile.py` | Regras de decisão/zonas de cada modo |
 | `utils/fetch_guidance.py` | Robô de guidance (CVM/SEC), contábil TTM, guidance trimestral (orquestra e grava; reexporta os módulos abaixo) |
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
+| `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
@@ -224,6 +225,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Guidance TRIMESTRAL (EUA) é só informativo, em card separado; nunca entra no P/L.
 - Projeção do início do ano (`utils/guidance_inicial.json`) é gravada uma única vez e nunca sobrescrita.
 - Fila pública: ticker novo fora da lista abre Issue "Fila: TICKER"; o app nunca grava arquivo.
+- **Lista ampliada (15/12/2026):** ticker com `desde` em `utils/empresas_codigos.json` entrou no
+  acompanhamento nessa data. Documento oficial ANTERIOR a ela nunca vira PR, aviso nem projeção
+  inicial (`segurar_retroativo`): só fica como visto. Código CVM/CIK nunca se repete entre tickers
+  (teste em `tests/test_lista_ampliada.py`); código não confirmado na fonte oficial = ticker fora.
 - **Banco automático na fila** (pedido pelo usuário em 04/12/2026, `utils/fetch_banco.py`): todo
   ticker da fila é checado pela indústria do Yahoo (`utils.banco.eh_banco`); se for banco, o robô
   busca sozinho nos documentos oficiais da CVM os mesmos campos já cadastrados manualmente para

@@ -1,0 +1,921 @@
+{
+  "_sobre": "Códigos oficiais (CIK da SEC, código CVM) da lista ampliada de empresas (pedido do usuário em 15/12/2026). O que os robôs acompanham continua sendo SÓ utils/guidance_tickers.json; este arquivo guarda o código de cada ticker e, para quem entrou no acompanhamento por esta lista, a data de inclusão (`desde`): documento oficial anterior a ela nunca vira PR, aviso nem projeção inicial retroativa (só fica como visto). Sem `desde` = ticker que já existia no app antes da lista (fila/banco/contábil) - nada muda para ele.",
+  "conferencia": {
+    "sec": {
+      "texto": "CIKs conferidos em 15/12/2026 contra https://www.sec.gov/files/company_tickers.json (cópia de 15/12/2026): 122 iguais; CRWV conferido pelos documentos da própria CoreWeave no EDGAR (https://www.sec.gov/Archives/edgar/data/1769628/). WBD, JFRO e INFA não estão no arquivo da SEC: fora.",
+      "link": "https://www.sec.gov/files/company_tickers.json"
+    },
+    "cvm": {
+      "texto": "Códigos da lista enviada pelo usuário (15/12/2026), ainda NÃO conferidos contra o cadastro oficial (https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv indisponível na conferência). ALUP11 fora: a origem trazia 021490, o mesmo de TIMS3, e o código oficial da Alupar não foi confirmado. TIMS3 = 021490 também precisa de conferência (indício: a página da TIM na B3 usa o código 24929). Este arquivo não é lido para buscar documento: o robô acha a empresa pelo ticker (SEC: company_tickers.json; CVM: FCA).",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv"
+    }
+  },
+  "sec": {
+    "AVGO": {
+      "cik": "0001730168",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001730168"
+    },
+    "BRK-B": {
+      "cik": "0001067983",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001067983"
+    },
+    "JPM": {
+      "cik": "0000019617",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000019617"
+    },
+    "LLY": {
+      "cik": "0000059478",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000059478"
+    },
+    "WMT": {
+      "cik": "0000104169",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000104169"
+    },
+    "V": {
+      "cik": "0001403161",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001403161"
+    },
+    "MA": {
+      "cik": "0001141391",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001141391"
+    },
+    "XOM": {
+      "cik": "0002115436",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0002115436"
+    },
+    "CVX": {
+      "cik": "0000093410",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000093410"
+    },
+    "NFLX": {
+      "cik": "0001065280",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001065280"
+    },
+    "COST": {
+      "cik": "0000909832",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000909832"
+    },
+    "ORCL": {
+      "cik": "0001341439",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001341439"
+    },
+    "CRM": {
+      "cik": "0001108524",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001108524"
+    },
+    "ADBE": {
+      "cik": "0000796343",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000796343"
+    },
+    "AMD": {
+      "cik": "0000002488",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000002488"
+    },
+    "INTC": {
+      "cik": "0000050863",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000050863"
+    },
+    "QCOM": {
+      "cik": "0000804328",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000804328"
+    },
+    "CSCO": {
+      "cik": "0000858877",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000858877"
+    },
+    "PEP": {
+      "cik": "0000077476",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000077476"
+    },
+    "KO": {
+      "cik": "0000021344",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000021344"
+    },
+    "PG": {
+      "cik": "0000080424",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000080424"
+    },
+    "JNJ": {
+      "cik": "0000200406",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000200406"
+    },
+    "UNH": {
+      "cik": "0000731766",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000731766"
+    },
+    "HD": {
+      "cik": "0000354950",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000354950"
+    },
+    "BAC": {
+      "cik": "0000070858",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000070858"
+    },
+    "GS": {
+      "cik": "0000886982",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000886982"
+    },
+    "MS": {
+      "cik": "0000895421",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000895421"
+    },
+    "DIS": {
+      "cik": "0001744489",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001744489"
+    },
+    "NKE": {
+      "cik": "0000320187",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320187"
+    },
+    "MCD": {
+      "cik": "0000063908",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000063908"
+    },
+    "SBUX": {
+      "cik": "0000829224",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000829224"
+    },
+    "BA": {
+      "cik": "0000012927",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000012927"
+    },
+    "ABNB": {
+      "cik": "0001559720",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001559720"
+    },
+    "UBER": {
+      "cik": "0001543151",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001543151"
+    },
+    "PYPL": {
+      "cik": "0001633917",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001633917"
+    },
+    "PLTR": {
+      "cik": "0001321655",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001321655"
+    },
+    "ARM": {
+      "cik": "0001973239",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001973239"
+    },
+    "MU": {
+      "cik": "0000723125",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000723125"
+    },
+    "AMAT": {
+      "cik": "0000006951",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000006951"
+    },
+    "LRCX": {
+      "cik": "0000707549",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000707549"
+    },
+    "ASML": {
+      "cik": "0000937966",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000937966"
+    },
+    "TSM": {
+      "cik": "0001046179",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001046179"
+    },
+    "NVO": {
+      "cik": "0000353278",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000353278"
+    },
+    "AZN": {
+      "cik": "0000901832",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000901832"
+    },
+    "SHEL": {
+      "cik": "0001306965",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001306965"
+    },
+    "TM": {
+      "cik": "0001094517",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001094517"
+    },
+    "MELI": {
+      "cik": "0001099590",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001099590"
+    },
+    "NU": {
+      "cik": "0001691493",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001691493"
+    },
+    "ABBV": {
+      "cik": "0001551152",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001551152"
+    },
+    "GE": {
+      "cik": "0000040545",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000040545"
+    },
+    "CAT": {
+      "cik": "0000018230",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000018230"
+    },
+    "WFC": {
+      "cik": "0000072971",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000072971"
+    },
+    "IBM": {
+      "cik": "0000051143",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000051143"
+    },
+    "TXN": {
+      "cik": "0000097476",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000097476"
+    },
+    "INTU": {
+      "cik": "0000896878",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000896878"
+    },
+    "HON": {
+      "cik": "0000773840",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000773840"
+    },
+    "RTX": {
+      "cik": "0000101829",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000101829"
+    },
+    "AMGN": {
+      "cik": "0000318154",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000318154"
+    },
+    "DHR": {
+      "cik": "0000313616",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000313616"
+    },
+    "MRNA": {
+      "cik": "0001682852",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001682852"
+    },
+    "SNDK": {
+      "cik": "0002023554",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0002023554"
+    },
+    "DELL": {
+      "cik": "0001571996",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001571996"
+    },
+    "OKTA": {
+      "cik": "0001660134",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001660134"
+    },
+    "CRWD": {
+      "cik": "0001535527",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001535527"
+    },
+    "LIN": {
+      "cik": "0001707925",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001707925"
+    },
+    "SHOP": {
+      "cik": "0001594805",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001594805"
+    },
+    "KLAC": {
+      "cik": "0000319201",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000319201"
+    },
+    "TMUS": {
+      "cik": "0001283699",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001283699"
+    },
+    "GILD": {
+      "cik": "0000882095",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000882095"
+    },
+    "ADI": {
+      "cik": "0000006281",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000006281"
+    },
+    "VRTX": {
+      "cik": "0000875320",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000875320"
+    },
+    "APP": {
+      "cik": "0001751008",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001751008"
+    },
+    "CEG": {
+      "cik": "0001868275",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001868275"
+    },
+    "SNPS": {
+      "cik": "0000883241",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000883241"
+    },
+    "MAR": {
+      "cik": "0001048286",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001048286"
+    },
+    "CMCSA": {
+      "cik": "0001166691",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001166691"
+    },
+    "CSX": {
+      "cik": "0000277948",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000277948"
+    },
+    "CTAS": {
+      "cik": "0000723254",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000723254"
+    },
+    "REGN": {
+      "cik": "0000872589",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000872589"
+    },
+    "MSTR": {
+      "cik": "0001050446",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001050446"
+    },
+    "NBIS": {
+      "cik": "0001513845",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001513845"
+    },
+    "CRWV": {
+      "cik": "0001769628",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001769628"
+    },
+    "AUR": {
+      "cik": "0001828108",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001828108"
+    },
+    "MBLY": {
+      "cik": "0001910139",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001910139"
+    },
+    "APLD": {
+      "cik": "0001144879",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001144879"
+    },
+    "PONY": {
+      "cik": "0001969302",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001969302"
+    },
+    "SOUN": {
+      "cik": "0001840856",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001840856"
+    },
+    "WRD": {
+      "cik": "0001867729",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001867729"
+    },
+    "AI": {
+      "cik": "0001577526",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001577526"
+    },
+    "BBAI": {
+      "cik": "0001836981",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001836981"
+    },
+    "ALAB": {
+      "cik": "0001736297",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001736297"
+    },
+    "HRTG": {
+      "cik": "0001598665",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001598665"
+    },
+    "PATH": {
+      "cik": "0001734722",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001734722"
+    },
+    "UPST": {
+      "cik": "0001647639",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001647639"
+    },
+    "RXRX": {
+      "cik": "0001601830",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001601830"
+    },
+    "IONQ": {
+      "cik": "0001824920",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001824920"
+    },
+    "TEM": {
+      "cik": "0001717115",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001717115"
+    },
+    "BABA": {
+      "cik": "0001577552",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001577552"
+    },
+    "VRT": {
+      "cik": "0001674101",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001674101"
+    },
+    "ANET": {
+      "cik": "0001596532",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001596532"
+    },
+    "MRVL": {
+      "cik": "0001835632",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001835632"
+    },
+    "SNOW": {
+      "cik": "0001640147",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001640147"
+    },
+    "DDOG": {
+      "cik": "0001561550",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001561550"
+    },
+    "NET": {
+      "cik": "0001477333",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001477333"
+    },
+    "MDB": {
+      "cik": "0001441816",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001441816"
+    },
+    "ESTC": {
+      "cik": "0001707753",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001707753"
+    },
+    "QBTS": {
+      "cik": "0001907982",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001907982"
+    },
+    "RGTI": {
+      "cik": "0001838359",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001838359"
+    },
+    "HUT": {
+      "cik": "0001964789",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001964789"
+    },
+    "CLS": {
+      "cik": "0001030894",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001030894"
+    },
+    "COHR": {
+      "cik": "0000820318",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000820318"
+    },
+    "LITE": {
+      "cik": "0001633978",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001633978"
+    },
+    "CIEN": {
+      "cik": "0000936395",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000936395"
+    },
+    "SMCI": {
+      "cik": "0001375365",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001375365"
+    },
+    "HPE": {
+      "cik": "0001645590",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001645590"
+    },
+    "WDC": {
+      "cik": "0000106040",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000106040"
+    },
+    "STX": {
+      "cik": "0001137789",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001137789"
+    },
+    "APPN": {
+      "cik": "0001441683",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001441683"
+    },
+    "DT": {
+      "cik": "0001773383",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001773383"
+    },
+    "GTLB": {
+      "cik": "0001653482",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001653482"
+    },
+    "FRSH": {
+      "cik": "0001544522",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001544522"
+    },
+    "ZETA": {
+      "cik": "0001851003",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001851003"
+    },
+    "SMR": {
+      "cik": "0001822966",
+      "desde": "15/12/2026",
+      "link": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001822966"
+    }
+  },
+  "cvm": {
+    "ABEV3": {
+      "codigo_cvm": "023264",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "MGLU3": {
+      "codigo_cvm": "022470",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "RENT3": {
+      "codigo_cvm": "024813",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "RDOR3": {
+      "codigo_cvm": "024821",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "HAPV3": {
+      "codigo_cvm": "024392",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "SUZB3": {
+      "codigo_cvm": "009067",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "KLBN11": {
+      "codigo_cvm": "012653",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "GGBR4": {
+      "codigo_cvm": "003980",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "USIM5": {
+      "codigo_cvm": "014320",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "CSNA3": {
+      "codigo_cvm": "004030",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "EMBR3": {
+      "codigo_cvm": "020087",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "AZUL4": {
+      "codigo_cvm": "024112",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "VIVA3": {
+      "codigo_cvm": "024805",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "RADL3": {
+      "codigo_cvm": "005258",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ASAI3": {
+      "codigo_cvm": "025372",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "PRIO3": {
+      "codigo_cvm": "027740",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "BRAV3": {
+      "codigo_cvm": "025291",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ELET3": {
+      "codigo_cvm": "027472",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "EQTL3": {
+      "codigo_cvm": "025577",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ENGI11": {
+      "codigo_cvm": "005576",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "CPLE6": {
+      "codigo_cvm": "014311",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "CMIG4": {
+      "codigo_cvm": "020303",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "SBSP3": {
+      "codigo_cvm": "014443",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "TIMS3": {
+      "codigo_cvm": "021490",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "VIVT3": {
+      "codigo_cvm": "017671",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "BBDC4": {
+      "codigo_cvm": "000906",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "SANB11": {
+      "codigo_cvm": "020532",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "BPAC11": {
+      "codigo_cvm": "022616",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ITSA4": {
+      "codigo_cvm": "007617",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "MOTV3": {
+      "codigo_cvm": "018821",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "BBSE3": {
+      "codigo_cvm": "023159",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "CXSE3": {
+      "codigo_cvm": "023795",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "JBSS3": {
+      "codigo_cvm": "020575",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "VBBR3": {
+      "codigo_cvm": "024295",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "UGPA3": {
+      "codigo_cvm": "018465",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ENEV3": {
+      "codigo_cvm": "021237",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "TOTS3": {
+      "codigo_cvm": "019992",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "PSSA3": {
+      "codigo_cvm": "016659",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "MRFG3": {
+      "codigo_cvm": "020788",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "FLRY3": {
+      "codigo_cvm": "021881",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "EGIE3": {
+      "codigo_cvm": "017329",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "TAEE11": {
+      "codigo_cvm": "020257",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "SAPR11": {
+      "codigo_cvm": "018627",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "CSMG3": {
+      "codigo_cvm": "019445",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ISAE4": {
+      "codigo_cvm": "018376",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "AURE3": {
+      "codigo_cvm": "026620",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "MULT3": {
+      "codigo_cvm": "020982",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ALOS3": {
+      "codigo_cvm": "022357",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "LREN3": {
+      "codigo_cvm": "008133",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "SMTO3": {
+      "codigo_cvm": "020516",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "BEEF3": {
+      "codigo_cvm": "020931",
+      "desde": "15/12/2026",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    }
+  }
+}
