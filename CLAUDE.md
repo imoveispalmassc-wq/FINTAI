@@ -226,7 +226,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   busca sozinho nos documentos oficiais da CVM os mesmos campos já cadastrados manualmente para
   BBAS3/BBDC4/ITUB4 (`banco.json`, `biblioteca.json`, `contabil_br.json`, `contabil_br_config.json`,
   `dados_fixos.json`), abre PR (branch `banco/<ticker>-auto-<data>`) e fecha a Issue avisando o
-  link do PR — nunca mergeia sozinho. Ticker que já tem banco.json cadastrado não é reprocessado.
+  link do PR — merge só pelas condições A/B da seção 6.3. Ticker que já tem banco.json cadastrado não é reprocessado.
   Revisão cruzada: 2 chamadas independentes da API do Claude por documento; só grava um campo se
   as duas concordarem E o trecho citado existir literalmente no documento (mesma trava de
   `ler_com_claude`/`_confere`). Discordância ou campo sem confirmação: fica fora do PR, nunca
@@ -241,7 +241,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   direta da função `revisar()`, comparando `origin/main` com o arquivo recém-gravado) e inclui o
   veredito no corpo do PR - trava falhou não impede o PR de abrir (sempre DRAFT de qualquer forma),
   só destaca pra revisão humana. Todo PR automático de banco (CVM ou US$) abre SEMPRE em DRAFT
-  (`-F draft=true`) - nunca auto-aprovado, nunca mergeia sozinho.
+  (`-F draft=true`) - nunca auto-aprovado; só é mergeado pelas condições A/B da seção 6.3.
 
 ---
 
@@ -382,18 +382,26 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - `pendente/*.json` não é versionado (git-ignorado dentro da pasta): é estado de trabalho local,
   não histórico do projeto.
 
-### 6.3 Modo ausência (regra permanente, pedida pelo usuário em 06/12/2026)
+### 6.3 Modo ausência (pedida pelo usuário em 06/12/2026; merge automático liberado em 15/12/2026)
 
 **Regra permanente - não expira em 30 dias, não é temporária. Só muda se o usuário pedir.**
 
-- **Nenhum robô (nem o Claude, em chat ou automação) mergeia PR sozinho.** Todo PR fica em DRAFT
-  até uma pessoa clicar em "Merge" no GitHub. Isso vale mesmo se as 5 travas da seção 6 passarem,
-  mesmo se os 2 ciclos de revisão cruzada (6.1) concordarem, mesmo sem nenhum achado.
-- **Exceção que continua igual** (não é "modo ausência", é o que já era automático e seguro,
-  seção 6/4): guidance que passa nas 4 travas de guidance (seção 4) e as listas de acompanhamento
-  (`guidance_tickers.json`, `biblioteca_tickers.json`, `queue_nao_validado.json`) continuam indo
-  direto pra `main`, sem PR. **Banco e TTM sempre em DRAFT, sempre esperando aprovação humana** -
-  nunca direto na main, mesmo passando em tudo.
+- **Merge automático de PR de robô** (pedido pelo usuário em 15/12/2026, substitui o "nenhum robô
+  mergeia sozinho" de 06/12): o Claude (chat ou rotina diária) PODE mergear sozinho um PR
+  automático (TTM, contábil, biblioteca, banco, divergência) quando valer **A ou B**:
+    - **A. Valor igual ao salvo:** nenhum número muda em relação à `main` (só datas/marcações), ou
+      o número novo é idêntico ao já salvo para o mesmo ticker e período em outro arquivo oficial
+      do repo (ex.: biblioteca confirmando o LPA que já está em `contabil_sec.json`).
+    - **B. Tudo passa nos checks:** Testes, Qualidade e Revisão (`review.yml`) verdes no PR E as
+      5 travas de `utils/revisao_pr.py` OK. Check em "action_required"/pendente (não rodou) NÃO
+      conta como passou.
+  Nos dois casos: as 5 travas precisam passar e o PR não pode tirar fonte/link/página que já
+  existia (troca de link oficial por campo vazio = não mergeia). Não cumpriu A nem B: fica aberto
+  esperando o usuário, com o motivo comentado no relatório da rotina. Banco e TTM entram nesta
+  regra; nunca push direto na `main` (sempre via PR).
+- **Exceção que continua igual** (seção 6/4): guidance que passa nas 4 travas de guidance
+  (seção 4) e as listas de acompanhamento (`guidance_tickers.json`, `biblioteca_tickers.json`,
+  `queue_nao_validado.json`) continuam indo direto pra `main`, sem PR.
 - **`.github/workflows/review.yml`**: roda em todo PR (`pull_request`) e marca o status check
   vermelho (não mergeia nada, só reprova o check) se:
     1. `python -m pytest` não passar 100%.
