@@ -130,7 +130,7 @@ def test_prejuizo_recorrente_continua_sem_peg():
 def test_tela_mostra_periodo_fonte_e_aviso():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    for trecho in ("PEG (lucro realizado)", "Anos fiscais ${P.anoIni} → ${P.anoFim}", "Crescimento: ${P.fonteCrescimento}",
+    for trecho in ("PEG (lucro realizado)", "Fonte: ${P.fonteCrescimento || 'SEC'}",
                    "Lucro cíclico:", "Crescimento passado não garante crescimento futuro."):
         assert trecho in js
     assert "pegYahoo" not in js and "PEG (Yahoo)" not in js and "PEG do Futuro" not in js
@@ -226,7 +226,9 @@ def test_aba_crescimento_so_informa_sem_juizo():
     for proibido in ("Lynch aprova", "Lynch não compra", "Lynch fica de olho", "não compra",
                      "Crescimento aprovado", "Fica de olho", "L.veredito", "d.lynch.veredito"):
         assert proibido not in js, proibido
-    assert "Crescimento ao ano = (LPA ${din(P.lpaFim)} ÷ LPA ${din(P.lpaIni)}) elevado a 1/${P.anos} − 1" in js
+    # pedido do usuário (16/12/2026): crescimento no topo (Nx e % ao ano) com a explicação logo abaixo
+    assert "Crescimento do lucro" in js and "'Crescimento ao ano'" in js
+    assert "Como é calculado: o lucro por ação foi de" in js and "A ${raiz} de ${f(vezesP, 2)} é" in js
 
 
 def test_serie_do_peg_vai_inteira_para_a_tela():
@@ -241,4 +243,6 @@ def test_cor_do_peg_e_lista_de_anos_na_tela():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit'" in js
-    assert "(os mesmos anos do PEG)" in js and "(prejuízo, fora da conta)" in js
+    # Passado: só anos e números; o card grande do PEG saiu
+    assert "Lucro por ação de cada ano fiscal" in js and "Média dos últimos" not in js
+    assert "PEG (lucro realizado)</span>${tem(P.peg)" not in js and "teve prejuízo e ficou fora da conta" in js
