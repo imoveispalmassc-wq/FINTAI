@@ -5,6 +5,7 @@
     if (faixaK !== antes) { renderFaixa(); renderDecisao(); }
   }
   function renderFaixa() {
+    const COR_MM200 = '#f2994a', COR_ANCORA = '#b9a3ff';
     const el = $('faixa');
     const C = d.conservadorFaixa;
     // Com valuation disponível, os cortes (oportunidade/neutra/cara) vêm do Preço Teto, não do
@@ -35,6 +36,13 @@
     const temMM = C && tem(C.mm200), aMMBruta = temMM ? posBruta(C.mm200) : null;
     const tem3a = C && tem(C.limite3a), a3aBruta = tem3a ? posBruta(C.limite3a) : null;
     const tem5a = C && tem(C.limite5a), a5aBruta = tem5a ? posBruta(C.limite5a) : null;
+    // âncora (preço médio de 1 ano, 16/12/2026): traço próprio, de onde saem os 2 cortes
+    // (0,70 × âncora e 1,30 × âncora) - só referência visual, não muda zona nem decisão. NÃO entra
+    // no afastar() dos números de cima (no celular a linha já está cheia: um número a mais empurrava
+    // o limite de 5 anos para fora da régua) - o traço usa a MESMA transformação da bolinha
+    // (remapear), então a ordem real (cortes, âncora, preço, MM200) é sempre a da tela; o valor vai
+    // na legenda logo abaixo da régua.
+    const temAnc = C && tem(C.ancora1a), aAncBruta = temAnc ? posBruta(C.ancora1a) : null;
     const pontosAjuste = [
       tem5a ? { k: 'a5a', pos: a5aBruta } : null,
       tem3a ? { k: 'a3a', pos: a3aBruta } : null,
@@ -89,6 +97,7 @@
       return pares[pares.length - 1][1];
     };
     const p = remapear(pBruta);
+    const aAnc = temAnc ? remapear(aAncBruta) : null;
     // zona de oportunidade em 3 tons de verde: mais clara perto do ponto de entrada (15,21 no ex.
     // real da BBAS3) e mais forte quanto mais funda (perto do limite de 5 anos) - só visual, não
     // muda a classificação, que continua sempre pela margem de 30% sobre a âncora de 1 ano
@@ -126,19 +135,24 @@
               // mesma posição (já afastada) usada na régua embaixo - número e corte sempre batem
               const html = { a5a: a5a !== null ? f(C.limite5a) : '', a3a: a3a !== null ? f(C.limite3a) : '',
                 a: f(zO), mm: aMM !== null ? f(C.mm200) : '', b: f(zC) };
-              const cor = { mm: '#f2994a' };
+              const cor = { mm: COR_MM200 };
               return pontosAjuste.map(x => `<span style="left:${mapa[x.k]}%${cor[x.k] ? `;color:${cor[x.k]}` : ''}">${html[x.k]}</span>`).join('');
             })()}
             <span class="dir">${textoDir}</span>
           </div>
           <div class="regua" style="background:${fundo};margin-top:4px">
-            ${aMM !== null ? `<span class="traco" style="left:${aMM}%;background:#f2994a"></span>` : ''}
+            ${aMM !== null ? `<span class="traco" style="left:${aMM}%;background:${COR_MM200}"></span>` : ''}
+            ${aAnc !== null ? `<span class="traco ancora" style="left:${aAnc}%;background:${COR_ANCORA}"></span>` : ''}
             ${a3a !== null ? `<span class="traco" style="left:${a3a}%"></span>` : ''}
             ${a5a !== null ? `<span class="traco" style="left:${a5a}%"></span>` : ''}
             <span class="traco" style="left:${a}%"></span><span class="traco" style="left:${b}%"></span>
             <span class="bola" style="left:${p}%"></span>
           </div>
           <div class="marca-baixo num"><span class="aqui-rot" style="${ancora(p)}"><b>${f(d.preco)}</b>Você está aqui</span></div>
+          ${aAnc !== null || aMM !== null ? `<div class="leg">
+            ${aAnc !== null ? `<span style="--c:${COR_ANCORA}">Âncora (preço médio de 1 ano) <b class="num">${f(C.ancora1a)}</b></span>` : ''}
+            ${aMM !== null ? `<span style="--c:${COR_MM200}">Média de 200 dias <b class="num">${f(C.mm200)}</b></span>` : ''}
+          </div>` : ''}
         </div>
       </div>`;
   }
