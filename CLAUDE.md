@@ -16,7 +16,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
   FATOS dos fundamentos, nunca "compre", "venda" ou "espere".
 - 3 modos na tela de detalhe:
     - **Conservador** (padrão): Faixa de preço por valuation (preço médio de 1 ano).
-    - **Crescimento** (Lynch): MM200 + crescimento/PEG.
+    - **Crescimento** (Lynch): mesma Faixa de preço do Conservador + crescimento/PEG.
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
 - Tela inicial abre VAZIA (nenhum ticker fixo). Com 2+ tickers aparece o **Comparativo**.
 - Cada pessoa pode salvar a sua lista de tickers (cookie no aparelho, ver seção 5.3).
@@ -151,8 +151,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Função: `utils.signals.decidir_estado_conservador`; dados em `d.conservadorFaixa`.
 
 ### 3.3 Lynch (Crescimento)
-- Ignora a faixa; usa só a MM200: "Bem abaixo da MM200" < −10%; Faixa inferior −10% a +5%;
-  Neutro +5% a +15%; Faixa superior ≥ +15%.
+- Posição de preço (16/12/2026, pedido do usuário): a MESMA Faixa do Conservador (3.2) no badge,
+  no gráfico e no bloco "Faixa de preço" - nada próprio do Crescimento. As zonas pela MM200
+  (`utils.lynch.preco_lynch`: < −10% / −10% a +5% / +5% a +15% / ≥ +15%) não aparecem mais na tela.
 - PEG (16/12/2026): SÓ dado oficial, nunca Yahoo nem analista. PEG = P/L contábil TTM ÷ CAGR do
   LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3 com lucro).
   1 ano de prejuízo na janela sai da conta (avisado); 2+: sem PEG. Próximo ano fiscal entra como

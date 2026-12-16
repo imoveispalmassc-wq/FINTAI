@@ -52,3 +52,13 @@ def test_ultimos_trimestres_so_diz_receita_quando_tem_receita():
     card = card[:card.index("</div>`).join('')")]
     assert "<b class=\"nota\">LPA · Receita</b>" not in card
     assert "L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'" in card
+
+
+def test_crescimento_usa_a_faixa_do_conservador():
+    """Pedido do usuário (16/12/2026, print da NVDA): o gráfico do Crescimento com as zonas pela MM200
+    ficava espremido e confuso; o Crescimento passa a usar a MESMA faixa do Conservador."""
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "d.lynch.preco" not in js and "d.lynch && d.lynch.preco" not in js
+    assert "faixa: ['graham', 'lynch']" in js
+    assert js.count("(modo === 'graham' || modo === 'lynch') && d.conservadorFaixa") >= 3
