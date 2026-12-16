@@ -136,6 +136,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Sem 1 ano de histórico: sem âncora → usa a Faixa de 52 semanas (3.1).
 - Referências visuais (não travam a decisão): limite de 3 anos (0,60 × média 3a), limite de
   5 anos (0,50 × média 5a), MM200. Dividem a zona verde em até 3 tons.
+- Traço da âncora (lilás, 16/12/2026) com o valor na legenda abaixo da régua (junto da MM200): fica
+  fora do `afastar()` dos números de cima e usa a mesma transformação da bolinha (`remapear`), para
+  não empurrar os outros números no celular.
 - A barra "Você está aqui" fica na posição proporcional ao preço real dentro da régua
   (mesma transformação `afastar()`/`remapear` aplicada aos cortes). Preço fora da régua encosta na borda.
 - Função: `utils.signals.decidir_estado_conservador`; dados em `d.conservadorFaixa`.

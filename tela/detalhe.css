@@ -360,6 +360,9 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 
 /* SIMONS: cartões visuais */
 .regua .traco.mm { background: #f2994a; height: 24px; top: -7px; }
+/* âncora (preço médio de 1 ano, Faixa de preço): mais alta que a bolinha (que tem 18px), pra continuar
+   visível quando o preço está perto dela - posição sempre a real (mesma transformação da bolinha) */
+.regua .traco.ancora { height: 28px; top: -9px; }
 .regua .mm-rot { position: absolute; top: 18px; transform: translateX(-50%); color: #f2994a; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
 .hist { display: grid; gap: 6px; }
 .hist-l { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); }
