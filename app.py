@@ -33,6 +33,7 @@ import utils.fetch_guidance
 import utils.formato
 import utils.guidance_padroes
 import utils.lynch
+import utils.outlook_trimestral_eua
 import utils.override
 import utils.percentile
 import utils.risco_pdf_ri
@@ -43,7 +44,8 @@ import utils.simons
 
 for _modulo in (utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
-                utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
+                utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
+                utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
                 components.retorno_chart, calculos, tela.dados):
     importlib.reload(_modulo)
 
