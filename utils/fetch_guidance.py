@@ -1982,9 +1982,47 @@ def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max
     return resultados
 
 
+ARQ_CODIGOS = RAIZ / "utils" / "empresas_codigos.json"   # CIK / código CVM + data de inclusão (lista ampliada)
+
+
+def datas_de_inclusao(codigos: dict | None = None) -> dict[str, dt.date]:
+    """Ticker -> data em que entrou no acompanhamento pela lista ampliada (`desde` em
+    utils/empresas_codigos.json). Ticker sem `desde` (os que já estavam no app) não aparece aqui."""
+    codigos = _ler_json(ARQ_CODIGOS, {}) if codigos is None else codigos
+    saida = {}
+    for grupo in ("sec", "cvm"):
+        for ticker, reg in (codigos.get(grupo) or {}).items():
+            desde = _data((reg or {}).get("desde"))
+            if desde:
+                saida[ticker.strip().upper()] = desde
+    return saida
+
+
+def segurar_retroativo(item: dict, ini: dict | None, desde: dt.date) -> tuple[dict, dict | None]:
+    """Empresa que acabou de entrar na lista (pedido do usuário, 15/12/2026): documento oficial com data
+    ANTERIOR à inclusão nunca vira PR, aviso de guidance publicado nem projeção inicial retroativa - só
+    fica registrado como já visto ("inicialização", sem flood). Documento da data de inclusão em diante
+    segue o fluxo normal (as mesmas 4 travas de sempre; ticker novo nunca publica sozinho)."""
+    quando = f"{desde:%d/%m/%Y}"
+    novo = item.get("novo")
+    data_doc = _data((novo or {}).get("data"))
+    if item.get("acao") in ("commit", "pr") and novo and data_doc and data_doc < desde:
+        item = {**item, "acao": "nada", "novo": None, "travas": [],
+                "motivo": (f"inicialização: documento de {novo['data']} é anterior à inclusão do ticker "
+                           f"({quando}) - só marcado como visto, sem PR nem aviso retroativo")}
+    if ini and ini.get("novo"):
+        data_ini = _data(ini["novo"].get("data"))
+        if data_ini and data_ini < desde:
+            ini = {**ini, "novo": None,
+                   "motivo": (f"inicialização: projeção de {ini['novo']['data']} é anterior à inclusão do "
+                              f"ticker ({quando}) - não grava projeção inicial retroativa")}
+    return item, ini
+
+
 def planejar(hoje: dt.date | None = None) -> list[dict]:
     hoje = hoje or dt.date.today()
     tickers = [t.strip().upper() for t in _ler_json(ARQ_TICKERS, [])]
+    inclusao = datas_de_inclusao()
     auto = _ler_json(ARQ_AUTO, {})
     vistos_por_ticker = _ler_json(ARQ_VISTOS, {})
     iniciais = _ler_json(ARQ_INICIAL, {})
@@ -2007,6 +2045,8 @@ def planejar(hoje: dt.date | None = None) -> list[dict]:
             ini = planejar_inicial(t, hoje, iniciais)
         except Exception as e:  # noqa: BLE001
             ini = {"ano": ano_alvo(t, hoje), "novo": None, "motivo": f"{e.__class__.__name__}: {e}"}
+        if t in inclusao:
+            item, ini = segurar_retroativo(item, ini, inclusao[t])
         cfg_br = _ler_json(ARQ_CONTABIL_BR_CFG, {})
         if t in cfg_br:
             try:
