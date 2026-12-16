@@ -32,3 +32,19 @@ def test_utils_dados_fixos_so_importa_nomes_que_existem_em_fetch_guidance():
     nomes = [n.strip() for n in m.group(1).split(",") if n.strip()]
     faltando = [n for n in nomes if not hasattr(fg, n)]
     assert not faltando, f"nomes importados de fetch_guidance que não existem mais: {faltando}"
+
+
+def test_modulo_extraido_recarrega_antes_de_quem_importa_dele():
+    """Quebra em costuras (15/12/2026): todo módulo `utils.*`/`tela.*` que outro módulo do reload
+    importa no topo (`from utils.x import ...`) tem que estar no reload ANTES dele - senão quem
+    importa pega a versão antiga ainda em memória (mesmo bug da issue #33, no sentido inverso)."""
+    ordem = _ordem_do_reload()
+    raiz = APP.parent
+    for i, nome in enumerate(ordem):
+        arq = raiz.joinpath(*nome.split(".")).with_suffix(".py")
+        if not arq.exists():
+            continue
+        texto = arq.read_text(encoding="utf-8")
+        for dep in re.findall(r"^from ((?:utils|tela|components)\.\w+) import", texto, re.M):
+            if dep in ordem:
+                assert ordem.index(dep) < i, f"{dep} precisa recarregar antes de {nome}"
