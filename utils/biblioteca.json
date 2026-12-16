@@ -37,6 +37,15 @@
       "valor": 1.89
     }
   },
+  "APP": {
+    "lpa_atual": {
+      "data_hora": "16/12/2026 20:25",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 10-Q do 3T26 (trimestre encerrado em 30/09/2026))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1751008/000175100826000069/app-20260930.htm",
+      "pagina": "10-Q, p. 4 (EPS trimestral e 9M)",
+      "valor": 4.3
+    }
+  },
   "AZN": {
     "lpa_atual": {
       "data_hora": "16/12/2026 05:15",
@@ -1227,6 +1236,25 @@
       "pagina": "Update 3T26, reconciliação GAAP/non-GAAP, tabela",
       "valor": 0.22,
       "valor_ajustado": 0.48
+    }
+  },
+  "TSM": {
+    "lpa_atual": {
+      "data_hora": "16/12/2026 20:25",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 6-K EX-99.1 (demonstrações consolidadas 3T26, arquivado em 13/11/2026); earnings release 3T26 (6-K EX-99.1, 15/10/2026))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000801/a2026q3consolidatedreport-.htm",
+      "pagina": "SEC, demonstrações, EPS, p. 25",
+      "valor": 29.43
+    }
+  },
+  "UNH": {
+    "lpa_atual": {
+      "data_hora": "16/12/2026 20:29",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 10-Q 3T26 (contábil); RI, release 3T26 (ajustado))",
+      "link": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000266/unh-20260930.htm",
+      "pagina": "10-Q, p. 2 (contábil); Release 3T26, destaque (ajustado)",
+      "valor": 4.56,
+      "valor_ajustado": 4.69
     }
   },
   "VALE3": {
