@@ -42,3 +42,13 @@ def test_os_3_modos_abrem_sem_erro_de_js(tmp_path):
         if "Executable doesn't exist" in str(e) or "BrowserType.launch" in str(e):
             pytest.skip(f"Chromium indisponível: {e}")
         raise
+
+
+def test_ultimos_trimestres_so_diz_receita_quando_tem_receita():
+    """Print do usuário (NVDA, 16/12/2026): cabeçalho "LPA · Receita" sem nenhuma receita na lista.
+    O rótulo acompanha o dado: sem receita gravada, só "LPA"."""
+    js = (RAIZ / "tela" / "detalhe" / "bloco_modo.js").read_text(encoding="utf-8")
+    card = js[js.index("Últimos trimestres"):]
+    card = card[:card.index("</div>`).join('')")]
+    assert "<b class=\"nota\">LPA · Receita</b>" not in card
+    assert "L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'" in card
