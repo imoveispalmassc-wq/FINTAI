@@ -173,6 +173,34 @@ def marcacoes_apagadas(antes: dict, depois: dict) -> list[dict]:
     return achados
 
 
+def links_apagados(antes: dict, depois: dict) -> list[dict]:
+    """TRAVA 3 (link que já existia): um link/url já aprovado no main, no nível raiz do registro ou
+    num trimestre (mesmo `fim`/`tri`), nunca pode virar vazio no PR. Achado: PR #174 (15/12/2026)
+    trocou o press release com link da NVDA (3T FY27) por "SEC 10-Q (GAAP)" com url vazia e as 5
+    travas passaram, porque a TRAVA 3 só olhava ticker NOVO. Lista vazia = trava passou."""
+    achados = []
+    for ticker in sorted(set(antes) & set(depois)):
+        a, d = antes[ticker], depois[ticker]
+        if not isinstance(a, dict) or not isinstance(d, dict):
+            continue
+        for campo in ("link", "url", "link_oficial"):
+            if a.get(campo) and not d.get(campo):
+                achados.append({"ticker": ticker, "campo": campo, "link_apagado": a[campo]})
+        tri_d = {(t.get("fim") or t.get("tri")): t for t in d.get("trimestres") or [] if isinstance(t, dict)}
+        for t in a.get("trimestres") or []:
+            if not isinstance(t, dict):
+                continue
+            chave = t.get("fim") or t.get("tri")
+            novo = tri_d.get(chave)
+            if novo is None:
+                continue  # trimestre saiu da janela de 4: não é link apagado
+            for campo in ("link", "url"):
+                if t.get(campo) and not novo.get(campo):
+                    achados.append({"ticker": ticker, "trimestre": chave, "campo": campo,
+                                    "link_apagado": t[campo]})
+    return achados
+
+
 def fonte_oficial_rastreavel(registro: dict) -> bool:
     """TRAVA 3 (parte verificável sem rede): a entrada cita um link de domínio oficial reconhecido
     (SEC EDGAR, CVM/RAD) OU, pra RI de empresa (domínio não listado, cada empresa tem o seu), que
@@ -278,6 +306,10 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
                      and (not formato_log or _publica_numero(reg))]
         if sem_fonte:
             falhas["TRAVA 3 - sem fonte rastreável"] = sem_fonte
+        if not formato_log:
+            apagados = links_apagados(antes, depois)
+            if apagados:
+                falhas["TRAVA 3 - link apagado"] = apagados
     trocados = tickers_trocados(depois)
     if trocados:
         falhas["TRAVA 4 - ticker trocado"] = trocados

@@ -1835,3 +1835,48 @@ def test_issue26_trava_quando_o_comparativo_do_release_seguinte_nao_bate():
     textos = dict(PB_TEXTOS, **{"2T26": PB_TEXTOS["2T26"].replace("52.445 32.663", "52.445 25.743")})
     c = _contabil_pb(textos)
     assert c["status"] == "pendente" and "coluna suspeita" in c["motivo"]
+
+
+# ------------------------------------------------------------ regressão PR #174 (NVDA, 15/12/2026)
+PR_NVDA = "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm"
+CARIMBOS_LEITURA = ("atualizado", "atualizado_em")   # hora da leitura (bolinha da tela): pode avançar
+
+
+def _saida_robo_174(salvo: dict) -> dict:
+    """O que o robô calculou no PR #174: mesmos LPAs, mas 10-Q no XBRL -> fonte genérica, url vazia
+    e data do protocolo do 10-Q em todos os trimestres e no registro."""
+    tri = [{**t, "fonte": f"SEC {'10-K' if i == 0 else '10-Q'} (GAAP)", "url": "", "data": "09/12/2026"}
+           for i, t in enumerate(salvo["trimestres"])]
+    base = {k: v for k, v in salvo.items()
+            if k not in fg.CAMPOS_ATUALIZACAO + fg.CAMPOS_MARCACAO_MANUAL}
+    return {**base, "trimestres": tri, "data": "09/12/2026", "atualizado": "14/12/2026"}
+
+
+def test_regressao_174_nvda_mesmo_valor_diff_vazio(tmp_path, monkeypatch):
+    salvo = json.load(open("utils/contabil_sec.json", encoding="utf-8"))["NVDA"]
+    assert salvo["trimestres"][-1]["url"] == PR_NVDA
+    arq = tmp_path / "sec.json"
+    arq.write_text(json.dumps({"NVDA": salvo}), encoding="utf-8")
+    monkeypatch.setattr(fg, "ARQ_CONTABIL", arq)
+    agora = dt.datetime(2026, 12, 14, 12, 45, tzinfo=dt.timezone.utc)
+    fg.aplicar_contabil([{"ticker": "NVDA", "contabil": _saida_robo_174(salvo)}], agora=agora)
+    gravado = json.loads(arq.read_text(encoding="utf-8"))["NVDA"]
+    sem_carimbo = lambda r: {k: v for k, v in r.items() if k not in CARIMBOS_LEITURA}  # noqa: E731
+    assert sem_carimbo(gravado) == sem_carimbo(salvo)     # diff vazio: número, fonte, url e data iguais
+
+
+def test_trimestre_reapresentado_vale_o_novo():
+    atual = {"lpa_12m": 9.31, "data": "17/11/2026", "trimestres": [
+        {"fim": "25/10/2026", "lpa": 2.7, "fonte": "press release", "url": PR_NVDA, "data": "17/11/2026"}]}
+    novo = {"lpa_12m": 9.30, "data": "09/12/2026", "trimestres": [
+        {"fim": "25/10/2026", "lpa": 2.69, "fonte": "SEC 10-Q (GAAP)", "url": "", "data": "09/12/2026"}]}
+    r = fg._preservar_marcacoes(atual, novo)
+    assert r["trimestres"][-1] == {"fim": "25/10/2026", "lpa": 2.69, "fonte": "SEC 10-Q (GAAP)",
+                                   "url": "", "data": "09/12/2026"}
+    assert r["data"] == "09/12/2026"
+
+
+def test_mesmo_valor_sem_link_salvo_aceita_link_novo():
+    atual = {"trimestres": [{"fim": "25/10/2026", "lpa": 2.7, "fonte": "SEC 10-Q (GAAP)", "url": "", "data": "x"}]}
+    novo = {"trimestres": [{"fim": "25/10/2026", "lpa": 2.7, "fonte": "press release", "url": PR_NVDA, "data": "y"}]}
+    assert fg._preservar_marcacoes(atual, novo)["trimestres"][-1]["url"] == PR_NVDA
