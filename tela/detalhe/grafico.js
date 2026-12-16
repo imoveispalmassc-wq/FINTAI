@@ -31,10 +31,10 @@
       const eixoW = 58, x0 = 4, x1 = W - eixoW, yTop = 44, yBase = H - 22, volH = 30, yPlot = yBase - volH - 8;
       const hi = velas ? s.h.map((v, i) => (tem(v) ? v : s.c[i])) : s.c, lo = velas ? s.l.map((v, i) => (tem(v) ? v : s.c[i])) : s.c;
       // SIMONS: a escala inclui a MM200 e os limites da faixa, como no painel (preço aparece na zona em que está)
-      const LPr = modo === 'lynch' && d.lynch && d.lynch.preco;
-      const CgR = modo === 'graham' && d.conservadorFaixa;
+      // Crescimento usa a MESMA faixa do Conservador (pedido do usuário, 16/12/2026): mesmas linhas,
+      // zonas e escala - as zonas pela MM200 do Lynch não aparecem mais no gráfico
+      const CgR = (modo === 'graham' || modo === 'lynch') && d.conservadorFaixa;
       const refsS = modo === 'simons' ? [d.simons.mm200, d.simons.oportunidadeAte, d.simons.caraAcima, d.simons.bemAbaixoAte].filter(tem)
-        : LPr && escala !== '5a' && escala !== 'max' ? [LPr.mm200, LPr.oportunidadeAte, LPr.caroAcima].filter(tem)
         : CgR && escala !== '5a' && escala !== 'max' ? [CgR.mm200, CgR.oportunidadeAte, CgR.caroAcima, CgR.limite3a, CgR.limite5a].filter(tem) : [];
       const vmin = Math.min(...lo, ...refsS), vmax0 = Math.max(...hi, ...refsS);
       // SIMONS 10D: espaço livre em cima para o % de cada dia de queda
@@ -97,13 +97,12 @@
       // garante legibilidade mesmo cruzando a área do preço, sem precisar mover o traço real (regra
       // 2.5 do CLAUDE.md: só o texto pode se afastar, nunca o traço que representa o valor).
       if (modo !== 'simons') {
-      const LPg = modo === 'lynch' && d.lynch && d.lynch.preco;
-      const Cg = modo === 'graham' && d.conservadorFaixa;
-      const zOport = LPg ? LPg.oportunidadeAte : Cg ? Cg.oportunidadeAte : zOportF;
-      const zCara = LPg ? LPg.caroAcima : Cg ? Cg.caroAcima : zCaraF;
+      const Cg = (modo === 'graham' || modo === 'lynch') && d.conservadorFaixa;
+      const zOport = Cg ? Cg.oportunidadeAte : zOportF;
+      const zCara = Cg ? Cg.caroAcima : zCaraF;
       // MM200: mesma régua da barra, repetida aqui como linha pontilhada - já existia no Lynch,
       // agora também no Conservador (Graham), só que esse é novo (antes só aparecia na barra)
-      const mm200Ref = LPg ? LPg.mm200 : Cg ? Cg.mm200 : null;
+      const mm200Ref = Cg ? Cg.mm200 : null;
       // limites de 3/5 anos (só no Conservador): mesmas 3 faixas de verde da barra, repetidas aqui
       const lim3aRef = Cg && tem(Cg.limite3a) ? Cg.limite3a : null;
       const lim5aRef = Cg && tem(Cg.limite5a) ? Cg.limite5a : null;
@@ -116,9 +115,8 @@
         if (lim3aRef) { ctx.fillStyle = '#2fbf8a1c'; ctx.fillRect(x0, Y(lim3aRef), x1 - x0, lim5aRef ? Y(lim5aRef) - Y(lim3aRef) : 4000); }
         if (lim5aRef) { ctx.fillStyle = '#16805c1c'; ctx.fillRect(x0, Y(lim5aRef), x1 - x0, 4000); }
       } else {
-        ctx.fillStyle = '#2fbf8a1c'; ctx.fillRect(x0, Y(zOport), x1 - x0, LPg ? Y(LPg.bemAbaixoAte) - Y(zOport) : 4000);
+        ctx.fillStyle = '#2fbf8a1c'; ctx.fillRect(x0, Y(zOport), x1 - x0, 4000);
       }
-      if (LPg) { ctx.fillStyle = '#5b8def1a'; ctx.fillRect(x0, Y(LPg.bemAbaixoAte), x1 - x0, 4000); }
       ctx.fillStyle = '#f06a6a1a'; ctx.fillRect(x0, Y(zCara) - 4000, x1 - x0, 4000);
       // tracejados das zonas: título e valor com espaço maior entre si, e a linha só começa depois
       // do próprio texto (nunca passa atrás dele). Todas numa única lista, cada uma com folga
@@ -142,7 +140,6 @@
       const linhas = [
         { y: Y(zCara), t: 'Faixa superior acima de', v: f(zCara), c: '#f06a6a' },
         { y: Y((zOport + zCara) / 2), t: 'Neutra', v: f((zOport + zCara) / 2), c: '#aab4c6' },
-        ...(LPg ? [{ y: Y(LPg.bemAbaixoAte), t: 'Bem abaixo de', v: f(LPg.bemAbaixoAte), c: '#7aa2f7' }] : []),
         ...(tem(mm200Ref) ? [{ y: Y(mm200Ref), t: 'Média 200d', v: f(mm200Ref), c: '#f2994a' }] : []),
         { y: Y(zOport), t: 'Faixa inferior 1', v: f(zOport), c: '#2fbf8a' },
         ...(lim3aRef ? [{ y: Y(lim3aRef), t: 'Faixa inferior 2', v: f(lim3aRef), c: '#8fe3c4' }] : []),
@@ -274,10 +271,8 @@
       // desenhada em cima do canvas - evita colidir com qualquer linha/rótulo do próprio gráfico
       const elLeg = $('glegenda');
       if (elLeg) {
-        const temMMLeg = (modo === 'lynch' && d.lynch && d.lynch.preco && tem(d.lynch.preco.mm200))
-          || (modo === 'graham' && d.conservadorFaixa && tem(d.conservadorFaixa.mm200));
+        const temMMLeg = (modo === 'graham' || modo === 'lynch') && d.conservadorFaixa && tem(d.conservadorFaixa.mm200);
         const legL = modo === 'simons' ? [] : [['Inferior', '#2fbf8a'],
-          ...(modo === 'lynch' && d.lynch && d.lynch.preco ? [['Bem abaixo', '#7aa2f7']] : []),
           ...(temMMLeg ? [['Média 200d', '#f2994a']] : []),
           ['Neutra', '#8c99b0'], ['Superior', '#f06a6a']];
         elLeg.innerHTML = legL.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');

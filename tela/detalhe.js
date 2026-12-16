@@ -401,7 +401,8 @@ function montar(root, d) {
     // usada só pra cor do badge) continua interna, nunca mostrada como texto. A pequena pílula que
     // repetia a mesma zona embaixo do badge foi removida por ficar redundante com o próprio rótulo.
     let rotulo, classe = '', texto, extra = '';
-    if (modo === 'graham') {
+    if (modo === 'graham' || modo === 'lynch') {
+      // Crescimento usa a MESMA faixa do Conservador (pedido do usuário, 16/12/2026)
       const C = d.conservadorFaixa;
       if (C) {
         // Faixa de preço por valuation (âncora = preço médio de 1 ano), não a faixa histórica
@@ -412,15 +413,13 @@ function montar(root, d) {
         const e = fx.decisao; rotulo = e.rotulo; texto = e.texto;
         classe = e.codigo === 'COMPRAR' ? (e.validado ? 'COMPRAR' : '') : e.codigo === 'CARO' ? 'CARO' : '';
       }
-    } else if (modo === 'lynch') {
-      // Lynch só pela MM200 (ignora a faixa 30/70): faixa inferior de -10% a +5%, neutro até +15%, faixa superior acima
+      if (modo === 'lynch') {
       // só informação (pedido do usuário, 16/12/2026): nenhum juízo sobre o crescimento - a zona
       // do preço vem no badge de cima e o PEG aparece com a conta, sem juízo
-      const LP = d.lynch.preco, e = LP || fx.decisao; rotulo = e.rotulo; texto = e.texto;
-      classe = e.codigo === 'COMPRAR' ? (LP || e.validado ? 'COMPRAR' : '') : e.codigo === 'CARO' ? 'CARO' : '';
       const PR = d.lynch.pegRealizado || {};
       extra = `<div class="lynch-linha">
         ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : '<div class="nota" style="margin-top:8px">Sem PEG realizado com dado oficial.</div>'}</div>`;
+      }
     } else {
       const sm = d.simons, hA = sm.histAtual;
       const R = { OPORTUNIDADE: ['Faixa inferior', 'COMPRAR'], NEUTRO: ['Neutro', 'AGUARDAR'], CARO: ['Faixa superior', 'CARO'] }[sm.classe] || [sm.acao, ''];
@@ -490,7 +489,7 @@ function montar(root, d) {
 
   // fundamentos/indicadores/retorno saíram daqui (tela/detalhe_fundo.js, componente separado,
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
-  const SECOES = { faixa: ['graham'], tendencia: ['graham', 'lynch', 'simons'], minmax: ['graham', 'simons'] };
+  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch', 'simons'], minmax: ['graham', 'simons'] };
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
