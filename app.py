@@ -432,7 +432,11 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "moedaOriginal": ao_vivo.get("moeda_original") or "", "taxaCambio": ao_vivo.get("taxa_cambio"),
                 "taxaCambioData": ao_vivo.get("taxa_cambio_data") or "",
                 "atualizacao": tela.dados.atualizacao_contabil(ao_vivo),
-                "proximoAnuncio": tela.dados.proximo_anuncio_info(d["info"]) or ao_vivo.get("proximo_anuncio") or ""}}
+                "proximoAnuncio": tela.dados.proximo_anuncio_info(d["info"]) or ao_vivo.get("proximo_anuncio") or "",
+                "lpaBase": ao_vivo.get("lpa_base")}}
+            # PEG futuro do trimestre depende do guidance trimestral: refaz com o que chegou ao vivo
+            dados["lynch"] = {**dados["lynch"], "pegFuturoTri": tela.dados._peg_tri_tela(
+                dados["outlookTrimestral"], dados.get("lpaSec"), dados.get("pl"), dados.get("lpaFonte"))}
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}

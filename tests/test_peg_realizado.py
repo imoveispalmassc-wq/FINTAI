@@ -42,11 +42,31 @@ def test_menos_de_3_anos_nao_calcula():
     assert r["peg"] is None and "Menos de 3 anos" in r["motivo"]
 
 
-def test_prejuizo_na_janela_nao_calcula_e_marca_ciclica():
-    # forma do caso MU: lucro, prejuízo, lucro baixo, recuperação
-    r = peg_realizado(10.47, [(2022, 8.35), (2023, -5.34), (2024, 0.70), (2025, 8.29), (2026, 74.33)])
-    assert r["peg"] is None and r["ciclica"]
-    assert r["motivo"] == "Prejuízo em 2023 no período: crescimento do lucro não se calcula"
+# MU, LPA diluído GAAP anual da SEC (Exhibit 99.1 dos 8-K de resultado anual):
+#   FY2022 7,75 e FY2023 -5,34 (8-K de 27/09/2023); FY2024 0,70 (8-K de 25/09/2024);
+#   FY2025 7,59 e FY2026 74,33 (8-K de 30/09/2026). Sem guidance ANUAL de FY2027 (só do 1º tri).
+MU_SEC = [(2022, 7.75), (2023, -5.34), (2024, 0.70), (2025, 7.59), (2026, 74.33)]
+
+
+def test_mu_um_ano_de_prejuizo_sai_da_conta():
+    r = peg_realizado(10.47, MU_SEC)
+    assert r["excluidos"] == [2023] and (r["anoIni"], r["anoFim"], r["anos"]) == (2022, 2026, 4)
+    # 7,75 -> 74,33 em 4 anos = 75,98% a.a.; P/L 10,47 ÷ 75,98 = 0,14
+    assert round(r["crescimento"], 2) == 75.98 and round(r["peg"], 2) == 0.14
+    assert r["ciclica"] and r["avisos"][0] == "Prejuízo em 2023 excluído da conta"
+    assert "Lucro caiu 91% em 2024" in r["avisos"] and any("acima de 50%" in a for a in r["avisos"])
+    assert veredito(r["peg"], 30.0, "ok", ciclica=r["ciclica"])["cor"] != "verde"
+
+
+def test_dois_anos_de_prejuizo_nao_calcula():
+    r = peg_realizado(10.0, [(2021, 2.0), (2022, -1.0), (2023, 1.5), (2024, -0.5), (2025, 3.0)])
+    assert r["peg"] is None and r["excluidos"] == [2022, 2024]
+    assert r["motivo"] == "Prejuízo em 2022 e 2024 no período (mais de 1 ano): crescimento do lucro não se calcula"
+
+
+def test_prejuizo_excluido_deixando_menos_de_3_anos():
+    r = peg_realizado(10.0, [(2024, -1.0), (2025, 2.0), (2026, 2.4)])
+    assert r["peg"] is None and r["motivo"] == "Menos de 3 anos com lucro no período"
 
 
 def test_queda_forte_gera_aviso_de_ciclica_mas_calcula():
@@ -56,7 +76,7 @@ def test_queda_forte_gera_aviso_de_ciclica_mas_calcula():
 
 
 def test_base_quase_zero_nao_vira_peg():
-    r = peg_realizado(10.47, [(2024, 0.70), (2025, 8.29), (2026, 74.33)])
+    r = peg_realizado(10.47, [(2024, 0.70), (2025, 7.59), (2026, 74.33)])
     assert r["peg"] is None and r["ciclica"] and "multiplicou 106,2x" in r["motivo"]
 
 
@@ -113,4 +133,87 @@ def test_tela_mostra_periodo_fonte_e_aviso():
     for trecho in ("PEG (lucro realizado)", "Anos fiscais ${P.anoIni} → ${P.anoFim}", "Crescimento: ${P.fonteCrescimento}",
                    "Lucro cíclico:", "Crescimento passado não garante crescimento futuro."):
         assert trecho in js
-    assert "pegYahoo" not in js and "pegFuturo" not in js and "PEG (Yahoo)" not in js
+    assert "pegYahoo" not in js and "PEG (Yahoo)" not in js and "PEG do Futuro" not in js
+    assert "L.pegFuturo)" not in js and "d.lynch.pegFuturo)" not in js   # o antigo, do consenso do Yahoo
+
+
+def test_sem_peg_desabilita_a_aba_crescimento():
+    # pedido do usuário (16/12/2026): sem PEG oficial, botão Crescimento desabilitado + motivo
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "if (modo === 'lynch' && !crescimentoOk) modo = 'graham';" in js
+    assert "const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg);" in js
+    assert "bCresc.disabled = true" in js and "if (b.disabled) return;" in js
+    assert "Crescimento indisponível: sem PEG com dado oficial" in js
+    # a escolha salva não é apagada (o próximo ticker com PEG abre em Crescimento)
+    trecho = js.split("const crescimentoOk")[1].split("let aoMudarModo")[0]
+    assert "sessionStorage.setItem" not in trecho
+    # 2ª metade segue a mesma regra, com o mesmo dado
+    from pathlib import Path
+    fundo = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
+    assert "modoInicial === 'lynch' && !temNum(pegR.peg) && !temNum(pegT.peg)" in fundo
+    html = (Path(__file__).resolve().parents[1] / "tela" / "detalhe.html").read_text(encoding="utf-8")
+    assert 'id="modo-aviso" hidden' in html
+
+
+# ------------------------------------------------------------ guidance oficial do próximo ano
+from tela.modos import guidance_proximo_ano  # noqa: E402
+
+G_GAAP = {"lpa": 6.6, "lucroTipo": "LPA contábil (GAAP)", "periodo": "FY2026", "porLpa": True,
+          "fonte": "Empresa X, 8-K", "data": "01/02/2026"}
+REAL = [(2021, 4.0), (2022, 4.4), (2023, 4.9), (2024, 5.4), (2025, 5.86)]
+
+
+def test_guidance_contabil_do_proximo_ano_entra_como_ultimo_ponto():
+    ponto, info, motivo = guidance_proximo_ano(G_GAAP, 2025)
+    assert ponto == (2026, 6.6) and motivo == "" and info["fonte"] == "Empresa X, 8-K, 01/02/2026"
+    r = peg_realizado(20.0, REAL, ponto)
+    # janela continua com 5 pontos: 2022 -> 2026 (guidance); 4,4 -> 6,6 em 4 anos = 10,67% a.a.
+    assert (r["anoIni"], r["anoFim"], r["comGuidance"]) == (2022, 2026, True)
+    assert round(r["crescimento"], 2) == 10.67 and round(r["peg"], 2) == 1.87
+
+
+@pytest.mark.parametrize("muda, trecho", [
+    ({"lucroTipo": "LPA ajustado"}, "só guidance contábil/GAAP"),
+    ({"lucroTipo": "LPA ajustado (não-GAAP)"}, "só guidance contábil/GAAP"),
+    ({"lucroTipo": "lucro líquido"}, "só guidance contábil/GAAP"),        # tipo não dito: trava
+    ({"periodo": ""}, "sem ano fiscal"),
+    ({"periodo": "FY2027"}, "não do próximo ano fiscal (2026)"),
+    ({"porLpa": False, "acoesFonte": "Yahoo Finance", "lucroTipo": "lucro líquido contábil"}, "ações do Yahoo"),
+    ({"lpa": -1.0}, "sem lucro por ação positivo"),
+])
+def test_guidance_que_nao_entra_diz_o_motivo(muda, trecho):
+    ponto, info, motivo = guidance_proximo_ano({**G_GAAP, **muda}, 2025)
+    assert ponto is None and info is None and trecho in motivo
+
+
+def test_guidance_nao_entra_quando_nao_e_o_ano_seguinte_mesmo_se_passado_direto():
+    r = peg_realizado(20.0, REAL, (2027, 9.0))
+    assert r["comGuidance"] is False and r["anoFim"] == 2025
+
+
+def test_modo_lynch_usa_guidance_e_mostra_fonte():
+    d = _d(REAL)
+    L = modo_lynch(d, 20.0, {"status": "ok"}, lpa_fonte=PL_SEC, guidance=G_GAAP)
+    P = L["pegRealizado"]
+    assert P["comGuidance"] and P["guidance"]["ano"] == 2026 and P["guidanceMotivo"] == ""
+    L2 = modo_lynch(d, 20.0, {"status": "ok"}, lpa_fonte=PL_SEC, guidance={**G_GAAP, "lucroTipo": "LPA ajustado"})
+    assert L2["pegRealizado"]["guidance"] is None and L2["pegRealizado"]["anoFim"] == 2025
+    assert "não entra" in L2["pegRealizado"]["guidanceMotivo"]
+
+
+def test_b3_sem_historico_cvm_fica_sem_peg_mesmo_com_guidance():
+    # B3 (ex. BBAS3): guidance oficial existe, mas o app não tem LPA anual oficial da CVM
+    d = {"info": {}, "lpa_anual": _serie([(2023, 5.0), (2024, 6.0), (2025, 6.5)]), "receita_anual": None,
+         "est_lucro": None, "est_receita": None, "est_cresc": None}          # série do Yahoo, sem fonte oficial
+    g_bb = {"lpa": 1.75, "lucroTipo": "lucro líquido ajustado", "periodo": "", "porLpa": False,
+            "acoesFonte": "Yahoo Finance", "fonte": "Banco do Brasil, Fato Relevante", "data": "11/11/2026"}
+    L = modo_lynch(d, 8.0, {"status": "ok"}, lpa_fonte="BB, Análise do Desempenho", guidance=g_bb)
+    assert L["pegRealizado"]["peg"] is None and "CVM" in L["pegRealizado"]["motivo"]
+    assert L["veredito"]["titulo"] == "Sem PEG"   # e a aba Crescimento fica desabilitada (teste da tela)
+
+
+def test_tela_mostra_guidance_e_exclusao():
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "guidance oficial da empresa" in js and "P.guidanceMotivo" in js and "' (guidance oficial)'" in js

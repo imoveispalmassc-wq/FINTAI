@@ -91,6 +91,27 @@ def _margem_tri(texto: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
+_RE_ROTULO_LPA = re.compile(r"Diluted(\s+non-GAAP)?\s+(?:net income per share|earnings per share)", re.I)
+# cabeçalho de tabela com a coluna GAAP ANTES da coluna Non-GAAP (ex. MU: "FQ1-27 GAAP (1) Outlook
+# Non-GAAP (2) Outlook") - aí o 1º número da linha do LPA é o GAAP
+_RE_CABECALHO_GAAP = re.compile(r"(?<![Nn]on-)(?<![Nn]on )\bGAAP\b.{0,60}?\bNon-GAAP\b", re.S)
+
+
+def base_lpa_outlook(texto: str | None) -> str | None:
+    """Base do LPA do guidance trimestral: "GAAP", "não-GAAP" ou None (não dá para confirmar).
+
+    Não-GAAP quando o próprio rótulo diz ("Diluted non-GAAP net income per share", ex. PANW). GAAP
+    só quando a tabela tem a coluna GAAP antes da Non-GAAP e o rótulo não diz non-GAAP (o 1º número
+    lido é o da coluna GAAP). Qualquer outro formato: None - quem usa trata como não confirmado."""
+    if not texto:
+        return None
+    t = normalizar(texto)
+    m = _RE_ROTULO_LPA.search(t)
+    if m and m.group(1):
+        return "não-GAAP"
+    return "GAAP" if _RE_CABECALHO_GAAP.search(t[: m.start()] if m else t) else None
+
+
 def extrair_outlook_trimestral_eua(texto: str) -> dict | None:
     """Guidance TRIMESTRAL da própria empresa (receita, margem bruta, LPA do próximo trimestre),
     direto do texto do earnings release (8-K/6-K Exhibit 99.1 na SEC). Informativo: não participa
@@ -101,7 +122,8 @@ def extrair_outlook_trimestral_eua(texto: str) -> dict | None:
     (algumas só dão receita/margem): o que não for achado fica None, sem travar o resto.
 
     Devolve {"periodo", "receita_min", "receita_max" (na moeda original, já convertido pela unidade),
-    "margem_bruta" (%, opcional), "lpa_min", "lpa_max", "moeda" (None = USD; "EUR" quando o documento
+    "margem_bruta" (%, opcional), "lpa_min", "lpa_max", "lpa_base" ("GAAP"/"não-GAAP"/None - ver
+    base_lpa_outlook), "moeda" (None = USD; "EUR" quando o documento
     usa "€" - ver converter_outlook_para_usd para converter pra dólar antes de mostrar na tela),
     "trecho"} ou None."""
     texto = normalizar(texto)
@@ -119,5 +141,6 @@ def extrair_outlook_trimestral_eua(texto: str) -> dict | None:
             "receita_min": receita[0] if receita else None, "receita_max": receita[1] if receita else None,
             "margem_bruta": _margem_tri(janela),
             "lpa_min": lpa[0] if lpa else None, "lpa_max": lpa[1] if lpa else None,
+            "lpa_base": base_lpa_outlook(janela) if lpa else None,
             "moeda": (receita[2] if receita else None) or (lpa[2] if lpa else None),
             "trecho": texto[m.start(): m.end() + 300].strip()[:400]}
