@@ -14,5 +14,37 @@
       "fonte": "Target, release do 4T 2025 (03/03/2026): \"Fourth quarter GAAP EPS was $2.30\" (DRE: Diluted EPS, three months ended January 31, 2026 = $2.30)",
       "url": "https://corporate.target.com/press/release/2026/03/target-corporation-reports-fourth-quarter-and-full-year-2025-earnings"
     }
+  },
+  "UNH": {
+    "31/12/2025": {
+      "lpa": 0.01,
+      "base": "total",
+      "fonte": "UnitedHealth Group, release do 4T 2025 (27/01/2026), tabelas: \"Diluted earnings per share attributable to UnitedHealth Group common shareholders\" três meses até 31/12/2025 = $0.01",
+      "url": "https://www.unitedhealthgroup.com/content/dam/UHG/PDF/investors/2025/unh-reports-2025-results-and-issues-2026-outlook.pdf"
+    }
+  },
+  "MSTR": {
+    "31/12/2025": {
+      "lpa": -42.93,
+      "base": "total",
+      "fonte": "Strategy, release do 4T 2025 (05/02/2026): \"Net loss for the fourth quarter of 2025 was $12.4 billion, or $42.93 per common share on a diluted basis\"",
+      "url": "https://www.businesswire.com/news/home/20260205284207/en/Strategy-Announces-Fourth-Quarter-2025-Financial-Results-Holds-713502-BTC"
+    }
+  },
+  "CRWV": {
+    "31/12/2025": {
+      "lpa": -0.89,
+      "base": "total",
+      "fonte": "CoreWeave, release do 4T 2025 (26/02/2026): \"Net loss per share attributable to common stockholders, diluted $(0.89)\" (três meses até 31/12/2025)",
+      "url": "https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx"
+    }
+  },
+  "NET": {
+    "31/12/2025": {
+      "lpa": -0.03,
+      "base": "total",
+      "fonte": "Cloudflare, release do 4T 2025 (10/02/2026): \"GAAP net loss per basic and diluted share was $0.03\"",
+      "url": "https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-fourth-quarter-and-fiscal-year-2025-financial-results/"
+    }
   }
 }

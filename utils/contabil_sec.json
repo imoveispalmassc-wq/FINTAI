@@ -230,10 +230,6 @@
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
-  "AZN": {
-    "status": "incompleto",
-    "motivo": "SEC sem EarningsPerShareDiluted"
-  },
   "B3SA3": {
     "status": "incompleto",
     "motivo": "ticker não encontrado na SEC"
@@ -241,15 +237,15 @@
   "CRWV": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -4.75,
+    "lpa_12m": -4.7,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": -0.94,
+        "lpa": -0.89,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "CoreWeave, release do 4T 2025 (26/02/2026): \"Net loss per share attributable to common stockholders, diluted $(0.89)\" (três meses até 31/12/2025) - REGRA 3 (10-K - 9 meses daria -0.94)",
         "data": "12/11/2026",
-        "url": ""
+        "url": "https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx"
       },
       {
         "fim": "31/03/2026",
@@ -281,14 +277,17 @@
     "data": "12/11/2026",
     "atualizado": "16/12/2026",
     "q4_calculado": -0.94,
-    "q4_release": null,
-    "q4_usado": -0.94,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -0.89,
+    "q4_usado": -0.89,
+    "q4_fonte": "CoreWeave, release do 4T 2025 (26/02/2026): \"Net loss per share attributable to common stockholders, diluted $(0.89)\" (três meses até 31/12/2025)",
+    "q4_url": "https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx",
     "q4_fim": "31/12/2025",
     "atualizado_em": "16/12 02:10",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "16/12/2026 às 11:00",
+    "updated_by": "claude-chat (revisão PR #216)",
+    "source_date": "12/11/2026"
   },
   "GOOGL": {
     "status": "ok",
@@ -390,58 +389,6 @@
     "q4_fonte": null,
     "q4_url": null,
     "q4_fim": "27/12/2025",
-    "atualizado_em": "16/12 02:10",
-    "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
-  },
-  "JPM": {
-    "status": "ok",
-    "base": "GAAP",
-    "lpa_12m": 23.85,
-    "trimestres": [
-      {
-        "fim": "31/12/2025",
-        "lpa": 4.64,
-        "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
-        "data": "03/11/2026",
-        "url": ""
-      },
-      {
-        "fim": "31/03/2026",
-        "lpa": 5.94,
-        "tipo": "GAAP",
-        "fonte": "SEC 10-Q (GAAP)",
-        "data": "03/11/2026",
-        "url": ""
-      },
-      {
-        "fim": "30/06/2026",
-        "lpa": 7.7,
-        "tipo": "GAAP",
-        "fonte": "SEC 10-Q (GAAP)",
-        "data": "03/11/2026",
-        "url": ""
-      },
-      {
-        "fim": "30/09/2026",
-        "lpa": 5.57,
-        "tipo": "GAAP",
-        "fonte": "SEC 10-Q (GAAP)",
-        "data": "03/11/2026",
-        "url": ""
-      }
-    ],
-    "trimestres_gaap": 4,
-    "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
-    "data": "03/11/2026",
-    "atualizado": "16/12/2026",
-    "q4_calculado": 4.64,
-    "q4_release": null,
-    "q4_usado": 4.64,
-    "q4_fonte": null,
-    "q4_url": null,
-    "q4_fim": "31/12/2025",
     "atualizado_em": "16/12 02:10",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
@@ -553,15 +500,15 @@
   "MSTR": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -60.89,
+    "lpa_12m": -60.88,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": -42.94,
+        "lpa": -42.93,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "Strategy, release do 4T 2025 (05/02/2026): \"Net loss for the fourth quarter of 2025 was $12.4 billion, or $42.93 per common share on a diluted basis\" - REGRA 3 (10-K - 9 meses daria -42.94)",
         "data": "02/11/2026",
-        "url": ""
+        "url": "https://www.businesswire.com/news/home/20260205284207/en/Strategy-Announces-Fourth-Quarter-2025-Financial-Results-Holds-713502-BTC"
       },
       {
         "fim": "31/03/2026",
@@ -593,14 +540,17 @@
     "data": "02/11/2026",
     "atualizado": "16/12/2026",
     "q4_calculado": -42.94,
-    "q4_release": null,
-    "q4_usado": -42.94,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -42.93,
+    "q4_usado": -42.93,
+    "q4_fonte": "Strategy, release do 4T 2025 (05/02/2026): \"Net loss for the fourth quarter of 2025 was $12.4 billion, or $42.93 per common share on a diluted basis\"",
+    "q4_url": "https://www.businesswire.com/news/home/20260205284207/en/Strategy-Announces-Fourth-Quarter-2025-Financial-Results-Holds-713502-BTC",
     "q4_fim": "31/12/2025",
     "atualizado_em": "16/12 02:10",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "16/12/2026 às 11:00",
+    "updated_by": "claude-chat (revisão PR #216)",
+    "source_date": "02/11/2026"
   },
   "NET": {
     "status": "ok",
@@ -611,9 +561,9 @@
         "fim": "31/12/2025",
         "lpa": -0.03,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "Cloudflare, release do 4T 2025 (10/02/2026): \"GAAP net loss per basic and diluted share was $0.03\" - REGRA 3 (igual a 10-K - 9 meses)",
         "data": "05/11/2026",
-        "url": ""
+        "url": "https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-fourth-quarter-and-fiscal-year-2025-financial-results/"
       },
       {
         "fim": "31/03/2026",
@@ -645,14 +595,17 @@
     "data": "05/11/2026",
     "atualizado": "16/12/2026",
     "q4_calculado": -0.03,
-    "q4_release": null,
+    "q4_release": -0.03,
     "q4_usado": -0.03,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_fonte": "Cloudflare, release do 4T 2025 (10/02/2026): \"GAAP net loss per basic and diluted share was $0.03\"",
+    "q4_url": "https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-fourth-quarter-and-fiscal-year-2025-financial-results/",
     "q4_fim": "31/12/2025",
     "atualizado_em": "16/12 02:10",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "16/12/2026 às 11:00",
+    "updated_by": "claude-chat (revisão PR #216)",
+    "source_date": "05/11/2026"
   },
   "NVDA": {
     "status": "ok",
@@ -726,9 +679,9 @@
         "fim": "31/05/2026",
         "lpa": 1.45,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "SEC 10-K (GAAP); conferido no release do 4T FY2026 (10/06/2026): \"Diluted $ 1.45\" (três meses até 31/05/2026)",
         "data": "15/12/2026",
-        "url": ""
+        "url": "https://investor.oracle.com/investor-news/news-details/2026/Oracle-Announces-Record-Q4-and-FY-2026-Results-Driven-by-Cloud-Infrastructure--Cloud-Applications/default.aspx"
       },
       {
         "fim": "31/08/2026",
@@ -759,7 +712,10 @@
     "q4_fim": "31/05/2026",
     "atualizado_em": "16/12 02:10",
     "trimestre_ref": "4T26",
-    "trimestre_data": "nov/26"
+    "trimestre_data": "nov/26",
+    "last_updated": "16/12/2026 às 11:00",
+    "updated_by": "claude-chat (revisão PR #216)",
+    "source_date": "15/12/2026"
   },
   "PANW": {
     "status": "ok",
@@ -937,18 +893,15 @@
   "UNH": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": 17.52,
+    "lpa_12m": 17.51,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": 0.02,
+        "lpa": 0.01,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "UnitedHealth Group, release do 4T 2025 (27/01/2026), tabelas: \"Diluted earnings per share attributable to UnitedHealth Group common shareholders\" três meses até 31/12/2025 = $0.01 - REGRA 3 (10-K - 9 meses daria 0.02)",
         "data": "03/11/2026",
-        "url": "",
-        "lpa_ajustado": 17.75,
-        "fonte_ajustado": "SEC Form 8-K Exhibit 99.1 de 27/01/2026, LPA Ajustado",
-        "url_ajustado": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000025/a991unherq42025.htm"
+        "url": "https://www.unitedhealthgroup.com/content/dam/UHG/PDF/investors/2025/unh-reports-2025-results-and-issues-2026-outlook.pdf"
       },
       {
         "fim": "31/03/2026",
@@ -964,10 +917,7 @@
         "tipo": "GAAP",
         "fonte": "SEC 10-Q (GAAP)",
         "data": "03/11/2026",
-        "url": "",
-        "lpa_ajustado": 17.75,
-        "fonte_ajustado": "SEC Form 8-K Exhibit 99.1 de 16/07/2026, LPA Ajustado",
-        "url_ajustado": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000191/earningsrelease2q26_7152.htm"
+        "url": ""
       },
       {
         "fim": "30/09/2026",
@@ -983,14 +933,17 @@
     "data": "03/11/2026",
     "atualizado": "16/12/2026",
     "q4_calculado": 0.02,
-    "q4_release": null,
-    "q4_usado": 0.02,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": 0.01,
+    "q4_usado": 0.01,
+    "q4_fonte": "UnitedHealth Group, release do 4T 2025 (27/01/2026), tabelas: \"Diluted earnings per share attributable to UnitedHealth Group common shareholders\" três meses até 31/12/2025 = $0.01",
+    "q4_url": "https://www.unitedhealthgroup.com/content/dam/UHG/PDF/investors/2025/unh-reports-2025-results-and-issues-2026-outlook.pdf",
     "q4_fim": "31/12/2025",
     "atualizado_em": "16/12 02:10",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "16/12/2026 às 11:00",
+    "updated_by": "claude-chat (revisão PR #216)",
+    "source_date": "03/11/2026"
   },
   "XP": {
     "status": "incompleto",
