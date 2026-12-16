@@ -217,3 +217,13 @@ def test_tela_mostra_guidance_e_exclusao():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "guidance oficial da empresa" in js and "P.guidanceMotivo" in js and "' (guidance oficial)'" in js
+
+
+def test_indicadores_dizem_sec_para_empresa_dos_eua():
+    """Achado do usuário (NVDA, 16/12/2026): "Lucro líquido (12 meses) - declarado na CVM" e
+    "LPA básico" numa empresa dos EUA, com dado da SEC e LPA diluído."""
+    from pathlib import Path
+    js = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
+    assert "const orgao = temFixosOficiais && /SEC/.test(d.dadosFixos.fonteOficial || '') ? 'SEC' : 'CVM';" in js
+    assert "'declarado na CVM'" not in js and "'Declarado (CVM)'" not in js and "LPA básico" not in js
+    assert "Cotação: ${d.fonte}" in js
