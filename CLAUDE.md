@@ -30,6 +30,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `tela/dados.py` | `montar()`: junta tudo num dict para a tela; decisões de Faixa (reexporta os módulos abaixo) |
 | `tela/series.py`, `tela/modos.py`, `tela/alerta_fundamentos.py` | Extraídos de `tela/dados.py`: séries do gráfico; modos Lynch/Simons, faixas e backtest; selo de fundamentos, inadimplência e alerta bancário |
 | `tela/detalhe.*` | 1ª metade da tela (cabeçalho fixo, Faixa, Tendência, bloco de cada modo) |
+| `tela/detalhe/*.js` + `tela/montagem_js.py` | Seções do `detalhe.js` em fragmentos, incluídos de volta no lugar de cada `//@incluir`. Ler o JS sempre por `js_da_tela("detalhe")`, nunca o `detalhe.js` cru |
 | `tela/detalhe_fundo.*` | 2ª metade (Fundamentos, Indicadores) |
 | `components/lpa_chart.py`, `components/retorno_chart.py` | Únicos gráficos de barra do app (Altair nativo) |
 | `utils/signals.py`, `utils/lynch.py`, `utils/simons.py`, `utils/percentile.py` | Regras de decisão/zonas de cada modo |

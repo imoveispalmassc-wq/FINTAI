@@ -102,9 +102,11 @@ def test_app_nao_usa_a_palavra_proibida():
     import pathlib
     raiz = pathlib.Path(__file__).parent.parent
     proibida = "tra" + "de"
-    for nome in ("app.py", "tela/detalhe.js", "tela/detalhe.html", "tela/dados.py",
+    from tela.montagem_js import js_da_tela
+    for nome in ("app.py", "tela/detalhe.html", "tela/dados.py",
                  "utils/simons.py", "utils/lynch.py", "utils/signals.py"):
         assert proibida not in (raiz / nome).read_text(encoding="utf-8").lower(), nome
+    assert proibida not in js_da_tela("detalhe").lower(), "tela/detalhe.js (+ fragmentos)"
     assert all(proibida not in " ".join(map(str, v)).lower() for v in REGUA.values())
 
 

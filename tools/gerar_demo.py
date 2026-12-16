@@ -18,6 +18,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
 from tela.dados import faixas_por_periodo, modo_simons, series_do_grafico  # noqa: E402
+from tela.montagem_js import js_da_tela  # noqa: E402
 from calculos import graham_duas_versoes  # noqa: E402
 from utils.lynch import crescimento_anual, peg, regra_prejuizo, veredito  # noqa: E402
 from utils.percentile import percentil_na_faixa, zonas  # noqa: E402
@@ -204,7 +205,7 @@ def pagina(dados: dict) -> str:
     # de uma IIFE própria (função isolada) porque as duas declaram os MESMOS nomes no nível do
     # arquivo (`tem`, `f`, `sinal`, `montar`, etc.) - sem isso, o 2º `<script>` daria erro de
     # "Identifier already declared" ao tentar redeclarar o que o 1º já declarou no mesmo escopo.
-    js_a = (tela / "detalhe.js").read_text(encoding="utf-8")
+    js_a = js_da_tela("detalhe")   # entrada + fragmentos de tela/detalhe/ (tela/montagem_js.py)
     js_a = js_a[:js_a.index("export default function")]
     js_b = (tela / "detalhe_fundo.js").read_text(encoding="utf-8")
     js_b = js_b[:js_b.index("export default function")]
