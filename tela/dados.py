@@ -21,6 +21,7 @@ from utils.banco import eh_banco
 from utils.risco_naofinanceiro import montar_alerta_risco as _montar_alerta_risco
 from utils.biblioteca import buscar_na_biblioteca
 from utils.lynch import crescimento_anual, peg, preco_lynch, regra_prejuizo, veredito
+from utils.outlook_trimestral_eua import base_lpa_outlook
 from utils.override import guidance as guidance_oficial
 from utils.override import guidance_inicial
 from utils.percentile import percentil_na_faixa, zonas
@@ -89,7 +90,9 @@ def outlook_trimestral_eua(ticker: str) -> dict | None:
             "fonte": c.get("fonte") or "", "data": c.get("data") or "", "url": c.get("url") or "",
             "moedaOriginal": c.get("moeda_original") or "", "taxaCambio": _n(c.get("taxa_cambio"), 4),
             "taxaCambioData": c.get("taxa_cambio_data") or "", "atualizacao": atualizacao_contabil(c),
-            "proximoAnuncio": c.get("proximo_anuncio") or ""}
+            "proximoAnuncio": c.get("proximo_anuncio") or "",
+            # base do LPA guiado: gravada pelo robô (lpa_base) ou lida do trecho guardado do documento
+            "lpaBase": c.get("lpa_base") or base_lpa_outlook(c.get("trecho"))}
 
 
 ARQ_CONTABIL_BR = Path(__file__).resolve().parent.parent / "utils" / "contabil_br.json"
@@ -253,6 +256,7 @@ from tela.modos import (  # noqa: E402,F401
     _media_n_anos,
     _estimativa,
     modo_lynch,
+    peg_futuro_trimestre,
     _veredito_com_fonte,
     modo_simons,
     faixas_por_periodo,
@@ -352,6 +356,13 @@ def alerta_risco_naofinanceiro(ticker_curto: str, info: dict | None) -> dict | N
     return _montar_alerta_risco(indicadores)
 
 
+def _peg_tri_tela(ot, lpa_sec, pl, lpa_fonte) -> dict:
+    """PEG futuro do trimestre já arredondado para a tela (ver tela.modos.peg_futuro_trimestre)."""
+    r = peg_futuro_trimestre(ot, lpa_sec, pl, lpa_fonte)
+    casas = {"peg": 4, "crescimento": 2, "lpaGuia": 4, "lpaGuiaMin": 4, "lpaGuiaMax": 4, "lpaAnoAntes": 4}
+    return {k: (_n(v, casas[k]) if k in casas else v) for k, v in r.items()}
+
+
 def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, dados_fixos: dict | None = None,
           renda_fixa: dict | None = None) -> dict:
     """Pacote completo da tela para um ticker."""
@@ -442,6 +453,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     series = series_do_grafico(hist, d.get("intraday") or {})
     um_ano = series["1a"]
     agora = pd.Timestamp.now(tz="America/Sao_Paulo")
+    ot_tri = _com_proximo_anuncio(outlook_trimestral_eua(ticker), info)
+    lynch["pegFuturoTri"] = _peg_tri_tela(ot_tri, f["lpa_sec"], f["pl"], f["lpa_fonte"])
     return {
         "ticker": curto, "nome": info.get("shortName") or info.get("longName") or curto,
         "razao": info.get("longName") or info.get("shortName") or curto,
@@ -456,7 +469,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "lpaAnos": [{"ano": a, "lpa": _n(v, 4)} for a, v in lpa_anos],
         "lpaAnualFonte": d.get("lpa_anual_fonte") or "",
         "lpaAnualSecMotivo": d.get("lpa_anual_sec_motivo") or "",
-        "outlookTrimestral": _com_proximo_anuncio(outlook_trimestral_eua(ticker), info),
+        "outlookTrimestral": ot_tri,
         "regra": {"status": regra["status"], "media": _n(regra["media"], 4), "mensagem": regra["mensagem"]},
         "lpaMedia5a": _n(lpa_media_5a, 4), "lpaMedia10a": _n(lpa_media_10a, 4),
         "plConservador": _n(pl_conservador, 2), "tetoConservador": _n(teto_conservador, 2),

@@ -20,7 +20,7 @@ sys.path.insert(0, str(RAIZ))
 from tela.dados import faixas_por_periodo, modo_simons, series_do_grafico  # noqa: E402
 from tela.montagem_js import js_da_tela  # noqa: E402
 from calculos import graham_duas_versoes  # noqa: E402
-from utils.lynch import crescimento_anual, peg_realizado, regra_prejuizo, veredito  # noqa: E402
+from utils.lynch import crescimento_anual, peg_realizado, peg_trimestre, regra_prejuizo, veredito  # noqa: E402
 from utils.percentile import percentil_na_faixa, zonas  # noqa: E402
 from utils.seo import tags_og  # noqa: E402
 from utils.signals import decidir_estado  # noqa: E402
@@ -164,6 +164,13 @@ def pacote() -> dict:
                         "receita": arred(rec_pass), "anosReceita": anos_rec},
             "futuro": {"lucroLongo": lucro_longo, "receitaProx": receita_prox, "lpaEsteAno": lpa_este_ano,
                        "lpaBaixa": None, "lpaAlta": None, "analistas": None, "analistasReceita": None},
+            # PEG futuro do próximo trimestre: guidance GAAP FQ1-27 37,84 ± 1,00 (8-K 30/09/2026) x 1º tri
+            # do ano fiscal 2026, LPA diluído GAAP 4,60 (release de 17/12/2025, fim 27/11/2025)
+            "pegFuturoTri": {**peg_trimestre(pl, 37.84, 4.60), "periodo": "1T FY2027", "lpaGuia": 37.84,
+                             "lpaGuiaMin": 36.84, "lpaGuiaMax": 38.84,
+                             "fonteGuia": "MICRON TECHNOLOGY INC, Form 8-K Exhibit 99.1 de 30/09/2026 (SEC)",
+                             "dataGuia": "30/09/2026", "urlGuia": "", "lpaAnoAntes": 4.60, "fimAnoAntes": "27/11/2025",
+                             "fonteAnoAntes": "Micron, release do 1º tri do ano fiscal 2026 (GAAP)"},
             "pegRealizado": {**peg_r, "peg": arred(peg_r["peg"], 4), "crescimento": arred(peg_r["crescimento"])},
             "lucroTrimestre": None, "receitaTrimestre": None,
             "veredito": sem_peg,

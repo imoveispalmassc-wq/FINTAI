@@ -117,6 +117,29 @@ def peg_realizado(pl: float | None, pontos: list[tuple[int, float]],
     return {**saida, "peg": pl / g}
 
 
+def peg_trimestre(pl: float | None, lpa_guia: float | None, lpa_ano_antes: float | None) -> dict:
+    """PEG futuro do trimestre: P/L contábil ÷ crescimento do LPA GAAP do próximo trimestre (ponto médio
+    do guidance oficial) contra o MESMO trimestre do ano anterior (realizado, SEC). Sem anualizar nem
+    estimar nada: é a comparação de 1 trimestre com o mesmo trimestre 12 meses antes."""
+    saida = {"peg": None, "crescimento": None, "motivo": ""}
+    if lpa_guia is None or lpa_ano_antes is None:
+        return {**saida, "motivo": "Sem guidance ou sem o mesmo trimestre do ano anterior"}
+    if lpa_ano_antes <= 0:
+        return {**saida, "motivo": "Mesmo trimestre do ano anterior com prejuízo: crescimento não se calcula"}
+    if lpa_guia <= 0:
+        return {**saida, "motivo": "Guidance com prejuízo no trimestre: PEG não se aplica"}
+    g = (lpa_guia / lpa_ano_antes - 1) * 100
+    saida["crescimento"] = g
+    if g <= 0:
+        return {**saida, "motivo": "Lucro previsto menor que no mesmo trimestre do ano anterior: PEG não se aplica"}
+    if g > PEG_CRESC_MAX:
+        vezes = f"{lpa_guia / lpa_ano_antes:.1f}".replace(".", ",")
+        return {**saida, "motivo": f"Base muito baixa: o lucro previsto é {vezes}x o do mesmo trimestre do ano anterior, e o crescimento não serve para o PEG"}
+    if pl is None or pl <= 0:
+        return {**saida, "motivo": "Sem P/L contábil de fonte oficial"}
+    return {**saida, "peg": pl / g}
+
+
 def veredito(peg_futuro: float | None, receita: float | None, status_prejuizo: str,
              lucro_futuro: float | None = None, ciclica: bool = False) -> dict:
     """Cor e frase do modo Lynch.

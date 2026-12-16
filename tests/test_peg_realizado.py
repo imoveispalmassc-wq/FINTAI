@@ -133,7 +133,8 @@ def test_tela_mostra_periodo_fonte_e_aviso():
     for trecho in ("PEG (lucro realizado)", "Anos fiscais ${P.anoIni} → ${P.anoFim}", "Crescimento: ${P.fonteCrescimento}",
                    "Lucro cíclico:", "Crescimento passado não garante crescimento futuro."):
         assert trecho in js
-    assert "pegYahoo" not in js and "pegFuturo" not in js and "PEG (Yahoo)" not in js
+    assert "pegYahoo" not in js and "PEG (Yahoo)" not in js and "PEG do Futuro" not in js
+    assert "L.pegFuturo)" not in js and "d.lynch.pegFuturo)" not in js   # o antigo, do consenso do Yahoo
 
 
 def test_sem_peg_desabilita_a_aba_crescimento():
@@ -141,6 +142,7 @@ def test_sem_peg_desabilita_a_aba_crescimento():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "if (modo === 'lynch' && !crescimentoOk) modo = 'graham';" in js
+    assert "const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg);" in js
     assert "bCresc.disabled = true" in js and "if (b.disabled) return;" in js
     assert "Crescimento indisponível: sem PEG com dado oficial" in js
     # a escolha salva não é apagada (o próximo ticker com PEG abre em Crescimento)
@@ -149,7 +151,7 @@ def test_sem_peg_desabilita_a_aba_crescimento():
     # 2ª metade segue a mesma regra, com o mesmo dado
     from pathlib import Path
     fundo = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
-    assert "modoInicial === 'lynch' && (pegR.peg === null || pegR.peg === undefined)" in fundo
+    assert "modoInicial === 'lynch' && !temNum(pegR.peg) && !temNum(pegT.peg)" in fundo
     html = (Path(__file__).resolve().parents[1] / "tela" / "detalhe.html").read_text(encoding="utf-8")
     assert 'id="modo-aviso" hidden' in html
 

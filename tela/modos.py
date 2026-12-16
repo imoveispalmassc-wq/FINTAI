@@ -11,7 +11,7 @@ import pandas as pd
 
 from calculos import Resultado
 from tela.series import _n, _sem_fuso
-from utils.lynch import crescimento_anual, peg_realizado, veredito
+from utils.lynch import crescimento_anual, peg_realizado, peg_trimestre, veredito
 from utils.percentile import percentil_na_faixa, zonas
 from utils.signals import backtest_percentil, decidir_estado, selo_backtest
 from utils.simons import SELO as SELO_SIMONS
@@ -103,6 +103,51 @@ def peg_oficial(d: dict, pl, lpa_fonte: str | None = None, guidance: dict | None
     ponto, info_g, motivo_g = guidance_proximo_ano(guidance, pontos[-1][0] if pontos else None)
     r = peg_realizado(_pl_oficial(pl, lpa_fonte), pontos, ponto)
     return {**base, **r, "guidance": info_g if r["comGuidance"] else None, "guidanceMotivo": motivo_g}
+
+
+def _data_br(txt):
+    try:
+        return pd.to_datetime(txt, format="%d/%m/%Y")
+    except (TypeError, ValueError):
+        return None
+
+
+def peg_futuro_trimestre(ot: dict | None, lpa_sec: dict | None, pl, lpa_fonte: str | None) -> dict:
+    """PEG futuro do próximo trimestre (pedido do usuário, 16/12/2026), só com dado oficial:
+    P/L contábil ÷ crescimento do LPA GAAP guiado pela empresa (ponto médio, 8-K/6-K na SEC) contra o
+    mesmo trimestre do ano anterior realizado (`contabil_sec.json`, GAAP).
+
+    Alinhamento pelas datas, sem adivinhar trimestre fiscal: o guidance tem de ter saído até 120 dias
+    depois do último trimestre realizado (ou seja, é o do trimestre seguinte), e o mesmo trimestre do
+    ano anterior é o 1º dos 4 trimestres do TTM (fim 250-290 dias antes do último)."""
+    base = {"peg": None, "crescimento": None, "motivo": "", "periodo": "", "lpaGuia": None,
+            "lpaGuiaMin": None, "lpaGuiaMax": None, "fonteGuia": "", "dataGuia": "", "urlGuia": "",
+            "lpaAnoAntes": None, "fimAnoAntes": "", "fonteAnoAntes": ""}
+    if not ot or ot.get("lpaMin") is None or ot.get("lpaMax") is None:
+        return {**base, "motivo": "Sem guidance trimestral de lucro por ação da empresa"}
+    base.update(periodo=ot.get("periodo") or "", lpaGuiaMin=ot["lpaMin"], lpaGuiaMax=ot["lpaMax"],
+                lpaGuia=(ot["lpaMin"] + ot["lpaMax"]) / 2, fonteGuia=ot.get("fonte") or "",
+                dataGuia=ot.get("data") or "", urlGuia=ot.get("url") or "")
+    if ot.get("lpaBase") != "GAAP":
+        tipo = "não-GAAP (ajustado)" if ot.get("lpaBase") == "não-GAAP" else "sem base contábil confirmada"
+        return {**base, "motivo": f"Guidance trimestral {tipo}: só entra guidance contábil (GAAP)"}
+    if ot.get("moedaOriginal"):
+        return {**base, "motivo": "Guidance convertido de outra moeda: não entra"}
+    tri = (lpa_sec or {}).get("trimestres") or []
+    if not lpa_sec or lpa_sec.get("status") != "ok" or len(tri) < 4:
+        return {**base, "motivo": "Sem os 4 trimestres contábeis da SEC deste ticker no app"}
+    antes, ultimo = tri[-4], tri[-1]
+    f_antes, f_ult, f_guia = _data_br(antes.get("fim")), _data_br(ultimo.get("fim")), _data_br(ot.get("data"))
+    if f_antes is None or f_ult is None or f_guia is None or not 250 <= (f_ult - f_antes).days <= 290:
+        return {**base, "motivo": "Trimestres da SEC sem datas consecutivas: não dá para achar o mesmo trimestre do ano anterior"}
+    if not 0 < (f_guia - f_ult).days <= 120:
+        return {**base, "motivo": "Guidance não é do trimestre seguinte ao último divulgado: não entra"}
+    if (antes.get("tipo") or "GAAP") != "GAAP" or antes.get("lpa") is None:
+        return {**base, "motivo": "Mesmo trimestre do ano anterior sem lucro por ação GAAP"}
+    base.update(lpaAnoAntes=float(antes["lpa"]), fimAnoAntes=antes.get("fim") or "",
+                fonteAnoAntes=antes.get("fonte") or "SEC (GAAP)")
+    r = peg_trimestre(_pl_oficial(pl, lpa_fonte), base["lpaGuia"], base["lpaAnoAntes"])
+    return {**base, **r}
 
 
 def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance: dict | None = None) -> dict:

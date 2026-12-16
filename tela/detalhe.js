@@ -356,11 +356,13 @@ function montar(root, d) {
      fica desabilitado e o motivo aparece logo abaixo. Modo salvo "lynch" cai no Conservador SÓ
      nesta tela - não grava, então o próximo ticker com PEG abre de novo em Crescimento. A 2ª metade
      (tela/detalhe_fundo.js) aplica a mesma regra com o mesmo dado. */
-  const pegR = (d.lynch && d.lynch.pegRealizado) || {};
-  const crescimentoOk = pegR.peg !== null && pegR.peg !== undefined;
+  const pegR = (d.lynch && d.lynch.pegRealizado) || {}, pegT = (d.lynch && d.lynch.pegFuturoTri) || {};
+  const temNum = x => x !== null && x !== undefined;
+  // basta um dos dois PEGs oficiais (realizado ou futuro do próximo trimestre) para a aba abrir
+  const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg);
   if (modo === 'lynch' && !crescimentoOk) modo = 'graham';
   if (!crescimentoOk) {
-    const motivoSemPeg = `Crescimento indisponível: sem PEG com dado oficial${pegR.motivo ? ` (${pegR.motivo})` : ''}.`;
+    const motivoSemPeg = `Crescimento indisponível: sem PEG com dado oficial${pegR.motivo ? ` (${pegR.motivo})` : ''}.`;  // motivo do PEG realizado (o principal)
     const bCresc = root.querySelector('.modos button[data-modo="lynch"]');
     if (bCresc) { bCresc.disabled = true; bCresc.setAttribute('aria-disabled', 'true'); bCresc.title = motivoSemPeg; }
     const avisoModo = $('modo-aviso');
