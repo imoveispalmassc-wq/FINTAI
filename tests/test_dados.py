@@ -45,15 +45,17 @@ def test_consenso_traz_numero_de_analistas_e_faixa():
     f = L["futuro"]
     assert (f["lpaEsteAno"], f["lpaBaixa"], f["lpaAlta"], f["analistas"]) == (176.5, 150.0, 210.0, 28)
     assert f["analistasReceita"] == 25 and f["lucroLongo"] is None
-    # sem crescimento de longo prazo, diz exatamente o que falta
-    assert L["veredito"]["titulo"] == "Sem PEG - Yahoo não tem o crescimento de longo prazo deste ativo"
+    # estimativa de analista nunca vira PEG: sem lucro anual oficial, sem PEG, com o motivo
+    assert L["veredito"]["titulo"] == "Sem PEG"
+    assert L["pegRealizado"]["peg"] is None and "CVM" in L["veredito"]["motivo"]
 
 
-def test_sem_estimativa_nenhuma_mantem_o_aviso_geral():
+def test_sem_lucro_anual_oficial_diz_o_que_falta():
     from tela.dados import modo_lynch
     d = {"info": {}, "lpa_anual": None, "receita_anual": None, "est_lucro": None,
-         "est_receita": None, "est_cresc": None}
-    assert modo_lynch(d, 10.0, {"status": "ok"})["veredito"]["titulo"] == "Sem PEG - Sem estimativa no Yahoo para este ativo"
+         "est_receita": None, "est_cresc": None, "lpa_anual_sec_motivo": "SEC sem e-mail configurado"}
+    v = modo_lynch(d, 10.0, {"status": "ok"})["veredito"]
+    assert v["titulo"] == "Sem PEG" and v["motivo"] == "Sem lucro anual oficial da SEC (SEC sem e-mail configurado)"
 
 
 def test_faixa_acompanha_o_periodo_do_grafico():

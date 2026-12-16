@@ -406,7 +406,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         preco=r.preco_atual, tendencia=direcao)
 
     # guidance oficial da empresa (OVERRIDE) ganha do consenso do Yahoo no LPA projetado
-    lynch = modo_lynch(d, f["pl"], regra)
+    lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"])
     pl_ = preco_lynch(r.preco_atual, r.mm200, moeda)
     lynch["preco"] = None if not pl_ else {**pl_, "dist": _n(pl_["dist"], 2), "mm200": _n(r.mm200, 4),
                                            **{k: _n(pl_[k], 4) for k in ("bemAbaixoAte", "oportunidadeAte", "caroAcima")}}

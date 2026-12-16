@@ -9,7 +9,7 @@ import pandas as pd
 
 from calculos import Resultado
 from tela.series import _n, _sem_fuso
-from utils.lynch import crescimento_anual, peg, veredito
+from utils.lynch import crescimento_anual, peg_realizado, veredito
 from utils.percentile import percentil_na_faixa, zonas
 from utils.signals import backtest_percentil, decidir_estado, selo_backtest
 from utils.simons import SELO as SELO_SIMONS
@@ -47,8 +47,33 @@ def _estimativa(df, linhas, coluna):
     return None, None
 
 
-def modo_lynch(d: dict, pl, regra: dict) -> dict:
-    """Passado (demonstrativos anuais), futuro (estimativas de analistas no Yahoo) e PEG do futuro."""
+def _pl_oficial(pl, lpa_fonte: str | None):
+    """P/L só quando o LPA contábil de 12 meses veio de fonte oficial (SEC/CVM/release), nunca do Yahoo."""
+    if pl is None or not lpa_fonte or lpa_fonte.lower().startswith("yahoo") or "sem conversão" in lpa_fonte:
+        return None
+    return pl
+
+
+def peg_oficial(d: dict, pl, lpa_fonte: str | None = None) -> dict:
+    """PEG realizado (CLAUDE.md 3.3): P/L contábil oficial ÷ crescimento do LPA anual oficial.
+
+    EUA: LPA anual da SEC (10-K/20-F, `lpa_anual_fonte`). B3: o app ainda não tem o histórico anual
+    oficial da CVM (só os 4 trimestres do TTM) -> sem PEG, com o motivo. Nada do Yahoo nem de analista."""
+    fonte_anual = d.get("lpa_anual_fonte") or ""
+    base = {"fontePL": lpa_fonte or "", "fonteCrescimento": fonte_anual}
+    if not fonte_anual:
+        sec = d.get("lpa_anual_sec_motivo")   # só existe para ticker fora da B3 (app.pacote)
+        motivo = (f"Sem lucro anual oficial da SEC ({sec})" if sec
+                  else "Sem histórico anual oficial da CVM no app (só os 4 trimestres do lucro de 12 meses)")
+        r = peg_realizado(None, [])
+        return {**base, **r, "motivo": motivo}
+    r = peg_realizado(_pl_oficial(pl, lpa_fonte), _pontos_anuais(d.get("lpa_anual")))
+    return {**base, **r}
+
+
+def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None) -> dict:
+    """Passado (demonstrativos anuais), futuro (estimativas de analistas no Yahoo, só informativo) e
+    PEG realizado (só dado oficial: P/L contábil ÷ crescimento do LPA anual da SEC/CVM)."""
     info = d["info"]
     # crescimento recente (não o histórico todo, que a SEC pode estender bem além de ~4 anos -
     # mudaria o sentido do indicador, de "crescimento recente" pra um CAGR de décadas)
@@ -71,27 +96,29 @@ def modo_lynch(d: dict, pl, regra: dict) -> dict:
     er = d.get("est_receita")
     if er is not None and not getattr(er, "empty", True) and "+1y" in er.index and "numberOfAnalysts" in er.columns:
         analistas_rec = _n(er.loc["+1y", "numberOfAnalysts"], 0)
-    peg_futuro = None if regra["status"] == "recorrente" else peg(pl, lucro_fut)
-    receita = rec_fut if rec_fut is not None else rec_pass
+    po = peg_oficial(d, pl, lpa_fonte)
+    if regra["status"] == "recorrente":
+        po = {**po, "peg": None}
+    pr = {k: (_n(v, 4) if k in ("peg", "lpaIni", "lpaFim") else _n(v, 2) if k == "crescimento" else v)
+          for k, v in po.items()}
+    receita = rec_pass          # veredito só com o realizado (nunca estimativa de analista)
     fracao = lambda chave: None if info.get(chave) is None else _n(info[chave] * 100, 2)
     return {
         "passado": {"lucro": _n(lucro_pass, 2), "anosLucro": anos_lucro,
                     "receita": _n(rec_pass, 2), "anosReceita": anos_rec},
         "futuro": {"lucroLongo": _n(lucro_fut, 2), "receitaProx": _n(rec_fut, 2), "lpaEsteAno": lpa_este_ano,
                    "lpaBaixa": baixa, "lpaAlta": alta, "analistas": analistas, "analistasReceita": analistas_rec},
-        "pegFuturo": _n(peg_futuro, 4),
-        "pegYahoo": _n(info.get("trailingPegRatio") or info.get("pegRatio"), 4),
+        "pegRealizado": pr,
         "lucroTrimestre": fracao("earningsGrowth"), "receitaTrimestre": fracao("revenueGrowth"),
-        "veredito": _veredito_com_fonte(peg_futuro, receita, regra["status"], lucro_fut,
-                                        tem_estimativa=any(v is not None for v in (rec_fut, lpa_este_ano))),
+        "veredito": _veredito_com_fonte(po, receita, regra["status"]),
     }
 
 
-def _veredito_com_fonte(peg_futuro, receita, status, lucro_fut, tem_estimativa: bool) -> dict:
-    """Sem PEG: diz qual dado falta no Yahoo, em vez de afirmar que não há estimativa nenhuma."""
-    v = veredito(peg_futuro, receita, status, lucro_fut)
-    if v["cor"] == "cinza" and tem_estimativa:
-        v = {**v, "titulo": "Sem PEG - Yahoo não tem o crescimento de longo prazo deste ativo"}
+def _veredito_com_fonte(po: dict, receita, status) -> dict:
+    """Veredito pelo PEG realizado; sem PEG, o título diz o motivo (dado oficial que falta)."""
+    v = veredito(po.get("peg"), receita, status, ciclica=bool(po.get("ciclica")))
+    if v["cor"] == "cinza":
+        v = {**v, "titulo": "Sem PEG", "motivo": po.get("motivo") or ""}
     return v
 
 
