@@ -1880,3 +1880,45 @@ def test_mesmo_valor_sem_link_salvo_aceita_link_novo():
     atual = {"trimestres": [{"fim": "25/10/2026", "lpa": 2.7, "fonte": "SEC 10-Q (GAAP)", "url": "", "data": "x"}]}
     novo = {"trimestres": [{"fim": "25/10/2026", "lpa": 2.7, "fonte": "press release", "url": PR_NVDA, "data": "y"}]}
     assert fg._preservar_marcacoes(atual, novo)["trimestres"][-1]["url"] == PR_NVDA
+
+
+def _nvda_fatos():
+    """Forma real da NVDA na SEC (LPA diluído GAAP de cada 10-K): desdobramento 4:1 (jul/2021) e 10:1
+    (jun/2024). Cada 10-K repete 3 anos; os anos antigos só existem na base antiga de ações."""
+    def k(ini, fim, val, filed):
+        return {"form": "10-K", "start": ini, "end": fim, "val": val, "filed": filed}
+    a21, a22, a23 = ("2020-01-27", "2021-01-31"), ("2021-02-01", "2022-01-30"), ("2022-01-31", "2023-01-29")
+    a24, a25, a26 = ("2023-01-30", "2024-01-28"), ("2024-01-29", "2025-01-26"), ("2025-01-27", "2026-01-25")
+    return {"facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": [
+        k(*a21, 6.90, "2021-02-26"),                                   # antes do 4:1
+        k(*a21, 1.73, "2022-03-18"), k(*a22, 3.85, "2022-03-18"),
+        k(*a21, 1.73, "2023-02-24"), k(*a22, 3.85, "2023-02-24"), k(*a23, 1.74, "2023-02-24"),
+        k(*a22, 3.85, "2024-02-21"), k(*a23, 1.74, "2024-02-21"), k(*a24, 11.93, "2024-02-21"),
+        k(*a23, 0.17, "2025-02-26"), k(*a24, 1.19, "2025-02-26"), k(*a25, 2.94, "2025-02-26"),  # depois do 10:1
+        k(*a24, 1.19, "2026-02-25"), k(*a25, 2.94, "2026-02-25"), k(*a26, 4.90, "2026-02-25"),
+    ]}}}}}
+
+
+def test_lpa_anual_sec_ajusta_desdobramento_nvda():
+    """Bug visto na tela (16/12/2026): PEG da NVDA 2,14 com crescimento de 6,2% ao ano, porque o
+    FY2022 (3,85) estava na base de ações ANTES do 10:1 e o FY2026 (4,90) depois. Com o ajuste, a
+    série inteira fica na base atual."""
+    r = {x["ano"]: x["lpa"] for x in fg.lpa_anual_sec(_nvda_fatos())}
+    assert r == {2021: 0.173, 2022: 0.385, 2023: 0.17, 2024: 1.19, 2025: 2.94, 2026: 4.9}
+
+
+def test_desdobramento_nao_confunde_reapresentacao_comum():
+    assert fg._fator_desdobramento(0.70, 0.68) is None          # 10-K/A corrigindo
+    assert fg._fator_desdobramento(1.74, 0.17) == 10.0          # 10:1 com arredondamento
+    assert fg._fator_desdobramento(6.90, 1.73) == 4.0           # 4:1
+    assert fg._fator_desdobramento(0.50, 5.00) == 0.1           # grupamento 1:10
+    assert fg._fator_desdobramento(-2.0, 1.0) is None           # sinal trocado nunca é desdobramento
+
+
+def test_peg_nvda_com_serie_ajustada():
+    from utils.lynch import peg_realizado
+    pontos = [(x["ano"], x["lpa"]) for x in fg.lpa_anual_sec(_nvda_fatos())]
+    r = peg_realizado(13.28, pontos)
+    # 0,385 -> 4,90 em 4 anos = 88,9% a.a. (não 6,2%); PEG 13,28 ÷ 88,9 = 0,15, com aviso de cíclica
+    assert (r["anoIni"], r["anoFim"]) == (2022, 2026)
+    assert round(r["crescimento"], 1) == 88.9 and round(r["peg"], 2) == 0.15 and r["ciclica"]

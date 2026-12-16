@@ -125,11 +125,9 @@
       el.querySelector('#g-nota').textContent = nota;
       if (!G) { const gp = el.querySelector('#g-nota-proj'); if (gp) gp.textContent = textoProjecaoCompleto; }
     } else if (modo === 'lynch') {
-      const L = d.lynch, v = L.veredito, F = L.futuro, pc = x => tem(x) ? `${sinal(x, 1)} ao ano` : 'Sem dado';
+      const L = d.lynch, F = L.futuro, pc = x => tem(x) ? `${sinal(x, 1)} ao ano` : 'Sem dado';
       // crescimento acima de 100% ao ano vem de base quase zero: mostra quantas vezes multiplicou
       const cresc = (x, anos) => !tem(x) ? 'Sem dado' : x > 100 && anos ? `${f(Math.pow(1 + x / 100, anos), 1)}x no período` : pc(x);
-      const corV = { verde: 'var(--verde)', amarelo: 'var(--ambar)', vermelho: 'var(--vermelho)' }[v.cor] || 'var(--suave)';
-      const stV = { verde: 'bom', vermelho: 'ruim' }[v.cor] || 'neutro';
       const mini = (r, val) => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span></div>`;
       const rg = d.regra, anos = d.lpaAnos;
       const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
@@ -167,7 +165,7 @@
           <div class="card"><span class="rot">Passado</span><div class="nota">Últimos 3 anos · lucro por ação de cada ano</div>
             ${lpas ? `<div class="lista-v num">${lpas}${media}</div>` : `<div class="nota" style="margin-top:8px">Sem dado</div>`}
             ${rg.status === 'excluido' ? '<div class="destaque">Ano de prejuízo excluído</div>' : ''}
-            ${rg.status === 'recorrente' ? '<div class="destaque" style="color:var(--vermelho)">Sem PEG - não compra empresa sem lucro</div>' : ''}
+            ${rg.status === 'recorrente' ? '<div class="destaque">Sem PEG: prejuízo em 2 ou mais dos últimos 3 anos</div>' : ''}
             <div class="lista-v num" style="margin-bottom:0"><div>Lucro${L.passado.anosLucro ? ` (em ${L.passado.anosLucro} ${L.passado.anosLucro === 1 ? 'ano' : 'anos'})` : ''}<b>${cresc(L.passado.lucro, L.passado.anosLucro)}</b></div><div>Receita${L.passado.anosReceita ? ` (em ${L.passado.anosReceita} ${L.passado.anosReceita === 1 ? 'ano' : 'anos'})` : ''}<b>${cresc(L.passado.receita, L.passado.anosReceita)}</b></div></div>
             ${[L.passado.lucro, L.passado.receita].some(x => tem(x) && x > 100) ? '<div class="nota" style="margin-top:8px">Base inicial muito baixa: o valor multiplicou no período, e o crescimento ao ano não serve para comparar.</div>' : ''}
           </div>
@@ -178,15 +176,16 @@
             ${fut('Lucro - Este ano', tem(F.lpaEsteAno) ? `LPA ${d.guidance ? 'do guidance' : 'estimado'} ${din(F.lpaEsteAno)}` : 'Sem dado', d.guidance ? `Guidance oficial · ${d.guidance.fonte} · ${d.guidance.data}` : `Estimativa ano atual Yahoo${tem(F.analistas) ? ` · ${f(F.analistas, 0)} analistas` : ''}${tem(F.lpaBaixa) && tem(F.lpaAlta) ? ` · de ${din(F.lpaBaixa)} a ${din(F.lpaAlta)}` : ''}`, 'lpaEsteAno')}
           </div>
         </div>
-        <div class="card" style="margin-top:10px;border-left:3px solid ${corV}">
-          <div class="cab"><span class="rot">PEG (lucro realizado)</span><span class="st ${stV}">${v.titulo}</span></div>
-          <div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${corV}">${tem(P.peg) ? f(P.peg) : '—'}</div>
+        <div class="card" style="margin-top:10px">
+          <div class="cab"><span class="rot">PEG (lucro realizado)</span>${tem(P.peg) ? '' : '<span class="st neutro">Sem PEG</span>'}</div>
+          <div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px">${tem(P.peg) ? f(P.peg) : '—'}</div>
           <div class="nota num">${tem(P.peg) ? `PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(P.crescimento, 1)}% ao ano = ${f(P.peg)}` : 'PEG = P/L contábil dividido pelo crescimento ao ano do lucro por ação já realizado'}</div>
+          ${tem(P.crescimento) && tem(P.lpaIni) && tem(P.lpaFim) && P.anos ? `<div class="nota num">Crescimento ao ano = (LPA ${din(P.lpaFim)} ÷ LPA ${din(P.lpaIni)}) elevado a 1/${P.anos} − 1 = ${f(P.crescimento, 1)}%: a taxa constante que leva o lucro por ação de ${P.anoIni} até ${P.anoFim}</div>` : ''}
           ${periodoP ? `<div class="nota num">${periodoP}</div>` : ''}
           ${guiaP ? `<div class="nota">${guiaP}</div>` : ''}
           ${P.fonteCrescimento ? `<div class="nota">Crescimento: ${P.fonteCrescimento}${P.fontePL ? ` · P/L: ${P.fontePL}` : ''}</div>` : ''}
           ${avisosP.length ? `<div class="aviso" style="margin-top:8px"><b>Lucro cíclico:</b> ${avisosP.join('; ')}. PEG de empresa cíclica engana: lucro alto no pico deixa o PEG baixo.</div>` : ''}
-          ${v.motivo ? `<div class="destaque">${v.motivo}</div>` : ''}
+          ${!tem(P.peg) && P.motivo ? `<div class="destaque">${P.motivo}</div>` : ''}
         </div>
         ${pegTriHtml}
         <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>${outlookHtml}`;

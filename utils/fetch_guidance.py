@@ -1232,6 +1232,7 @@ def lpa_anual_sec(fatos: dict) -> list[dict]:
     converter_lpa_anual_para_usd/taxa_cambio_historica_eur_usd)."""
     unidades = (((fatos.get("facts") or {}).get("us-gaap") or {}).get("EarningsPerShareDiluted") or {}).get("units", {})
     anuais: dict[tuple[dt.date, str], dict] = {}
+    historico: dict[tuple[dt.date, str], list[tuple[str, float]]] = {}   # (filed, valor) de cada ano
     for unidade, moeda in (("USD/shares", None), ("EUR/shares", "EUR")):
         for e in unidades.get(unidade, []):
             if e.get("form") not in ("10-K", "10-K/A", "20-F", "20-F/A") or "start" not in e or "end" not in e:
@@ -1241,6 +1242,7 @@ def lpa_anual_sec(fatos: dict) -> list[dict]:
                 continue
             chave = (fim, unidade)
             filed, val = e.get("filed", ""), round(float(e["val"]), 4)
+            historico.setdefault(chave, []).append((filed, val))
             atual = anuais.get(chave)
             if atual is None:
                 anuais[chave] = {**e, "moeda": moeda, "primeiro_filed": filed}
@@ -1254,10 +1256,60 @@ def lpa_anual_sec(fatos: dict) -> list[dict]:
                 # em emissoras estrangeiras, que sempre repetem 2-3 anos de comparativo) - guarda a
                 # data do anúncio ORIGINAL pro câmbio EUR->USD, não a da reapresentação mais recente
                 atual["primeiro_filed"] = filed
-    return [{"ano": fim.year, "lpa": round(float(anuais[(fim, unidade)]["val"]), 4), "fim": f"{fim:%d/%m/%Y}",
+    eventos = desdobramentos_sec(historico)
+    return [{"ano": fim.year, "lpa": _ajustar_desdobramento(round(float(anuais[(fim, unidade)]["val"]), 4),
+                                                           anuais[(fim, unidade)].get("filed", ""), eventos.get(unidade, [])),
+             "fim": f"{fim:%d/%m/%Y}",
             "anuncio": _data_br(anuais[(fim, unidade)].get("primeiro_filed", "")) or f"{fim:%d/%m/%Y}",
             "form": anuais[(fim, unidade)].get("form", ""), "moeda": anuais[(fim, unidade)]["moeda"]}
             for fim, unidade in sorted(anuais)]
+
+
+def _fator_desdobramento(antes: float, depois: float) -> float | None:
+    """Fator de desdobramento (split) entre dois valores do MESMO ano em filings diferentes: n (antes ≈
+    n × depois, split n:1) ou 1/n (grupamento). None se não for um múltiplo inteiro (reapresentação
+    comum, ex. 10-K/A corrigindo o número - essa a regra de "mais recente ganha" já trata). Tolerância
+    pela casa de centavo: o valor novo vem arredondado (ex. NVDA FY2023 1,74 -> 0,17 depois do 10:1)."""
+    if not antes or not depois or (antes > 0) != (depois > 0):
+        return None
+    for a, b, inverso in ((antes, depois, False), (depois, antes, True)):
+        n = round(a / b)
+        if n >= 2 and abs(a - n * b) <= n * 0.005 + 0.005:
+            return 1 / n if inverso else float(n)
+    return None
+
+
+def desdobramentos_sec(historico: dict) -> dict[str, list[tuple[str, float]]]:
+    """Desdobramentos detectados nos próprios dados da SEC (sem fonte externa): o mesmo ano fiscal
+    aparece num filing antigo com o valor original e num filing novo já ajustado (ex. NVDA: FY2023
+    1,74 no 10-K de 2024 e 0,17 no de 2025 -> 10:1). Devolve {unidade: [(filed do 1º filing ajustado,
+    fator), ...]}; eventos com o mesmo fator a menos de 400 dias são o mesmo desdobramento."""
+    eventos: dict[str, list[tuple[str, float]]] = {}
+    for (_fim, unidade), vals in historico.items():
+        vs = sorted(vals)
+        for (fa, va), (fb, vb) in zip(vs, vs[1:]):
+            fator = _fator_desdobramento(va, vb)
+            if fator is None:
+                continue
+            lista = eventos.setdefault(unidade, [])
+            db = _data(fb)
+            mesmo = [i for i, (f, x) in enumerate(lista) if x == fator and db and _data(f)
+                     and abs((_data(f) - db).days) < 400]
+            if not mesmo:
+                lista.append((fb, fator))
+            elif fb < lista[mesmo[0]][0]:
+                lista[mesmo[0]] = (fb, fator)
+    return eventos
+
+
+def _ajustar_desdobramento(valor: float, filed: str, eventos: list[tuple[str, float]]) -> float:
+    """Divide o LPA pelos desdobramentos que aconteceram DEPOIS do último filing que trouxe esse ano
+    (o número ficou na base antiga de ações). Sem isso a série anual mistura bases: NVDA FY2022 3,85
+    (antes do 10:1) contra FY2026 4,90 dava crescimento de 6% ao ano em vez de ~89%."""
+    for fb, fator in eventos:
+        if filed < fb:
+            valor = valor / fator
+    return round(valor, 4)
 
 
 TAG_LPA_TOTAL = "EarningsPerShareDiluted"

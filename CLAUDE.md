@@ -84,6 +84,9 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
     - Faixa inferior → "Faixa inferior até [limite de 30%]"
     - Zona neutra → "Faixa neutra a partir de [limite de 30%]"
     - Faixa superior → "Faixa superior acima de [limite de 70%]"
+- Modo Crescimento (16/12/2026): nunca "Lynch aprova", "Lynch não compra", "fica de olho",
+  "Crescimento aprovado" nem cor verde/vermelha de julgamento no PEG. Só a informação: o número, a
+  conta, o período, a fonte e os avisos de fato (cíclica, sem PEG e o motivo).
 - Nunca simular renda ("Se você investir R$ 10.000...").
 - Nunca "percentil" nem sigla IFR como título. Card de IFR: "Força - RSI", subtítulo "Últimos 14 dias".
 - Nunca a palavra em inglês para operação de curto prazo: sempre "movimento curto".
@@ -153,7 +156,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   informado (= último realizado + 1) e ações oficiais; ajustado/sem tipo/outro ano fica fora com o
   motivo na tela. Sem PEG (com o motivo) se: P/L não oficial, lucro sem crescer, ou crescimento
   > 100% a.a. (base quase zero). Cíclica = queda ≥ 20% num ano ou crescimento > 50% a.a.: aviso
-  na tela e o veredito nunca fica verde. Tela mostra período (anos fiscais, LPA início → fim) e
+  na tela. Série anual da SEC sempre na base ATUAL de ações: desdobramento detectado nos próprios
+  10-K (mesmo ano com valor n× maior num filing antigo) divide os anos antigos (`desdobramentos_sec`). Tela mostra período (anos fiscais, LPA início → fim) e
   fonte. B3 fica sem PEG até existir histórico anual oficial da CVM. `utils.lynch.peg_realizado`.
 - PEG futuro do próximo trimestre (16/12/2026, `tela.modos.peg_futuro_trimestre`): P/L contábil ÷
   crescimento do LPA GAAP guiado pela empresa para o próximo trimestre (ponto médio, 8-K/6-K) contra

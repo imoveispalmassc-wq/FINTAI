@@ -217,3 +217,13 @@ def test_tela_mostra_guidance_e_exclusao():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "guidance oficial da empresa" in js and "P.guidanceMotivo" in js and "' (guidance oficial)'" in js
+
+
+def test_aba_crescimento_so_informa_sem_juizo():
+    """Pedido do usuário (16/12/2026): a aba Crescimento não dá indicação de compra ou não compra."""
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    for proibido in ("Lynch aprova", "Lynch não compra", "Lynch fica de olho", "não compra",
+                     "Crescimento aprovado", "Fica de olho", "L.veredito", "d.lynch.veredito"):
+        assert proibido not in js, proibido
+    assert "Crescimento ao ano = (LPA ${din(P.lpaFim)} ÷ LPA ${din(P.lpaIni)}) elevado a 1/${P.anos} − 1" in js

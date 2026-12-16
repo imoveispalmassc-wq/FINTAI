@@ -414,20 +414,13 @@ function montar(root, d) {
       }
     } else if (modo === 'lynch') {
       // Lynch só pela MM200 (ignora a faixa 30/70): faixa inferior de -10% a +5%, neutro até +15%, faixa superior acima
-      const LP = d.lynch.preco, e = LP || fx.decisao, v = d.lynch.veredito; rotulo = e.rotulo; texto = e.texto;
+      // só informação (pedido do usuário, 16/12/2026): nenhum juízo sobre o crescimento - a zona
+      // do preço vem no badge de cima e o PEG aparece com a conta, sem juízo
+      const LP = d.lynch.preco, e = LP || fx.decisao; rotulo = e.rotulo; texto = e.texto;
       classe = e.codigo === 'COMPRAR' ? (LP || e.validado ? 'COMPRAR' : '') : e.codigo === 'CARO' ? 'CARO' : '';
-      const zona = LP && LP.zona === 'Bem abaixo da MM200' ? 'faixa Bem abaixo da MM200' : { COMPRAR: 'Faixa inferior', AGUARDAR: 'Zona neutra', CARO: 'Faixa superior' }[e.codigo];
-      const conclusao = v.cor === 'verde'
-        ? (e.codigo === 'COMPRAR' ? 'Crescimento aprovado e o preço está na Faixa inferior.'
-          : `Crescimento aprovado, mas o preço está na ${zona}.`)
-        : v.cor === 'amarelo' ? `Fica de olho no crescimento, e o preço está na ${zona}.`
-        : v.cor === 'vermelho' ? `Não compra pelo crescimento, qualquer que seja o preço. O preço está na ${zona}.`
-        : `Sem PEG para avaliar o crescimento. O preço está na ${zona}.`;
-      const stV = { verde: 'bom', vermelho: 'ruim' }[v.cor] || 'neutro';
       const PR = d.lynch.pegRealizado || {};
-      extra = `<div class="lynch-linha"><span class="st ${stV}">${v.titulo}</span>
-        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : ''}
-        <div class="destaque">${conclusao}</div></div>`;
+      extra = `<div class="lynch-linha">
+        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : '<div class="nota" style="margin-top:8px">Sem PEG realizado com dado oficial.</div>'}</div>`;
     } else {
       const sm = d.simons, hA = sm.histAtual;
       const R = { OPORTUNIDADE: ['Faixa inferior', 'COMPRAR'], NEUTRO: ['Neutro', 'AGUARDAR'], CARO: ['Faixa superior', 'CARO'] }[sm.classe] || [sm.acao, ''];
