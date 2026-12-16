@@ -1,4 +1,20 @@
 {
+  "AI": {
+    "periodo": "3T FY2027",
+    "receita_min": 47.0,
+    "receita_max": 57.0,
+    "margem_bruta": null,
+    "lpa_min": null,
+    "lpa_max": null,
+    "lpa_base": null,
+    "moeda": null,
+    "trecho": "guidance for the third quarter of fiscal 2027: (in millions) Third Quarter Fiscal 2027 Guidance Total revenue $47.0 - $57.0 Non-GAAP loss from operations $(32.0) - $(42.0) A reconciliation of non-GAAP guidance measures to corresponding GAAP measures is not available on a forward-looking basis without unreasonable effort due to the uncertainty",
+    "fonte": "C3.ai, Inc., Form 8-K Exhibit 99.1 de 02/12/2026 (SEC)",
+    "data": "02/12/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/1577526/000157752626000186/ex991-fy27xq2earnings.htm",
+    "atualizado_em": "16/12 11:35",
+    "proximo_anuncio": "03/03/2027"
+  },
   "AMD": {
     "periodo": "4T FY2026",
     "receita_min": 16489999999.999998,
@@ -6,12 +22,13 @@
     "margem_bruta": 55.0,
     "lpa_min": null,
     "lpa_max": null,
+    "lpa_base": null,
     "moeda": null,
     "trecho": "For the fourth quarter of 2026, AMD expects revenue to be approximately $17 billion, plus or minus 3%. The mid-point of the revenue range represents year-over-year growth of approximately 66% and a sequential increase of approximately 27%. Non-GAAP gross margin is expected to be approximately 55%. AMD Teleconference AMD will hold a conferenc",
     "fonte": "ADVANCED MICRO DEVICES INC, Form 8-K Exhibit 99.1 de 03/11/2026 (SEC)",
     "data": "03/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
-    "atualizado_em": "16/12 02:09",
+    "atualizado_em": "16/12 11:35",
     "proximo_anuncio": "02/02/2027"
   },
   "ASML": {
@@ -21,6 +38,7 @@
     "margem_bruta": 57.0,
     "lpa_min": null,
     "lpa_max": null,
+    "lpa_base": null,
     "moeda": "USD",
     "trecho": "ASML expects Q4 2026 total net sales between €14.2 billion and €15.2 billion, and a gross margin around 57% • Full-year 2026 total net sales expected to be between €44 billion and €45 billion, with a gross margin around 56% (Figures in millions of euros unless otherwise indicated) Q2 2026 Q3 2026 Total net sales 9,326",
     "moeda_original": "EUR",
@@ -32,7 +50,7 @@
     "fonte": "ASML HOLDING NV, Form 6-K Exhibit 99.1 de 14/10/2026 (SEC)",
     "data": "14/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/pressreleasefinancialresul.htm",
-    "atualizado_em": "16/12 02:09",
+    "atualizado_em": "16/12 11:35",
     "proximo_anuncio": "27/01/2027"
   },
   "INTC": {
@@ -42,12 +60,13 @@
     "margem_bruta": 37.1,
     "lpa_min": null,
     "lpa_max": null,
+    "lpa_base": null,
     "moeda": null,
     "trecho": "guidance for the fourth quarter of 2026 includes both GAAP and non-GAAP estimates as follows: Q4 2026 GAAP Non-GAAP Revenue ($B) $15.0 - $16.0 Gross margin 37.1% 38.0% Tax Rate 31% 11% Earnings (Loss) Per Share Attributable to Intel—Diluted $0.10 $0.25 Reconciliations between GAAP and non-GAAP financial measures are included below. Actua",
     "fonte": "INTEL CORP, Form 8-K Exhibit 99.1 de 29/10/2026 (SEC)",
     "data": "29/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
-    "atualizado_em": "16/12 02:09",
+    "atualizado_em": "16/12 11:35",
     "proximo_anuncio": "28/01/2027"
   },
   "INTU": {
@@ -102,12 +121,13 @@
     "margem_bruta": 71.5,
     "lpa_min": null,
     "lpa_max": null,
+    "lpa_base": null,
     "moeda": null,
     "trecho": "’s outlook for the fourth quarter of fiscal 2027, which includes an additional week, is as follows: • Revenue is expected to be $130.0 billion, plus or minus 3%. NVIDIA is not assuming any Data Center compute revenue from China in its outlook. • GAAP and non-GAAP gross margins are expected to be between 71.0% and 72.0%. • GAAP and non-GAAP operat",
     "fonte": "NVIDIA CORP, Form 8-K Exhibit 99.1 de 17/11/2026 (SEC)",
     "data": "17/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
-    "atualizado_em": "16/12 02:09",
+    "atualizado_em": "16/12 11:35",
     "proximo_anuncio": "24/02/2027"
   },
   "PANW": {
@@ -117,12 +137,13 @@
     "margem_bruta": null,
     "lpa_min": 1.01,
     "lpa_max": 1.03,
+    "lpa_base": "não-GAAP",
     "moeda": null,
     "trecho": "For the fiscal second quarter 2027, we expect: • Next-Generation Security ARR of $10.20 billion to $10.22 billion, representing year-over-year growth of 61%. • Remaining performance obligations of $21.5 billion to $21.6 billion, representing year-over-year growth of 34% to 35%. • Total revenue in the range of $3.530 billion to $3.550 billion,",
     "fonte": "Palo Alto Networks Inc, Form 8-K Exhibit 99.1 de 18/11/2026 (SEC)",
     "data": "18/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm",
-    "atualizado_em": "16/12 02:09",
+    "atualizado_em": "16/12 11:35",
     "proximo_anuncio": "16/02/2027"
   }
 }
