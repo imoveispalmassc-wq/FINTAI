@@ -27,7 +27,8 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 |---|---|
 | `app.py` | Página principal: busca de dados (`pacote`), Comparativo (`resumo`), lista por cookie, gráficos nativos (LPA, Retorno) |
 | `calculos.py` | Cálculos de preço, médias, retornos, IFR, MM200 |
-| `tela/dados.py` | `montar()`: junta tudo num dict para a tela; decisões de Faixa; selo de fundamentos |
+| `tela/dados.py` | `montar()`: junta tudo num dict para a tela; decisões de Faixa (reexporta os módulos abaixo) |
+| `tela/series.py`, `tela/modos.py`, `tela/alerta_fundamentos.py` | Extraídos de `tela/dados.py`: séries do gráfico; modos Lynch/Simons, faixas e backtest; selo de fundamentos, inadimplência e alerta bancário |
 | `tela/detalhe.*` | 1ª metade da tela (cabeçalho fixo, Faixa, Tendência, bloco de cada modo) |
 | `tela/detalhe_fundo.*` | 2ª metade (Fundamentos, Indicadores) |
 | `components/lpa_chart.py`, `components/retorno_chart.py` | Únicos gráficos de barra do app (Altair nativo) |
