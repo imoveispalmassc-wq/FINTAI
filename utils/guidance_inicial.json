@@ -34,6 +34,11 @@
       "status": "sem projeção inicial encontrada"
     }
   },
+  "AZN": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
   "B3SA3": {
     "2026": {
       "status": "sem projeção inicial encontrada"
@@ -50,6 +55,11 @@
       "metodo": "robô (primeiro documento do ano)",
       "trecho": "Lucro Líquido Ajustado R$ bilhões 22 a 26",
       "travado": true
+    }
+  },
+  "CRWV": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "GOOGL": {
@@ -75,6 +85,11 @@
       "status": "sem projeção inicial encontrada"
     }
   },
+  "JPM": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
   "META": {
     "2026": {
       "status": "sem projeção inicial encontrada"
@@ -85,7 +100,22 @@
       "status": "sem projeção inicial encontrada"
     }
   },
+  "MSTR": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "NET": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
   "NVDA": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "ORCL": {
     "2026": {
       "status": "sem projeção inicial encontrada"
     }
@@ -114,6 +144,11 @@
     }
   },
   "TSLA": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "UNH": {
     "2026": {
       "status": "sem projeção inicial encontrada"
     }
