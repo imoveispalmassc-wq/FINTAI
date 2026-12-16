@@ -85,8 +85,10 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
     - Zona neutra → "Faixa neutra a partir de [limite de 30%]"
     - Faixa superior → "Faixa superior acima de [limite de 70%]"
 - Modo Crescimento (16/12/2026): nunca "Lynch aprova", "Lynch não compra", "fica de olho",
-  "Crescimento aprovado" nem cor verde/vermelha de julgamento no PEG. Só a informação: o número, a
-  conta, o período, a fonte e os avisos de fato (cíclica, sem PEG e o motivo).
+  "Crescimento aprovado" nem outro texto de juízo. Só a informação: o número, a conta, o período,
+  a fonte e os avisos de fato (cíclica, sem PEG e o motivo). Única marca visual (pedido do usuário):
+  o número do PEG em verde abaixo de 1 e vermelho acima de 1 (referência do Lynch), 1 exato neutro.
+  O card "Passado" lista todos os anos da janela do PEG (desde o 1º ano usado), não só os 3 últimos.
 - Nunca simular renda ("Se você investir R$ 10.000...").
 - Nunca "percentil" nem sigla IFR como título. Card de IFR: "Força - RSI", subtítulo "Últimos 14 dias".
 - Nunca a palavra em inglês para operação de curto prazo: sempre "movimento curto".

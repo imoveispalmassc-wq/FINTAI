@@ -227,3 +227,18 @@ def test_aba_crescimento_so_informa_sem_juizo():
                      "Crescimento aprovado", "Fica de olho", "L.veredito", "d.lynch.veredito"):
         assert proibido not in js, proibido
     assert "Crescimento ao ano = (LPA ${din(P.lpaFim)} ÷ LPA ${din(P.lpaIni)}) elevado a 1/${P.anos} − 1" in js
+
+
+def test_serie_do_peg_vai_inteira_para_a_tela():
+    r = peg_realizado(10.47, MU_SEC)
+    assert [x["ano"] for x in r["serie"]] == [2022, 2023, 2024, 2025, 2026]
+    assert [x["ano"] for x in r["serie"] if x["excluido"]] == [2023]
+    r2 = peg_realizado(20.0, REAL, (2026, 6.6))
+    assert r2["serie"][-1] == {"ano": 2026, "lpa": 6.6, "guidance": True, "excluido": False}
+
+
+def test_cor_do_peg_e_lista_de_anos_na_tela():
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit'" in js
+    assert "(os mesmos anos do PEG)" in js and "(prejuízo, fora da conta)" in js
