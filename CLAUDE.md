@@ -147,8 +147,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Ignora a faixa; usa só a MM200: "Bem abaixo da MM200" < −10%; Faixa inferior −10% a +5%;
   Neutro +5% a +15%; Faixa superior ≥ +15%.
 - PEG (16/12/2026): SÓ dado oficial, nunca Yahoo nem analista. PEG = P/L contábil TTM ÷ CAGR do
-  LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3). Sem PEG (com
-  o motivo) se: P/L não oficial, ano de prejuízo no período, lucro sem crescer, ou crescimento
+  LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3 com lucro).
+  1 ano de prejuízo na janela sai da conta (avisado); 2+: sem PEG. Próximo ano fiscal entra como
+  último ponto SÓ com guidance oficial da empresa CONTÁBIL/GAAP dito no `lucro_tipo`, com ano
+  informado (= último realizado + 1) e ações oficiais; ajustado/sem tipo/outro ano fica fora com o
+  motivo na tela. Sem PEG (com o motivo) se: P/L não oficial, lucro sem crescer, ou crescimento
   > 100% a.a. (base quase zero). Cíclica = queda ≥ 20% num ano ou crescimento > 50% a.a.: aviso
   na tela e o veredito nunca fica verde. Tela mostra período (anos fiscais, LPA início → fim) e
   fonte. B3 fica sem PEG até existir histórico anual oficial da CVM. `utils.lynch.peg_realizado`.

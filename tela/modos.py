@@ -5,6 +5,8 @@ Extraído de tela/dados.py sem mudar comportamento. tela.dados reexporta todos o
 """
 from __future__ import annotations
 
+import re
+
 import pandas as pd
 
 from calculos import Resultado
@@ -54,24 +56,56 @@ def _pl_oficial(pl, lpa_fonte: str | None):
     return pl
 
 
-def peg_oficial(d: dict, pl, lpa_fonte: str | None = None) -> dict:
-    """PEG realizado (CLAUDE.md 3.3): P/L contábil oficial ÷ crescimento do LPA anual oficial.
+_NAO_CONTABIL = ("ajustad", "não-gaap", "nao-gaap", "não gaap", "non-gaap", "non gaap", "adjusted", "recorrente")
+
+
+def guidance_proximo_ano(g: dict | None, ultimo_ano: int | None) -> tuple[tuple[int, float] | None, dict | None, str]:
+    """Ponto (ano, LPA) do guidance OFICIAL da empresa para o ano fiscal seguinte ao último realizado.
+
+    Só entra guidance CONTÁBIL/GAAP dito explicitamente (`lucro_tipo`), com ano fiscal informado e igual
+    ao último realizado + 1, e - se vier em lucro total - com ações do cadastro oficial (nunca do Yahoo).
+    Ajustado nunca entra em conta (CLAUDE.md 2.4). Devolve (ponto, info para a tela, motivo de ficar fora)."""
+    if not g or ultimo_ano is None:
+        return None, None, ""
+    tipo = (g.get("lucroTipo") or "").lower()
+    rotulo = f"{g.get('fonte', '')}, {g.get('data', '')}".strip(", ")
+    if any(x in tipo for x in _NAO_CONTABIL) or not ("contábil" in tipo or "contabil" in tipo or "gaap" in tipo):
+        return None, None, f"Guidance da empresa ({g.get('lucroTipo') or 'tipo de lucro não informado'}) não entra: só guidance contábil/GAAP"
+    m = re.search(r"(\d{4})", g.get("periodo") or "")
+    if not m:
+        return None, None, "Guidance da empresa sem ano fiscal informado: não entra"
+    ano = int(m.group(1))
+    if ano != ultimo_ano + 1:
+        return None, None, f"Guidance da empresa é de {ano}, não do próximo ano fiscal ({ultimo_ano + 1}): não entra"
+    if not g.get("porLpa") and (g.get("acoesFonte") or "").lower().startswith("yahoo"):
+        return None, None, "Guidance da empresa em lucro total com ações do Yahoo: não entra"
+    lpa = g.get("lpa")
+    if lpa is None or lpa <= 0:
+        return None, None, "Guidance da empresa sem lucro por ação positivo: não entra"
+    return (ano, float(lpa)), {"ano": ano, "lpa": float(lpa), "fonte": rotulo, "tipo": g.get("lucroTipo")}, ""
+
+
+def peg_oficial(d: dict, pl, lpa_fonte: str | None = None, guidance: dict | None = None) -> dict:
+    """PEG realizado (CLAUDE.md 3.3): P/L contábil oficial ÷ crescimento do LPA anual oficial, com o
+    guidance oficial contábil do próximo ano fiscal como último ponto quando existir.
 
     EUA: LPA anual da SEC (10-K/20-F, `lpa_anual_fonte`). B3: o app ainda não tem o histórico anual
     oficial da CVM (só os 4 trimestres do TTM) -> sem PEG, com o motivo. Nada do Yahoo nem de analista."""
     fonte_anual = d.get("lpa_anual_fonte") or ""
-    base = {"fontePL": lpa_fonte or "", "fonteCrescimento": fonte_anual}
+    base = {"fontePL": lpa_fonte or "", "fonteCrescimento": fonte_anual, "guidance": None, "guidanceMotivo": ""}
     if not fonte_anual:
         sec = d.get("lpa_anual_sec_motivo")   # só existe para ticker fora da B3 (app.pacote)
         motivo = (f"Sem lucro anual oficial da SEC ({sec})" if sec
                   else "Sem histórico anual oficial da CVM no app (só os 4 trimestres do lucro de 12 meses)")
         r = peg_realizado(None, [])
         return {**base, **r, "motivo": motivo}
-    r = peg_realizado(_pl_oficial(pl, lpa_fonte), _pontos_anuais(d.get("lpa_anual")))
-    return {**base, **r}
+    pontos = _pontos_anuais(d.get("lpa_anual"))
+    ponto, info_g, motivo_g = guidance_proximo_ano(guidance, pontos[-1][0] if pontos else None)
+    r = peg_realizado(_pl_oficial(pl, lpa_fonte), pontos, ponto)
+    return {**base, **r, "guidance": info_g if r["comGuidance"] else None, "guidanceMotivo": motivo_g}
 
 
-def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None) -> dict:
+def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance: dict | None = None) -> dict:
     """Passado (demonstrativos anuais), futuro (estimativas de analistas no Yahoo, só informativo) e
     PEG realizado (só dado oficial: P/L contábil ÷ crescimento do LPA anual da SEC/CVM)."""
     info = d["info"]
@@ -96,7 +130,7 @@ def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None) -> dict:
     er = d.get("est_receita")
     if er is not None and not getattr(er, "empty", True) and "+1y" in er.index and "numberOfAnalysts" in er.columns:
         analistas_rec = _n(er.loc["+1y", "numberOfAnalysts"], 0)
-    po = peg_oficial(d, pl, lpa_fonte)
+    po = peg_oficial(d, pl, lpa_fonte, guidance)
     if regra["status"] == "recorrente":
         po = {**po, "peg": None}
     pr = {k: (_n(v, 4) if k in ("peg", "lpaIni", "lpaFim") else _n(v, 2) if k == "crescimento" else v)

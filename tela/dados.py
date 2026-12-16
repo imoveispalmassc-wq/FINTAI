@@ -406,11 +406,11 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         preco=r.preco_atual, tendencia=direcao)
 
     # guidance oficial da empresa (OVERRIDE) ganha do consenso do Yahoo no LPA projetado
-    lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"])
+    g = guidance_oficial(curto, acoes_padrao=f["acoes"])
+    lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"], guidance=g)
     pl_ = preco_lynch(r.preco_atual, r.mm200, moeda)
     lynch["preco"] = None if not pl_ else {**pl_, "dist": _n(pl_["dist"], 2), "mm200": _n(r.mm200, 4),
                                            **{k: _n(pl_[k], 4) for k in ("bemAbaixoAte", "oportunidadeAte", "caroAcima")}}
-    g = guidance_oficial(curto, acoes_padrao=f["acoes"])
     guia = None
     # consenso do Yahoo para o ano em curso, guardado antes do guidance substituir (card de P/L mostra os dois)
     fu = lynch["futuro"]

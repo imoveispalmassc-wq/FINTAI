@@ -424,7 +424,7 @@ function montar(root, d) {
       const stV = { verde: 'bom', vermelho: 'ruim' }[v.cor] || 'neutro';
       const PR = d.lynch.pegRealizado || {};
       extra = `<div class="lynch-linha"><span class="st ${stV}">${v.titulo}</span>
-        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}) = ${f(PR.peg)}</div>` : ''}
+        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : ''}
         <div class="destaque">${conclusao}</div></div>`;
     } else {
       const sm = d.simons, hA = sm.histAtual;

@@ -135,7 +135,11 @@ def pacote() -> dict:
     # Crescimento de longo prazo e receita do próximo ano: sem o valor real, ficam vazios.
     lucro_longo, receita_prox, lpa_este_ano = None, None, 176.50
     # PEG realizado: P/L contábil ÷ crescimento do LPA anual oficial (mesma função da tela real)
-    peg_r = {**peg_realizado(pl, lpa_anos), "fontePL": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+    # LPA diluído GAAP anual da SEC (Exhibit 99.1 dos 8-K de resultado anual de 27/09/2023, 25/09/2024
+    # e 30/09/2026) - só para o PEG (5 anos fiscais); FY2027 sem guidance ANUAL (só do 1º tri), não entra
+    lpa_sec_5a = [(2022, 7.75), (2023, -5.34), (2024, 0.70), (2025, 7.59), (2026, 74.33)]
+    peg_r = {**peg_realizado(pl, lpa_sec_5a), "guidance": None,
+             "guidanceMotivo": "", "fontePL": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
              "fonteCrescimento": "SEC 10-K, lucro por ação diluído (GAAP)"}
     sem_peg = veredito(peg_r["peg"], rec_pass, regra["status"], ciclica=peg_r["ciclica"])
     if sem_peg["cor"] == "cinza":

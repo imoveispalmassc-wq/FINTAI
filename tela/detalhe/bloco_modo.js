@@ -139,7 +139,10 @@
       const semEstimativa = !tem(F.lucroLongo) && !tem(F.receitaProx) && !tem(F.lpaEsteAno);
       // PEG realizado: só dado oficial (P/L contábil ÷ crescimento do LPA anual da SEC/CVM)
       const P = L.pegRealizado || {}, avisosP = P.avisos || [];
-      const periodoP = tem(P.anoIni) ? `Anos fiscais ${P.anoIni} → ${P.anoFim} (${P.anos} ${P.anos === 1 ? 'ano' : 'anos'}) · LPA ${din(P.lpaIni)} → ${din(P.lpaFim)}` : '';
+      const periodoP = tem(P.anoIni) ? `Anos fiscais ${P.anoIni} → ${P.anoFim}${P.comGuidance ? ' (guidance oficial)' : ''} (${P.anos} ${P.anos === 1 ? 'ano' : 'anos'}) · LPA ${din(P.lpaIni)} → ${din(P.lpaFim)}` : '';
+      // guidance oficial contábil do próximo ano (quando entra) ou o motivo de ter ficado fora
+      const guiaP = P.guidance ? `${P.guidance.ano}: guidance oficial da empresa, ${P.guidance.tipo}, LPA ${din(P.guidance.lpa)} · ${P.guidance.fonte}`
+        : P.guidanceMotivo || '';
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         <div class="grade2">
           ${mini('P/L', tem(d.pl) ? f(d.pl) : '—')}${mini('PEG (lucro realizado)', tem(P.peg) ? f(P.peg) : '—')}
@@ -166,6 +169,7 @@
           <div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${corV}">${tem(P.peg) ? f(P.peg) : '—'}</div>
           <div class="nota num">${tem(P.peg) ? `PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(P.crescimento, 1)}% ao ano = ${f(P.peg)}` : 'PEG = P/L contábil dividido pelo crescimento ao ano do lucro por ação já realizado'}</div>
           ${periodoP ? `<div class="nota num">${periodoP}</div>` : ''}
+          ${guiaP ? `<div class="nota">${guiaP}</div>` : ''}
           ${P.fonteCrescimento ? `<div class="nota">Crescimento: ${P.fonteCrescimento}${P.fontePL ? ` · P/L: ${P.fontePL}` : ''}</div>` : ''}
           ${avisosP.length ? `<div class="aviso" style="margin-top:8px"><b>Lucro cíclico:</b> ${avisosP.join('; ')}. PEG de empresa cíclica engana: lucro alto no pico deixa o PEG baixo.</div>` : ''}
           ${v.motivo ? `<div class="destaque">${v.motivo}</div>` : ''}

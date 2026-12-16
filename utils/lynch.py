@@ -67,27 +67,42 @@ CICLICA_CRESC = 50.0     # crescimento médio acima disso: lucro saindo de base 
 PEG_CRESC_MAX = 100.0    # acima disso o crescimento ao ano não serve para comparar (base quase zero)
 
 
-def peg_realizado(pl: float | None, pontos: list[tuple[int, float]]) -> dict:
+def peg_realizado(pl: float | None, pontos: list[tuple[int, float]],
+                  proximo: tuple[int, float] | None = None) -> dict:
     """PEG com lucro realizado: P/L ÷ CAGR do LPA anual oficial dos últimos `PEG_JANELA_ANOS`.
 
-    `pontos` = [(ano fiscal, LPA anual oficial), ...]. Devolve sempre o período usado e, quando não
-    calcula, o motivo (nunca um número estimado). `ciclica` + `avisos` marcam lucro que oscila."""
+    `pontos` = [(ano fiscal, LPA anual oficial), ...]. `proximo` = (ano, LPA) do guidance OFICIAL e
+    contábil da empresa para o ano fiscal seguinte ao último realizado (quem chama já filtrou -
+    `tela.modos.guidance_proximo_ano`); entra como último ponto da janela de 5.
+    Até 1 ano de prejuízo na janela sai da conta (mesma ideia da regra 3.6); 2 ou mais: sem PEG.
+    Devolve sempre o período usado e, quando não calcula, o motivo. `ciclica` + `avisos` marcam
+    lucro que oscila (o ano excluído conta como oscilação)."""
     p = sorted((int(a), float(v)) for a, v in pontos if v is not None and not math.isnan(float(v)))
-    p = p[-PEG_JANELA_ANOS:]
     saida = {"peg": None, "crescimento": None, "anoIni": None, "anoFim": None, "anos": 0,
-             "lpaIni": None, "lpaFim": None, "ciclica": False, "avisos": [], "motivo": ""}
-    if len(p) < PEG_MIN_ANOS:
+             "lpaIni": None, "lpaFim": None, "ciclica": False, "avisos": [], "motivo": "",
+             "excluidos": [], "comGuidance": False}
+    com_guia = bool(p and proximo and proximo[1] is not None and proximo[1] > 0 and int(proximo[0]) == p[-1][0] + 1)
+    serie = (p + [(int(proximo[0]), float(proximo[1]))]) if com_guia else p
+    janela = serie[-PEG_JANELA_ANOS:]
+    if len(janela) < PEG_MIN_ANOS:
         return {**saida, "motivo": f"Menos de {PEG_MIN_ANOS} anos fiscais fechados na fonte oficial"}
-    saida.update(anoIni=p[0][0], anoFim=p[-1][0], anos=p[-1][0] - p[0][0], lpaIni=p[0][1], lpaFim=p[-1][1])
-    prejuizo = [a for a, v in p if v <= 0]
-    if prejuizo:
-        anos_txt = ", ".join(str(a) for a in prejuizo)
-        return {**saida, "ciclica": True,
+    prejuizo = [a for a, v in janela if v <= 0]
+    if len(prejuizo) >= 2:
+        anos_txt = " e ".join(str(a) for a in prejuizo)
+        return {**saida, "ciclica": True, "excluidos": prejuizo,
                 "avisos": [f"Prejuízo em {anos_txt}: lucro oscila entre lucro e prejuízo"],
-                "motivo": f"Prejuízo em {anos_txt} no período: crescimento do lucro não se calcula"}
-    quedas = [(b[0], (b[1] / a[1] - 1) * 100) for a, b in zip(p, p[1:]) if (b[1] / a[1] - 1) * 100 <= -CICLICA_QUEDA]
-    avisos = [f"Lucro caiu {abs(q):.0f}% em {ano}".replace(".", ",") for ano, q in quedas]
-    g = cagr(p[0][1], p[-1][1], saida["anos"])
+                "motivo": f"Prejuízo em {anos_txt} no período (mais de 1 ano): crescimento do lucro não se calcula"}
+    usados = [(a, v) for a, v in janela if v > 0]
+    avisos = [f"Prejuízo em {prejuizo[0]} excluído da conta"] if prejuizo else []
+    saida.update(excluidos=prejuizo, comGuidance=com_guia and usados[-1][0] == serie[-1][0])
+    if len(usados) < PEG_MIN_ANOS:
+        return {**saida, "ciclica": bool(prejuizo), "avisos": avisos,
+                "motivo": f"Menos de {PEG_MIN_ANOS} anos com lucro no período"}
+    saida.update(anoIni=usados[0][0], anoFim=usados[-1][0], anos=usados[-1][0] - usados[0][0],
+                 lpaIni=usados[0][1], lpaFim=usados[-1][1])
+    quedas = [(b[0], (b[1] / a[1] - 1) * 100) for a, b in zip(usados, usados[1:]) if (b[1] / a[1] - 1) * 100 <= -CICLICA_QUEDA]
+    avisos += [f"Lucro caiu {abs(q):.0f}% em {ano}".replace(".", ",") for ano, q in quedas]
+    g = cagr(usados[0][1], usados[-1][1], saida["anos"])
     saida["crescimento"] = g
     if g is not None and g > CICLICA_CRESC:
         avisos.append(f"Crescimento médio acima de {CICLICA_CRESC:.0f}% ao ano: lucro saindo de base baixa ou no pico do ciclo")
@@ -95,7 +110,7 @@ def peg_realizado(pl: float | None, pontos: list[tuple[int, float]]) -> dict:
     if g is None or g <= 0:
         return {**saida, "motivo": "Lucro não cresceu no período: PEG não se aplica"}
     if g > PEG_CRESC_MAX:
-        vezes = f"{p[-1][1] / p[0][1]:.1f}".replace(".", ",")
+        vezes = f"{usados[-1][1] / usados[0][1]:.1f}".replace(".", ",")
         return {**saida, "motivo": f"Base inicial muito baixa: o lucro multiplicou {vezes}x no período, e o crescimento ao ano não serve para o PEG"}
     if pl is None or pl <= 0:
         return {**saida, "motivo": "Sem P/L contábil de fonte oficial"}
