@@ -132,7 +132,7 @@
       const fut = (titulo, valor, base, chave) => `<div class="fut"><div class="duas"><span>${titulo}${ex(chave)}</span><b class="num">${valor}</b></div><div class="nota">Base: ${base}</div></div>`;
       const semEstimativa = !tem(F.lucroLongo) && !tem(F.receitaProx) && !tem(F.lpaEsteAno);
       // PEG realizado: só dado oficial (P/L contábil ÷ crescimento do LPA anual da SEC/CVM)
-      const P = L.pegRealizado || {}, avisosP = P.avisos || [];
+      const P = L.pegRealizado || {};
       // cor do PEG (pedido do usuário, 16/12/2026): referência do Lynch, só a cor, sem texto de juízo -
       // abaixo de 1 verde, acima de 1 vermelho, exatamente 1 neutro
       const corPeg = x => !tem(x) ? 'inherit' : x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit';
@@ -140,15 +140,6 @@
       const serieP = P.serie || [];
       const anosPeg = serieP.map(a => `<div>${a.ano}${a.guidance ? ' (guidance)' : ''}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
       const vezesP = tem(P.lpaIni) && tem(P.lpaFim) && P.lpaIni > 0 ? P.lpaFim / P.lpaIni : null;
-      // guidance oficial contábil do próximo ano (quando entra) ou o motivo de ter ficado fora
-      const guiaP = P.guidance ? `${P.guidance.ano}: guidance oficial da empresa, ${P.guidance.tipo}, LPA ${din(P.guidance.lpa)} · ${P.guidance.fonte}`
-        : P.guidanceMotivo || '';
-      const raiz = P.anos === 2 ? 'raiz quadrada' : P.anos === 3 ? 'raiz cúbica' : `raiz ${P.anos}ª`;
-      const fora = (P.excluidos || []).length ? ` O ano de ${P.excluidos.join(', ')} teve prejuízo e ficou fora da conta.` : '';
-      const ciclo = avisosP.filter(a => !a.startsWith('Prejuízo')).length ? ` Lucro cíclico: ${avisosP.filter(a => !a.startsWith('Prejuízo')).join('; ')}.` : '';
-      const explicaPeg = tem(P.peg) && tem(vezesP)
-        ? `Como é calculado: o lucro por ação foi de ${din(P.lpaIni)} em ${P.anoIni} para ${din(P.lpaFim)} em ${P.anoFim}${P.comGuidance ? ' (guidance oficial)' : ''}. ${f(P.lpaFim, 2)} ÷ ${f(P.lpaIni, 2)} = ${f(vezesP, 2)}x em ${P.anos} ${P.anos === 1 ? 'ano' : 'anos'}. A ${raiz} de ${f(vezesP, 2)} é ${f(1 + P.crescimento / 100, 3)}: o lucro cresceu em média ${f(P.crescimento, 1)}% ao ano. PEG = P/L ${f(d.pl)} ÷ ${f(P.crescimento, 1)} = ${f(P.peg)}.${fora}${ciclo}${guiaP ? ` ${guiaP}.` : ''} Fonte: ${P.fonteCrescimento || 'SEC'}.`
-        : `Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.`;
       // PEG futuro do próximo trimestre: guidance oficial GAAP x mesmo trimestre do ano anterior (SEC)
       const T = L.pegFuturoTri || {};
       const pegTriHtml = `<div class="card" style="margin-top:10px">
@@ -168,8 +159,8 @@
           ${mini('P/L', tem(d.pl) ? f(d.pl) : '—')}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
-        <div class="nota num" style="margin:6px 2px 12px">${explicaPeg}</div>
-        <div class="grade2">
+        ${tem(P.peg) ? '' : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
+        <div class="grade2" style="margin-top:10px">
           ${mini('Receita no trimestre', tem(L.receitaTrimestre) ? sinal(L.receitaTrimestre, 1) : '—')}${mini('Lucro no trimestre', tem(L.lucroTrimestre) ? sinal(L.lucroTrimestre, 1) : '—')}
         </div>
         <div class="nota" style="margin:6px 2px 12px">Trimestre mais recente contra o mesmo trimestre do ano anterior.</div>

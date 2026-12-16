@@ -130,8 +130,7 @@ def test_prejuizo_recorrente_continua_sem_peg():
 def test_tela_mostra_periodo_fonte_e_aviso():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    for trecho in ("PEG (lucro realizado)", "Fonte: ${P.fonteCrescimento || 'SEC'}",
-                   "Lucro cíclico:", "Crescimento passado não garante crescimento futuro."):
+    for trecho in ("PEG (lucro realizado)", "Crescimento passado não garante crescimento futuro."):
         assert trecho in js
     assert "pegYahoo" not in js and "PEG (Yahoo)" not in js and "PEG do Futuro" not in js
     assert "L.pegFuturo)" not in js and "d.lynch.pegFuturo)" not in js   # o antigo, do consenso do Yahoo
@@ -216,7 +215,8 @@ def test_b3_sem_historico_cvm_fica_sem_peg_mesmo_com_guidance():
 def test_tela_mostra_guidance_e_exclusao():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    assert "guidance oficial da empresa" in js and "P.guidanceMotivo" in js and "' (guidance oficial)'" in js
+    # só o dado na tela: o ano que veio do guidance fica marcado na lista do Passado (a conta é no Python)
+    assert "a.guidance ? ' (guidance)' : ''" in js
 
 
 def test_aba_crescimento_so_informa_sem_juizo():
@@ -228,7 +228,8 @@ def test_aba_crescimento_so_informa_sem_juizo():
         assert proibido not in js, proibido
     # pedido do usuário (16/12/2026): crescimento no topo (Nx e % ao ano) com a explicação logo abaixo
     assert "Crescimento do lucro" in js and "'Crescimento ao ano'" in js
-    assert "Como é calculado: o lucro por ação foi de" in js and "A ${raiz} de ${f(vezesP, 2)} é" in js
+    # pedido do usuário: sem o texto de explicação, só os dados; sem PEG, só o motivo
+    assert "Como é calculado" not in js and "Sem PEG${P.motivo ? `: ${P.motivo}` : ''}." in js
 
 
 def test_serie_do_peg_vai_inteira_para_a_tela():
@@ -245,4 +246,4 @@ def test_cor_do_peg_e_lista_de_anos_na_tela():
     assert "x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit'" in js
     # Passado: só anos e números; o card grande do PEG saiu
     assert "Lucro por ação de cada ano fiscal" in js and "Média dos últimos" not in js
-    assert "PEG (lucro realizado)</span>${tem(P.peg)" not in js and "teve prejuízo e ficou fora da conta" in js
+    assert "PEG (lucro realizado)</span>${tem(P.peg)" not in js
