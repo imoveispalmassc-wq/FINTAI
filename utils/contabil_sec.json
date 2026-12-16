@@ -452,7 +452,7 @@
         "lpa": 1.76,
         "tipo": "GAAP",
         "fonte": "SEC 10-K (GAAP)",
-        "data": "09/12/2026",
+        "data": "17/11/2026",
         "url": ""
       },
       {
@@ -460,7 +460,7 @@
         "lpa": 2.39,
         "tipo": "GAAP",
         "fonte": "SEC 10-Q (GAAP)",
-        "data": "09/12/2026",
+        "data": "17/11/2026",
         "url": ""
       },
       {
@@ -468,31 +468,34 @@
         "lpa": 2.46,
         "tipo": "GAAP",
         "fonte": "SEC 10-Q (GAAP)",
-        "data": "09/12/2026",
+        "data": "17/11/2026",
         "url": ""
       },
       {
         "fim": "25/10/2026",
         "lpa": 2.7,
         "tipo": "GAAP",
-        "fonte": "SEC 10-Q (GAAP)",
-        "data": "09/12/2026",
-        "url": ""
+        "fonte": "NVIDIA CORP press release de resultados (GAAP), Form 8-K Exhibit 99.1 de 17/11/2026",
+        "data": "17/11/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm"
       }
     ],
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
-    "data": "09/12/2026",
-    "atualizado": "14/12/2026",
+    "data": "17/11/2026",
+    "atualizado": "09/12/2026",
     "q4_calculado": 1.76,
     "q4_release": null,
     "q4_usado": 1.76,
     "q4_fonte": null,
     "q4_url": null,
     "q4_fim": "25/01/2026",
-    "atualizado_em": "14/12 09:45",
+    "atualizado_em": "09/12 09:41",
     "trimestre_ref": "4T26",
-    "trimestre_data": "out/26"
+    "trimestre_data": "out/26",
+    "last_updated": "15/12/2026 às 22:34",
+    "updated_by": "claude-chat (correção regressão PR #174)",
+    "source_date": "17/11/2026"
   },
   "PANW": {
     "status": "ok",

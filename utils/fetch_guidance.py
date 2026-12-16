@@ -1775,7 +1775,43 @@ def _preservar_marcacoes(atual: dict, novo: dict) -> dict:
     for campo in CAMPOS_MARCACAO_MANUAL:
         if campo in atual and campo not in novo:
             novo[campo] = atual[campo]
+    return _preservar_fontes_trimestre(atual, novo)
+
+
+def _preservar_fontes_trimestre(atual: dict, novo: dict) -> dict:
+    """Regressão do PR #174 (NVDA, 15/12/2026): quando o 10-Q entrou no XBRL, o trimestre que já
+    tinha fonte de press release COM link virou "SEC 10-Q (GAAP)" com url vazia. Regra: mesmo
+    trimestre (`fim`/`tri`) com o MESMO LPA e link já salvo -> o link não some; mantém fonte, url e
+    data já salvas. Regra (pedido do usuário, 15/12/2026): mesmo trimestre (`fim`/`tri`) com o MESMO
+    LPA -> fonte, url/link e data ficam como já estavam salvos (exceção: o salvo não tinha link e o
+    novo tem - aí entra o link novo). Se TODOS os trimestres e o LPA 12m são iguais, a fonte e a
+    data do registro também ficam. LPA diferente (reapresentação): vale o novo inteiro. Só a hora
+    da leitura (`atualizado`/`atualizado_em`, a bolinha da tela) continua avançando."""
+    antigos = {(t.get("fim") or t.get("tri")): t for t in atual.get("trimestres") or [] if isinstance(t, dict)}
+    if not antigos:
+        return novo
+    todos_iguais = bool(novo.get("trimestres"))
+    for t in novo.get("trimestres") or []:
+        velho = antigos.get(t.get("fim") or t.get("tri")) if isinstance(t, dict) else None
+        if not _mesmo_lpa(velho, t):
+            todos_iguais = False
+            continue
+        if not (velho.get("url") or velho.get("link")) and (t.get("url") or t.get("link")):
+            continue  # o salvo não tinha link: o novo melhora, não regride
+        for campo in ("fonte", "url", "link", "data"):
+            if campo in velho:
+                t[campo] = velho[campo]
+    if todos_iguais and len(antigos) == len(novo["trimestres"]) and _mesmo_lpa(atual, novo, "lpa_12m"):
+        for campo in ("fonte", "data"):
+            if campo in atual:
+                novo[campo] = atual[campo]
     return novo
+
+
+def _mesmo_lpa(a: dict | None, b: dict | None, campo: str = "lpa") -> bool:
+    if not a or not b or a.get(campo) is None or b.get(campo) is None:
+        return False
+    return abs(float(a[campo]) - float(b[campo])) < 1e-4
 
 
 def carimbo_atualizacao(c: dict, agora: dt.datetime) -> dict:

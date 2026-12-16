@@ -266,3 +266,25 @@ def test_log_trava5_gaap_trocado_por_ajustado_na_linha_nova():
     antes = [_linha("TGT", "2026-12-06")]
     depois = antes + [_linha("TGT", "2026-12-07", lpa=10.91, lpa_tipo="diluido_ajustado")]
     assert "TRAVA 5 - GAAP trocado por ajustado" in revisar(antes, depois, arquivo="ttm_diario.json")["falhas"]
+
+
+# ------------------------------------------------------------ TRAVA 3 - link apagado (PR #174)
+def test_trava3_falha_quando_link_de_trimestre_vira_vazio():
+    from utils.revisao_pr import revisar
+    antes = {"NVDA": {"base": "GAAP", "lpa_12m": 9.31, "trimestres": [
+        {"fim": "25/10/2026", "lpa": 2.7, "url": "https://www.sec.gov/a/q3fy27pr.htm"}]}}
+    depois = {"NVDA": {"base": "GAAP", "lpa_12m": 9.31, "trimestres": [
+        {"fim": "25/10/2026", "lpa": 2.7, "url": ""}]}}
+    v = revisar(antes, depois, arquivo="contabil_sec.json")
+    assert not v["passou"]
+    assert "TRAVA 3 - link apagado" in v["falhas"]
+
+
+def test_trava3_link_apagado_ignora_trimestre_que_saiu_da_janela():
+    from utils.revisao_pr import revisar
+    antes = {"NVDA": {"base": "GAAP", "lpa_12m": 9.31, "url": "https://www.sec.gov/r", "trimestres": [
+        {"fim": "25/07/2026", "lpa": 2.4, "url": "https://www.sec.gov/a"}]}}
+    depois = {"NVDA": {"base": "GAAP", "lpa_12m": 9.31, "url": "https://www.sec.gov/r", "trimestres": [
+        {"fim": "25/10/2026", "lpa": 2.7, "url": ""}]}}
+    v = revisar(antes, depois, arquivo="contabil_sec.json")
+    assert "TRAVA 3 - link apagado" not in v["falhas"]
