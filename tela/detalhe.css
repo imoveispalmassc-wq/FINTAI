@@ -381,3 +381,34 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .hist-l.cab .v { text-transform: none; letter-spacing: 0; font-size: 11px; }
 .marca-baixo .aqui-rot { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .marca-baixo .aqui-rot b { font-size: 14px; letter-spacing: 0; }
+
+/* ---- celular (até 552px = coluna de 520 + 2 × 16 de margem) - 16/12/2026 ----
+   Só layout: hierarquia e espaçamento. Nenhum texto, número, cor de zona ou geometria de régua muda
+   (.regua, .marca-*, .escala-t e o padding dos cards ficam iguais - CLAUDE.md 2.5: o traço sempre na
+   posição real). Computador não é afetado. */
+@media (max-width: 552px) {
+  /* cabeçalho fixo ocupa a largura toda da tela: sem isto o nome encostava na borda, desalinhado
+     da coluna (o conteúdo tem a margem do Streamlit/página, o fixo não herda) */
+  .topo { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  /* os 3 modos cabem na coluna (antes "QUANTITATIVO" empurrava a fila 16px além da margem) e o
+     toque fica com 38px de altura */
+  .modos { gap: 8px; }
+  .modos button { min-width: 0; padding: 11px 4px; font-size: 11.5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .escalas .e { padding: 9px 0; }
+  /* ritmo das seções: mesmo respiro entre todas; subtítulo do título numa linha própria */
+  .sec { margin-top: 28px; }
+  .sec > h2 { font-size: 19px; line-height: 1.25; margin-bottom: 12px; }
+  .sec > h2 small { display: block; margin: 3px 0 0; font-size: 12.5px; line-height: 1.35; }
+  .sub { margin: -8px 0 12px; }
+  /* Faixa de preço: os 3 cartões de zona mais compactos (mesmo conteúdo) */
+  .pilha { gap: 6px; }
+  .zona { padding: 11px 12px; gap: 8px; }
+  .zona b { font-size: 15px; }
+  .grade2, .duas-col { gap: 8px; }
+  /* etiqueta de status longa ("Sem PEG - Yahoo não tem o crescimento de longo prazo deste ativo",
+     modo Crescimento) não quebrava linha: alargava a página para 506px e o celular reduzia o zoom
+     da tela inteira (aparece no cartão "PEG do Futuro" e na linha do Lynch). Agora quebra linha. */
+  .cab > * { min-width: 0; }
+  .st { white-space: normal; max-width: 100%; overflow-wrap: anywhere; border-radius: 12px; }
+  .cab .st { text-align: right; }
+}
