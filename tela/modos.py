@@ -1,0 +1,181 @@
+"""Blocos dos modos Crescimento (Lynch) e Quantitativo (Simons), faixas por período e backtest.
+
+Extraído de tela/dados.py sem mudar comportamento. tela.dados reexporta todos os nomes
+(fachada de compatibilidade).
+"""
+from __future__ import annotations
+
+import pandas as pd
+
+from calculos import Resultado
+from tela.series import _n, _sem_fuso
+from utils.lynch import crescimento_anual, peg, veredito
+from utils.percentile import percentil_na_faixa, zonas
+from utils.signals import backtest_percentil, decidir_estado, selo_backtest
+from utils.simons import SELO as SELO_SIMONS
+from utils.simons import JANELA, classificar, historico, leitura, melhor_linha, queda_desde_topo, timing
+
+
+def _pontos_anuais(serie) -> list[tuple[int, float]]:
+    """Série anual -> [(ano, valor)], do mais antigo ao mais novo, sem cortar: o Yahoo já costuma
+    trazer só ~4 anos por conta própria, mas a SEC (LPA anual dos EUA, ver app.lpa_anual_eua) pode
+    trazer bem mais - cortar aqui também travaria "Média 5/10 anos" em "Sem dado" mesmo com a SEC
+    tendo o histórico completo."""
+    if serie is None or not len(serie):
+        return []
+    s = serie.dropna().sort_index()
+    return [(int(ts.year), float(v)) for ts, v in s.items()]
+
+
+def _media_n_anos(pontos: list[tuple[int, float]], n: int) -> float | None:
+    """Média simples do LPA dos últimos n anos; None se o Yahoo não tiver os n anos (nunca estende
+    com menos anos do que o pedido, nem mistura com dado trimestral)."""
+    if len(pontos) < n:
+        return None
+    return sum(v for _, v in pontos[-n:]) / n
+
+
+def _estimativa(df, linhas, coluna):
+    """Crescimento estimado pelos analistas (fração no Yahoo -> %). Devolve (valor, linha usada)."""
+    if df is None or getattr(df, "empty", True) or coluna not in df.columns:
+        return None, None
+    for linha in linhas:
+        if linha in df.index:
+            v = _n(df.loc[linha, coluna])
+            if v is not None:
+                return v * 100, linha
+    return None, None
+
+
+def modo_lynch(d: dict, pl, regra: dict) -> dict:
+    """Passado (demonstrativos anuais), futuro (estimativas de analistas no Yahoo) e PEG do futuro."""
+    info = d["info"]
+    # crescimento recente (não o histórico todo, que a SEC pode estender bem além de ~4 anos -
+    # mudaria o sentido do indicador, de "crescimento recente" pra um CAGR de décadas)
+    lpas, receitas = _pontos_anuais(d.get("lpa_anual"))[-4:], _pontos_anuais(d.get("receita_anual"))[-4:]
+    lucro_pass, anos_lucro = (None, 0) if regra["status"] == "recorrente" else \
+        crescimento_anual(lpas, excluir_negativos=regra["status"] == "excluido")
+    rec_pass, anos_rec = crescimento_anual(receitas)
+    # Futuro: só o que o Yahoo realmente fornece, cada linha com a sua base
+    lucro_fut, _ = _estimativa(d.get("est_cresc"), ["LTG"], "stockTrend")      # longo prazo, ao ano
+    rec_fut, _ = _estimativa(d.get("est_receita"), ["+1y"], "growth")          # próximo ano fiscal
+    # LPA estimado do ano fiscal em curso: média do consenso, faixa e número de analistas
+    lpa_este_ano = baixa = alta = analistas = None
+    est = d.get("est_lucro")
+    if est is not None and not getattr(est, "empty", True) and "avg" in est.columns and "0y" in est.index:
+        linha = est.loc["0y"]
+        lpa_este_ano = _n(linha.get("avg"), 4)
+        baixa, alta = _n(linha.get("low"), 4), _n(linha.get("high"), 4)
+        analistas = _n(linha.get("numberOfAnalysts"), 0)
+    analistas_rec = None
+    er = d.get("est_receita")
+    if er is not None and not getattr(er, "empty", True) and "+1y" in er.index and "numberOfAnalysts" in er.columns:
+        analistas_rec = _n(er.loc["+1y", "numberOfAnalysts"], 0)
+    peg_futuro = None if regra["status"] == "recorrente" else peg(pl, lucro_fut)
+    receita = rec_fut if rec_fut is not None else rec_pass
+    fracao = lambda chave: None if info.get(chave) is None else _n(info[chave] * 100, 2)
+    return {
+        "passado": {"lucro": _n(lucro_pass, 2), "anosLucro": anos_lucro,
+                    "receita": _n(rec_pass, 2), "anosReceita": anos_rec},
+        "futuro": {"lucroLongo": _n(lucro_fut, 2), "receitaProx": _n(rec_fut, 2), "lpaEsteAno": lpa_este_ano,
+                   "lpaBaixa": baixa, "lpaAlta": alta, "analistas": analistas, "analistasReceita": analistas_rec},
+        "pegFuturo": _n(peg_futuro, 4),
+        "pegYahoo": _n(info.get("trailingPegRatio") or info.get("pegRatio"), 4),
+        "lucroTrimestre": fracao("earningsGrowth"), "receitaTrimestre": fracao("revenueGrowth"),
+        "veredito": _veredito_com_fonte(peg_futuro, receita, regra["status"], lucro_fut,
+                                        tem_estimativa=any(v is not None for v in (rec_fut, lpa_este_ano))),
+    }
+
+
+def _veredito_com_fonte(peg_futuro, receita, status, lucro_fut, tem_estimativa: bool) -> dict:
+    """Sem PEG: diz qual dado falta no Yahoo, em vez de afirmar que não há estimativa nenhuma."""
+    v = veredito(peg_futuro, receita, status, lucro_fut)
+    if v["cor"] == "cinza" and tem_estimativa:
+        v = {**v, "titulo": "Sem PEG - Yahoo não tem o crescimento de longo prazo deste ativo"}
+    return v
+
+
+def modo_simons(hist: pd.DataFrame, r: Resultado | None = None, faixa=None) -> dict:
+    fech = _sem_fuso(hist)["Close"].dropna()
+    q = queda_desde_topo(fech)
+    janela = fech.tail(JANELA + 1)   # de -10 pregões até hoje
+    topo_pos = q["topo_pos"] - (len(fech.tail(JANELA + 1)) - len(janela))
+    hist_n = historico(fech)
+    atual = hist_n.get(q["dias"]) if q["dias"] else None
+    passo = {}
+    if r is not None and faixa is not None:
+        c = classificar(r.preco_atual, r.mm200, r.inclinacao_mm200, faixa.oportunidade_ate, faixa.cara_acima)
+        t = timing(c["classe"], q["dias"], c["conservador"])
+        passo = {"mm200": _n(r.mm200, 4), "distMM200": _n(c["distMM200"], 2), "mm200Caindo": c["mm200Caindo"], "mm200Incl": _n(r.inclinacao_mm200, 2),
+                 "classe": c["classe"], "zona52": c["subzona"], "subzona": c["subzona"], "bemAbaixoAte": _n(c["bemAbaixoAte"], 4), "conservador": c["conservador"],
+                 "parte": t["parte"], "entrada": t["acao"], "entradaDetalhe": t["detalhe"],
+                 "oportunidadeAte": _n(c["oportunidadeAte"], 4), "caraAcima": _n(c["caroAcima"], 4),
+                 "caraAcima52": _n(faixa.cara_acima, 4), "pelaMM200": c["pelaMM200"],
+                 "min52": _n(faixa.minimo, 4), "max52": _n(faixa.maximo, 4)}
+    return {**passo, "dias": q["dias"], "queda": _n(q["queda"], 2), "altas": q["altas"],
+            **leitura(q["dias"], JANELA), "maximo": JANELA, "selo": SELO_SIMONS,
+            "topo": _n(janela.iloc[topo_pos], 4) if q["dias"] else None,
+            "topoData": f"{janela.index[topo_pos]:%d/%m/%Y}" if q["dias"] else None,
+            "historico": [{"dias": n, "vezes": v["vezes"], "altas": v["altas"], "pct": _n(v["pct"], 1)} for n, v in hist_n.items()],
+            "histAtual": None if not atual else {"vezes": atual["vezes"], "pct": _n(atual["pct"], 1)},
+            "melhor": {k: (_n(v, 1) if isinstance(v, float) else v) for k, v in melhor_linha(hist_n).items()},
+            "histDesde": f"{fech[fech.index > fech.index[-1] - pd.DateOffset(years=5)].index[0]:%d/%m/%Y}",
+            "janelaDe": f"{janela.index[0]:%d/%m/%Y}", "janelaAte": f"{janela.index[-1]:%d/%m/%Y}",
+            "pregoes": len(janela) - 1,
+            "variacao10": _n((janela.iloc[-1] / janela.iloc[0] - 1) * 100, 2)}
+
+
+def faixas_por_periodo(hist: pd.DataFrame, preco: float, *, compra_validada_52: bool,
+                       quebrou: bool, motivo: str, simbolo: str, tendencia: str) -> dict:
+    """Zonas e decisão calculadas com a mínima e a máxima de cada período do gráfico.
+
+    "1a": últimas 52 semanas (padrão; é a faixa que o teste histórico valida).
+    "5a": últimas 260 semanas. "max": todo o histórico.
+    A mesma regra vale para todos: oportunidade = mínima + 30% da amplitude; fim da neutra = mínima + 70%.
+    """
+    h = _sem_fuso(hist).dropna(subset=["High", "Low", "Close"])
+    fim = h.index[-1]
+    periodos = {
+        "1a": (h[h.index > fim - pd.DateOffset(years=1)], "Últimas 52 semanas", "52 semanas"),
+        "5a": (h[h.index > fim - pd.DateOffset(years=5)], "Últimas 260 semanas (5 anos)", "5 anos"),
+        "max": (h, f"Todo o histórico (desde {h.index[0]:%Y})", "todo o histórico"),
+    }
+    saida = {}
+    for chave, (janela, rotulo, curto) in periodos.items():
+        if janela.empty:
+            continue
+        anos = (fim - janela.index[0]).days / 365.25
+        if chave == "5a" and anos < 4.75:          # histórico menor que 5 anos: diz quanto cobre
+            rotulo, curto = f"Últimos {anos:.1f} anos (histórico disponível)".replace(".", ","), f"{anos:.1f} anos".replace(".", ",")
+        minimo, maximo = float(janela["Low"].min()), float(janela["High"].max())
+        z = zonas(minimo, maximo)
+        e = decidir_estado(percentil_na_faixa(preco, minimo, maximo), minimo, maximo,
+                           compra_validada=compra_validada_52 if chave == "1a" else False,
+                           quebrou=quebrou, motivo_quebra=motivo, simbolo=simbolo,
+                           preco=preco, tendencia=tendencia)
+        saida[chave] = {"min": _n(minimo, 4), "max": _n(maximo, 4),
+                        "zOport": _n(z.oportunidade_ate, 4), "zCara": _n(z.cara_acima, 4),
+                        "rotulo": rotulo, "curto": curto, "testada": chave == "1a",
+                        "decisao": {"codigo": e.codigo, "rotulo": e.rotulo, "texto": e.texto, "zona": e.zona,
+                                    "validado": e.validado, "alerta": e.alerta}}
+    return saida
+
+
+def _backtest(hist, anos, nome):
+    try:
+        b = backtest_percentil(hist, anos)
+    except Exception:
+        return None
+    ref = b["referencia"]
+    if not ref["casos"]:
+        return None
+    lado = lambda s: {"vezes": s["casos"], "retorno": _n(s["retorno_12m"], 2), "acerto": _n(s["acerto_12m"], 1)}
+    return {
+        "anos": _n(b["anos"], 2), "insuficiente": bool(b["insuficiente"]),
+        "oportunidade": lado(b["compra"]), "cara": lado(b["venda"]),
+        "referencia": {"retorno": _n(ref["retorno_12m"], 2), "subiu": _n(ref["acerto_12m"], 1)},
+        "compraValidada": selo_backtest("compra", b["compra"]["acerto_12m"], b["compra"]["retorno_12m"],
+                                        ref["retorno_12m"], b["compra"]["casos"], nome).validado,
+        "vendaValidada": selo_backtest("venda", b["venda"]["acerto_12m"], b["venda"]["retorno_12m"],
+                                       ref["retorno_12m"], b["venda"]["casos"], nome).validado,
+    }

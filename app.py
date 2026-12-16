@@ -24,6 +24,7 @@ import calculos
 import components.lpa_chart
 import components.retorno_chart
 import tela.series
+import tela.modos
 import tela.dados
 import utils.banco
 import utils.biblioteca
@@ -48,7 +49,7 @@ for _modulo in (utils.formato, utils.banco, utils.biblioteca, utils.banco_biblio
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
-                components.retorno_chart, calculos, tela.series, tela.dados):
+                components.retorno_chart, calculos, tela.series, tela.modos, tela.dados):
     importlib.reload(_modulo)
 
 from calculos import calcular, normalizar_ticker, retorno_periodo
