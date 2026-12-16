@@ -35,13 +35,14 @@ import utils.lynch
 import utils.override
 import utils.percentile
 import utils.risco_pdf_ri
+import utils.sec_eps_trimestre
 import utils.seo
 import utils.signals
 import utils.simons
 
 for _modulo in (utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
-                utils.simons, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
+                utils.simons, utils.sec_eps_trimestre, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
                 components.retorno_chart, calculos, tela.dados):
     importlib.reload(_modulo)
 
