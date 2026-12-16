@@ -20,7 +20,7 @@ sys.path.insert(0, str(RAIZ))
 from tela.dados import faixas_por_periodo, modo_simons, series_do_grafico  # noqa: E402
 from tela.montagem_js import js_da_tela  # noqa: E402
 from calculos import graham_duas_versoes  # noqa: E402
-from utils.lynch import crescimento_anual, peg, regra_prejuizo, veredito  # noqa: E402
+from utils.lynch import crescimento_anual, peg_realizado, regra_prejuizo, veredito  # noqa: E402
 from utils.percentile import percentil_na_faixa, zonas  # noqa: E402
 from utils.seo import tags_og  # noqa: E402
 from utils.signals import decidir_estado  # noqa: E402
@@ -134,10 +134,12 @@ def pacote() -> dict:
     # Só valores com fonte. LPA estimado do ano fiscal 2027: consenso do Yahoo visto no app em 15/11/2026.
     # Crescimento de longo prazo e receita do próximo ano: sem o valor real, ficam vazios.
     lucro_longo, receita_prox, lpa_este_ano = None, None, 176.50
-    peg_futuro = peg(pl, lucro_longo)
-    sem_peg = veredito(peg_futuro, receita_prox, regra["status"], lucro_longo)
+    # PEG realizado: P/L contábil ÷ crescimento do LPA anual oficial (mesma função da tela real)
+    peg_r = {**peg_realizado(pl, lpa_anos), "fontePL": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+             "fonteCrescimento": "SEC 10-K, lucro por ação diluído (GAAP)"}
+    sem_peg = veredito(peg_r["peg"], rec_pass, regra["status"], ciclica=peg_r["ciclica"])
     if sem_peg["cor"] == "cinza":
-        sem_peg = {**sem_peg, "titulo": "Sem PEG - Yahoo não tem o crescimento de longo prazo deste ativo"}
+        sem_peg = {**sem_peg, "titulo": "Sem PEG", "motivo": peg_r["motivo"]}
     arred = lambda v, casas=2: None if v is None else round(v, casas)
 
     comp = lambda nome, curto, artigo, moeda, v: {"nome": nome, "curto": curto, "artigo": artigo, "moeda": moeda, "v": v}
@@ -158,7 +160,7 @@ def pacote() -> dict:
                         "receita": arred(rec_pass), "anosReceita": anos_rec},
             "futuro": {"lucroLongo": lucro_longo, "receitaProx": receita_prox, "lpaEsteAno": lpa_este_ano,
                        "lpaBaixa": None, "lpaAlta": None, "analistas": None, "analistasReceita": None},
-            "pegFuturo": arred(peg_futuro, 4), "pegYahoo": None,
+            "pegRealizado": {**peg_r, "peg": arred(peg_r["peg"], 4), "crescimento": arred(peg_r["crescimento"])},
             "lucroTrimestre": None, "receitaTrimestre": None,
             "veredito": sem_peg,
         },

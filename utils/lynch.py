@@ -57,9 +57,57 @@ def peg(pl: float | None, crescimento: float | None) -> float | None:
     return pl / crescimento
 
 
+# ------------------------------------------------------------ PEG realizado (só dado oficial)
+# PEG = P/L contábil (TTM) ÷ crescimento composto do LPA anual JÁ REALIZADO, ambos de fonte
+# oficial (SEC 10-K/20-F nos EUA; CVM na B3). Sem estimativa de analista e sem Yahoo.
+PEG_JANELA_ANOS = 5      # últimos 5 anos fiscais fechados (4 intervalos)
+PEG_MIN_ANOS = 3         # menos que isso: sem PEG
+CICLICA_QUEDA = 20.0     # queda de 20% ou mais de um ano para o outro, dentro da janela
+CICLICA_CRESC = 50.0     # crescimento médio acima disso: lucro saindo de base baixa / pico de ciclo
+PEG_CRESC_MAX = 100.0    # acima disso o crescimento ao ano não serve para comparar (base quase zero)
+
+
+def peg_realizado(pl: float | None, pontos: list[tuple[int, float]]) -> dict:
+    """PEG com lucro realizado: P/L ÷ CAGR do LPA anual oficial dos últimos `PEG_JANELA_ANOS`.
+
+    `pontos` = [(ano fiscal, LPA anual oficial), ...]. Devolve sempre o período usado e, quando não
+    calcula, o motivo (nunca um número estimado). `ciclica` + `avisos` marcam lucro que oscila."""
+    p = sorted((int(a), float(v)) for a, v in pontos if v is not None and not math.isnan(float(v)))
+    p = p[-PEG_JANELA_ANOS:]
+    saida = {"peg": None, "crescimento": None, "anoIni": None, "anoFim": None, "anos": 0,
+             "lpaIni": None, "lpaFim": None, "ciclica": False, "avisos": [], "motivo": ""}
+    if len(p) < PEG_MIN_ANOS:
+        return {**saida, "motivo": f"Menos de {PEG_MIN_ANOS} anos fiscais fechados na fonte oficial"}
+    saida.update(anoIni=p[0][0], anoFim=p[-1][0], anos=p[-1][0] - p[0][0], lpaIni=p[0][1], lpaFim=p[-1][1])
+    prejuizo = [a for a, v in p if v <= 0]
+    if prejuizo:
+        anos_txt = ", ".join(str(a) for a in prejuizo)
+        return {**saida, "ciclica": True,
+                "avisos": [f"Prejuízo em {anos_txt}: lucro oscila entre lucro e prejuízo"],
+                "motivo": f"Prejuízo em {anos_txt} no período: crescimento do lucro não se calcula"}
+    quedas = [(b[0], (b[1] / a[1] - 1) * 100) for a, b in zip(p, p[1:]) if (b[1] / a[1] - 1) * 100 <= -CICLICA_QUEDA]
+    avisos = [f"Lucro caiu {abs(q):.0f}% em {ano}".replace(".", ",") for ano, q in quedas]
+    g = cagr(p[0][1], p[-1][1], saida["anos"])
+    saida["crescimento"] = g
+    if g is not None and g > CICLICA_CRESC:
+        avisos.append(f"Crescimento médio acima de {CICLICA_CRESC:.0f}% ao ano: lucro saindo de base baixa ou no pico do ciclo")
+    saida.update(ciclica=bool(avisos), avisos=avisos)
+    if g is None or g <= 0:
+        return {**saida, "motivo": "Lucro não cresceu no período: PEG não se aplica"}
+    if g > PEG_CRESC_MAX:
+        vezes = f"{p[-1][1] / p[0][1]:.1f}".replace(".", ",")
+        return {**saida, "motivo": f"Base inicial muito baixa: o lucro multiplicou {vezes}x no período, e o crescimento ao ano não serve para o PEG"}
+    if pl is None or pl <= 0:
+        return {**saida, "motivo": "Sem P/L contábil de fonte oficial"}
+    return {**saida, "peg": pl / g}
+
+
 def veredito(peg_futuro: float | None, receita: float | None, status_prejuizo: str,
-             lucro_futuro: float | None = None) -> dict:
+             lucro_futuro: float | None = None, ciclica: bool = False) -> dict:
     """Cor e frase do modo Lynch.
+
+    `ciclica` (lucro oscilando no período do PEG realizado): PEG baixo pode ser pico de ciclo, então
+    nunca fica verde - cai para amarelo com esse motivo.
 
     Vermelho: PEG > 2, receita caindo, lucro estimado em queda ou prejuízo recorrente.
     Verde:    PEG < 1 e receita crescendo mais de 10%.
@@ -76,6 +124,9 @@ def veredito(peg_futuro: float | None, receita: float | None, status_prejuizo: s
         return {"cor": "cinza", "titulo": "Sem PEG - Sem estimativa no Yahoo para este ativo", "motivo": ""}
     if peg_futuro > 2:
         return {"cor": "vermelho", "titulo": "Lynch não compra", "motivo": "PEG maior que 2."}
+    if peg_futuro < 1 and receita is not None and receita > 10 and ciclica:
+        return {"cor": "amarelo", "titulo": "Lynch fica de olho",
+                "motivo": "PEG menor que 1, mas o lucro é cíclico: PEG baixo pode ser pico do ciclo."}
     if peg_futuro < 1 and receita is not None and receita > 10:
         return {"cor": "verde", "titulo": "Lynch aprova", "motivo": "PEG menor que 1 e receita crescendo mais de 10%."}
     motivo = "PEG entre 1 e 2." if peg_futuro >= 1 else "PEG menor que 1, mas a receita cresce pouco."

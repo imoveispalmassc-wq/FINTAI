@@ -408,8 +408,9 @@ function montar(root, d) {
         : v.cor === 'vermelho' ? `Não compra pelo crescimento, qualquer que seja o preço. O preço está na ${zona}.`
         : `Sem PEG para avaliar o crescimento. O preço está na ${zona}.`;
       const stV = { verde: 'bom', vermelho: 'ruim' }[v.cor] || 'neutro';
-      extra = `<div class="lynch-linha"><span class="st ${stV}">${v.titulo}</span>${ex('lucroLongo') || ex('receitaProx')}
-        ${tem(d.lynch.pegFuturo) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} / Crescimento ${f(d.lynch.futuro.lucroLongo, 1)}% = ${f(d.lynch.pegFuturo)}</div>` : ''}
+      const PR = d.lynch.pegRealizado || {};
+      extra = `<div class="lynch-linha"><span class="st ${stV}">${v.titulo}</span>
+        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}) = ${f(PR.peg)}</div>` : ''}
         <div class="destaque">${conclusao}</div></div>`;
     } else {
       const sm = d.simons, hA = sm.histAtual;
