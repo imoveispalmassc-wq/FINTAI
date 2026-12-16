@@ -6,7 +6,7 @@
       "link": "https://www.sec.gov/files/company_tickers.json"
     },
     "cvm": {
-      "texto": "Códigos da lista enviada pelo usuário (15/12/2026), ainda NÃO conferidos contra o cadastro oficial (https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv indisponível na conferência). ALUP11 fora: a origem trazia 021490, o mesmo de TIMS3, e o código oficial da Alupar não foi confirmado. TIMS3 = 021490 também precisa de conferência (indício: a página da TIM na B3 usa o código 24929). Este arquivo não é lido para buscar documento: o robô acha a empresa pelo ticker (SEC: company_tickers.json; CVM: FCA).",
+      "texto": "Códigos da lista enviada pelo usuário em 15/12/2026, com 8 correções informadas pelo usuário em 16/12/2026 (TIMS3=024929, RENT3=019739, SUZB3=013986, PRIO3=022187, ELET3=002437, EQTL3=020010, ENGI11=015253, CMIG4=002453) e ALUP11=021490 incluída pelo usuário (o 021490 estava antes, por engano, também na TIMS3). Ainda NÃO conferidos contra o cadastro oficial da CVM (CSV indisponível nesta sessão): `conferido: false`. Este arquivo não é lido para buscar documento: o robô acha a empresa pelo ticker (CVM: FCA).",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv"
     }
   },
@@ -633,7 +633,7 @@
       "conferido": false
     },
     "RENT3": {
-      "codigo_cvm": "024813",
+      "codigo_cvm": "019739",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
@@ -651,7 +651,7 @@
       "conferido": false
     },
     "SUZB3": {
-      "codigo_cvm": "009067",
+      "codigo_cvm": "013986",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
@@ -710,7 +710,7 @@
       "conferido": false
     },
     "PRIO3": {
-      "codigo_cvm": "027740",
+      "codigo_cvm": "022187",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
@@ -722,19 +722,19 @@
       "conferido": false
     },
     "ELET3": {
-      "codigo_cvm": "027472",
+      "codigo_cvm": "002437",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
     "EQTL3": {
-      "codigo_cvm": "025577",
+      "codigo_cvm": "020010",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
     "ENGI11": {
-      "codigo_cvm": "005576",
+      "codigo_cvm": "015253",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
@@ -746,7 +746,7 @@
       "conferido": false
     },
     "CMIG4": {
-      "codigo_cvm": "020303",
+      "codigo_cvm": "002453",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
@@ -758,7 +758,7 @@
       "conferido": false
     },
     "TIMS3": {
-      "codigo_cvm": "021490",
+      "codigo_cvm": "024929",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
@@ -874,6 +874,12 @@
     },
     "CSMG3": {
       "codigo_cvm": "019445",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "conferido": false
+    },
+    "ALUP11": {
+      "codigo_cvm": "021490",
+      "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },

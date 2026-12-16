@@ -23,16 +23,19 @@ ATUAIS = ["BBAS3", "ADM", "HSIC", "ACM", "XP", "PETR4", "AAPL", "NVDA", "TGT", "
 # da lista, já existiam no app (fila de não validados / banco / contábil): não entram no acompanhamento
 JA_EXISTIAM = {"AMD", "INTC", "ARM", "MU", "ASML", "NVO", "SNDK",
                "MGLU3", "SUZB3", "BBDC4", "SANB11", "BPAC11", "PSSA3", "TAEE11", "CSMG3", "ALOS3", "LREN3"}
-FORA = {"ALUP11", "GOLL4", "CRFB3", "WBD", "JFRO", "INFA"}
+FORA = {"GOLL4", "CRFB3", "WBD", "JFRO", "INFA"}
+# códigos CVM informados/corrigidos pelo usuário em 16/12/2026 (ALUP11 incluída com 021490)
+CORRIGIDOS = {"TIMS3": "024929", "RENT3": "019739", "SUZB3": "013986", "PRIO3": "022187", "ELET3": "002437",
+              "EQTL3": "020010", "ENGI11": "015253", "CMIG4": "002453", "ALUP11": "021490"}
 
 
 def test_contagem_da_lista():
     assert len(SEC) == 123                       # 123 SEC da lista
-    assert len(CVM) == 51                        # 52 CVM da lista, menos ALUP11 (código não confirmado)
+    assert len(CVM) == 52                        # 52 CVM da lista (ALUP11 incluída em 16/12/2026)
     novos_sec = [t for t, r in SEC.items() if "desde" in r]
     novos_cvm = [t for t, r in CVM.items() if "desde" in r]
-    assert len(novos_sec) == 123 - 7 and len(novos_cvm) == 52 - 10 - 1
-    assert len(TICKERS) == len(ATUAIS) + len(novos_sec) + len(novos_cvm) == 176
+    assert len(novos_sec) == 123 - 7 and len(novos_cvm) == 52 - 10
+    assert len(TICKERS) == len(ATUAIS) + len(novos_sec) + len(novos_cvm) == 177
 
 
 def test_sem_ticker_cik_ou_codigo_cvm_duplicado():
@@ -50,10 +53,18 @@ def test_formato_dos_codigos():
     assert all(r.get("desde") in (None, "15/12/2026") for r in [*SEC.values(), *CVM.values()])
 
 
-def test_alup11_e_pendentes_ficam_fora():
+def test_pendentes_ficam_fora():
     for t in FORA:
         assert t not in SEC and t not in CVM and t not in TICKERS, t
-    assert "021490" not in [r["codigo_cvm"] for t, r in CVM.items() if t != "TIMS3"]
+
+
+def test_codigos_cvm_corrigidos_pelo_usuario():
+    """16/12/2026: 021490 é da Alupar (ALUP11), não da TIM; TIMS3 = 024929. Mais 7 correções."""
+    for t, codigo in CORRIGIDOS.items():
+        assert CVM[t]["codigo_cvm"] == codigo, t
+    assert [t for t, r in CVM.items() if r["codigo_cvm"] == "021490"] == ["ALUP11"]
+    assert "ALUP11" in TICKERS and CVM["ALUP11"]["desde"] == "15/12/2026"
+    assert "SUZB3" not in TICKERS            # já existia (fila): só o código muda, não entra no acompanhamento
 
 
 def test_uma_so_fonte_da_verdade():
@@ -79,7 +90,7 @@ def test_empresas_atuais_intactas():
 
 def test_datas_de_inclusao_so_para_quem_entrou_pela_lista():
     inc = fg.datas_de_inclusao(CODIGOS)
-    assert len(inc) == 157 and set(inc.values()) == {dt.date(2026, 12, 15)}
+    assert len(inc) == 158 and set(inc.values()) == {dt.date(2026, 12, 15)}
     assert not set(inc) & (set(ATUAIS) | JA_EXISTIAM)
 
 

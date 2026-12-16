@@ -228,7 +228,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Lista ampliada (15/12/2026):** ticker com `desde` em `utils/empresas_codigos.json` entrou no
   acompanhamento nessa data. Documento oficial ANTERIOR a ela nunca vira PR, aviso nem projeção
   inicial (`segurar_retroativo`): só fica como visto. Código CVM/CIK nunca se repete entre tickers
-  (teste em `tests/test_lista_ampliada.py`); código não confirmado na fonte oficial = ticker fora.
+  (teste em `tests/test_lista_ampliada.py`). Código CVM sem conferência oficial fica com
+  `conferido: false` (o robô acha a empresa pelo ticker, nunca pelo código).
 - **Banco automático na fila** (pedido pelo usuário em 04/12/2026, `utils/fetch_banco.py`): todo
   ticker da fila é checado pela indústria do Yahoo (`utils.banco.eh_banco`); se for banco, o robô
   busca sozinho nos documentos oficiais da CVM os mesmos campos já cadastrados manualmente para
