@@ -114,3 +114,21 @@ def test_tela_mostra_periodo_fonte_e_aviso():
                    "Lucro cíclico:", "Crescimento passado não garante crescimento futuro."):
         assert trecho in js
     assert "pegYahoo" not in js and "pegFuturo" not in js and "PEG (Yahoo)" not in js
+
+
+def test_sem_peg_desabilita_a_aba_crescimento():
+    # pedido do usuário (16/12/2026): sem PEG oficial, botão Crescimento desabilitado + motivo
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "if (modo === 'lynch' && !crescimentoOk) modo = 'graham';" in js
+    assert "bCresc.disabled = true" in js and "if (b.disabled) return;" in js
+    assert "Crescimento indisponível: sem PEG com dado oficial" in js
+    # a escolha salva não é apagada (o próximo ticker com PEG abre em Crescimento)
+    trecho = js.split("const crescimentoOk")[1].split("let aoMudarModo")[0]
+    assert "sessionStorage.setItem" not in trecho
+    # 2ª metade segue a mesma regra, com o mesmo dado
+    from pathlib import Path
+    fundo = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
+    assert "modoInicial === 'lynch' && (pegR.peg === null || pegR.peg === undefined)" in fundo
+    html = (Path(__file__).resolve().parents[1] / "tela" / "detalhe.html").read_text(encoding="utf-8")
+    assert 'id="modo-aviso" hidden' in html

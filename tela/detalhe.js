@@ -352,6 +352,20 @@ function montar(root, d) {
   let modo = 'graham';
   try { modo = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'graham';
+  /* Aba Crescimento só com PEG (pedido do usuário, 16/12/2026): sem PEG com dado oficial, o botão
+     fica desabilitado e o motivo aparece logo abaixo. Modo salvo "lynch" cai no Conservador SÓ
+     nesta tela - não grava, então o próximo ticker com PEG abre de novo em Crescimento. A 2ª metade
+     (tela/detalhe_fundo.js) aplica a mesma regra com o mesmo dado. */
+  const pegR = (d.lynch && d.lynch.pegRealizado) || {};
+  const crescimentoOk = pegR.peg !== null && pegR.peg !== undefined;
+  if (modo === 'lynch' && !crescimentoOk) modo = 'graham';
+  if (!crescimentoOk) {
+    const motivoSemPeg = `Crescimento indisponível: sem PEG com dado oficial${pegR.motivo ? ` (${pegR.motivo})` : ''}.`;
+    const bCresc = root.querySelector('.modos button[data-modo="lynch"]');
+    if (bCresc) { bCresc.disabled = true; bCresc.setAttribute('aria-disabled', 'true'); bCresc.title = motivoSemPeg; }
+    const avisoModo = $('modo-aviso');
+    if (avisoModo) { avisoModo.textContent = motivoSemPeg; avisoModo.hidden = false; }
+  }
   let aoMudarModo = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
@@ -496,6 +510,7 @@ function montar(root, d) {
     document.dispatchEvent(new CustomEvent('fintai-modo-mudou', { detail: { modo } }));
   }
   root.querySelectorAll('.modos button').forEach(b => { b.onclick = () => {
+    if (b.disabled) return;
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
     renderModo();

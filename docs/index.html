@@ -313,6 +313,8 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .modos { display: flex; gap: 10px; width: 100%; }
 .modos button { flex: 1; padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--suave); background: var(--card); border: 1px solid var(--borda); }
 .modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); font-weight: 700; border-color: var(--claro); }
+.modos button:disabled { opacity: .4; cursor: not-allowed; border-style: dashed; }
+.modo-aviso { margin: -2px 0 0; text-align: center; max-width: 520px; }
 .fonte-rodape { color: var(--suave); font-size: 12px; text-align: center; margin: 28px 0 0; }
 .duas-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .duas-col .card { min-width: 0; }
@@ -467,6 +469,7 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
       <button data-modo="lynch" aria-pressed="false">CRESCIMENTO</button>
       <button data-modo="simons" aria-pressed="false">QUANTITATIVO</button>
     </div>
+    <div class="nota modo-aviso" id="modo-aviso" hidden></div>
   </div>
   <div id="selo-fund-topo"></div>
   <div id="alerta-risco-topo"></div>
@@ -859,6 +862,20 @@ function montar(root, d) {
   let modo = 'graham';
   try { modo = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'graham';
+  /* Aba Crescimento só com PEG (pedido do usuário, 16/12/2026): sem PEG com dado oficial, o botão
+     fica desabilitado e o motivo aparece logo abaixo. Modo salvo "lynch" cai no Conservador SÓ
+     nesta tela - não grava, então o próximo ticker com PEG abre de novo em Crescimento. A 2ª metade
+     (tela/detalhe_fundo.js) aplica a mesma regra com o mesmo dado. */
+  const pegR = (d.lynch && d.lynch.pegRealizado) || {};
+  const crescimentoOk = pegR.peg !== null && pegR.peg !== undefined;
+  if (modo === 'lynch' && !crescimentoOk) modo = 'graham';
+  if (!crescimentoOk) {
+    const motivoSemPeg = `Crescimento indisponível: sem PEG com dado oficial${pegR.motivo ? ` (${pegR.motivo})` : ''}.`;
+    const bCresc = root.querySelector('.modos button[data-modo="lynch"]');
+    if (bCresc) { bCresc.disabled = true; bCresc.setAttribute('aria-disabled', 'true'); bCresc.title = motivoSemPeg; }
+    const avisoModo = $('modo-aviso');
+    if (avisoModo) { avisoModo.textContent = motivoSemPeg; avisoModo.hidden = false; }
+  }
   let aoMudarModo = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
@@ -1987,6 +2004,7 @@ function montar(root, d) {
     document.dispatchEvent(new CustomEvent('fintai-modo-mudou', { detail: { modo } }));
   }
   root.querySelectorAll('.modos button').forEach(b => { b.onclick = () => {
+    if (b.disabled) return;
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
     renderModo();
@@ -2304,6 +2322,9 @@ function montar(root, d) {
   let modoInicial = 'graham';
   try { modoInicial = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'graham';
+  // mesma regra da 1ª metade (tela/detalhe.js): sem PEG oficial a aba Crescimento fica desabilitada
+  const pegR = (d.lynch && d.lynch.pegRealizado) || {};
+  if (modoInicial === 'lynch' && (pegR.peg === null || pegR.peg === undefined)) modoInicial = 'graham';
   aplicarModo(modoInicial);
   const aoMudarModo = e => aplicarModo(e.detail.modo);
   document.addEventListener('fintai-modo-mudou', aoMudarModo);

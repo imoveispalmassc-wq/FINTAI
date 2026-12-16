@@ -300,6 +300,9 @@ function montar(root, d) {
   let modoInicial = 'graham';
   try { modoInicial = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'graham';
+  // mesma regra da 1ª metade (tela/detalhe.js): sem PEG oficial a aba Crescimento fica desabilitada
+  const pegR = (d.lynch && d.lynch.pegRealizado) || {};
+  if (modoInicial === 'lynch' && (pegR.peg === null || pegR.peg === undefined)) modoInicial = 'graham';
   aplicarModo(modoInicial);
   const aoMudarModo = e => aplicarModo(e.detail.modo);
   document.addEventListener('fintai-modo-mudou', aoMudarModo);
