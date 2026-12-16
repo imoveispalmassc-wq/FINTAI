@@ -480,18 +480,38 @@ def _periodo_atual(hoje: dt.date) -> str:
     return f"{tri}T{ano % 100:02d}"
 
 
+TETO_PAGO_BIBLIOTECA = 20   # chamadas pagas por execução p/ tickers NOVOS (Perplexity + Claude = 2 por ticker)
+PRAZO_BIBLIOTECA_MIN = 12   # job de 20 min (inclui pytest e o PR)
+
+
 def atualizar_tickers(tickers: list[str], campo: str = "lpa_atual", hoje: dt.date | None = None, *,
                       caminho: Path = ARQ_BIBLIOTECA, buscar_externo=None,
-                      chamar_perplexity=None, chamar_claude=None) -> list[dict]:
+                      chamar_perplexity=None, chamar_claude=None,
+                      novos: set[str] | None = None, teto=None, prazo=None) -> list[dict]:
     """Roda pelo workflow novo (biblioteca-perplexity.yml): para cada ticker, biblioteca primeiro,
     rede depois (`obter`) - sem inventar nada quando nenhuma fonte (biblioteca/externa/Perplexity)
     tem o dado. `buscar_externo`, quando passado, entra ANTES da Perplexity (ex.: as mesmas
     funções de SEC/CVM que o resto do projeto já usa) - None aqui pula direto pra Perplexity, que
     é o alvo específico da Issue #48, item 8."""
+    # lotes (utils/lotes.py, 16/12/2026): `novos`/`teto`/`prazo` só valem para ticker NOVO da lista
+    # ampliada - atual nunca é pulado. Sem eles (chamada direta, testes, --ticker), tudo como antes.
     hoje = hoje or dt.date.today()
     periodo = _periodo_atual(hoje)
+    novos = novos or set()
     resultados = []
     for ticker in tickers:
+        novo = ticker.upper() in novos
+        if novo and prazo is not None and prazo.esgotado():
+            log.info("biblioteca: prazo esgotado - tickers novos restantes ficam para o próximo lote")
+            break
+        if teto is not None and not buscar_na_biblioteca(ticker, campo, hoje, dados=_ler(caminho)):
+            if not teto.pode(novo, 2):
+                log.info("biblioteca: %s fica para o próximo lote (teto de %d chamadas pagas atingido)",
+                         ticker, teto.maximo)
+                resultados.append({"ticker": ticker, "campo": campo, "achado": False, "valor": None,
+                                   "adiado": True})
+                continue
+            teto.usar(2)
         try:
             achado = obter(ticker, campo, periodo, hoje, caminho=caminho, buscar_externo=buscar_externo,
                            chamar_perplexity=chamar_perplexity, chamar_claude=chamar_claude)
@@ -584,7 +604,15 @@ def main(argv: list[str] | None = None) -> int:
             if not tickers:
                 log.error("biblioteca: %s não está em %s", alvo, args.tickers)
                 return 1
-        resultados = atualizar_tickers(tickers, args.campo)
+        if args.ticker:
+            resultados = atualizar_tickers(tickers, args.campo)
+        else:
+            from utils.lotes import Prazo, TetoPago, ordem_de_execucao
+            hoje = dt.date.today()
+            tickers, novos_hoje = ordem_de_execucao(tickers, hoje)
+            resultados = atualizar_tickers(tickers, args.campo, hoje, novos=novos_hoje,
+                                           teto=TetoPago.do_ambiente(TETO_PAGO_BIBLIOTECA),
+                                           prazo=Prazo.do_ambiente(PRAZO_BIBLIOTECA_MIN))
         achados = sum(r["achado"] for r in resultados)
         log.info("biblioteca: %d ticker(s) processado(s), %d com dado novo/confirmado", len(resultados), achados)
         return 0

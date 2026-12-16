@@ -452,10 +452,20 @@ def _avisar_divergencia_ttm(ticker: str, prev: dict, ttm: dict, docs: list[dict]
         doc_mais_novo=max(docs, key=lambda d: d["data"]); base="[Ajustado]" if ttm.get("lpa_tipo")=="ajustado" else "contábil"
         divergencia.abrir_issue_divergencia(ticker=ticker, campo="lpa_ttm", salvo=prev.get("lpa_ttm"), novo=ttm.get("lpa_ttm"), fonte=f"{doc_mais_novo.get('form', 'documento')} de {doc_mais_novo['data']}", link=doc_mais_novo.get("link"), data_hora=ttm.get("last_updated") or "", base=base)
     except Exception as e: print(f"AVISO: divergência {ticker} ({e.__class__.__name__}: {e})", file=sys.stderr)
-def executar(base: Path, hoje: date, fontes: Any) -> int:
+PRAZO_TTM_MIN = 30   # job de 40 min (inclui pytest, revisão e o PR)
+def _lotes():
+    try: import utils.lotes as lotes
+    except ImportError: import lotes  # rodando como `python utils/ttm_auto.py` (utils/ no sys.path)
+    return lotes
+def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
     arq_tickers=base/"guidance_tickers.json"; arq_last=base/"last_run.json"; arq_saida=base/"ttm_diario.json"
     tickers=[t.strip().upper() for t in ler_json(arq_tickers, []) if str(t).strip()]
     if not tickers: print("ERRO: guidance_tickers.json vazio.", file=sys.stderr); return 1
+    # lotes (utils/lotes.py, 16/12/2026): atuais primeiro e sem mudança nenhuma (erro de rede de atual
+    # continua travando a gravação, como sempre); ticker NOVO da lista ampliada só no lote do dia, só
+    # dentro do prazo, e erro dele vira aviso (o ticker fica de fora) - nunca trava o TTM dos atuais.
+    lotes=_lotes(); tickers, novos_hoje=lotes.ordem_de_execucao(tickers, hoje, novos=lotes.novos_da_lista(base/"empresas_codigos.json"))
+    prazo=prazo or lotes.Prazo.do_ambiente(PRAZO_TTM_MIN); avisos: list[str]=[]
     last_run=ler_last_run(arq_last, hoje); dias=dias_faltantes(last_run, hoje)
     if not dias: print(f"Nada a fazer: last_run = {last_run.isoformat()} (hoje = {hoje.isoformat()})."); return 0
     print(f"Catch-up: last_run={last_run.isoformat()} -> processando {', '.join(d.isoformat() for d in dias)} para {len(tickers)} tickers.")
@@ -466,6 +476,7 @@ def executar(base: Path, hoje: date, fontes: Any) -> int:
         try: usd=fontes.dolar(dia) or {}
         except ErroRede as e: erros.append(f"{dia} dólar: {e}"); usd={}
         for t in tickers:
+            if t in novos_hoje and prazo.esgotado(): avisos.append(f"{dia} {t}: prazo esgotado, fica para o próximo lote"); continue
             try:
                 docs=fontes.documentos_novos(t, dia); prev=ultimo.get(t)
                 if _precisa_recalcular(prev, docs):
@@ -484,7 +495,13 @@ def executar(base: Path, hoje: date, fontes: Any) -> int:
                 pl, obs=calcular_pl(reg, usd.get("usd_brl")); reg["pl"]=pl; reg["pl_status"]=status_pl(reg)
                 if obs: reg["pendencias"]=list(reg.get("pendencias") or [])+[obs]
                 reg["dias_catchup"]=len(dias); reg["gerado_em"]=gerado_em; reg=validar_registro(reg); novos.append(reg); ultimo[t]=reg
-            except ErroRede as e: erros.append(f"{dia} {t}: {e}")
+            except ErroRede as e:
+                if t in novos_hoje: avisos.append(f"{dia} {t}: {e}")
+                else: erros.append(f"{dia} {t}: {e}")
+            except Exception as e:
+                if t not in novos_hoje: raise
+                avisos.append(f"{dia} {t}: {e.__class__.__name__}: {e}")
+    for a in avisos: print("AVISO (ticker novo, fica para o próximo lote): "+a, file=sys.stderr)
     if erros:
         print("FALHOU — nada gravado; last_run mantido.", file=sys.stderr)
         for e in erros: print("  - "+e, file=sys.stderr)

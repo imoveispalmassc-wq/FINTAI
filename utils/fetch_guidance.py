@@ -198,6 +198,24 @@ def _confere(a: float, b: float, texto: str, trecho: str, faixas_do_documento) -
     return None
 
 
+class TetoPagoAtingido(Exception):
+    """Ticker NOVO (lista ampliada) sem saldo de chamada paga nesta execução (utils/lotes.py): o ticker é
+    interrompido ANTES da chamada e sem gravar o documento como visto - ele é lido no próximo lote."""
+
+
+# definidos por planejar() a cada execução/ticker; None = sem teto (chamada direta, testes, fila pública)
+_TETO_CLAUDE = None
+_TICKER_NOVO = False
+
+
+def _cobrar_chamada_paga() -> None:
+    if _TETO_CLAUDE is None:
+        return
+    if not _TETO_CLAUDE.pode(_TICKER_NOVO):
+        raise TetoPagoAtingido(f"teto de {_TETO_CLAUDE.maximo} chamada(s) paga(s) da execução atingido")
+    _TETO_CLAUDE.usar()
+
+
 def ler_com_claude(pdf: bytes | None, texto: str, ano_alvo: int, origem: str, chamar=None) -> dict | None:
     """2ª camada: pede à API do Claude o guidance em JSON (lucro_min, lucro_max, lpa_min, lpa_max, payout, trecho,
     pagina). A chave vem só de ANTHROPIC_API_KEY (Secret do GitHub) e nunca vai para o log.
@@ -206,6 +224,7 @@ def ler_com_claude(pdf: bytes | None, texto: str, ano_alvo: int, origem: str, ch
         if not os.environ.get("ANTHROPIC_API_KEY"):
             log.info("  sem ANTHROPIC_API_KEY: leitura pela API do Claude desligada")
             return None
+        _cobrar_chamada_paga()
         import anthropic
 
         client = anthropic.Anthropic()
@@ -314,7 +333,25 @@ def _get(url: str, **kw):
     return r
 
 
+# Cache que vale só durante UMA execução do robô (planejar / outlook trimestral, utils/lotes.py): a lista
+# de tickers da SEC e o FCA da CVM são os mesmos para todos os tickers - sem isto, cada ticker baixava
+# tudo de novo. Fora dessas execuções (app, fila, testes) é None e nada muda. Erro nunca vai pro cache.
+_CACHE_EXECUCAO: dict | None = None
+
+
+def _em_cache(chave: tuple, buscar):
+    if _CACHE_EXECUCAO is None:
+        return buscar()
+    if chave not in _CACHE_EXECUCAO:
+        _CACHE_EXECUCAO[chave] = buscar()
+    return _CACHE_EXECUCAO[chave]
+
+
 def _csv_do_zip(url: str, nome_contem: str) -> list[dict]:
+    return _em_cache(("zip", url, nome_contem), lambda: _csv_do_zip_sem_cache(url, nome_contem))
+
+
+def _csv_do_zip_sem_cache(url: str, nome_contem: str) -> list[dict]:
     z = zipfile.ZipFile(io.BytesIO(_get(url).content))
     nome = next(n for n in z.namelist() if nome_contem in n)
     with z.open(nome) as f:
@@ -707,7 +744,7 @@ def tickers_sec(cab: dict) -> dict:
     É a mesma lista para qualquer ticker: quem chama isto repetidas vezes seguidas (ex. o app, a
     cada ticker dos EUA digitado) deve cachear o resultado e passar em `mapa`, em vez de baixar o
     arquivo inteiro de novo a cada ticker."""
-    return _get_sec(f"{SEC_ARQUIVOS}/files/company_tickers.json", cab).json()
+    return _em_cache(("sec_tickers",), lambda: _get_sec(f"{SEC_ARQUIVOS}/files/company_tickers.json", cab).json())
 
 
 def cik_do_ticker(ticker: str, cab: dict, mapa: dict | None = None) -> tuple[str, str] | None:
@@ -974,7 +1011,8 @@ def atualizar_outlook_trimestral_eua(tickers: list[str] | None = None, *, cabeca
                                      buscar_cik=cik_do_ticker, buscar_docs=documentos_sec,
                                      ler_anexo=anexo_sec, buscar_taxas=taxa_cambio_historica_eur_usd,
                                      buscar_proximo_anuncio=proximo_anuncio_eua,
-                                     agora: dt.datetime | None = None, max_docs: int = 3) -> dict[str, dict]:
+                                     agora: dt.datetime | None = None, max_docs: int = 3,
+                                     prazo=None) -> dict[str, dict]:
     """Guidance TRIMESTRAL (receita, margem, LPA do próximo trimestre) de cada ticker dos EUA já
     cadastrado em guidance_tickers.json OU já travado em queue_nao_validado.json (sem guidance ANUAL
     confirmado) - só informativo (ver extrair_outlook_trimestral_eua: não participa do P/L nem do
@@ -984,10 +1022,27 @@ def atualizar_outlook_trimestral_eua(tickers: list[str] | None = None, *, cabeca
     mais recentes de cada ticker até achar um com a tabela de outlook; sem achar em nenhum, mantém o
     que já estava gravado (uma tentativa sem sucesso nunca apaga um valor bom). Grava em
     utils/guidance_trimestral_eua.json e devolve a tabela completa (gravada ou não)."""
+    from utils.lotes import Prazo, ordem_de_execucao
+    novos_hoje: set[str] = set()
     if tickers is None:
         candidatos = set(_ler_json(ARQ_TICKERS, [])) | set(_ler_json(ARQ_NAO_VALIDADO, {}))
-        tickers = [t.strip().upper() for t in candidatos
-                   if not re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", t.strip().upper())]
+        tickers = sorted(t.strip().upper() for t in candidatos
+                         if not re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", t.strip().upper()))
+        # lotes (utils/lotes.py): atuais primeiro, depois o lote de novos do dia
+        tickers, novos_hoje = ordem_de_execucao(tickers, (agora or dt.datetime.now(BRASILIA)).date(),
+                                                novos=set(datas_de_inclusao()))
+    prazo = prazo or Prazo.do_ambiente(PRAZO_OUTLOOK_MIN)
+    global _CACHE_EXECUCAO
+    cache_anterior, _CACHE_EXECUCAO = _CACHE_EXECUCAO, ({} if _CACHE_EXECUCAO is None else _CACHE_EXECUCAO)
+    try:
+        return _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar_docs, ler_anexo,
+                                  buscar_taxas, buscar_proximo_anuncio, agora, max_docs)
+    finally:
+        _CACHE_EXECUCAO = cache_anterior
+
+
+def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar_docs, ler_anexo, buscar_taxas,
+                       buscar_proximo_anuncio, agora, max_docs) -> dict[str, dict]:
     tab = _ler_json(ARQ_OUTLOOK_TRI, {})
     cab = cabecalho()
     if not cab:
@@ -996,6 +1051,9 @@ def atualizar_outlook_trimestral_eua(tickers: list[str] | None = None, *, cabeca
     agora = agora or dt.datetime.now(BRASILIA)
     mudou = False
     for t in tickers:
+        if t in novos_hoje and prazo.esgotado():
+            log.info("outlook trimestral: prazo esgotado - tickers novos restantes ficam para o próximo lote")
+            break
         try:
             empresa = buscar_cik(t, cab)
         except Exception as e:  # noqa: BLE001
@@ -2019,10 +2077,30 @@ def segurar_retroativo(item: dict, ini: dict | None, desde: dt.date) -> tuple[di
     return item, ini
 
 
-def planejar(hoje: dt.date | None = None) -> list[dict]:
+PRAZO_OUTLOOK_MIN = 6       # passo seguinte do mesmo job de 30 min
+TETO_PAGO_GUIDANCE = 30     # chamadas à API do Claude por execução para tickers NOVOS (atuais: sem limite)
+PRAZO_GUIDANCE_MIN = 15     # o job inteiro tem 30 min (planejar + outlook + publicar + PR do TTM)
+
+
+def planejar(hoje: dt.date | None = None, *, prazo=None, teto=None) -> list[dict]:
+    global _TETO_CLAUDE, _TICKER_NOVO
+    from utils.lotes import Prazo, TetoPago, ordem_de_execucao
     hoje = hoje or dt.date.today()
-    tickers = [t.strip().upper() for t in _ler_json(ARQ_TICKERS, [])]
     inclusao = datas_de_inclusao()
+    tickers, novos_hoje = ordem_de_execucao([t.strip().upper() for t in _ler_json(ARQ_TICKERS, [])], hoje,
+                                            novos=set(inclusao))
+    prazo = prazo or Prazo.do_ambiente(PRAZO_GUIDANCE_MIN)
+    _TETO_CLAUDE = teto or TetoPago.do_ambiente(TETO_PAGO_GUIDANCE)
+    global _CACHE_EXECUCAO
+    _CACHE_EXECUCAO = {}
+    try:
+        return _planejar(hoje, tickers, novos_hoje, inclusao, prazo)
+    finally:
+        _TETO_CLAUDE, _TICKER_NOVO, _CACHE_EXECUCAO = None, False, None
+
+
+def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao: dict, prazo) -> list[dict]:
+    global _TICKER_NOVO
     auto = _ler_json(ARQ_AUTO, {})
     vistos_por_ticker = _ler_json(ARQ_VISTOS, {})
     iniciais = _ler_json(ARQ_INICIAL, {})
@@ -2034,15 +2112,26 @@ def planejar(hoje: dt.date | None = None) -> list[dict]:
         manuais = {}
     plano = []
     for t in tickers:
+        _TICKER_NOVO = t in novos_hoje
+        if _TICKER_NOVO and prazo.esgotado():
+            log.info("prazo do robô esgotado: tickers novos restantes ficam para o próximo lote (o que já rodou é gravado)")
+            break
         log.info("%s", t)
         vistos = set(vistos_por_ticker.get(t, []))
+        adiado = False
         try:
             # base da trava de 20%: o guidance que o app mostra (cadastro manual ganha do automático)
             item = planejar_ticker(t, hoje, auto.get(t), vistos, referencia=manuais.get(t) or auto.get(t))
+        except TetoPagoAtingido as e:
+            adiado = True
+            item = {"ticker": t, "acao": "adiado", "motivo": f"{e}: fica para o próximo lote", "novo": None,
+                    "anterior": auto.get(t)}
         except Exception as e:  # noqa: BLE001 - um ticker com erro não derruba os outros
             item = {"ticker": t, "acao": "erro", "motivo": f"{e.__class__.__name__}: {e}", "novo": None, "anterior": auto.get(t)}
         try:
-            ini = planejar_inicial(t, hoje, iniciais)
+            ini = None if adiado else planejar_inicial(t, hoje, iniciais)
+        except TetoPagoAtingido:
+            ini = None
         except Exception as e:  # noqa: BLE001
             ini = {"ano": ano_alvo(t, hoje), "novo": None, "motivo": f"{e.__class__.__name__}: {e}"}
         if t in inclusao:
@@ -2063,7 +2152,8 @@ def planejar(hoje: dt.date | None = None) -> list[dict]:
         if ini:
             item["inicial"] = ini
             log.info("  projeção inicial %s: %s", ini["ano"], "achada" if ini["novo"] else ini["motivo"])
-        vistos_por_ticker[t] = sorted(vistos)[-50:]
+        if not adiado:                               # adiado: documento não lido continua "não visto"
+            vistos_por_ticker[t] = sorted(vistos)[-50:]
         if item["acao"] == "pr":
             item["ja_avisado"] = ja_avisado(registro, item)
         for tr in item.get("travas", []):

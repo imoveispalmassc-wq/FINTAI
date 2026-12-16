@@ -38,6 +38,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
+| `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
@@ -347,6 +348,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   LINK + PÁGINA; sem os dois, não salva e não mostra. Contábil e ajustado em campos separados.
 - Divergência: robô que acha número diferente do salvo abre Issue "Divergência: TICKER"; a revisão
   reusa as mesmas 4 travas.
+- **Lotes (16/12/2026, `utils/lotes.py`)**: guidance, outlook trimestral, biblioteca e TTM rodam
+  primeiro TODOS os tickers atuais (sem `desde`), sem limite novo; depois só o lote do dia de tickers
+  novos (`FINTAI_LOTE_NOVOS`, padrão 20, rodízio pela data). Chamada paga (Claude/Perplexity) de
+  ticker novo só com saldo no teto da execução (`FINTAI_TETO_PAGO`); passado o prazo
+  (`FINTAI_PRAZO_MIN`), nenhum novo começa e o robô grava o que fez. Novo adiado não fica como
+  "visto"; erro de ticker novo no TTM vira aviso e nunca trava o TTM dos atuais.
 
 ### 6.1 Revisão cruzada: um revisa o outro, no final um decide
 
