@@ -27,6 +27,7 @@ import tela.series
 import tela.modos
 import tela.alerta_fundamentos
 import tela.dados
+import tela.montagem_js
 import utils.banco
 import utils.biblioteca
 import utils.contabil_br_leitura
@@ -51,11 +52,12 @@ for _modulo in (utils.formato, utils.banco, utils.biblioteca, utils.banco_biblio
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
                 components.retorno_chart, calculos, tela.series, tela.modos, tela.alerta_fundamentos,
-                tela.dados):
+                tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
 from calculos import calcular, normalizar_ticker, retorno_periodo
 from tela.dados import montar
+from tela.montagem_js import expandir
 from utils.benchmarks import retornos_brasil
 from utils.percentile import zonas
 
@@ -141,7 +143,8 @@ _PASTA = Path(__file__).parent / "tela"
 _CSS_DETALHE = (_PASTA / "detalhe.css").read_text(encoding="utf-8")
 
 def _js_com_marca_de_build(caminho: Path) -> str:
-    return f"window.FINTAI_BUILD = {VERSAO_DEPLOY!r};\n" + caminho.read_text(encoding="utf-8")
+    # expandir(): troca cada `//@incluir` pelo fragmento (tela/montagem_js.py) - mesmo texto de antes da quebra
+    return f"window.FINTAI_BUILD = {VERSAO_DEPLOY!r};\n" + expandir(caminho.read_text(encoding="utf-8"))
 
 tela_detalhe = st.components.v2.component(
     "fintai_detalhe",

@@ -7,8 +7,10 @@ depois ou que volte a duplicar selo/barra/card."""
 import re
 from pathlib import Path
 
+from tela.montagem_js import js_da_tela
+
 DETALHE_HTML = (Path(__file__).parent.parent / "tela" / "detalhe.html").read_text(encoding="utf-8")
-DETALHE_JS = (Path(__file__).parent.parent / "tela" / "detalhe.js").read_text(encoding="utf-8")
+DETALHE_JS = js_da_tela("detalhe")   # entrada + fragmentos (tela/montagem_js.py), não só tela/detalhe.js
 DETALHE_FUNDO_JS = (Path(__file__).parent.parent / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
 DETALHE_FUNDO_HTML = (Path(__file__).parent.parent / "tela" / "detalhe_fundo.html").read_text(encoding="utf-8")
 DETALHE_CSS = (Path(__file__).parent.parent / "tela" / "detalhe.css").read_text(encoding="utf-8")
