@@ -339,6 +339,22 @@ def _get(url: str, **kw):
 _CACHE_EXECUCAO: dict | None = None
 
 
+class cache_da_execucao:
+    """`with cache_da_execucao():` liga o cache da execução se ainda não estiver ligado (ex.: checagem
+    barata chamada pelo robô da biblioteca) e volta ao estado anterior na saída."""
+
+    def __enter__(self):
+        global _CACHE_EXECUCAO
+        self.anterior = _CACHE_EXECUCAO
+        if _CACHE_EXECUCAO is None:
+            _CACHE_EXECUCAO = {}
+
+    def __exit__(self, *exc):
+        global _CACHE_EXECUCAO
+        _CACHE_EXECUCAO = self.anterior
+        return False
+
+
 def _em_cache(chave: tuple, buscar):
     if _CACHE_EXECUCAO is None:
         return buscar()
@@ -757,9 +773,15 @@ def cik_do_ticker(ticker: str, cab: dict, mapa: dict | None = None) -> tuple[str
     return None
 
 
+def submissions_sec(cik: str, cab: dict) -> dict:
+    """Índice de envios da empresa na SEC (gratuito, pequeno). Com o cache da execução, a checagem
+    barata (utils/checagem.py) e a leitura dos documentos usam o MESMO download."""
+    return _em_cache(("sec_submissions", cik), lambda: _get_sec(f"{SEC_DADOS}/submissions/CIK{cik}.json", cab).json())
+
+
 def documentos_sec(cik: str, cab: dict) -> list[dict]:
     """8-K/6-K mais recentes com o anexo de comunicado (Exhibit 99.x), do mais novo para o mais antigo."""
-    sub = _get_sec(f"{SEC_DADOS}/submissions/CIK{cik}.json", cab).json()
+    sub = submissions_sec(cik, cab)
     rec = sub.get("filings", {}).get("recent", {})
     docs = []
     for form, data, acc, itens in zip(rec.get("form", []), rec.get("filingDate", []),
@@ -1796,7 +1818,7 @@ def _janela_inicial(ano: str) -> tuple[dt.date, dt.date, int]:
 
 def documentos_sec_periodo(cik: str, cab: dict, inicio: dt.date, fim: dt.date) -> list[dict]:
     """8-K de resultado (2.02), 6-K e 10-K entre as datas, do MAIS ANTIGO para o mais novo."""
-    sub = _get_sec(f"{SEC_DADOS}/submissions/CIK{cik}.json", cab).json()
+    sub = submissions_sec(cik, cab)
     rec = sub.get("filings", {}).get("recent", {})
     n = len(rec.get("form", []))
     docs = []
@@ -2082,18 +2104,19 @@ TETO_PAGO_GUIDANCE = 30     # chamadas à API do Claude por execução para tick
 PRAZO_GUIDANCE_MIN = 15     # o job inteiro tem 30 min (planejar + outlook + publicar + PR do TTM)
 
 
-def planejar(hoje: dt.date | None = None, *, prazo=None, teto=None) -> list[dict]:
-    global _TETO_CLAUDE, _TICKER_NOVO
-    from utils.lotes import Prazo, TetoPago, ordem_de_execucao
+def planejar(hoje: dt.date | None = None, *, prazo=None, teto=None, buscar_divulgacao=None) -> list[dict]:
+    global _TETO_CLAUDE, _TICKER_NOVO, _CACHE_EXECUCAO
+    from utils.lotes import Prazo, TetoPago, ordem_pagos
     hoje = hoje or dt.date.today()
     inclusao = datas_de_inclusao()
-    tickers, novos_hoje = ordem_de_execucao([t.strip().upper() for t in _ler_json(ARQ_TICKERS, [])], hoje,
-                                            novos=set(inclusao))
     prazo = prazo or Prazo.do_ambiente(PRAZO_GUIDANCE_MIN)
     _TETO_CLAUDE = teto or TetoPago.do_ambiente(TETO_PAGO_GUIDANCE)
-    global _CACHE_EXECUCAO
     _CACHE_EXECUCAO = {}
     try:
+        # atuais: todos, prioridade, como sempre; novos: checagem barata de TODOS (índice SEC/CVM) e só
+        # quem divulgou resultado/guidance na janela segue para o processamento (utils/checagem.py)
+        tickers, novos_hoje = ordem_pagos([t.strip().upper() for t in _ler_json(ARQ_TICKERS, [])], hoje,
+                                          novos=set(inclusao), buscar_divulgacao=buscar_divulgacao)
         return _planejar(hoje, tickers, novos_hoje, inclusao, prazo)
     finally:
         _TETO_CLAUDE, _TICKER_NOVO, _CACHE_EXECUCAO = None, False, None

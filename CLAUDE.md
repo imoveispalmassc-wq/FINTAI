@@ -39,6 +39,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
+| `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
@@ -348,12 +349,15 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   LINK + PÁGINA; sem os dois, não salva e não mostra. Contábil e ajustado em campos separados.
 - Divergência: robô que acha número diferente do salvo abre Issue "Divergência: TICKER"; a revisão
   reusa as mesmas 4 travas.
-- **Lotes (16/12/2026, `utils/lotes.py`)**: guidance, outlook trimestral, biblioteca e TTM rodam
-  primeiro TODOS os tickers atuais (sem `desde`), sem limite novo; depois só o lote do dia de tickers
-  novos (`FINTAI_LOTE_NOVOS`, padrão 20, rodízio pela data). Chamada paga (Claude/Perplexity) de
-  ticker novo só com saldo no teto da execução (`FINTAI_TETO_PAGO`); passado o prazo
-  (`FINTAI_PRAZO_MIN`), nenhum novo começa e o robô grava o que fez. Novo adiado não fica como
-  "visto"; erro de ticker novo no TTM vira aviso e nunca trava o TTM dos atuais.
+- **Lotes (16/12/2026, `utils/lotes.py`)**: os robôs rodam primeiro TODOS os tickers atuais (sem
+  `desde`), com prioridade e sem limite novo. Robôs PAGOS (guidance, biblioteca): para os tickers
+  novos, checagem barata de TODOS no índice gratuito (SEC `submissions`, IPE da CVM -
+  `utils/checagem.py`); só quem entregou resultado/guidance nos últimos `FINTAI_JANELA_DOC_DIAS`
+  (padrão 4) é processado, documento mais recente primeiro, até `FINTAI_MAX_DIVULGARAM` (40). Erro
+  na checagem = não processado hoje, nunca "divulgou". Robôs gratuitos (TTM, outlook): rodízio de
+  `FINTAI_LOTE_NOVOS` (20) novos por dia. Chamada paga de novo só com saldo no teto da execução
+  (`FINTAI_TETO_PAGO`); passado o prazo (`FINTAI_PRAZO_MIN`), nenhum novo começa e o robô grava o
+  que fez. Novo adiado não fica como "visto"; erro de ticker novo no TTM nunca trava os atuais.
 
 ### 6.1 Revisão cruzada: um revisa o outro, no final um decide
 

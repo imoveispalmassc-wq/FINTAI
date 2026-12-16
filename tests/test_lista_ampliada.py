@@ -134,6 +134,7 @@ def test_planejar_segura_so_o_ticker_novo(tmp_path, monkeypatch):
     monkeypatch.setattr(fg, "planejar_ticker", lambda t, *a, **k: _item("pr", "10/09/2026") | {"ticker": t})
     monkeypatch.setattr(fg, "planejar_inicial", lambda *a, **k: None)
     monkeypatch.setattr(fg, "contabil_eua", lambda *a, **k: {"status": "incompleto", "motivo": "teste"})
-    plano = {i["ticker"]: i for i in fg.planejar(dt.date(2026, 12, 16))}
+    divulgou = lambda tks, hoje: ({t: [{"data": "2026-12-16"}] for t in tks}, {})  # noqa: E731 (checagem falsa)
+    plano = {i["ticker"]: i for i in fg.planejar(dt.date(2026, 12, 16), buscar_divulgacao=divulgou)}
     assert plano["NVDA"]["acao"] == "pr"
     assert plano["AVGO"]["acao"] == "nada" and "inicialização" in plano["AVGO"]["motivo"]

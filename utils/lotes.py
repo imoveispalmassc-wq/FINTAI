@@ -6,8 +6,10 @@ regra, centralizada aqui:
 
 1. **Atuais primeiro, sem limite novo**: ticker que NÃO entrou pela lista ampliada (sem `desde`)
    roda sempre, na ordem de antes, antes de qualquer ticker novo - para eles nada muda.
-2. **Lote de novos**: ticker com `desde` entra numa fatia por dia (`FINTAI_LOTE_NOVOS`, padrão 20), em
-   rodízio pela data - sem estado guardado entre execuções; com 158 novos, cada um volta a cada ~8 dias.
+2. **Novos**: nos robôs PAGOS (guidance, biblioteca - `ordem_pagos`), checagem barata de todos os
+   novos no índice gratuito SEC/CVM (utils/checagem.py) e só quem divulgou resultado/guidance na janela
+   é processado. Nos robôs gratuitos (TTM, outlook - `ordem_de_execucao`), rodízio de
+   `FINTAI_LOTE_NOVOS` (padrão 20) por dia, pela data, sem estado guardado entre execuções.
 3. **Teto pago**: chamada paga (API do Claude, Perplexity) de ticker NOVO só acontece enquanto houver
    saldo (`FINTAI_TETO_PAGO`, padrão por robô). Atuais são contados mas nunca bloqueados.
 4. **Prazo / salvar parcial**: passado o prazo do robô (`FINTAI_PRAZO_MIN`, padrão por robô, abaixo
@@ -26,7 +28,8 @@ from pathlib import Path
 log = logging.getLogger("lotes")
 
 ARQ_CODIGOS = Path(__file__).resolve().parent / "empresas_codigos.json"
-LOTE_PADRAO = 20
+LOTE_PADRAO = 20             # rodízio dos robôs gratuitos (TTM, outlook trimestral)
+MAX_DIVULGARAM_PADRAO = 40   # novos que divulgaram, por execução, nos robôs pagos (guidance, biblioteca)
 
 
 def _inteiro_env(nome: str, padrao: int) -> int:
@@ -69,6 +72,33 @@ def ordem_de_execucao(tickers: list[str], hoje: dt.date, *, novos: set[str] | No
         log.info("lotes: %d atuais + %d de %d novos hoje", len(atuais), len(lote),
                  sum(1 for t in tickers if t.upper() in novos))
     return atuais + lote, {t.upper() for t in lote}
+
+
+def ordem_pagos(tickers: list[str], hoje: dt.date, *, novos: set[str] | None = None,
+                tamanho: int | None = None, buscar_divulgacao=None) -> tuple[list[str], set[str]]:
+    """Ordem dos robôs que gastam chamada paga (guidance, biblioteca), 16/12/2026: todos os atuais na
+    ordem original (prioridade, comportamento de sempre) e depois SÓ os novos que divulgaram
+    resultado/guidance na janela (checagem barata de utils/checagem.py, feita para TODOS os novos), na
+    documento MAIS RECENTE primeiro (quem acabou de divulgar vem antes de quem já rodou num dia
+    anterior da janela), até `tamanho` por execução (`FINTAI_MAX_DIVULGARAM`, limite de segurança;
+    o teto pago e o prazo continuam valendo). Devolve (ordem, novos_de_hoje)."""
+    novos = novos_da_lista() if novos is None else {n.upper() for n in novos}
+    tamanho = _inteiro_env("FINTAI_MAX_DIVULGARAM", MAX_DIVULGARAM_PADRAO) if tamanho is None else tamanho
+    atuais = [t for t in tickers if t.upper() not in novos]
+    candidatos = [t for t in tickers if t.upper() in novos]
+    if buscar_divulgacao is None:
+        from utils.checagem import quem_divulgou as buscar_divulgacao
+    divulgaram, _falhas = buscar_divulgacao(candidatos, hoje) if candidatos else ({}, {})
+    divulgaram = {k.upper(): v for k, v in divulgaram.items()}
+    posicao = {t: i for i, t in enumerate(candidatos)}
+    com_doc = sorted((t for t in candidatos if t.upper() in divulgaram),
+                     key=lambda t: (-max(dt.date.fromisoformat(d["data"]).toordinal() for d in divulgaram[t.upper()]),
+                                    posicao[t]))
+    hoje_novos = com_doc[:tamanho]
+    if len(hoje_novos) < len(divulgaram):
+        log.info("lotes: %d novos divulgaram, %d processados hoje (limite FINTAI_LOTE_NOVOS); o resto amanhã",
+                 len(divulgaram), len(hoje_novos))
+    return atuais + hoje_novos, {t.upper() for t in hoje_novos}
 
 
 class Prazo:
