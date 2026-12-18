@@ -797,6 +797,15 @@
       }
     }
   },
+  "CTAS": {
+    "lpa_atual": {
+      "data_hora": "18/12/2026 16:57",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 10-Q Cintas (trimestre encerrado em 31/08/2026, 1T fiscal 2027))",
+      "link": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000047/ctas-20260831.htm",
+      "pagina": "p. 3",
+      "valor": 1.36
+    }
+  },
   "GOOGL": {
     "lpa_atual": {
       "data_hora": "29/11/2026 12:30",
@@ -1000,6 +1009,16 @@
       "valor": 44.75
     }
   },
+  "MU": {
+    "lpa_atual": {
+      "data_hora": "18/12/2026 16:55",
+      "fonte": "Perplexity, confirmado pela API do Claude (RI Micron, Release 3T26 (Q3 FY2026))",
+      "link": "https://investors.micron.com/news/press-release/2026/Micron-Technology-Inc--Reports-Record-Results-for-the-Third-Quarter-of-Fiscal-2026/default.aspx",
+      "pagina": "Seções “Quarterly Financial Results” e “Reconciliation of GAAP to Non-GAAP Measures” (release online, sem número de página)",
+      "valor": 24.67,
+      "valor_ajustado": 25.11
+    }
+  },
   "NET": {
     "lpa_atual": {
       "data_hora": "16/12/2026 05:17",
@@ -1008,6 +1027,15 @@
       "pagina": "3T26 release, seção “Net Income (Loss)”",
       "valor": -0.1,
       "valor_ajustado": 0.38
+    }
+  },
+  "NKE": {
+    "lpa_atual": {
+      "data_hora": "18/12/2026 16:55",
+      "fonte": "Perplexity, confirmado pela API do Claude (RI NIKE, Q3 FY26 Press Release Schedules (Consolidated Statements of Income))",
+      "link": "https://investors.nike.com/_assets/_237b89c883e362843a679ea837706635/nike/db/938/9406/financial_schedules_key_financial_metrics/Q3-26-Press-Release-FINAL-schedules-only.pdf",
+      "pagina": "Q3 FY26 Schedules, p. 1",
+      "valor": 0.35
     }
   },
   "NVDA": {
