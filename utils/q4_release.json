@@ -46,5 +46,13 @@
       "fonte": "Cloudflare, release do 4T 2025 (10/02/2026): \"GAAP net loss per basic and diluted share was $0.03\"",
       "url": "https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-fourth-quarter-and-fiscal-year-2025-financial-results/"
     }
+  },
+  "INTU": {
+    "31/07/2026": {
+      "lpa": 1.34,
+      "base": "total",
+      "fonte": "Intuit, release do 4T FY2026 (25/08/2026): coluna \"Three Months Ended July 31, 2026\", GAAP diluted net income per share $1.34 (10-K - 9 meses daria 16,46 - 15,05 = 1,41)",
+      "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm"
+    }
   }
 }

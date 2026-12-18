@@ -1514,5 +1514,109 @@
   "XP": {
     "status": "incompleto",
     "motivo": "SEC sem EarningsPerShareDiluted"
+  },
+  "INTU": {
+    "status": "ok",
+    "base": "GAAP",
+    "lpa_12m": 17.5,
+    "trimestres": [
+      {
+        "fim": "31/01/2026",
+        "lpa": 2.48,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 2T FY2026 (GAAP)",
+        "data": "26/02/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000012/fy26q2earningspressrelease.htm"
+      },
+      {
+        "fim": "30/04/2026",
+        "lpa": 11.09,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 3T FY2026 (GAAP)",
+        "data": "20/05/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000024/fy26q3earningspressrelease.htm"
+      },
+      {
+        "fim": "31/07/2026",
+        "lpa": 1.34,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026 (GAAP) - REGRA 3: 4º tri do release",
+        "data": "25/08/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm"
+      },
+      {
+        "fim": "31/10/2026",
+        "lpa": 2.59,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027 (GAAP)",
+        "data": "19/11/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "soma_trimestres": 17.5,
+    "fonte": "SEC 8-K Exhibit 99.1 (releases da Intuit), lucro por ação diluído (GAAP)",
+    "data": "19/11/2026",
+    "atualizado": "18/12/2026",
+    "tem_descontinuadas": false,
+    "q4_calculado": 1.41,
+    "q4_release": 1.34,
+    "q4_usado": 1.34,
+    "q4_fonte": "Intuit, release do 4T FY2026 (25/08/2026): coluna \"Three Months Ended July 31, 2026\", GAAP diluted net income per share $1.34 (10-K - 9 meses daria 16,46 - 15,05 = 1,41)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm",
+    "q4_fim": "31/07/2026",
+    "nota_ttm": "TTM = 2,48 + 11,09 + 1,34 + 2,59 = 17,50 (lucro 693 + 3.064 + 363 + 695 = US$ 4.815 mi). Sem operações descontinuadas (Mailchimp, em venda, segue nas operações).",
+    "trimestre_ano_antes": {
+      "fim": "31/10/2025",
+      "lpa": 1.59,
+      "tipo": "GAAP",
+      "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027, coluna 1T FY2026 (GAAP)",
+      "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+      "data": "19/11/2026"
+    },
+    "receita_trimestres": [
+      {
+        "fim": "31/10/2025",
+        "valor": 3885000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+        "data": "19/11/2026"
+      },
+      {
+        "fim": "31/01/2026",
+        "valor": 4651000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000012/fy26q2earningspressrelease.htm",
+        "data": "26/02/2026"
+      },
+      {
+        "fim": "30/04/2026",
+        "valor": 8558000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000024/fy26q3earningspressrelease.htm",
+        "data": "20/05/2026"
+      },
+      {
+        "fim": "31/07/2026",
+        "valor": 4354000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm",
+        "data": "25/08/2026"
+      },
+      {
+        "fim": "31/10/2026",
+        "valor": 4354000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+        "data": "19/11/2026"
+      }
+    ],
+    "receita_fonte": "SEC 8-K Exhibit 99.1 (releases da Intuit), receita líquida total",
+    "trimestre_ref": "1T27",
+    "trimestre_data": "out/26",
+    "atualizado_em": "18/12 17:45",
+    "last_updated": "18/12/2026 às 17:45",
+    "updated_by": "claude-chat (pedido do usuário 18/12)",
+    "source_date": "19/11/2026"
   }
 }

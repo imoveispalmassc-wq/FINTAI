@@ -98,7 +98,8 @@
     "data": "19/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
     "atualizado_em": "16/12 02:09",
-    "proximo_anuncio": "25/02/2027"
+    "proximo_anuncio": "25/02/2027",
+    "lpa_base": "GAAP"
   },
   "LIN": {
     "periodo": "4T FY2026",
