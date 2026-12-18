@@ -91,7 +91,10 @@ def _margem_tri(texto: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
-_RE_ROTULO_LPA = re.compile(r"Diluted(\s+non-GAAP)?\s+(?:net income per share|earnings per share)", re.I)
+# rótulo do LPA guiado; "non-GAAP"/"adjusted" antes ou depois de "Diluted" = não-GAAP (ex. PANW:
+# "Diluted non-GAAP net income per share"; LIN: "adjusted diluted earnings per share")
+_RE_ROTULO_LPA = re.compile(r"(?:(non-GAAP|adjusted)\s+)?Diluted(\s+non-GAAP|\s+adjusted)?\s+"
+                            r"(?:net income per share|earnings per share)", re.I)
 # cabeçalho de tabela com a coluna GAAP ANTES da coluna Non-GAAP (ex. MU: "FQ1-27 GAAP (1) Outlook
 # Non-GAAP (2) Outlook") - aí o 1º número da linha do LPA é o GAAP
 _RE_CABECALHO_GAAP = re.compile(r"(?<![Nn]on-)(?<![Nn]on )\bGAAP\b.{0,60}?\bNon-GAAP\b", re.S)
@@ -100,14 +103,15 @@ _RE_CABECALHO_GAAP = re.compile(r"(?<![Nn]on-)(?<![Nn]on )\bGAAP\b.{0,60}?\bNon-
 def base_lpa_outlook(texto: str | None) -> str | None:
     """Base do LPA do guidance trimestral: "GAAP", "não-GAAP" ou None (não dá para confirmar).
 
-    Não-GAAP quando o próprio rótulo diz ("Diluted non-GAAP net income per share", ex. PANW). GAAP
+    Não-GAAP quando o próprio rótulo diz ("Diluted non-GAAP net income per share", ex. PANW;
+    "adjusted diluted earnings per share", ex. LIN). GAAP
     só quando a tabela tem a coluna GAAP antes da Non-GAAP e o rótulo não diz non-GAAP (o 1º número
     lido é o da coluna GAAP). Qualquer outro formato: None - quem usa trata como não confirmado."""
     if not texto:
         return None
     t = normalizar(texto)
     m = _RE_ROTULO_LPA.search(t)
-    if m and m.group(1):
+    if m and (m.group(1) or m.group(2)):
         return "não-GAAP"
     return "GAAP" if _RE_CABECALHO_GAAP.search(t[: m.start()] if m else t) else None
 
