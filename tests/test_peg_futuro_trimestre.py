@@ -115,3 +115,19 @@ def test_tela_mostra_card_e_aba_abre_com_qualquer_peg():
     js = js_da_tela("detalhe")
     assert "PEG futuro (próximo trimestre)" in js and "guidance oficial (GAAP)" in js
     assert "Mesmo trimestre, ano anterior (${T.fimAnoAntes})" in js and "sem anualizar" in js
+
+
+def test_rotulo_adjusted_e_nao_gaap_lin():
+    """LIN (8-K de 29/10/2026): "adjusted diluted earnings per share" é ajustado - o motivo na tela diz não-GAAP."""
+    texto = ("For the fourth quarter of 2026, Linde expects adjusted diluted earnings per share in the range of "
+             "$4.40 to $4.50, up 5% to 7% versus prior-year quarter")
+    assert base_lpa_outlook(texto) == "não-GAAP"
+
+
+def test_lin_e_panw_ficam_sem_peg_futuro_com_motivo_nao_gaap():
+    from tela import dados as td
+    for t in ("LIN", "PANW"):
+        lpa, fonte, sec = td.contabil_12m(t, None)
+        r = td._peg_tri_tela(td.outlook_trimestral_eua(t), sec, 30.0, fonte)
+        assert r["peg"] is None
+        assert r["motivo"] == "Guidance trimestral não-GAAP (ajustado): só entra guidance contábil (GAAP)"
