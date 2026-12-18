@@ -47,6 +47,14 @@
       "url": "https://www.cloudflare.com/press/press-releases/2026/cloudflare-announces-fourth-quarter-and-fiscal-year-2025-financial-results/"
     }
   },
+  "MU": {
+    "03/09/2026": {
+      "lpa": 32.87,
+      "base": "total",
+      "fonte": "Micron, release do 4T FY2026 (30/09/2026): coluna \"4th Qtr.\" (três meses até 03/09/2026) GAAP diluted EPS $32.87",
+      "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm"
+    }
+  },
   "INTU": {
     "31/07/2026": {
       "lpa": 1.34,

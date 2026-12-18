@@ -1515,6 +1515,110 @@
     "status": "incompleto",
     "motivo": "SEC sem EarningsPerShareDiluted"
   },
+  "MU": {
+    "status": "ok",
+    "base": "GAAP",
+    "lpa_12m": 110.8,
+    "trimestres": [
+      {
+        "fim": "26/02/2026",
+        "lpa": 12.07,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 2T FY2026 (GAAP)",
+        "data": "18/03/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm"
+      },
+      {
+        "fim": "28/05/2026",
+        "lpa": 24.67,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026, coluna 3T (GAAP)",
+        "data": "30/09/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm"
+      },
+      {
+        "fim": "03/09/2026",
+        "lpa": 32.87,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026 (GAAP)",
+        "data": "30/09/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm"
+      },
+      {
+        "fim": "03/12/2026",
+        "lpa": 41.19,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027 (GAAP); conferido no 10-Q",
+        "data": "17/12/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "soma_trimestres": 110.8,
+    "fonte": "SEC 8-K Exhibit 99.1 (releases da Micron), lucro por ação diluído (GAAP)",
+    "data": "17/12/2026",
+    "atualizado": "18/12/2026",
+    "tem_descontinuadas": false,
+    "q4_calculado": null,
+    "q4_release": 32.87,
+    "q4_usado": 32.87,
+    "q4_fonte": "Micron, release do 4T FY2026 (30/09/2026): coluna \"4th Qtr.\" (três meses até 03/09/2026) GAAP diluted EPS $32.87",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+    "q4_fim": "03/09/2026",
+    "nota_ttm": "TTM = soma dos 4 trimestres (FQ2-26 a FQ1-27) = 110,80; mesmo valor do ttm_diario.json de 18/12/2026. Pelo anual (74,33 - 4,60 + 41,19) daria 110,92 (diferença por número de ações), não usado.",
+    "trimestre_ano_antes": {
+      "fim": "27/11/2025",
+      "lpa": 4.6,
+      "tipo": "GAAP",
+      "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027, coluna 1T FY2026 (GAAP)",
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
+      "data": "17/12/2026"
+    },
+    "receita_trimestres": [
+      {
+        "fim": "27/11/2025",
+        "valor": 13643000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
+        "data": "17/12/2026"
+      },
+      {
+        "fim": "26/02/2026",
+        "valor": 23860000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+        "data": "18/03/2026"
+      },
+      {
+        "fim": "28/05/2026",
+        "valor": 41456000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+        "data": "30/09/2026"
+      },
+      {
+        "fim": "03/09/2026",
+        "valor": 54229000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+        "data": "30/09/2026"
+      },
+      {
+        "fim": "03/12/2026",
+        "valor": 63613000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
+        "data": "17/12/2026"
+      }
+    ],
+    "receita_fonte": "SEC 8-K Exhibit 99.1 (releases da Micron), receita total",
+    "trimestre_ref": "1T27",
+    "trimestre_data": "dez/26",
+    "atualizado_em": "18/12 17:30",
+    "last_updated": "18/12/2026 às 17:30",
+    "updated_by": "claude-chat (pedido do usuário 18/12)",
+    "source_date": "17/12/2026"
+  },
   "INTU": {
     "status": "ok",
     "base": "GAAP",
