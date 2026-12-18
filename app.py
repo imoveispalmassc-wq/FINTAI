@@ -455,8 +455,11 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 dados.get("seloFundamentos"), dados["bancoAlerta"], nome_banco=dados.get("nome") or curto(ticker))}
     # Alerta de Risco - Modo Conservador, pra empresa NÃO-financeira (CLAUDE.md): 4 indicadores de
     # balanço (Dívida Líq/EBITDA, FCO, Margem Bruta, Liquidez Corrente), só CVM estruturada
-    # (utils/balanco_cvm.json). None pra banco (usa o alerta próprio acima) ou sem registro ainda.
-    dados = {**dados, "alertaRisco": tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"])}
+    # (utils/balanco_cvm.json). None pra banco (usa o alerta próprio acima), ticker fora da B3
+    # (bug real, usuário com MU, 18/12/2026: mostrava "Trimestres insuficientes da CVM" pra ticker
+    # dos EUA, que nunca teria esse dado) ou sem registro ainda.
+    dados = {**dados, "alertaRisco": (
+        tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"]) if ticker.endswith(".SA") else None)}
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.
