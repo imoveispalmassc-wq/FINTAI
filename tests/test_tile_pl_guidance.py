@@ -28,14 +28,16 @@ def test_mu_valor_do_tile_vem_da_cascata():
     assert f"{c['plFuturo']:.2f}" == "5.68"
 
 
-def test_js_tile_so_na_regra_1_e_sem_card_avulso():
+def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
+    """19/12/2026 (pedido do usuário): fileira 1 = LPA 12 meses | P/L; fileira 2 (só regra 1) = LPA c/ guidance
+    (LPA pro-forma de card_futuro) | P/L guidance; depois a linha do motivo e os demais tiles."""
     js = js_da_tela("detalhe")
-    trecho = js[js.index("const tilePlGuia"):js.index("const tilePlGuia") + 400]
-    assert trecho.startswith("const tilePlGuia = C.regra === 1 && tem(C.plFuturo)")
-    assert "mini(`P/L guidance (${C.periodo" in trecho and "mini('LPA 12 meses', din(C.lpaTtm))" in trecho
-    assert ": '';" in trecho          # sem guidance: nem P/L guidance nem LPA 12 meses
-    assert "${tilePlGuia}" in js[js.index("Crescimento <small>passado x futuro</small>"):]
-    # card avulso da regra 1 removido; conta não duplicada no JS (só lê C.plFuturo)
+    assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';" in js
+    assert "const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)" in js
+    assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma))}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
+    corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
+    assert corpo.index("${fileira1}${fileira2}") < corpo.index("${linhaPegFuturo}") < corpo.index("PEG (lucro realizado)")
+    # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)
     assert "P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
     assert "C.lpaTtm - " not in js and "lpaSai +" not in js
 
@@ -50,7 +52,7 @@ def _browser(pw):
     pytest.skip("Sem navegador para renderizar a tela")
 
 
-def _pagina_com(card, tmp_path):
+def _pagina_com(card, tmp_path, pl=None, lpa=None):
     import subprocess
     import sys
     subprocess.run([sys.executable, str(RAIZ / "tools" / "gerar_demo.py")], check=True, capture_output=True)
@@ -63,8 +65,13 @@ def _pagina_com(card, tmp_path):
         i += 1
         if dep == 0:
             break
+    html = html[:k] + json.dumps(card, ensure_ascii=False) + html[i:]
+    if pl is not None:
+        html = re.sub(r'"pl":[-0-9.]+,"plMedio12"', f'"pl":{pl},"plMedio12"', html, count=1)
+    if lpa is not None:
+        html = re.sub(r'"lpa":[-0-9.]+,"lpaAgora"', f'"lpa":{lpa},"lpaAgora"', html, count=1)
     arq = tmp_path / "tela.html"
-    arq.write_text(html[:k] + json.dumps(card, ensure_ascii=False) + html[i:], encoding="utf-8")
+    arq.write_text(html, encoding="utf-8")
     return arq.as_uri()
 
 
@@ -77,14 +84,17 @@ def test_js_linha_curta_do_pegfuturo_so_quando_barrado():
 @pytest.mark.parametrize("caso", ["mu", "sem_guidance"])
 def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
     sync_api = pytest.importorskip("playwright.sync_api")
+    pl = lpa = None
     if caso == "mu":
         card = _mu()
+        lpa = card["lpaTtm"]
+        pl = round(PRECO_REF / lpa, 4)
     else:
         sec = {"status": "ok", "lpa_12m": 8.6, "trimestres": [
             {"fim": f, "lpa": v, "tipo": "GAAP"} for f, v in
             zip(("30/11/2025", "28/02/2026", "31/05/2026", "31/08/2026"), (2.0, 2.1, 2.2, 2.3))]}
         card = td.card_futuro(None, sec, 172.0, 20.0, "SEC 10-Q")
-    url = _pagina_com(card, tmp_path)
+    url = _pagina_com(card, tmp_path, pl, lpa)
     with sync_api.sync_playwright() as pw:
         nav = _browser(pw)
         p = nav.new_page()
@@ -101,13 +111,17 @@ def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
         assert re.search(r"P/L GUIDANCE \(2T FY2027\)\s*5,68", grade, re.I)
         assert "PRO-FORMA" not in texto.upper() and "Trimestre que sai" not in texto
         assert "Sem PEG futuro: Base muito baixa" in grade
-        # par lado a lado: P/L guidance e, na célula seguinte, LPA 12 meses = LPA TTM GAAP gravado (110,80)
-        assert re.search(r"P/L GUIDANCE \(2T FY2027\)\s*5,68\s*LPA 12 MESES\s*US\$\s*110,80\s*Sem PEG futuro", grade, re.I)
+        # ordem: LPA 12 meses | P/L, LPA c/ guidance | P/L guidance, linha do motivo, depois o PEG realizado
+        assert re.search(r"LPA 12 MESES\s*US\$\s*110,80\s*P/L\s*7,28\s*LPA C/ GUIDANCE \(2T FY2027\)\s*US\$\s*141,88\s*"
+                         r"P/L GUIDANCE \(2T FY2027\)\s*5,68\s*Sem PEG futuro: Base muito baixa\s*PEG \(LUCRO REALIZADO\)",
+                         grade, re.I)
     else:
         # regra 3: nenhum card de futuro, nenhuma linha de PEG futuro, P/L só no tile da grade
         assert card["regra"] == 3
         assert "GUIDANCE (" not in grade.upper() and "Sem PEG futuro" not in grade
-        assert "LPA 12 MESES" not in grade.upper()
+        # fileira 1 continua (LPA 12 meses | P/L, sem depender do guidance); a fileira 2 some sem deixar célula
+        assert re.search(r"LPA 12 MESES\s*US\$\s*[0-9.,]+\s*P/L\s*[0-9.,]+\s*PEG \(LUCRO REALIZADO\)", grade, re.I)
+        assert "C/ GUIDANCE" not in grade.upper()
         assert "P/L (12 MESES)" not in texto.upper()
         assert "20,00" not in grade      # o P/L do card da regra 3 (20,00) não aparece; só o tile P/L da grade
         assert "PEG (LUCRO REALIZADO)" in grade.upper() and "CRESCIMENTO AO ANO" in grade.upper()

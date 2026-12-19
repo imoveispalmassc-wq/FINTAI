@@ -149,12 +149,16 @@
       const linha = (rot, val) => `<div>${rot}<b style="white-space:nowrap">${val}</b></div>`;
       const bigNum = (txt, cor = 'inherit') => `<div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${cor}">${txt}</div>`;
       let pegTriHtml;
-      // regra 1 (guidance GAAP oficial): o P/L Futuro pro-forma vive só no tile "P/L guidance" da grade
-      // (pedido do usuário, 19/12/2026) - sem card avulso, para o mesmo número não aparecer 2 vezes
-      // ao lado, o par "LPA 12 meses" (pedido do usuário, 19/12/2026): o mesmo LPA TTM GAAP já usado no P/L e
-      // no P/L guidance (C.lpaTtm, de card_futuro); só existe junto do tile do guidance
-      const tilePlGuia = C.regra === 1 && tem(C.plFuturo)
-        ? mini(`P/L guidance (${C.periodo || 'próximo trimestre'})`, f(C.plFuturo)) + (tem(C.lpaTtm) ? mini('LPA 12 meses', din(C.lpaTtm)) : '')
+      // Grade em fileiras (pedido do usuário, 19/12/2026): 1) realizado - "LPA 12 meses" (o mesmo LPA do P/L) |
+      // P/L; 2) futuro, SÓ com guidance GAAP válido (regra 1 de card_futuro) - "LPA c/ guidance" (LPA pro-forma,
+      // C.lpaProForma) | "P/L guidance" (C.plFuturo); depois PEG e crescimento. Nenhuma conta aqui: só os
+      // valores já prontos em d e em card_futuro. Sem LPA, o P/L volta para a grade de baixo (sem célula vazia).
+      const lpa12 = tem(d.lpa) ? d.lpa : C.lpaTtm;
+      const tileP = mini('P/L', tem(d.pl) ? f(d.pl) : '—');
+      const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';
+      const per = C.periodo || 'próximo trimestre';
+      const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)
+        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma))}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
         : '';
       if (C.regra === 1) {
         pegTriHtml = '';
@@ -173,16 +177,17 @@
         // regra 3 (pedido do usuário, 19/12/2026): sem card de futuro - o P/L de 12 meses já está no tile P/L
         pegTriHtml = '';
       }
-      // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, abaixo da grade
+      // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, logo abaixo da fileira 2
       const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
-        <div class="grade2">
-          ${mini('P/L', tem(d.pl) ? f(d.pl) : '—')}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
-          ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}${tilePlGuia}
+        ${fileira1}${fileira2}
+        ${linhaPegFuturo}
+        <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
+          ${fileira1 ? '' : tileP}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
+          ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
         ${tem(P.peg) ? '' : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
-        ${linhaPegFuturo}
         ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini('Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
