@@ -181,9 +181,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Tela (19/12/2026, pedido do usuário): a regra 1 NÃO tem card avulso. Grade do Crescimento em fileiras:
   1) "LPA 12 meses" (o mesmo LPA do P/L) | "P/L", sempre que houver LPA; 2) só com guidance GAAP válido,
   "LPA c/ guidance (trimestre)" (`cardFuturo.lpaProForma`) | "P/L guidance (trimestre)" (`plFuturo`);
-  depois PEG realizado e crescimento. Valores lidos de `card_futuro` (fórmula não se repete no JS).
+  3) logo abaixo da 2 e só junto dela, referência "LPA guidance anualizado (trimestre)" (`lpaGuiaAnual` =
+  ponto médio do guidance do trimestre × 4) | "P/L guidance anualizado" (`plGuiaAnual` = cotação ÷ esse LPA);
+  "anualizado" nos dois rótulos (conta nossa, não projeção anual da empresa); não muda a regra 1 nem o
+  P/L guidance pro-forma; depois PEG realizado e crescimento. Valores lidos de `card_futuro` (fórmula não se repete no JS).
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
-  curta abaixo da grade ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
+  curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).
 - Sem PEG oficial (nem realizado nem do próximo trimestre), o botão CRESCIMENTO fica desabilitado, com o motivo logo abaixo dos modos; modo
   salvo "lynch" abre no Conservador só naquela tela (não apaga a escolha salva). Vale nas 2 metades.
