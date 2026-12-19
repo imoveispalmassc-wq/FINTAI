@@ -6,18 +6,16 @@
     const OT = d.outlookTrimestral;
     const cambioOT = OT && OT.moedaOriginal === 'EUR' && tem(OT.taxaCambio)
       ? ` Convertido de euro pelo câmbio EUR→USD de ${OT.taxaCambioData} (Yahoo Finance): ${f(OT.taxaCambio, 4)}.` : '';
-    const proximoOT = OT && OT.proximoAnuncio ? `<div class="nota" style="margin-top:8px">Próximo anúncio previsto: <b>${OT.proximoAnuncio}</b> (Yahoo Finance)</div>` : '';
     const outlookHtml = OT ? `<div class="card" style="margin-top:12px">
         <span class="rot">Guidance da empresa para o próximo trimestre</span>
-        ${bolaAtualizacao(OT.atualizacao)}
         <div class="nota" style="margin-top:4px">${OT.periodo} · informativo: não entra no P/L nem na Previsão atual (que é guidance ANUAL)</div>
-        <div class="lista-v num" style="margin-top:8px">
+        <div class="lista-v num" style="margin-top:8px;margin-bottom:0">
           <div>Receita<b>${tem(OT.receitaMin) && tem(OT.receitaMax) ? `${din(OT.receitaMin / 1e9, 1)} a ${din(OT.receitaMax / 1e9, 1)} bi` : 'Sem dado'}</b></div>
           <div>Margem bruta<b>${tem(OT.margemBruta) ? `${f(OT.margemBruta, 1)}%` : 'Sem dado'}</b></div>
           <div>LPA projetado<b>${tem(OT.lpaMin) && tem(OT.lpaMax) ? `${din(OT.lpaMin)} a ${din(OT.lpaMax)}` : 'Sem dado'}</b></div>
         </div>
+        ${bolaAtualizacao(OT.atualizacao)}
         <div class="nota" style="margin-top:8px">Fonte: ${OT.fonte ? `<a class="link" href="" target="_blank" rel="noopener" id="ot-fonte"></a>` : '<span id="ot-fonte"></span>'} (${OT.data})${cambioOT}</div>
-        ${proximoOT}
       </div>` : '';
     if (modo === 'graham') {
       const rg = d.regra, anos = d.lpaAnos;
@@ -131,8 +129,6 @@
       const mini = (r, val) => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span></div>`;
       const anos = d.lpaAnos;
       const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
-      const fut = (titulo, valor, base, chave) => `<div class="fut"><div class="duas"><span>${titulo}${ex(chave)}</span><b class="num">${valor}</b></div><div class="nota">Base: ${base}</div></div>`;
-      const semEstimativa = !tem(F.lucroLongo) && !tem(F.receitaProx) && !tem(F.lpaEsteAno);
       // PEG realizado: só dado oficial (P/L contábil ÷ crescimento do LPA anual da SEC/CVM)
       const P = L.pegRealizado || {};
       // cor do PEG (pedido do usuário, 16/12/2026): referência do Lynch, só a cor, sem texto de juízo -
@@ -189,15 +185,17 @@
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         ${fileira1}${fileira2}${fileira3}
         ${linhaPegFuturo}
+        ${fileira1 ? '' : `<div style="margin-bottom:10px">${tileP}</div>`}
         <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
-          ${fileira1 ? '' : tileP}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
-        ${tem(P.peg) ? '' : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
         ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini('Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
-        <div class="nota" style="margin:6px 2px 12px">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : '<div style="margin-bottom:12px"></div>'}
+        <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
+        <div style="margin-top:10px">${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}</div>
+        ${tem(P.peg) ? '' : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
+        <div style="margin-bottom:12px"></div>
         <div class="pilha">
           <div class="card"><span class="rot">Passado</span><div class="nota">Lucro por ação de cada ano fiscal${anosPeg ? `, ${serieP[0].ano} a ${serieP[serieP.length - 1].ano}` : ''}</div>
             ${anosPeg ? `<div class="lista-v num" style="margin-bottom:0">${anosPeg}</div>` : lpas ? `<div class="lista-v num" style="margin-bottom:0">${lpas}</div>` : `<div class="nota" style="margin-top:8px">Sem dado</div>`}
@@ -205,12 +203,6 @@
           ${(L.trimestres5 || []).length ? `<div class="card"><span class="rot">Últimos trimestres</span><div class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'Lucro por ação e receita' : 'Lucro por ação'} de cada trimestre · SEC</div>
             <div class="lista-v num" style="margin-bottom:0"><div><span class="nota">Fim do trimestre</span><b class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'}</b></div>${L.trimestres5.map(t => `<div>${mesAno(t.fim)}${t.anoAntes ? ' (ano anterior)' : ''}<b style="color:${tem(t.lpa) && t.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(t.lpa)}${tem(t.receita) ? ` · ${din(t.receita / 1e9, 1)} bi` : ''}</b></div>`).join('')}</div>
           </div>` : ''}
-          <div class="card"><span class="rot">Futuro</span><div class="nota">O que o Yahoo fornece de estimativa</div>
-            ${semEstimativa ? '<div class="destaque">Sem estimativa no Yahoo para este ativo</div>' : ''}
-            ${fut('Lucro - Longo prazo', tem(F.lucroLongo) ? `${sinal(F.lucroLongo, 1)} ao ano` : 'Sem dado', 'Estimativa longo prazo Yahoo', 'lucroLongo')}
-            ${fut('Receita - Próximo ano fiscal', tem(F.receitaProx) ? sinal(F.receitaProx, 1) : 'Sem dado', `Próximo ano fiscal Yahoo${tem(F.analistasReceita) ? ` · ${f(F.analistasReceita, 0)} analistas` : ''}`, 'receitaProx')}
-            ${fut('Lucro - Este ano', tem(F.lpaEsteAno) ? `LPA ${d.guidance ? 'do guidance' : 'estimado'} ${din(F.lpaEsteAno)}` : 'Sem dado', d.guidance ? `Guidance oficial · ${d.guidance.fonte} · ${d.guidance.data}` : `Estimativa ano atual Yahoo${tem(F.analistas) ? ` · ${f(F.analistas, 0)} analistas` : ''}${tem(F.lpaBaixa) && tem(F.lpaAlta) ? ` · de ${din(F.lpaBaixa)} a ${din(F.lpaAlta)}` : ''}`, 'lpaEsteAno')}
-          </div>
         </div>
         ${pegTriHtml}
         <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>${outlookHtml}`;

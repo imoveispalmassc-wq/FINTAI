@@ -61,7 +61,7 @@ def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
     assert "const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)" in js
     assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma))}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
-    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("PEG (lucro realizado)")
+    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("'Crescimento ao ano'") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)
     assert "P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
     assert "C.lpaTtm - " not in js and "lpaSai +" not in js
@@ -139,15 +139,28 @@ def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
         # ordem: LPA 12 meses | P/L, LPA c/ guidance | P/L guidance, anualizados, linha do motivo, depois o PEG realizado
         assert re.search(r"LPA 12 MESES\s*US\$\s*110,80\s*P/L\s*7,28\s*LPA C/ GUIDANCE \(2T FY2027\)\s*US\$\s*141,88\s*"
                          r"P/L GUIDANCE \(2T FY2027\)\s*5,68\s*LPA GUIDANCE ANUALIZADO \(2T FY2027\)\s*US\$\s*172,60\s*"
-                         r"P/L GUIDANCE ANUALIZADO\s*4,67\s*Sem PEG futuro: Base muito baixa\s*PEG \(LUCRO REALIZADO\)",
-                         grade, re.I)
+                         r"P/L GUIDANCE ANUALIZADO\s*4,67\s*Sem PEG futuro: Base muito baixa\s*CRESCIMENTO DO LUCRO.*CRESCIMENTO AO ANO.*PEG \(LUCRO REALIZADO\)",
+                         grade, re.I | re.S)
     else:
         # regra 3: nenhum card de futuro, nenhuma linha de PEG futuro, P/L só no tile da grade
         assert card["regra"] == 3
         assert "GUIDANCE (" not in grade.upper() and "Sem PEG futuro" not in grade
         # fileira 1 continua (LPA 12 meses | P/L, sem depender do guidance); a fileira 2 some sem deixar célula
-        assert re.search(r"LPA 12 MESES\s*US\$\s*[0-9.,]+\s*P/L\s*[0-9.,]+\s*PEG \(LUCRO REALIZADO\)", grade, re.I)
+        assert re.search(r"LPA 12 MESES\s*US\$\s*[0-9.,]+\s*P/L\s*[0-9.,]+\s*CRESCIMENTO DO LUCRO.*CRESCIMENTO AO ANO.*PEG \(LUCRO REALIZADO\)", grade, re.I | re.S)
         assert "C/ GUIDANCE" not in grade.upper() and "ANUALIZADO" not in grade.upper()
         assert "P/L (12 MESES)" not in texto.upper()
         assert "20,00" not in grade      # o P/L do card da regra 3 (20,00) não aparece; só o tile P/L da grade
         assert "PEG (LUCRO REALIZADO)" in grade.upper() and "CRESCIMENTO AO ANO" in grade.upper()
+
+
+def test_card_futuro_yahoo_e_proximo_anuncio_removidos_e_bolinha_no_lpa_projetado():
+    """19/12/2026 (pedido do usuário): sem o card 'Futuro' do Yahoo nem 'Próximo anúncio previsto'; a bolinha de
+    revisão do guidance trimestral fica junto da linha 'LPA projetado' (uma só)."""
+    js = js_da_tela("detalhe")
+    assert "O que o Yahoo fornece de estimativa" not in js and "Próximo anúncio previsto" not in js
+    assert '<span class="rot">Futuro</span>' not in js
+    assert js.count("bolaAtualizacao(OT.atualizacao)") == 1
+    guia = js[js.index("Guidance da empresa para o próximo trimestre"):]
+    assert guia.index("LPA projetado<b>") < guia.index("bolaAtualizacao(OT.atualizacao)") < guia.index("Fonte: ${OT.fonte")
+    # o aviso do PEG e a frase 'informativo' (decisão adiada) continuam
+    assert "PEG usa só lucro já realizado" in js and "informativo: não entra no P/L nem na Previsão atual" in js
