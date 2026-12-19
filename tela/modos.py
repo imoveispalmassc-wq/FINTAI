@@ -194,7 +194,7 @@ def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str
             "periodo": "", "lpaProForma": None, "lpaGuiaAnual": None, "plGuiaAnual": None,
             "fonteGuia": "", "urlGuia": "",
             "lpaTtmAntes": None, "fimTtmAntes": "", "fonteTtmAntes": "", "urlTtmAntes": "",
-            "fonte": "SEC (GAAP)"}
+            "receitaGuia": None, "fonte": "SEC (GAAP)"}
     tri = (lpa_sec or {}).get("trimestres") or []
     ok_sec = bool(lpa_sec) and lpa_sec.get("status") == "ok" and len(tri) >= 4 \
         and all(t.get("lpa") is not None for t in tri[-4:])
@@ -222,7 +222,12 @@ def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str
             lpa_anual = pt["lpaGuia"] * 4
             anual = dict(lpaGuiaAnual=_n(lpa_anual, 4),
                          plGuiaAnual=_n(preco / lpa_anual, 4) if lpa_anual > 0 else None)
-            return {**base, **dados_g, **anual, "regra": 1, "plFuturo": _n(preco / lpa_pf, 4),
+            # 6ª linha do card "Últimos trimestres" (pedido do usuário, 19/12/2026): receita do guidance
+            # (ponto médio), só como previsão; nunca entra no TTM
+            rec = None
+            if ot and ot.get("receitaMin") is not None and ot.get("receitaMax") is not None:
+                rec = _n((ot["receitaMin"] + ot["receitaMax"]) / 2, 2)
+            return {**base, **dados_g, **anual, "receitaGuia": rec, "regra": 1, "plFuturo": _n(preco / lpa_pf, 4),
                     "aviso": "usa previsão da empresa", "crescimento": _n(pt["crescimento"], 2),
                     "peg": _n(pt["peg"], 4), "pegMotivo": "" if pt["peg"] is not None else _motivo_curto(pt["motivo"])}
     else:
