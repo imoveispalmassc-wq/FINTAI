@@ -1869,16 +1869,13 @@ function montar(root, d) {
       // card_futuro), só como previsão - fora da soma do TTM e dos 4+1 trimestres reais
       const previsaoTri = C.regra === 1 && tem(C.lpaGuia)
         ? `<div style="opacity:.75"><span>${C.periodo} <span class="nota">(previsão, não entra na soma)</span></span><b>${din(C.lpaGuia)}${tem(C.receitaGuia) ? ` · ${din(C.receitaGuia / 1e9, 1)} bi` : ''}</b></div>` : '';
-      // Grade em fileiras (pedido do usuário, 19/12/2026): 1) realizado - "LPA 12 meses" (o mesmo LPA do P/L) |
-      // P/L; 2) futuro, SÓ com guidance GAAP válido (regra 1 de card_futuro) - "LPA c/ guidance" (LPA pro-forma,
-      // C.lpaProForma) | "P/L guidance" (C.plFuturo); depois PEG e crescimento. Nenhuma conta aqui: só os
-      // valores já prontos em d e em card_futuro. Sem LPA, o P/L volta para a grade de baixo (sem célula vazia).
-      const lpa12 = tem(d.lpa) ? d.lpa : C.lpaTtm;
-      const tileP = mini('P/L', tem(d.pl) ? f(d.pl) : '—');
-      const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';
+      // Grade em fileiras (pedido do usuário, 19/12/2026): começa no futuro, SÓ com guidance GAAP válido (regra 1
+      // de card_futuro) - "LPA c/ guidance" (LPA pro-forma, C.lpaProForma) | "P/L guidance" (C.plFuturo); depois
+      // PEG e crescimento. Nenhuma conta aqui: só valores prontos em d e em card_futuro. LPA 12 meses e P/L não se
+      // repetem aqui: já estão na seção Indicadores, no topo da página. Sem guidance, a grade começa no crescimento.
       const per = C.periodo || 'próximo trimestre';
       const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)
-        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : '')}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
+        ? `<div class="grade2">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : '')}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
         : '';
       // 3) referência, SÓ junto da fileira 2 (pedido do usuário, 19/12/2026): ponto médio do guidance do trimestre
       // × 4 (C.lpaGuiaAnual) | cotação ÷ esse LPA (C.plGuiaAnual). "Anualizado" nos dois rótulos: é conta nossa,
@@ -1907,10 +1904,9 @@ function montar(root, d) {
       const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
-        ${fileira1}${fileira2}${fileira3}
+        ${fileira2}${fileira3}
         ${linhaPegFuturo}
-        ${fileira1 ? '' : `<div style="margin-bottom:10px">${tileP}</div>`}
-        <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
+        <div class="grade2" style="margin-top:${fileira2 ? 10 : 0}px">
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
         ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
