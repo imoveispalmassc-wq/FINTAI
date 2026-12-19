@@ -47,7 +47,36 @@ jobs:
       - name: Buscar outlook trimestral (EUA)
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: python -m utils.fetch_guidance outlook-trimestral
+        run: python -m utils.fetch_guidance outlook-trimestral --relatorio-datas datas_oficiais.md
+
+      # Datas do próximo resultado (utils/proximo_resultado.json: estimativas novas e oficiais achadas na SEC):
+      # NUNCA direto na main - vai por PR (mesmo ramo, atualizado a cada rodada). Rodada sem novidade: nada.
+      # Usa um worktree separado para não mexer no working tree dos passos seguintes (rebase / TTM).
+      - name: Abrir/atualizar pull request das datas do próximo resultado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          arq="utils/proximo_resultado.json"
+          git fetch origin main
+          if git diff --quiet origin/main -- "$arq"; then
+            echo "Datas do próximo resultado sem mudança."
+            exit 0
+          fi
+          cp "$arq" /tmp/proximo_resultado.json
+          [ -f datas_oficiais.md ] && cp datas_oficiais.md /tmp/datas_oficiais.md || echo "Estimativas novas/atualizadas pelo robô; nenhuma data oficial nova nesta rodada." > /tmp/datas_oficiais.md
+          git checkout -- "$arq"      # o working tree volta ao normal para os passos seguintes
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ramo="proximo-resultado/revisar"
+          git worktree add -B "$ramo" /tmp/wt_datas origin/main
+          cp /tmp/proximo_resultado.json "/tmp/wt_datas/$arq"
+          cd /tmp/wt_datas
+          git add "$arq"
+          git commit -m "Datas do próximo resultado - $(date -u +%d/%m/%Y) [revisar]"
+          git push --force origin "$ramo"
+          gh pr create --base main --head "$ramo" \
+            --title "Datas do próximo resultado: revisar ($(date -u +%d/%m/%Y))" --body-file /tmp/datas_oficiais.md \
+            || gh pr edit "$ramo" --body-file /tmp/datas_oficiais.md
 
       # AUTOMÁTICO COM PROTEÇÃO: só publica sozinho o que passou nas 4 travas, e avisa depois
       - name: Publicar o que passou nas 4 travas
