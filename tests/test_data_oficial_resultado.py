@@ -39,7 +39,7 @@ def _rodar(arqs, texto, link=LINK_8K, docs=None):
     return dor.atualizar(
         cabecalho=lambda: {"User-Agent": "x"}, buscar_cik=lambda t, cab: ("0000723125", "MICRON TECHNOLOGY INC"),
         buscar_docs=lambda cik, cab: docs if docs is not None else [DOC], ler_anexo=lambda doc, cab: (link, texto),
-        arq_prox=prox, arq_outlook=outl, hoje=dt.date(2027, 1, 16))
+        arq_prox=prox, arq_outlook=outl, hoje=dt.date(2027, 1, 16), dominios={})
 
 
 def test_a_anuncio_oficial_no_8k_grava_oficial_com_fonte_e_troca_o_status(arqs):

@@ -1,0 +1,14 @@
+{
+  "INTC": {
+    "dominio": "intc.com",
+    "confirmacao": "Press releases da própria Intel (ex.: oferta de ações de US$ 15 bi) publicados em www.intc.com/news-events/press-releases, página 'Intel Corporation (INTC)'. Conferido em 19/12/2026 por busca web; filing da SEC não acessível do ambiente do robô."
+  },
+  "INTU": {
+    "dominio": "investors.intuit.com",
+    "confirmacao": "Press releases da própria Intuit (ex.: 'Intuit Reports First-Quarter Results...') publicados em investors.intuit.com/news-events/press-releases, página 'Intuit Inc. (INTU)'. Conferido em 19/12/2026 por busca web; filing da SEC não acessível do ambiente do robô."
+  },
+  "MU": {
+    "dominio": "investors.micron.com",
+    "confirmacao": "Press releases da própria Micron (ex.: 'Micron Technology to Report Fiscal First Quarter Results on December 17, 2026' e os resultados do 1T FY2027) publicados em investors.micron.com/news/press-release, página 'Micron Technology, Inc. - Investor Relations'. Conferido em 19/12/2026 por busca web; filing da SEC não acessível do ambiente do robô."
+  }
+}

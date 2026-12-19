@@ -107,6 +107,22 @@ def gravar_oficial(ticker: str, periodo: str, data: str, fonte: str, *, hoje: dt
     return True
 
 
+def marcar_ri_pendente(ticker: str, periodo: str, data: str, link: str, *, hoje: dt.date | None = None,
+                       arq: Path | None = None) -> bool:
+    """Data achada só no RI, ainda sem confirmação na SEC: anota `ri_pendente` na entrada ESTIMADA (a data da tela não
+    muda; nunca vira oficial por aqui). True só se a anotação é nova ou mudou (para o relatório não repetir)."""
+    atual = ler(ticker, periodo, arq)
+    if not atual or atual.get("oficial") or not data_valida(data, hoje) or not _fonte_ok(link):
+        return False
+    nova = {"data": data, "link": link.strip()}
+    if (atual.get("ri_pendente") or {}).get("data") == data and (atual.get("ri_pendente") or {}).get("link") == nova["link"]:
+        return False
+    tab = _ler_tudo(arq)
+    tab[ticker.upper()][periodo]["ri_pendente"] = {**nova, "visto_em": _hoje(hoje)}
+    _gravar_tudo(tab, arq)
+    return True
+
+
 def registrar_estimativa(ticker: str, periodo: str, buscar, *, hoje: dt.date | None = None,
                          arq: Path | None = None) -> bool:
     """Uso do robô: só chama `buscar(ticker)` (Yahoo) se ainda NÃO há entrada gravada; nunca sobrescreve."""
