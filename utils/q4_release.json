@@ -54,5 +54,13 @@
       "fonte": "Micron, release do 4T FY2026 (30/09/2026): coluna \"4th Qtr.\" (três meses até 03/09/2026) GAAP diluted EPS $32.87",
       "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm"
     }
+  },
+  "INTU": {
+    "31/07/2026": {
+      "lpa": 1.34,
+      "base": "total",
+      "fonte": "Intuit, release do 4T FY2026 (25/08/2026): coluna \"Three Months Ended July 31, 2026\", GAAP diluted net income per share $1.34 (10-K - 9 meses daria 16,46 - 15,05 = 1,41)",
+      "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm"
+    }
   }
 }
