@@ -11,6 +11,8 @@ import utils.fetch_guidance as fg
 from utils import data_oficial_resultado as dor
 from utils import proximo_resultado as pr
 
+HOJE = dt.date(2026, 12, 19)      # data fixa: as datas de teste não podem virar "passadas" com o tempo
+FONTE = "Yahoo Finance (calendário de resultados), coletado em 19/12/2026"
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 LINK_8K = "https://www.sec.gov/Archives/edgar/data/723125/000072312527000005/a8k-date-ex991.htm"
 ANUNCIO = ("BOISE, Idaho, Jan. 15, 2027 -- Micron Technology, Inc. (Nasdaq: MU) will announce results of its second "
@@ -27,8 +29,8 @@ def arqs(tmp_path):
     outl.write_text(json.dumps({
         "MU": {"periodo": "2T FY2027", "lpa_base": "GAAP", "data": "17/12/2026"},
         "PANW": {"periodo": "2T FY2027", "lpa_base": "não-GAAP", "data": "18/11/2026"}}), encoding="utf-8")
-    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=prox)
-    pr.gravar_estimativa("PANW", "2T FY2027", "20/02/2027", arq=prox)
+    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", FONTE, hoje=HOJE, arq=prox)
+    pr.gravar_estimativa("PANW", "2T FY2027", "20/02/2027", FONTE, hoje=HOJE, arq=prox)
     return prox, outl
 
 
@@ -78,13 +80,13 @@ def test_fonte_oficial_valida_so_sec_e_cvm():
 
 def test_d_entrada_ja_oficial_nao_e_sobrescrita(arqs):
     prox, _ = arqs
-    pr.gravar_oficial("MU", "2T FY2027", "24/03/2027", "8-K anterior", arq=prox, link=LINK_8K)
+    pr.gravar_oficial("MU", "2T FY2027", "24/03/2027", "8-K anterior", hoje=HOJE, arq=prox, link=LINK_8K)
     assert dor.candidatos(*arqs) == []        # nem entra na busca
     assert _rodar(arqs, ANUNCIO.replace("March 24", "April 2")) == []
     e = pr.ler("MU", "2T FY2027", prox)
     assert e["data"] == "24/03/2027" and e["fonte"] == "8-K anterior"
     # e a função de gravação também barra
-    assert pr.gravar_oficial("MU", "2T FY2027", "02/04/2027", "outra", arq=prox) is False
+    assert pr.gravar_oficial("MU", "2T FY2027", "02/04/2027", "outra", hoje=HOJE, arq=prox) is False
 
 
 def test_e_oficial_igual_a_estimada_vira_oficial_com_fonte(arqs):

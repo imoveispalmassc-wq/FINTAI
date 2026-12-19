@@ -3,6 +3,7 @@
 O P/L Futuro pro-forma da regra 1 de `tela.modos.card_futuro` (PR #237) sai do card avulso e vive só num
 tile da grade "Crescimento - passado x futuro". Sem guidance GAAP válido, o tile não aparece. A conta
 continua só em `card_futuro` (nada de fórmula duplicada no JS)."""
+import datetime as dt
 import json
 import pathlib
 import re
@@ -12,6 +13,8 @@ import pytest
 from tela import dados as td
 from tela.montagem_js import js_da_tela
 
+HOJE = dt.date(2026, 12, 19)      # data fixa: as datas de teste não podem virar "passadas" com o tempo
+FONTE = "Yahoo Finance (calendário de resultados), coletado em 19/12/2026"
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 PRECO_REF = 806.37      # cotação de referência do pedido do usuário
 
@@ -298,33 +301,33 @@ def test_montar_le_proximo_resultado_so_da_biblioteca_sem_chamada_ao_vivo(tmp_pa
     monkeypatch.setattr(fg, "proximo_anuncio_eua", _proibido)
     card = {"periodo": "2T FY2027"}
     assert td.com_proximo_resultado(card, "MU")["proximoResultado"] is None
-    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=arq)
+    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", FONTE, hoje=HOJE, arq=arq)
     assert td.com_proximo_resultado(card, "MU")["proximoResultado"] == {"data": "24/03/2027", "oficial": False}
     assert td.com_proximo_resultado({"periodo": ""}, "MU")["proximoResultado"] is None
 
 
 def test_entrada_gravada_nao_e_sobrescrita_por_nova_estimativa(tmp_path):
     arq = tmp_path / "pr.json"
-    assert pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=arq) is True
-    assert pr.gravar_estimativa("MU", "2T FY2027", "25/03/2027", arq=arq) is False      # nova estimativa: ignorada
+    assert pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", FONTE, hoje=HOJE, arq=arq) is True
+    assert pr.gravar_estimativa("MU", "2T FY2027", "25/03/2027", FONTE, hoje=HOJE, arq=arq) is False      # nova estimativa: ignorada
     assert pr.ler("MU", "2T FY2027", arq)["data"] == "24/03/2027"
     # robô: com entrada gravada, nem chama o Yahoo
     chamadas = []
-    assert pr.registrar_estimativa("MU", "2T FY2027", lambda t: chamadas.append(t) or "01/04/2027", arq=arq) is False
+    assert pr.registrar_estimativa("MU", "2T FY2027", lambda t: chamadas.append(t) or "01/04/2027", hoje=HOJE, arq=arq) is False
     assert chamadas == []
     # outro trimestre do mesmo ticker é outra entrada
-    assert pr.registrar_estimativa("MU", "3T FY2027", lambda t: "23/06/2027", arq=arq) is True
+    assert pr.registrar_estimativa("MU", "3T FY2027", lambda t: "23/06/2027", hoje=HOJE, arq=arq) is True
 
 
 def test_estimada_vira_oficial_mas_oficial_nao_muda(tmp_path):
     arq = tmp_path / "pr.json"
-    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=arq)
-    assert pr.gravar_oficial("MU", "2T FY2027", "25/03/2027", "8-K da empresa", arq=arq) is True
+    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", FONTE, hoje=HOJE, arq=arq)
+    assert pr.gravar_oficial("MU", "2T FY2027", "25/03/2027", "8-K da empresa", hoje=HOJE, arq=arq) is True
     e = pr.ler("MU", "2T FY2027", arq)
     assert e["data"] == "25/03/2027" and e["oficial"] is True and e["fonte"] == "8-K da empresa"
-    assert pr.gravar_estimativa("MU", "2T FY2027", "26/03/2027", arq=arq) is False
-    assert pr.gravar_oficial("MU", "2T FY2027", "27/03/2027", "outra fonte", arq=arq) is False
-    assert pr.gravar_oficial("MU", "2T FY2027", "28/03/2027", "", arq=arq) is False      # sem fonte oficial não grava
+    assert pr.gravar_estimativa("MU", "2T FY2027", "26/03/2027", FONTE, hoje=HOJE, arq=arq) is False
+    assert pr.gravar_oficial("MU", "2T FY2027", "27/03/2027", "outra fonte", hoje=HOJE, arq=arq) is False
+    assert pr.gravar_oficial("MU", "2T FY2027", "28/03/2027", "", hoje=HOJE, arq=arq) is False      # sem fonte oficial não grava
     assert pr.ler("MU", "2T FY2027", arq)["data"] == "25/03/2027"
 
 
