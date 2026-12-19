@@ -126,7 +126,7 @@
       const L = d.lynch, F = L.futuro;
       const MESES_TRI = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
       const mesAno = fim => { const [, m, a] = (fim || '').split('/'); return m && a ? `${MESES_TRI[+m - 1]}/${a.slice(2)}` : fim; };
-      const mini = (r, val) => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span></div>`;
+      const mini = (r, val, extra = '') => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span>${extra}</div>`;
       const anos = d.lpaAnos;
       const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
       // PEG realizado: só dado oficial (P/L contábil ÷ crescimento do LPA anual da SEC/CVM)
@@ -145,6 +145,10 @@
       const linha = (rot, val) => `<div>${rot}<b style="white-space:nowrap">${val}</b></div>`;
       const bigNum = (txt, cor = 'inherit') => `<div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${cor}">${txt}</div>`;
       let pegTriHtml;
+      // 6ª linha (pedido do usuário, 19/12/2026): guidance do próximo trimestre (ponto médio, valores prontos em
+      // card_futuro), só como previsão - fora da soma do TTM e dos 4+1 trimestres reais
+      const previsaoTri = C.regra === 1 && tem(C.lpaGuia)
+        ? `<div style="opacity:.75"><span>${C.periodo} <span class="nota">(previsão, não entra na soma)</span></span><b>${din(C.lpaGuia)}${tem(C.receitaGuia) ? ` · ${din(C.receitaGuia / 1e9, 1)} bi` : ''}</b></div>` : '';
       // Grade em fileiras (pedido do usuário, 19/12/2026): 1) realizado - "LPA 12 meses" (o mesmo LPA do P/L) |
       // P/L; 2) futuro, SÓ com guidance GAAP válido (regra 1 de card_futuro) - "LPA c/ guidance" (LPA pro-forma,
       // C.lpaProForma) | "P/L guidance" (C.plFuturo); depois PEG e crescimento. Nenhuma conta aqui: só os
@@ -154,7 +158,7 @@
       const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';
       const per = C.periodo || 'próximo trimestre';
       const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)
-        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma))}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
+        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : '')}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
         : '';
       // 3) referência, SÓ junto da fileira 2 (pedido do usuário, 19/12/2026): ponto médio do guidance do trimestre
       // × 4 (C.lpaGuiaAnual) | cotação ÷ esse LPA (C.plGuiaAnual). "Anualizado" nos dois rótulos: é conta nossa,
@@ -201,11 +205,11 @@
             ${anosPeg ? `<div class="lista-v num" style="margin-bottom:0">${anosPeg}</div>` : lpas ? `<div class="lista-v num" style="margin-bottom:0">${lpas}</div>` : `<div class="nota" style="margin-top:8px">Sem dado</div>`}
           </div>
           ${(L.trimestres5 || []).length ? `<div class="card"><span class="rot">Últimos trimestres</span><div class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'Lucro por ação e receita' : 'Lucro por ação'} de cada trimestre · SEC</div>
-            <div class="lista-v num" style="margin-bottom:0"><div><span class="nota">Fim do trimestre</span><b class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'}</b></div>${L.trimestres5.map(t => `<div>${mesAno(t.fim)}${t.anoAntes ? ' (ano anterior)' : ''}<b style="color:${tem(t.lpa) && t.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(t.lpa)}${tem(t.receita) ? ` · ${din(t.receita / 1e9, 1)} bi` : ''}</b></div>`).join('')}</div>
+            <div class="lista-v num" style="margin-bottom:0"><div><span class="nota">Fim do trimestre</span><b class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'}</b></div>${L.trimestres5.map(t => `<div>${mesAno(t.fim)}${t.anoAntes ? ' (ano anterior)' : ''}<b style="color:${tem(t.lpa) && t.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(t.lpa)}${tem(t.receita) ? ` · ${din(t.receita / 1e9, 1)} bi` : ''}</b></div>`).join('')}${previsaoTri}</div>
           </div>` : ''}
         </div>
         ${pegTriHtml}
-        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>${outlookHtml}`;
+        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>`;
     } else {
       const sm = d.simons, mx = sm.maximo || 5, bolas = Array.from({ length: mx }, (_, k) => `<i class="${k < sm.nivel ? 'on' : ''}"></i>`).join('');
       const dias = `${sm.dias} ${sm.dias === 1 ? 'dia' : 'dias'}`;

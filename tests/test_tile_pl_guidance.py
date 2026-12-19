@@ -59,7 +59,7 @@ def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
     js = js_da_tela("detalhe")
     assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';" in js
     assert "const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)" in js
-    assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma))}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
+    assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : '')}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
     assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("'Crescimento ao ano'") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)
@@ -153,14 +153,32 @@ def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
         assert "PEG (LUCRO REALIZADO)" in grade.upper() and "CRESCIMENTO AO ANO" in grade.upper()
 
 
-def test_card_futuro_yahoo_e_proximo_anuncio_removidos_e_bolinha_no_lpa_projetado():
-    """19/12/2026 (pedido do usuário): sem o card 'Futuro' do Yahoo nem 'Próximo anúncio previsto'; a bolinha de
-    revisão do guidance trimestral fica junto da linha 'LPA projetado' (uma só)."""
+def test_card_futuro_yahoo_e_proximo_anuncio_removidos():
+    """19/12/2026: sem o card 'Futuro' do Yahoo nem 'Próximo anúncio previsto'."""
     js = js_da_tela("detalhe")
     assert "O que o Yahoo fornece de estimativa" not in js and "Próximo anúncio previsto" not in js
     assert '<span class="rot">Futuro</span>' not in js
-    assert js.count("bolaAtualizacao(OT.atualizacao)") == 1
-    guia = js[js.index("Guidance da empresa para o próximo trimestre"):]
-    assert guia.index("LPA projetado<b>") < guia.index("bolaAtualizacao(OT.atualizacao)") < guia.index("Fonte: ${OT.fonte")
-    # o aviso do PEG e a frase 'informativo' (decisão adiada) continuam
-    assert "PEG usa só lucro já realizado" in js and "informativo: não entra no P/L nem na Previsão atual" in js
+
+
+def test_crescimento_sem_card_de_guidance_e_bolinha_no_tile_2t():
+    """19/12/2026 (pedido do usuário): no Crescimento o guidance já está nos tiles do 2T; o card separado sai e a
+    bolinha com data fica dentro do tile 'LPA c/ guidance'. Os outros modos mantêm o card."""
+    js = js_da_tela("detalhe")
+    cresc = js[(i := js.index("const L = d.lynch, F = L.futuro;")):js.index("const sm = d.simons", i)]
+    assert "outlookHtml" not in cresc
+    assert "din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : ''" in cresc
+    assert js.count("${outlookHtml}") == 2      # Conservador e Quantitativo intactos
+    assert "PEG usa só lucro já realizado" in js
+
+
+def test_sexta_linha_previsao_no_card_ultimos_trimestres():
+    """19/12/2026 (pedido do usuário): guidance do 2T (LPA e receita, ponto médio) como 6ª linha do card
+    'Últimos trimestres', só previsão; não entra no TTM."""
+    c = _mu()
+    assert c["regra"] == 1 and c["lpaGuia"] == 43.15 and c["receitaGuia"] is not None
+    js = js_da_tela("detalhe")
+    assert "previsão, não entra na soma" in js and "${previsaoTri}" in js
+    sec = {"status": "ok", "lpa_12m": 8.6, "trimestres": [
+        {"fim": f, "lpa": v, "tipo": "GAAP"} for f, v in
+        zip(("30/11/2025", "28/02/2026", "31/05/2026", "31/08/2026"), (2.0, 2.1, 2.2, 2.3))]}
+    assert td.card_futuro(None, sec, 172.0, 20.0, "SEC 10-Q")["receitaGuia"] is None
