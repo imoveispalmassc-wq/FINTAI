@@ -46,6 +46,16 @@
       "valor": 4.3
     }
   },
+  "AVGO": {
+    "lpa_atual": {
+      "data_hora": "19/12/2026 16:04",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 8-K EX-99.1 do 3T26 fiscal (trimestre encerrado em 2 ago. 2026))",
+      "link": "https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000076/avgo-08022026x8kxex99.htm",
+      "pagina": "3T26 8-K, “Financial Highlights” e demonstrações (seção; sem número de página verificável)",
+      "valor": 2.68,
+      "valor_ajustado": 3.32
+    }
+  },
   "AZN": {
     "lpa_atual": {
       "data_hora": "16/12/2026 05:15",
@@ -797,6 +807,15 @@
       }
     }
   },
+  "COST": {
+    "lpa_atual": {
+      "data_hora": "19/12/2026 16:04",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, 10-Q do 3T fiscal 2026 (12 semanas encerradas em 10/05/2026))",
+      "link": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000051/cost-20260510.htm",
+      "pagina": "SEC 10-Q, p. 3",
+      "valor": 4.93
+    }
+  },
   "CTAS": {
     "lpa_atual": {
       "data_hora": "18/12/2026 16:57",
@@ -1244,6 +1263,16 @@
           }
         }
       }
+    }
+  },
+  "SNPS": {
+    "lpa_atual": {
+      "data_hora": "19/12/2026 16:03",
+      "fonte": "Perplexity, confirmado pela API do Claude (RI Synopsys, earnings release Q3 FY26 (3T26))",
+      "link": "https://investor.synopsys.com/news/news-details/2026/Synopsys-Posts-Financial-Results-for-Third-Quarter-Fiscal-Year-2026/",
+      "pagina": "Seções \"Statements of Income\" e \"GAAP to Non-GAAP Reconciliation\" do earnings release Q3 FY26 (sem número de página)",
+      "valor": 2.84,
+      "valor_ajustado": 3.91
     }
   },
   "TGT": {
