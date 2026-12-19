@@ -2246,12 +2246,15 @@ function montar(root, d) {
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
     ].filter(Boolean);
     const todosCartoes = [...cartoes, ...cartoesExtra];
+    // (19/12/2026, pedido do usuário) "P/L atual" e "LPA (12 meses)" também estão na grade do Crescimento (tela/detalhe/
+    // bloco_modo.js, mesmos valores): nessa aba, somem daqui para não repetir (aplicarModo). Só esconde; o valor é o mesmo.
+    const dupCrescimento = r => (r === 'P/L atual' || (r === 'LPA (12 meses)' && tem(d.lpa))) ? ' data-dup-crescimento="1"' : '';
     el.innerHTML = `<h2>Indicadores</h2>
       <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · <button class="link" data-folha="ind">Ver como calculamos</button></div>
       ${avisoHtml}
       <div class="grade2">${todosCartoes.map(([r, v, s, dica]) => v === null
-        ? `<div class="ind"><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
-        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
+        ? `<div class="ind"${dupCrescimento(r)}><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
+        : `<button class="ind"${dupCrescimento(r)} aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
     el.querySelectorAll('button.ind').forEach(b => { b.onclick = () => {
       const abrir = b.getAttribute('aria-expanded') !== 'true';
       el.querySelectorAll('button.ind').forEach(o => o.setAttribute('aria-expanded', 'false')); b.setAttribute('aria-expanded', abrir);
@@ -2350,6 +2353,8 @@ function montar(root, d) {
       const dado = DADO_DA_SECAO[id];
       if (el) el.hidden = !modos.includes(modo) || (dado && !dado());
     });
+    // Indicadores: sem os cards que a grade do Crescimento já mostra (P/L atual e LPA 12 meses)
+    root.querySelectorAll('[data-dup-crescimento]').forEach(c => { c.style.display = modo === 'lynch' ? 'none' : ''; });
   }
   let modoInicial = 'graham';
   try { modoInicial = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
