@@ -17,7 +17,7 @@ import pandas as pd
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 
-from tela.dados import faixas_por_periodo, modo_simons, series_do_grafico  # noqa: E402
+from tela.dados import card_futuro, faixas_por_periodo, modo_simons, series_do_grafico  # noqa: E402
 from tela.montagem_js import js_da_tela  # noqa: E402
 from calculos import graham_duas_versoes  # noqa: E402
 from utils.lynch import crescimento_anual, peg_realizado, peg_trimestre, regra_prejuizo, veredito  # noqa: E402
@@ -171,6 +171,15 @@ def pacote() -> dict:
                              "fonteGuia": "MICRON TECHNOLOGY INC, Form 8-K Exhibit 99.1 de 30/09/2026 (SEC)",
                              "dataGuia": "30/09/2026", "urlGuia": "", "lpaAnoAntes": 4.60, "fimAnoAntes": "27/11/2025",
                              "fonteAnoAntes": "Micron, release do 1º tri do ano fiscal 2026 (GAAP)"},
+            # card de futuro em cascata (regra 1): P/L Futuro pro-forma = cotação ÷ (LPA 12m − trimestre
+            # que sai + ponto médio do guidance GAAP), com os 4 trimestres GAAP da MU até 03/09/2026
+            "cardFuturo": card_futuro(
+                {"periodo": "1T FY2027", "lpaMin": 36.84, "lpaMax": 38.84, "lpaBase": "GAAP", "data": "30/09/2026",
+                 "fonte": "MICRON TECHNOLOGY INC, Form 8-K Exhibit 99.1 de 30/09/2026 (SEC)", "url": "", "moedaOriginal": ""},
+                {"status": "ok", "trimestres": [
+                    {"fim": "27/11/2025", "lpa": 4.60, "tipo": "GAAP"}, {"fim": "26/02/2026", "lpa": 12.07, "tipo": "GAAP"},
+                    {"fim": "28/05/2026", "lpa": 24.67, "tipo": "GAAP"}, {"fim": "03/09/2026", "lpa": 32.87, "tipo": "GAAP"}]},
+                PRECO, pl, "SEC 10-Q/10-K, lucro por ação diluído (GAAP)"),
             "pegRealizado": {**peg_r, "peg": arred(peg_r["peg"], 4), "crescimento": arred(peg_r["crescimento"])},
             "lucroTrimestre": None, "receitaTrimestre": None,
             "veredito": sem_peg,

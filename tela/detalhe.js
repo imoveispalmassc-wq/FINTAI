@@ -359,7 +359,8 @@ function montar(root, d) {
   const pegR = (d.lynch && d.lynch.pegRealizado) || {}, pegT = (d.lynch && d.lynch.pegFuturoTri) || {};
   const temNum = x => x !== null && x !== undefined;
   // basta um dos dois PEGs oficiais (realizado ou futuro do próximo trimestre) para a aba abrir
-  const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg);
+  const pegC = (d.lynch && d.lynch.cardFuturo) || {};   // PEG do card de futuro (futuro ou realizado 12m)
+  const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg) || temNum(pegC.peg);
   if (modo === 'lynch' && !crescimentoOk) modo = 'graham';
   if (!crescimentoOk) {
     const motivoSemPeg = `Crescimento indisponível: sem PEG com dado oficial${pegR.motivo ? ` (${pegR.motivo})` : ''}.`;  // motivo do PEG realizado (o principal)

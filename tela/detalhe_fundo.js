@@ -306,7 +306,8 @@ function montar(root, d) {
   // mesma regra da 1ª metade (tela/detalhe.js): sem PEG oficial a aba Crescimento fica desabilitada
   const pegR = (d.lynch && d.lynch.pegRealizado) || {}, pegT = (d.lynch && d.lynch.pegFuturoTri) || {};
   const temNum = x => x !== null && x !== undefined;
-  if (modoInicial === 'lynch' && !temNum(pegR.peg) && !temNum(pegT.peg)) modoInicial = 'graham';
+  const pegC = (d.lynch && d.lynch.cardFuturo) || {};
+  if (modoInicial === 'lynch' && !temNum(pegR.peg) && !temNum(pegT.peg) && !temNum(pegC.peg)) modoInicial = 'graham';
   aplicarModo(modoInicial);
   const aoMudarModo = e => aplicarModo(e.detail.modo);
   document.addEventListener('fintai-modo-mudou', aoMudarModo);

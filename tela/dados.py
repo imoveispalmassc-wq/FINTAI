@@ -256,6 +256,7 @@ from tela.modos import (  # noqa: E402,F401
     _media_n_anos,
     _estimativa,
     modo_lynch,
+    card_futuro,
     peg_futuro_trimestre,
     trimestre_oficial,
     _veredito_com_fonte,
@@ -458,6 +459,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     agora = pd.Timestamp.now(tz="America/Sao_Paulo")
     ot_tri = _com_proximo_anuncio(outlook_trimestral_eua(ticker), info)
     lynch["pegFuturoTri"] = _peg_tri_tela(ot_tri, f["lpa_sec"], f["pl"], f["lpa_fonte"])
+    lynch["cardFuturo"] = card_futuro(ot_tri, f["lpa_sec"], r.preco_atual, f["pl"], f["lpa_fonte"])
     return {
         "ticker": curto, "nome": info.get("shortName") or info.get("longName") or curto,
         "razao": info.get("longName") or info.get("shortName") or curto,

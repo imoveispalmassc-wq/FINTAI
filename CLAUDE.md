@@ -170,6 +170,14 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   base GAAP confirmada (`base_lpa_outlook`: coluna GAAP antes da Non-GAAP; rótulo non-GAAP = fora;
   sem confirmação = fora), em dólar, saído até 120 dias após o último trimestre. Mesmas travas do
   realizado (prejuízo, queda, > 100%, P/L não oficial). Card próprio, não entra no veredito.
+- Card de futuro compacto em cascata (19/12/2026, `tela.modos.card_futuro`, substitui o card do PEG
+  futuro na tela; nunca em branco, sem bloco de explicação): 1) guidance GAAP oficial válido (mesmas
+  travas acima) → "P/L Futuro (pro-forma)" = cotação ÷ (LPA TTM − trimestre que sai + ponto médio do
+  guidance), aviso "usa previsão da empresa", sem anualizar; PEG futuro só com crescimento implícito
+  (guidance x trimestre que sai) > 0 e ≤ 100%, senão motivo curto ("Base muito baixa"). 2) sem guidance
+  GAAP → crescimento realizado = LPA TTM atual x TTM de 12 meses atrás (8 trimestres GAAP: os 4 de
+  `trimestres_anteriores` + os 4 do TTM; nunca o LPA do ano fiscal), PEG realizado só se 0-100%.
+  3) nem isso → só o P/L TTM com o motivo curto. Entradas, período e fonte sempre visíveis.
 - Sem PEG oficial (nem realizado nem do próximo trimestre), o botão CRESCIMENTO fica desabilitado, com o motivo logo abaixo dos modos; modo
   salvo "lynch" abre no Conservador só naquela tela (não apaga a escolha salva). Vale nas 2 metades.
 
