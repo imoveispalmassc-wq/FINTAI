@@ -160,6 +160,12 @@
       const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)
         ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma))}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
         : '';
+      // 3) referência, SÓ junto da fileira 2 (pedido do usuário, 19/12/2026): ponto médio do guidance do trimestre
+      // × 4 (C.lpaGuiaAnual) | cotação ÷ esse LPA (C.plGuiaAnual). "Anualizado" nos dois rótulos: é conta nossa,
+      // não projeção anual da empresa. Não muda a regra 1 nem o P/L guidance pro-forma (sem anualizar).
+      const fileira3 = fileira2 && tem(C.lpaGuiaAnual) && tem(C.plGuiaAnual)
+        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA guidance anualizado (${per})`, din(C.lpaGuiaAnual))}${mini('P/L guidance anualizado', f(C.plGuiaAnual))}</div>`
+        : '';
       if (C.regra === 1) {
         pegTriHtml = '';
       } else if (C.regra === 2) {
@@ -177,11 +183,11 @@
         // regra 3 (pedido do usuário, 19/12/2026): sem card de futuro - o P/L de 12 meses já está no tile P/L
         pegTriHtml = '';
       }
-      // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, logo abaixo da fileira 2
+      // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, logo abaixo das fileiras do futuro (2 e 3)
       const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
-        ${fileira1}${fileira2}
+        ${fileira1}${fileira2}${fileira3}
         ${linhaPegFuturo}
         <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
           ${fileira1 ? '' : tileP}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}

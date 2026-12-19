@@ -191,7 +191,8 @@ def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str
     base = {"regra": 3, "pl": _n(pl_of, 4), "plFuturo": None, "peg": None, "pegMotivo": "", "crescimento": None,
             "motivo": "", "aviso": "", "preco": _n(preco, 4), "lpaTtm": None, "fimTtm": "",
             "lpaSai": None, "fimSai": "", "lpaGuia": None, "lpaGuiaMin": None, "lpaGuiaMax": None,
-            "periodo": "", "lpaProForma": None, "fonteGuia": "", "urlGuia": "",
+            "periodo": "", "lpaProForma": None, "lpaGuiaAnual": None, "plGuiaAnual": None,
+            "fonteGuia": "", "urlGuia": "",
             "lpaTtmAntes": None, "fimTtmAntes": "", "fonteTtmAntes": "", "urlTtmAntes": "",
             "fonte": "SEC (GAAP)"}
     tri = (lpa_sec or {}).get("trimestres") or []
@@ -216,7 +217,12 @@ def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str
         elif preco is None or preco <= 0:
             motivos.append("Sem cotação")
         else:
-            return {**base, **dados_g, "regra": 1, "plFuturo": _n(preco / lpa_pf, 4),
+            # Tile de referência (19/12/2026, pedido do usuário): ponto médio do guidance do trimestre × 4.
+            # Conta nossa, não projeção anual da empresa; não muda a regra 1 nem o P/L pro-forma.
+            lpa_anual = pt["lpaGuia"] * 4
+            anual = dict(lpaGuiaAnual=_n(lpa_anual, 4),
+                         plGuiaAnual=_n(preco / lpa_anual, 4) if lpa_anual > 0 else None)
+            return {**base, **dados_g, **anual, "regra": 1, "plFuturo": _n(preco / lpa_pf, 4),
                     "aviso": "usa previsão da empresa", "crescimento": _n(pt["crescimento"], 2),
                     "peg": _n(pt["peg"], 4), "pegMotivo": "" if pt["peg"] is not None else _motivo_curto(pt["motivo"])}
     else:
