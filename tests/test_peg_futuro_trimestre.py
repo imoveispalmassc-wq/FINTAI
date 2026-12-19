@@ -113,9 +113,9 @@ def test_mu_gravado_no_repo_le_base_gaap_pelo_trecho():
 def test_tela_mostra_card_e_aba_abre_com_qualquer_peg():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    # card compacto em cascata (19/12/2026): regra 1 mostra o P/L Futuro pro-forma com as entradas e o PEG futuro
-    assert "P/L Futuro (pro-forma)" in js and "guidance GAAP" in js
-    assert "Trimestre que sai (${C.fimSai})" in js and "linha('PEG futuro'" in js
+    # 19/12/2026: regra 1 da cascata vira o tile "P/L guidance (trimestre)" na grade; sem card avulso
+    assert "mini(`P/L guidance (${C.periodo" in js and "${tilePlGuia}" in js
+    assert "<span class=\"rot\">P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
     assert "temNum(pegT.peg) || temNum(pegC.peg)" in js
 
 

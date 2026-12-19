@@ -178,6 +178,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   GAAP → crescimento realizado = LPA TTM atual x TTM de 12 meses atrás (8 trimestres GAAP: os 4 de
   `trimestres_anteriores` + os 4 do TTM; nunca o LPA do ano fiscal), PEG realizado só se 0-100%.
   3) nem isso → só o P/L TTM com o motivo curto. Entradas, período e fonte sempre visíveis.
+  Tela (19/12/2026, pedido do usuário): a regra 1 NÃO tem card avulso; o valor aparece só no tile
+  "P/L guidance (trimestre)" da grade do Crescimento, lido de `card_futuro` (fórmula não se repete no JS).
+  Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
+  curta abaixo da grade ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
+  próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).
 - Sem PEG oficial (nem realizado nem do próximo trimestre), o botão CRESCIMENTO fica desabilitado, com o motivo logo abaixo dos modos; modo
   salvo "lynch" abre no Conservador só naquela tela (não apaga a escolha salva). Vale nas 2 metades.
 
