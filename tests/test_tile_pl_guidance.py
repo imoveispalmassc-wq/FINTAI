@@ -57,9 +57,9 @@ def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
     """19/12/2026 (pedido do usuário): fileira 1 = LPA 12 meses | P/L; fileira 2 (só regra 1) = LPA c/ guidance
     (LPA pro-forma de card_futuro) | P/L guidance; depois a linha do motivo e os demais tiles."""
     js = js_da_tela("detalhe")
-    assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';" in js
+    assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';" in js
     assert "const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)" in js
-    assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : '')}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
+    assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), proxResultado)}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
     assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("'Crescimento ao ano'") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)
@@ -166,7 +166,7 @@ def test_crescimento_sem_card_de_guidance_e_bolinha_no_tile_2t():
     js = js_da_tela("detalhe")
     cresc = js[(i := js.index("const L = d.lynch, F = L.futuro;")):js.index("const sm = d.simons", i)]
     assert "outlookHtml" not in cresc
-    assert "din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : ''" in cresc
+    assert "bolaAtualizacao(OT" not in cresc
     assert js.count("${outlookHtml}") == 2      # Conservador e Quantitativo intactos
     assert "PEG usa só lucro já realizado" in js
 
@@ -211,3 +211,124 @@ def test_tela_indicadores_pl_lpa_por_aba(modo, visivel, tmp_path):
         nav.close()
     assert not erros
     assert len(achados) == 2 and all(a == visivel for a in achados)
+
+
+# ---- 19/12/2026: bolinha no LPA 12 MESES, "Próximo resultado" no tile do guidance, biblioteca gravada ----
+from utils import proximo_resultado as pr  # noqa: E402
+
+
+def _tela_texto_tiles(tmp_path, card, atualizacao=None):
+    """Renderiza a grade do Crescimento e devolve {rótulo do tile: texto completo do tile}."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    url = _pagina_com(card, tmp_path, round(PRECO_REF / card["lpaTtm"], 4), card["lpaTtm"])
+    arq = pathlib.Path(url[len("file://"):])
+    if atualizacao:
+        html = arq.read_text(encoding="utf-8")
+        # o JSON de demonstração não traz a data de atualização do TTM: entra no topo de `d`, antes de "lynch"
+        html = html.replace('"lynch":{', f'"atualizacao":{json.dumps(atualizacao)},"lynch":{{', 1)
+        arq.write_text(html, encoding="utf-8")
+    with sync_api.sync_playwright() as pw:
+        nav = _browser(pw)
+        p = nav.new_page()
+        erros = []
+        p.on("pageerror", lambda e: erros.append(str(e)))
+        p.add_init_script("try { sessionStorage.setItem('fintai-modo', 'lynch'); } catch (e) {}")
+        p.goto(url)
+        p.wait_for_timeout(500)
+        tiles = p.eval_on_selector_all("#modo-bloco .ind", "els => els.map(e => e.innerText)")
+        nav.close()
+    assert not erros
+    return {t.split("\n")[0].upper(): t for t in tiles}
+
+
+ATUAL = {"em": "18/12 17:30", "iso": "2026-12-18T17:30:00-03:00", "tri": "03/09/2026", "triData": None}
+
+
+def test_bolinha_so_no_tile_lpa_12_meses_com_a_data_do_ttm(tmp_path):
+    card = {**_mu(), "proximoResultado": {"data": "24/03/2027", "oficial": False}}
+    tiles = _tela_texto_tiles(tmp_path, card, ATUAL)
+    assert "Atualizado em 18/12 às 17:30" in tiles["LPA 12 MESES"]
+    com_bolinha = [r for r, t in tiles.items() if "Atualizado em" in t]
+    assert com_bolinha == ["LPA 12 MESES"]
+    assert "Atualizado em" not in tiles["LPA C/ GUIDANCE (2T FY2027)"]
+
+
+def test_sem_data_do_ttm_nao_ha_bolinha_no_lpa_12_meses(tmp_path):
+    card = _mu()
+    sync_api = pytest.importorskip("playwright.sync_api")
+    url = _pagina_com(card, tmp_path, round(PRECO_REF / card["lpaTtm"], 4), card["lpaTtm"])
+    arq = pathlib.Path(url[len("file://"):])
+    assert '"atualizacao":' not in arq.read_text(encoding="utf-8")      # demo sem data do TTM registrada
+    with sync_api.sync_playwright() as pw:
+        nav = _browser(pw)
+        p = nav.new_page()
+        p.add_init_script("try { sessionStorage.setItem('fintai-modo', 'lynch'); } catch (e) {}")
+        p.goto(url)
+        p.wait_for_timeout(500)
+        texto = p.inner_text("#modo-bloco")
+        nav.close()
+    assert "Atualizado em" not in texto
+
+
+@pytest.mark.parametrize("oficial,esperado", [(False, "Próximo resultado: 24/03/2027 (previsto)"),
+                                              (True, "Próximo resultado: 24/03/2027")])
+def test_tile_do_guidance_tem_proximo_resultado_da_biblioteca(tmp_path, oficial, esperado):
+    card = {**_mu(), "proximoResultado": {"data": "24/03/2027", "oficial": oficial}}
+    tile = _tela_texto_tiles(tmp_path, card, ATUAL)["LPA C/ GUIDANCE (2T FY2027)"]
+    assert esperado in tile
+    if oficial:
+        assert "(previsto)" not in tile
+
+
+def test_sem_data_gravada_a_linha_nao_aparece(tmp_path):
+    card = {**_mu(), "proximoResultado": None}
+    tile = _tela_texto_tiles(tmp_path, card)["LPA C/ GUIDANCE (2T FY2027)"]
+    assert "Próximo resultado" not in tile and "previsto" not in tile
+
+
+def test_montar_le_proximo_resultado_so_da_biblioteca_sem_chamada_ao_vivo(tmp_path, monkeypatch):
+    """tela.dados.com_proximo_resultado só lê o arquivo gravado: sem entrada, None; nenhuma rede/Yahoo."""
+    arq = tmp_path / "pr.json"
+    monkeypatch.setattr(pr, "ARQ", arq)
+    import utils.fetch_guidance as fg
+
+    def _proibido(*a, **k):
+        raise AssertionError("a tela não pode buscar o Yahoo ao vivo")
+
+    monkeypatch.setattr(fg, "proximo_anuncio_eua", _proibido)
+    card = {"periodo": "2T FY2027"}
+    assert td.com_proximo_resultado(card, "MU")["proximoResultado"] is None
+    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=arq)
+    assert td.com_proximo_resultado(card, "MU")["proximoResultado"] == {"data": "24/03/2027", "oficial": False}
+    assert td.com_proximo_resultado({"periodo": ""}, "MU")["proximoResultado"] is None
+
+
+def test_entrada_gravada_nao_e_sobrescrita_por_nova_estimativa(tmp_path):
+    arq = tmp_path / "pr.json"
+    assert pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=arq) is True
+    assert pr.gravar_estimativa("MU", "2T FY2027", "25/03/2027", arq=arq) is False      # nova estimativa: ignorada
+    assert pr.ler("MU", "2T FY2027", arq)["data"] == "24/03/2027"
+    # robô: com entrada gravada, nem chama o Yahoo
+    chamadas = []
+    assert pr.registrar_estimativa("MU", "2T FY2027", lambda t: chamadas.append(t) or "01/04/2027", arq=arq) is False
+    assert chamadas == []
+    # outro trimestre do mesmo ticker é outra entrada
+    assert pr.registrar_estimativa("MU", "3T FY2027", lambda t: "23/06/2027", arq=arq) is True
+
+
+def test_estimada_vira_oficial_mas_oficial_nao_muda(tmp_path):
+    arq = tmp_path / "pr.json"
+    pr.gravar_estimativa("MU", "2T FY2027", "24/03/2027", arq=arq)
+    assert pr.gravar_oficial("MU", "2T FY2027", "25/03/2027", "8-K da empresa", arq=arq) is True
+    e = pr.ler("MU", "2T FY2027", arq)
+    assert e["data"] == "25/03/2027" and e["oficial"] is True and e["fonte"] == "8-K da empresa"
+    assert pr.gravar_estimativa("MU", "2T FY2027", "26/03/2027", arq=arq) is False
+    assert pr.gravar_oficial("MU", "2T FY2027", "27/03/2027", "outra fonte", arq=arq) is False
+    assert pr.gravar_oficial("MU", "2T FY2027", "28/03/2027", "", arq=arq) is False      # sem fonte oficial não grava
+    assert pr.ler("MU", "2T FY2027", arq)["data"] == "25/03/2027"
+
+
+def test_biblioteca_real_tem_a_mu_e_nenhum_campo_ao_vivo_na_tela():
+    assert pr.para_tela("MU", "2T FY2027") == {"data": "24/03/2027", "oficial": False}
+    import tela.dados as _td
+    assert not hasattr(_td, "proximo_anuncio_info") and not hasattr(_td, "_com_proximo_anuncio")

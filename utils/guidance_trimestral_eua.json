@@ -12,8 +12,7 @@
     "fonte": "C3.ai, Inc., Form 8-K Exhibit 99.1 de 02/12/2026 (SEC)",
     "data": "02/12/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1577526/000157752626000186/ex991-fy27xq2earnings.htm",
-    "atualizado_em": "16/12 17:27",
-    "proximo_anuncio": "03/03/2027"
+    "atualizado_em": "16/12 17:27"
   },
   "AMD": {
     "periodo": "4T FY2026",
@@ -28,8 +27,7 @@
     "fonte": "ADVANCED MICRO DEVICES INC, Form 8-K Exhibit 99.1 de 03/11/2026 (SEC)",
     "data": "03/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
-    "atualizado_em": "18/12 13:55",
-    "proximo_anuncio": "02/02/2027"
+    "atualizado_em": "18/12 13:55"
   },
   "ASML": {
     "periodo": "4T FY2026",
@@ -50,8 +48,7 @@
     "fonte": "ASML HOLDING NV, Form 6-K Exhibit 99.1 de 14/10/2026 (SEC)",
     "data": "14/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/pressreleasefinancialresul.htm",
-    "atualizado_em": "18/12 13:55",
-    "proximo_anuncio": "27/01/2027"
+    "atualizado_em": "18/12 13:55"
   },
   "CRWD": {
     "periodo": "4T FY2027",
@@ -66,8 +63,7 @@
     "fonte": "CrowdStrike Holdings, Inc., Form 8-K Exhibit 99.1 de 23/11/2026 (SEC)",
     "data": "23/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1535527/000153552726000035/crwd-20261123xex991.htm",
-    "atualizado_em": "17/12 14:17",
-    "proximo_anuncio": "02/03/2027"
+    "atualizado_em": "17/12 14:17"
   },
   "INTC": {
     "periodo": "4T FY2026",
@@ -82,8 +78,7 @@
     "fonte": "INTEL CORP, Form 8-K Exhibit 99.1 de 29/10/2026 (SEC)",
     "data": "29/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
-    "atualizado_em": "18/12 13:55",
-    "proximo_anuncio": "28/01/2027"
+    "atualizado_em": "18/12 13:55"
   },
   "INTU": {
     "periodo": "2T FY2027",
@@ -98,7 +93,6 @@
     "data": "19/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
     "atualizado_em": "16/12 02:09",
-    "proximo_anuncio": "25/02/2027",
     "lpa_base": "GAAP"
   },
   "LIN": {
@@ -113,8 +107,7 @@
     "fonte": "LINDE PLC, Form 8-K Exhibit 99.1 de 29/10/2026 (SEC)",
     "data": "29/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1707925/000165495426009199/lin_ex991.htm",
-    "atualizado_em": "16/12 02:09",
-    "proximo_anuncio": "04/02/2027"
+    "atualizado_em": "16/12 02:09"
   },
   "MU": {
     "periodo": "2T FY2027",
@@ -130,7 +123,6 @@
     "data": "17/12/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
     "atualizado_em": "18/12 17:30",
-    "proximo_anuncio": null,
     "last_updated": "18/12/2026 às 17:30",
     "updated_by": "claude-chat (pedido do usuário 18/12)",
     "source_date": "17/12/2026"
@@ -148,8 +140,7 @@
     "fonte": "NVIDIA CORP, Form 8-K Exhibit 99.1 de 17/11/2026 (SEC)",
     "data": "17/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
-    "atualizado_em": "18/12 13:55",
-    "proximo_anuncio": "24/02/2027"
+    "atualizado_em": "18/12 13:55"
   },
   "PANW": {
     "periodo": "2T FY2027",
@@ -164,7 +155,6 @@
     "fonte": "Palo Alto Networks Inc, Form 8-K Exhibit 99.1 de 18/11/2026 (SEC)",
     "data": "18/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm",
-    "atualizado_em": "18/12 13:55",
-    "proximo_anuncio": "16/02/2027"
+    "atualizado_em": "18/12 13:55"
   }
 }

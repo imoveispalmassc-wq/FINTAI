@@ -1875,10 +1875,15 @@ function montar(root, d) {
       // valores já prontos em d e em card_futuro. Sem LPA, o P/L volta para a grade de baixo (sem célula vazia).
       const lpa12 = tem(d.lpa) ? d.lpa : C.lpaTtm;
       const tileP = mini('P/L', tem(d.pl) ? f(d.pl) : '—');
-      const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12))}${tileP}</div>` : '';
+      const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';
       const per = C.periodo || 'próximo trimestre';
+      // data do próximo resultado do trimestre do guidance: vem só da biblioteca gravada (C.proximoResultado,
+      // utils/proximo_resultado.json); estimada leva "(previsto)", oficial não; sem entrada, a linha não aparece
+      const PR = C.proximoResultado;
+      const proxResultado = PR && PR.data
+        ? `<div class="nota" style="margin-top:6px">Próximo resultado: ${PR.data}${PR.oficial ? '' : ' (previsto)'}</div>` : '';
       const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)
-        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), OT ? bolaAtualizacao(OT.atualizacao) : '')}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
+        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), proxResultado)}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
         : '';
       // 3) referência, SÓ junto da fileira 2 (pedido do usuário, 19/12/2026): ponto médio do guidance do trimestre
       // × 4 (C.lpaGuiaAnual) | cotação ÷ esse LPA (C.plGuiaAnual). "Anualizado" nos dois rótulos: é conta nossa,

@@ -1112,9 +1112,13 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
             if dados:
                 achou = {**dados, "fonte": f"{nome}, Form {doc['form']} Exhibit 99.1 de {_data_br(doc['data'])} (SEC)",
                         "data": _data_br(doc["data"]), "url": link,
-                        "atualizado_em": agora.astimezone(BRASILIA).strftime("%d/%m %H:%M"),
-                        "proximo_anuncio": buscar_proximo_anuncio(t)}
+                        "atualizado_em": agora.astimezone(BRASILIA).strftime("%d/%m %H:%M")}
                 break
+        if achou:
+            # data do próximo resultado: biblioteca gravada (utils/proximo_resultado.py); o Yahoo só é consultado se
+            # ainda não há entrada de ticker+trimestre, e nunca sobrescreve uma já gravada
+            from utils import proximo_resultado as _pr
+            _pr.registrar_estimativa(t, achou.get("periodo") or "", buscar_proximo_anuncio, hoje=agora.date())
         if achou and tab.get(t) != achou:
             tab[t] = achou
             mudou = True

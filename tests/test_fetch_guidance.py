@@ -1590,6 +1590,7 @@ def test_atualizar_outlook_trimestral_eua_converte_euro_para_dolar(tmp_path, mon
     usado é o da DATA DO ANÚNCIO (data do próprio documento, 14/10/2026), não o de hoje."""
     arq = tmp_path / "guidance_trimestral_eua.json"
     monkeypatch.setattr(fg, "ARQ_OUTLOOK_TRI", arq)
+    monkeypatch.setattr("utils.proximo_resultado.ARQ", tmp_path / "proximo_resultado.json")
     datas_pedidas = []
 
     def fake_buscar_taxas(datas):
@@ -1607,7 +1608,11 @@ def test_atualizar_outlook_trimestral_eua_converte_euro_para_dolar(tmp_path, mon
     assert tab["ASML"]["receita_min"] == pytest.approx(14.2e9 * 1.08)
     assert tab["ASML"]["moeda"] == "USD" and tab["ASML"]["moeda_original"] == "EUR"
     assert tab["ASML"]["taxa_cambio"] == 1.08 and tab["ASML"]["taxa_cambio_data"] == "14/10/2026"
-    assert tab["ASML"]["proximo_anuncio"] == "27/01/2027" and tab["ASML"]["atualizado_em"] == "21/11 18:32"
+    assert "proximo_anuncio" not in tab["ASML"] and tab["ASML"]["atualizado_em"] == "21/11 18:32"
+    # a data do próximo resultado vai para a biblioteca gravada (estimada), não para o registro do guidance
+    from utils import proximo_resultado as pr
+    e = pr.ler("ASML", tab["ASML"]["periodo"])
+    assert e and e["data"] == "27/01/2027" and e["oficial"] is False
 
 
 def test_atualizar_outlook_trimestral_eua_sem_cambio_nao_grava_em_euro(tmp_path, monkeypatch):
