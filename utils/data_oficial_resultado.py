@@ -1,0 +1,211 @@
+"""Robô da DATA OFICIAL do próximo resultado (pedido do usuário, 19/12/2026).
+
+Roda dentro da rodada diária do guidance trimestral (`python -m utils.fetch_guidance outlook-trimestral`), sem
+rotina nova. Para cada ticker com entrada ESTIMADA na biblioteca (`utils/proximo_resultado.json`) do trimestre do
+guidance GAAP vigente, procura no 8-K/6-K (e exhibits) que a PRÓPRIA empresa arquivou na SEC depois do guidance se
+ela já anunciou a data do resultado daquele trimestre. Achando, troca a estimada pela oficial
+(`proximo_resultado.gravar_oficial`) com fonte + link. Não achando, a estimativa fica intacta.
+
+Travas:
+- Fonte oficial = documento da empresa na SEC (EUA). Yahoo e agregadores nunca valem nem atualizam a biblioteca
+  (`fonte_oficial_valida`: só domínio sec.gov / cvm.gov.br, https).
+- Data sem fonte identificável (link inválido ou sem acesso ao filing) não grava.
+- Entrada já OFICIAL nunca é sobrescrita; estimativa nunca sobrescreve nada (regras de `proximo_resultado`).
+- Oficial igual à estimada grava do mesmo jeito (o status muda, a data não).
+- O texto precisa ligar a data ao MESMO trimestre do guidance (e ao ano fiscal, se citado) e usar verbo de
+  futuro ("will announce/report..."): o "resultados divulgados em <data>" do próprio release não conta."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import logging
+import re
+from pathlib import Path
+from urllib.parse import urlparse
+
+from utils import proximo_resultado as pr
+
+log = logging.getLogger("data_oficial")
+
+DOMINIOS_OFICIAIS = ("sec.gov", "cvm.gov.br")
+JANELA_MAX_DIAS = 200          # data anunciada além disso (após o documento) é descartada
+MAX_DOCS_POR_TICKER = 4
+_MESES = {"january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6, "july": 7, "august": 8,
+          "september": 9, "october": 10, "november": 11, "december": 12, "jan": 1, "feb": 2, "mar": 3, "apr": 4,
+          "jun": 6, "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dec": 12}
+_MES = r"(january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec)"
+_RE_MD = re.compile(rf"\b{_MES}\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?(?:,?\s+(\d{{4}}))?\b", re.I)
+_RE_DM = re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+{_MES}\.?,?\s+(\d{{4}})\b", re.I)
+_RE_FUTURO = re.compile(r"\b(?:will|to|plans? to|expects? to|intends? to|(?:is|are) scheduled to|scheduled to)\s+"
+                        r"(?:\w+\s+){0,3}?(?:announce|report|release|publish|host|hold|discuss|webcast|present)\b", re.I)
+_RE_INTRODUZ = re.compile(r"\b(?:on|for)\s+(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s+)?$", re.I)
+_RE_RESULTADO = re.compile(r"\b(?:results|earnings)\b", re.I)
+_ORDINAIS = {"first": 1, "second": 2, "third": 3, "fourth": 4}
+
+
+def fonte_oficial_valida(link: str | None) -> bool:
+    """Só https em domínio oficial (sec.gov, cvm.gov.br e subdomínios). Yahoo, agregadores e domínios parecidos não."""
+    try:
+        u = urlparse((link or "").strip())
+    except ValueError:
+        return False
+    host = (u.hostname or "").lower()
+    return u.scheme == "https" and any(host == d or host.endswith("." + d) for d in DOMINIOS_OFICIAIS)
+
+
+def _periodo(periodo: str) -> tuple[int, int | None] | None:
+    m = re.match(r"\s*(\d)T\s*(?:FY)?\s*(\d{4})?\s*$", periodo or "", re.I)
+    return (int(m.group(1)), int(m.group(2)) if m.group(2) else None) if m else None
+
+
+def _trimestres_citados(ctx: str) -> tuple[set[int], set[int]]:
+    """(números de trimestre, anos fiscais) citados no trecho."""
+    t = ctx.lower()
+    qs = {n for w, n in _ORDINAIS.items() if re.search(rf"\b{w}\s+(?:fiscal\s+)?quarter\b|\bfiscal\s+{w}\s+quarter\b", t)}
+    qs |= {int(x) for x in re.findall(r"\bf?q([1-4])\b", t)}
+    anos = {int(x) for x in re.findall(r"\b(?:fiscal(?:\s+year)?|fy)\s*'?(20\d{2})\b", t)}
+    anos |= {2000 + int(x) for x in re.findall(r"\bfy\s*'?(\d{2})\b", t)}
+    return qs, anos
+
+
+def _datas(texto: str, ref: dt.date):
+    """Itera (posição, data) de datas em inglês; sem ano, usa o da referência (+1 se já passou)."""
+    achadas = []
+    for m in _RE_MD.finditer(texto):
+        mes, dia, ano = _MESES[m.group(1).lower()], int(m.group(2)), m.group(3)
+        achadas.append((m.start(), m.end(), mes, dia, int(ano) if ano else None))
+    for m in _RE_DM.finditer(texto):
+        achadas.append((m.start(), m.end(), _MESES[m.group(2).lower()], int(m.group(1)), int(m.group(3))))
+    for ini, fim, mes, dia, ano in sorted(achadas):
+        try:
+            if ano is None:
+                d = dt.date(ref.year, mes, dia)
+                if d < ref:
+                    d = dt.date(ref.year + 1, mes, dia)
+            else:
+                d = dt.date(ano, mes, dia)
+        except ValueError:
+            continue
+        yield ini, fim, d
+
+
+def extrair_data_anuncio(texto: str, periodo: str, doc_data: dt.date) -> tuple[str, str] | None:
+    """Data (DD/MM/AAAA) que o texto ANUNCIA para o resultado do `periodo` (ex. "2T FY2027"), mais o trecho.
+
+    Exige: verbo de futuro + "results/earnings" antes da data; trimestre citado igual ao do guidance (se citar
+    outro, descarta; ano fiscal citado tem que bater); data depois do documento e em até JANELA_MAX_DIAS."""
+    alvo = _periodo(periodo)
+    if not texto or not alvo:
+        return None
+    t = re.sub(r"\s+", " ", texto)
+    for ini, fim, d in _datas(t, doc_data):
+        if not doc_data < d <= doc_data + dt.timedelta(days=JANELA_MAX_DIAS):
+            continue
+        antes = t[max(0, ini - 200):ini]
+        ctx = t[max(0, ini - 300):fim + 60]
+        # a data tem que ser a do evento ("on/for <data>"), não a de um replay ("through/until <data>")
+        if not (_RE_INTRODUZ.search(antes) and _RE_FUTURO.search(antes) and _RE_RESULTADO.search(ctx)):
+            continue
+        qs, anos = _trimestres_citados(ctx)
+        if qs != {alvo[0]} or (anos and alvo[1] and alvo[1] not in anos):
+            continue
+        return d.strftime("%d/%m/%Y"), ctx.strip()[-220:]
+    return None
+
+
+def candidatos(arq_prox: Path | None = None, arq_outlook: Path | None = None) -> list[dict]:
+    """Tickers com entrada ESTIMADA do trimestre do guidance GAAP vigente (escopo inicial: os da biblioteca)."""
+    from utils.outlook_trimestral_eua import base_lpa_outlook
+
+    if arq_outlook is None:
+        from tela.dados import ARQ_OUTLOOK_TRI as arq_outlook
+    try:
+        outlook = json.loads(Path(arq_outlook).read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return []
+    saida = []
+    for t, c in sorted(outlook.items()):
+        periodo = c.get("periodo") or ""
+        base = c.get("lpa_base") or base_lpa_outlook(c.get("trecho"))
+        e = pr.ler(t, periodo, arq_prox)
+        if base == "GAAP" and e and not e.get("oficial"):
+            saida.append({"ticker": t, "periodo": periodo, "doc_data": c.get("data") or "", "estimada": e["data"]})
+    return saida
+
+
+def _iso(br: str) -> dt.date | None:
+    try:
+        return dt.datetime.strptime(br, "%d/%m/%Y").date()
+    except ValueError:
+        return None
+
+
+def atualizar(*, cabecalho=None, buscar_cik=None, buscar_docs=None, ler_anexo=None, arq_prox: Path | None = None,
+              arq_outlook: Path | None = None, hoje: dt.date | None = None, max_docs: int = MAX_DOCS_POR_TICKER,
+              prazo=None) -> list[dict]:
+    """Uma rodada. Devolve só o que GRAVOU como oficial: [{ticker, periodo, data, estimada, fonte, link, trecho}]."""
+    import utils.fetch_guidance as fg
+
+    cabecalho = cabecalho or fg.cabecalho_sec
+    buscar_cik = buscar_cik or fg.cik_do_ticker
+    buscar_docs = buscar_docs or fg.documentos_sec
+    ler_anexo = ler_anexo or fg.anexo_sec
+    cands = candidatos(arq_prox, arq_outlook)
+    if not cands:
+        return []
+    cab = cabecalho()
+    if not cab:
+        log.warning("data oficial do próximo resultado: sem SEC_CONTACT_EMAIL: pulado")
+        return []
+    gravados = []
+    for c in cands:
+        if prazo is not None and prazo.esgotado():
+            log.info("data oficial: prazo esgotado - o resto fica para a próxima rodada")
+            break
+        t, periodo = c["ticker"], c["periodo"]
+        base = _iso(c["doc_data"])
+        if not base:
+            continue
+        try:
+            empresa = buscar_cik(t, cab)
+            if not empresa:
+                continue
+            cik, nome = empresa
+            docs = [d for d in buscar_docs(cik, cab) if (fg._data(d["data"]) or dt.date.min) >= base][:max_docs]
+        except Exception as e:  # noqa: BLE001
+            log.info("  data oficial %s: não consegui listar os documentos (%s)", t, e.__class__.__name__)
+            continue
+        for doc in docs:
+            try:
+                anexo = ler_anexo(doc, cab)
+            except Exception as e:  # noqa: BLE001
+                log.info("  data oficial %s: não abriu %s de %s (%s)", t, doc["form"], doc["data"], e.__class__.__name__)
+                continue
+            if not anexo:
+                continue
+            link, texto = anexo
+            achou = extrair_data_anuncio(texto, periodo, fg._data(doc["data"]) or base)
+            if not achou:
+                continue
+            data, trecho = achou
+            fonte = f"{nome}, Form {doc['form']} Exhibit 99.1 de {fg._data_br(doc['data'])} (SEC), acesso {doc['acc']}"
+            if not fonte_oficial_valida(link):
+                log.info("  data oficial %s: %s sem link oficial identificável - não gravada", t, data)
+                continue
+            if pr.gravar_oficial(t, periodo, data, fonte, hoje=hoje, arq=arq_prox, link=link):
+                gravados.append({"ticker": t, "periodo": periodo, "data": data, "estimada": c["estimada"],
+                                 "fonte": fonte, "link": link, "trecho": trecho})
+                log.info("  data oficial %s %s: %s (estimada era %s)", t, periodo, data, c["estimada"])
+            break
+    return gravados
+
+
+def relatorio(gravados: list[dict]) -> str:
+    """Texto da rodada (vazio quando não houve novidade: nada de ruído)."""
+    if not gravados:
+        return ""
+    linhas = ["### Datas oficiais do próximo resultado gravadas nesta rodada", "",
+              "| Ticker | Trimestre | Data oficial | Estimada era | Fonte |", "|---|---|---|---|---|"]
+    for g in gravados:
+        linhas.append(f"| {g['ticker']} | {g['periodo']} | {g['data']} | {g['estimada']} | [{g['fonte']}]({g['link']}) |")
+    return "\n".join(linhas) + "\n"

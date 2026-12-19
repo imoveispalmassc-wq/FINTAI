@@ -44,6 +44,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
+| `utils/data_oficial_resultado.py` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
 | `utils/proximo_resultado.py` + `.json` | Biblioteca gravada da data do próximo resultado (ticker+trimestre, estimada/oficial); única fonte da tela para essa data |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
@@ -192,6 +193,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (`utils/proximo_resultado.py`): a tela nunca busca o Yahoo ao vivo; sem entrada, a linha some. Entrada de
   ticker+trimestre gravada nunca é sobrescrita por nova estimativa do Yahoo (o robô só consulta o Yahoo se não há
   entrada); a única troca é estimada -> oficial (`gravar_oficial`, com fonte da empresa).
+  Quem faz a troca (19/12/2026, `utils/data_oficial_resultado.py`, dentro do passo `outlook-trimestral` da rodada
+  diária): só para ticker com entrada ESTIMADA do trimestre do guidance GAAP vigente; lê o 8-K/6-K (e exhibit) da
+  própria empresa na SEC arquivado depois do guidance; exige verbo de futuro + "results/earnings" + mesmo trimestre
+  (e ano fiscal, se citado) + "on/for <data>"; só grava com link https sec.gov/cvm.gov.br (Yahoo/agregador nunca);
+  oficial igual à estimada também grava (muda o status). Sem anúncio, a estimativa fica. O arquivo vai para a main
+  por PR (`proximo-resultado/revisar`), nunca direto.
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
   curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).

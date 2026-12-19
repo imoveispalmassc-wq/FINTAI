@@ -63,7 +63,7 @@ def gravar_estimativa(ticker: str, periodo: str, data: str, fonte: str = "Yahoo 
 
 
 def gravar_oficial(ticker: str, periodo: str, data: str, fonte: str, *, hoje: dt.date | None = None,
-                   arq: Path | None = None) -> bool:
+                   arq: Path | None = None, link: str | None = None) -> bool:
     """Troca a ESTIMADA pela data OFICIAL anunciada pela empresa (fonte obrigatória). Entrada já oficial não muda."""
     if not ticker or not periodo or not data or not fonte:
         return False
@@ -71,8 +71,10 @@ def gravar_oficial(ticker: str, periodo: str, data: str, fonte: str, *, hoje: dt
     if atual and atual.get("oficial"):
         return False
     tab = _ler_tudo(arq)
-    tab.setdefault(ticker.upper(), {})[periodo] = {"data": data, "oficial": True, "fonte": fonte,
-                                                   "gravado_em": _hoje(hoje)}
+    entrada = {"data": data, "oficial": True, "fonte": fonte, "gravado_em": _hoje(hoje)}
+    if link:
+        entrada["link"] = link
+    tab.setdefault(ticker.upper(), {})[periodo] = entrada
     _gravar_tudo(tab, arq)
     return True
 
