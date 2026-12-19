@@ -229,6 +229,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   quadrinhos "Receita/Lucro por ação no trimestre" (último x mesmo do ano anterior), que nunca usam o
   Yahoo: sem o dado oficial, somem. Card "Últimos trimestres" (pedido do usuário): os 5 trimestres (o do
   ano anterior marcado + os 4 do TTM), com LPA e receita de cada um, só números; sem o 5º, mostra os 4.
+- `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
+  XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
+  entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.
 
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em
