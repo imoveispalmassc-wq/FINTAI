@@ -245,7 +245,7 @@ def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str
 
     # ---- regra 3: só o P/L TTM, com o motivo curto
     m = list(dict.fromkeys(motivos))
-    return {**base, "regra": 3, "motivo": " e ".join([m[0]] + [x[:1].lower() + x[1:] for x in m[1:]])}
+    return {**base, "regra": 3, "motivo": " e ".join([m[0]] + [x if x[1:2].isupper() else x[:1].lower() + x[1:] for x in m[1:]])}
 
 
 def trimestre_oficial(lpa_sec: dict | None) -> dict:

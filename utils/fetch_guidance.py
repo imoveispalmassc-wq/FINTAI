@@ -1480,6 +1480,23 @@ def _ano_antes(tri: dict, fim_ultimo: dt.date):
     return max(alvos) if alvos else None
 
 
+def trimestres_anteriores_sec(lpa: dict, gaap: dict, cik: str | None) -> list[dict]:
+    """Os 4 trimestres GAAP imediatamente ANTERIORES aos 4 do TTM (pedido do usuário, 19/12/2026: regra 2
+    do card de futuro, `tela.modos._ttm_ano_antes`). Junto com o TTM formam 8 trimestres consecutivos;
+    a soma deles é o TTM de 12 meses atrás. Só trimestres reais do XBRL, um a um (4º tri pela REGRA 3,
+    como no TTM), nunca o LPA do ano fiscal. Faltou algum ou as datas não são consecutivas: lista vazia."""
+    fins_ttm = [_data(t.get("fim")) for t in gaap.get("trimestres") or []]
+    if len(fins_ttm) < 4 or not all(fins_ttm):
+        return []
+    fins = sorted(f for f in lpa if f < fins_ttm[-4])[-4:]
+    if len(fins) < 4 or not all(80 <= (b - a).days <= 100 for a, b in zip(fins + [fins_ttm[-4]], fins[1:] + [fins_ttm[-4]])):
+        return []
+    return [{"fim": f"{f:%d/%m/%Y}", "lpa": round(lpa[f]["val"], 4), "tipo": "GAAP",
+             "fonte": f"SEC {lpa[f]['form']} (GAAP)" + (f", 4º tri = {lpa[f]['q4']}" if lpa[f].get("q4") else ""),
+             "url": lpa[f].get("url_release") or _link_filing_sec(cik, lpa[f].get("accn")),
+             "accn": lpa[f].get("accn", ""), "data": _data_br(lpa[f].get("filed", ""))} for f in fins]
+
+
 def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str | None = None) -> dict:
     """Campos extras para o registro de contabil_sec.json: `trimestre_ano_antes` (LPA GAAP do mesmo
     trimestre do ano anterior ao último da janela) e `receita_trimestres` (5 trimestres consecutivos
@@ -1499,6 +1516,9 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
             "fim": f"{f_antes:%d/%m/%Y}", "lpa": round(r["val"], 4), "tipo": "GAAP",
             "fonte": f"SEC {r['form']} (GAAP)" + (f", 4º tri = {r['q4']}" if r.get("q4") else ""),
             "url": r.get("url_release") or _link_filing_sec(cik, r.get("accn")), "data": _data_br(r.get("filed", ""))}
+    ant = trimestres_anteriores_sec(lpa, gaap, cik)
+    if ant:
+        saida["trimestres_anteriores"] = ant
     melhor = None
     for tag_r in TAGS_RECEITA:
         rec = trimestrais_sec(fatos, tag_r, "USD")
