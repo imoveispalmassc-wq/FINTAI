@@ -93,8 +93,11 @@ def test_regra3_sem_nada_da_sec_continua_com_motivo():
     assert c["regra"] == 3 and c["motivo"] and c["pl"] == 8.0
 
 
-def test_js_do_card_tem_as_3_regras_e_nunca_fica_em_branco():
+def test_js_regra1_vira_tile_e_linha_regra2_card_regra3_nada():
+    """19/12/2026 (pedido do usuário): regra 1 = tile "P/L guidance" + linha curta do motivo do PEG futuro;
+    regra 2 = card do crescimento de 12 meses; regra 3 = nenhum card (o P/L já está no tile P/L da grade)."""
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    assert "P/L guidance (" in js and "Crescimento do lucro (12 meses)" in js and "P/L (12 meses)" in js
-    assert "'Dados indisponíveis'" in js[js.index("P/L (12 meses)"):]
+    assert "P/L guidance (" in js and "Crescimento do lucro (12 meses)" in js
+    assert "Sem PEG futuro: ${C.pegMotivo}" in js
+    assert "P/L (12 meses)" not in js

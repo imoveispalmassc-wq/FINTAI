@@ -166,18 +166,19 @@
           <div class="nota">Fonte: ${C.fonteTtmAntes || C.fonte} · sem previsão da empresa</div>
         </div>`;
       } else {
-        pegTriHtml = `<div class="card" style="margin-top:10px">
-          <div class="cab"><span class="rot">P/L (12 meses)</span></div>
-          ${bigNum(tem(C.pl) ? f(C.pl) : 'Dados indisponíveis')}
-          ${C.motivo ? `<div class="nota">${C.motivo}</div>` : ''}
-        </div>`;
+        // regra 3 (pedido do usuário, 19/12/2026): sem card de futuro - o P/L de 12 meses já está no tile P/L
+        pegTriHtml = '';
       }
+      // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, abaixo da grade
+      const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
+        ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         <div class="grade2">
           ${mini('P/L', tem(d.pl) ? f(d.pl) : '—')}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}${tilePlGuia}
         </div>
         ${tem(P.peg) ? '' : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
+        ${linhaPegFuturo}
         ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini('Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>

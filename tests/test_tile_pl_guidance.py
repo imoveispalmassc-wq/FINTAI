@@ -66,6 +66,12 @@ def _pagina_com(card, tmp_path):
     return arq.as_uri()
 
 
+def test_js_linha_curta_do_pegfuturo_so_quando_barrado():
+    js = js_da_tela("detalhe")
+    assert "const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo" in js
+    assert "${linhaPegFuturo}" in js[js.index("Crescimento <small>passado x futuro</small>"):]
+
+
 @pytest.mark.parametrize("caso", ["mu", "sem_guidance"])
 def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
     sync_api = pytest.importorskip("playwright.sync_api")
@@ -92,6 +98,11 @@ def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
     if caso == "mu":
         assert re.search(r"P/L GUIDANCE \(2T FY2027\)\s*5,68", grade, re.I)
         assert "PRO-FORMA" not in texto.upper() and "Trimestre que sai" not in texto
+        assert "Sem PEG futuro: Base muito baixa" in grade
     else:
-        assert "GUIDANCE (" not in grade.upper()
+        # regra 3: nenhum card de futuro, nenhuma linha de PEG futuro, P/L só no tile da grade
+        assert card["regra"] == 3
+        assert "GUIDANCE (" not in grade.upper() and "Sem PEG futuro" not in grade
+        assert "P/L (12 MESES)" not in texto.upper()
+        assert "20,00" not in grade      # o P/L do card da regra 3 (20,00) não aparece; só o tile P/L da grade
         assert "PEG (LUCRO REALIZADO)" in grade.upper() and "CRESCIMENTO AO ANO" in grade.upper()
