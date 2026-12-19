@@ -180,6 +180,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   3) nem isso → só o P/L TTM com o motivo curto. Entradas, período e fonte sempre visíveis.
   Tela (19/12/2026, pedido do usuário): a regra 1 NÃO tem card avulso; o valor aparece só no tile
   "P/L guidance (trimestre)" da grade do Crescimento, lido de `card_futuro` (fórmula não se repete no JS).
+  Ao lado dele, o par "LPA 12 meses" (o mesmo LPA TTM GAAP do P/L, `cardFuturo.lpaTtm`); só existe junto
+  do tile do guidance.
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
   curta abaixo da grade ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).
