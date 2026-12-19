@@ -1871,7 +1871,11 @@ function montar(root, d) {
       let pegTriHtml;
       // regra 1 (guidance GAAP oficial): o P/L Futuro pro-forma vive só no tile "P/L guidance" da grade
       // (pedido do usuário, 19/12/2026) - sem card avulso, para o mesmo número não aparecer 2 vezes
-      const tilePlGuia = C.regra === 1 && tem(C.plFuturo) ? mini(`P/L guidance (${C.periodo || 'próximo trimestre'})`, f(C.plFuturo)) : '';
+      // ao lado, o par "LPA 12 meses" (pedido do usuário, 19/12/2026): o mesmo LPA TTM GAAP já usado no P/L e
+      // no P/L guidance (C.lpaTtm, de card_futuro); só existe junto do tile do guidance
+      const tilePlGuia = C.regra === 1 && tem(C.plFuturo)
+        ? mini(`P/L guidance (${C.periodo || 'próximo trimestre'})`, f(C.plFuturo)) + (tem(C.lpaTtm) ? mini('LPA 12 meses', din(C.lpaTtm)) : '')
+        : '';
       if (C.regra === 1) {
         pegTriHtml = '';
       } else if (C.regra === 2) {

@@ -30,8 +30,10 @@ def test_mu_valor_do_tile_vem_da_cascata():
 
 def test_js_tile_so_na_regra_1_e_sem_card_avulso():
     js = js_da_tela("detalhe")
-    assert "const tilePlGuia = C.regra === 1 && tem(C.plFuturo) ? mini(`P/L guidance (${C.periodo" in js
-    assert ": '';" in js[js.index("const tilePlGuia"):js.index("const tilePlGuia") + 200]
+    trecho = js[js.index("const tilePlGuia"):js.index("const tilePlGuia") + 400]
+    assert trecho.startswith("const tilePlGuia = C.regra === 1 && tem(C.plFuturo)")
+    assert "mini(`P/L guidance (${C.periodo" in trecho and "mini('LPA 12 meses', din(C.lpaTtm))" in trecho
+    assert ": '';" in trecho          # sem guidance: nem P/L guidance nem LPA 12 meses
     assert "${tilePlGuia}" in js[js.index("Crescimento <small>passado x futuro</small>"):]
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê C.plFuturo)
     assert "P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
@@ -99,10 +101,13 @@ def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
         assert re.search(r"P/L GUIDANCE \(2T FY2027\)\s*5,68", grade, re.I)
         assert "PRO-FORMA" not in texto.upper() and "Trimestre que sai" not in texto
         assert "Sem PEG futuro: Base muito baixa" in grade
+        # par lado a lado: P/L guidance e, na célula seguinte, LPA 12 meses = LPA TTM GAAP gravado (110,80)
+        assert re.search(r"P/L GUIDANCE \(2T FY2027\)\s*5,68\s*LPA 12 MESES\s*US\$\s*110,80\s*Sem PEG futuro", grade, re.I)
     else:
         # regra 3: nenhum card de futuro, nenhuma linha de PEG futuro, P/L só no tile da grade
         assert card["regra"] == 3
         assert "GUIDANCE (" not in grade.upper() and "Sem PEG futuro" not in grade
+        assert "LPA 12 MESES" not in grade.upper()
         assert "P/L (12 MESES)" not in texto.upper()
         assert "20,00" not in grade      # o P/L do card da regra 3 (20,00) não aparece; só o tile P/L da grade
         assert "PEG (LUCRO REALIZADO)" in grade.upper() and "CRESCIMENTO AO ANO" in grade.upper()
