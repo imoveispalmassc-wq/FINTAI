@@ -44,7 +44,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
-| `utils/data_oficial_resultado.py` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
+| `utils/data_oficial_resultado.py` + `utils/ri_dominios.json` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
 | `utils/proximo_resultado.py` + `.json` | Biblioteca gravada da data do próximo resultado (ticker+trimestre, estimada/oficial); única fonte da tela para essa data |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
@@ -197,7 +197,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   diária): só para ticker com entrada ESTIMADA do trimestre do guidance GAAP vigente; lê o 8-K/6-K (e exhibit) da
   própria empresa na SEC arquivado depois do guidance; exige verbo de futuro + "results/earnings" + mesmo trimestre
   (e ano fiscal, se citado) + "on/for <data>"; só grava com link https sec.gov/cvm.gov.br (Yahoo/agregador nunca);
-  oficial igual à estimada também grava (muda o status). Sem anúncio, a estimativa fica. O arquivo vai para a main
+  oficial igual à estimada também grava (muda o status). Sem anúncio, a estimativa fica.
+  RI (19/12/2026, autorizado pelo usuário, `utils/ri_dominios.json`: 1 domínio por ticker, só com confirmação escrita):
+  o RI serve para ENCONTRAR a data (candidata), a SEC CONFIRMA. SEC com a mesma data -> oficial com as 2 fontes; SEC com
+  data diferente -> vale a SEC e a divergência vai ao relatório; SEC sem nada -> segue estimada, `ri_pendente` na entrada
+  (relatório 1 vez, de novo só se mudar). Data só de RI nunca é oficial; só o domínio exato/subdomínio do PRÓPRIO ticker
+  (Yahoo, agregador, RI de outra empresa, domínio parecido: recusados); sem domínio registrado, só a SEC. O arquivo vai para a main
   por PR (`proximo-resultado/revisar`), nunca direto.
   Validação na gravação (19/12/2026, `utils/proximo_resultado.py`; estimada e oficial): fonte obrigatória e não
   vazia (a estimativa do robô leva origem + data da coleta); data DD/MM/AAAA real, não passada e em até 200 dias.
