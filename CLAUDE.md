@@ -44,6 +44,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
+| `utils/proximo_resultado.py` + `.json` | Biblioteca gravada da data do próximo resultado (ticker+trimestre, estimada/oficial); única fonte da tela para essa data |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
@@ -185,6 +186,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   ponto médio do guidance do trimestre × 4) | "P/L guidance anualizado" (`plGuiaAnual` = cotação ÷ esse LPA);
   "anualizado" nos dois rótulos (conta nossa, não projeção anual da empresa); não muda a regra 1 nem o
   P/L guidance pro-forma; depois PEG realizado e crescimento. Valores lidos de `card_futuro` (fórmula não se repete no JS).
+  Datas na grade (19/12/2026, pedido do usuário): a bolinha "Atualizado em" fica SÓ no tile "LPA 12 meses" (data do
+  TTM gravado, `d.atualizacao`; sem data, sem bolinha); o tile "LPA c/ guidance" leva "Próximo resultado: DD/MM/AAAA
+  (previsto)" (sem "(previsto)" quando oficial). Essa data sai SÓ da biblioteca gravada `utils/proximo_resultado.json`
+  (`utils/proximo_resultado.py`): a tela nunca busca o Yahoo ao vivo; sem entrada, a linha some. Entrada de
+  ticker+trimestre gravada nunca é sobrescrita por nova estimativa do Yahoo (o robô só consulta o Yahoo se não há
+  entrada); a única troca é estimada -> oficial (`gravar_oficial`, com fonte da empresa).
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
   curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).

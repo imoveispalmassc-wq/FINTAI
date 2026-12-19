@@ -49,31 +49,13 @@ ARQ_CONTABIL_SEC = Path(__file__).resolve().parent.parent / "utils" / "contabil_
 ARQ_OUTLOOK_TRI = Path(__file__).resolve().parent.parent / "utils" / "guidance_trimestral_eua.json"
 
 
-def proximo_anuncio_info(info: dict) -> str | None:
-    """Próxima data de divulgação de resultados (Yahoo Finance), a partir do "info" que o app já
-    busca pra qualquer ticker (campo earningsTimestamp/earningsTimestampStart, em epoch UTC) - sem
-    nenhuma chamada extra de rede, por isso mais confiável do que buscar à parte (ex.: calendário
-    do yfinance, que pode falhar sozinho por instabilidade da própria Yahoo). None quando o Yahoo
-    não tiver esse campo pro ticker (nem toda empresa anuncia a data com antecedência)."""
-    import datetime as dt
+def com_proximo_resultado(card: dict, ticker: str) -> dict:
+    """Acrescenta ao card de futuro a data do PRÓXIMO RESULTADO do trimestre do guidance, lida SOMENTE da biblioteca
+    gravada (`utils/proximo_resultado.json`) - a tela nunca busca o Yahoo ao vivo para isso. Sem entrada gravada,
+    `proximoResultado` fica None e a linha não aparece."""
+    from utils import proximo_resultado as _pr
 
-    ts = info.get("earningsTimestampStart") or info.get("earningsTimestamp")
-    if not ts:
-        return None
-    try:
-        return f"{dt.datetime.fromtimestamp(ts, tz=dt.timezone.utc):%d/%m/%Y}"
-    except (TypeError, ValueError, OSError):
-        return None
-
-
-def _com_proximo_anuncio(ot: dict | None, info: dict) -> dict | None:
-    """Preenche/atualiza "proximoAnuncio" no outlook trimestral com o do "info" (sem rede extra,
-    ver proximo_anuncio_info), que é mais confiável do que o gravado pelo robô ou buscado ao vivo
-    (ambos dependem de uma chamada à parte que pode falhar). Sem nada no "info", mantém o que já
-    veio (robô/ao vivo) como alternativa. ot=None (sem guidance trimestral achado) não muda nada."""
-    if ot is None:
-        return None
-    return {**ot, "proximoAnuncio": proximo_anuncio_info(info) or ot.get("proximoAnuncio") or ""}
+    return {**card, "proximoResultado": _pr.para_tela(ticker, card.get("periodo") or "")}
 
 
 def outlook_trimestral_eua(ticker: str) -> dict | None:
@@ -90,7 +72,6 @@ def outlook_trimestral_eua(ticker: str) -> dict | None:
             "fonte": c.get("fonte") or "", "data": c.get("data") or "", "url": c.get("url") or "",
             "moedaOriginal": c.get("moeda_original") or "", "taxaCambio": _n(c.get("taxa_cambio"), 4),
             "taxaCambioData": c.get("taxa_cambio_data") or "", "atualizacao": atualizacao_contabil(c),
-            "proximoAnuncio": c.get("proximo_anuncio") or "",
             # base do LPA guiado: gravada pelo robô (lpa_base) ou lida do trecho guardado do documento
             "lpaBase": c.get("lpa_base") or base_lpa_outlook(c.get("trecho"))}
 
@@ -457,9 +438,9 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     series = series_do_grafico(hist, d.get("intraday") or {})
     um_ano = series["1a"]
     agora = pd.Timestamp.now(tz="America/Sao_Paulo")
-    ot_tri = _com_proximo_anuncio(outlook_trimestral_eua(ticker), info)
+    ot_tri = outlook_trimestral_eua(ticker)
     lynch["pegFuturoTri"] = _peg_tri_tela(ot_tri, f["lpa_sec"], f["pl"], f["lpa_fonte"])
-    lynch["cardFuturo"] = card_futuro(ot_tri, f["lpa_sec"], r.preco_atual, f["pl"], f["lpa_fonte"])
+    lynch["cardFuturo"] = com_proximo_resultado(card_futuro(ot_tri, f["lpa_sec"], r.preco_atual, f["pl"], f["lpa_fonte"]), ticker)
     return {
         "ticker": curto, "nome": info.get("shortName") or info.get("longName") or curto,
         "razao": info.get("longName") or info.get("shortName") or curto,

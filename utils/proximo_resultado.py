@@ -1,0 +1,89 @@
+"""Biblioteca gravada da data do PRÓXIMO RESULTADO de cada ticker + trimestre (pedido do usuário, 19/12/2026).
+
+Arquivo `utils/proximo_resultado.json`: `{TICKER: {PERIODO: {data, oficial, fonte, gravado_em}}}`.
+
+Regras (CLAUDE.md, seção 3.3):
+- A TELA só lê daqui (`ler`/`para_tela`): nunca busca o Yahoo ao vivo para esse dado. Sem entrada gravada, a
+  linha "Próximo resultado" não aparece (sem busca de reserva e sem data inventada).
+- Depois de gravada, a entrada de ticker+trimestre NÃO é sobrescrita por nova busca no Yahoo
+  (`gravar_estimativa` devolve False se já existe qualquer entrada). A única troca permitida é a estimada
+  virar OFICIAL (`gravar_oficial`, pelo robô, a partir da fonte oficial da empresa); uma entrada oficial
+  também não é trocada.
+- O Yahoo só é consultado pelo robô, e só quando ainda não há entrada (`registrar_estimativa`)."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from pathlib import Path
+
+ARQ = Path(__file__).resolve().parent / "proximo_resultado.json"
+
+
+def _ler_tudo(arq: Path | None = None) -> dict:
+    try:
+        d = json.loads((arq or ARQ).read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+
+def _gravar_tudo(tab: dict, arq: Path | None = None) -> None:
+    (arq or ARQ).write_text(json.dumps({k: tab[k] for k in sorted(tab)}, ensure_ascii=False, indent=2) + "\n",
+                            encoding="utf-8")
+
+
+def ler(ticker: str, periodo: str, arq: Path | None = None) -> dict | None:
+    """Entrada gravada de ticker+trimestre, ou None. Só lê o arquivo (nenhuma rede)."""
+    if not ticker or not periodo:
+        return None
+    e = (_ler_tudo(arq).get(ticker.upper()) or {}).get(periodo)
+    return e if isinstance(e, dict) and e.get("data") else None
+
+
+def para_tela(ticker: str, periodo: str, arq: Path | None = None) -> dict | None:
+    """{"data": "DD/MM/AAAA", "oficial": bool} para a tela, ou None (a linha some)."""
+    e = ler(ticker, periodo, arq)
+    return {"data": e["data"], "oficial": bool(e.get("oficial"))} if e else None
+
+
+def _hoje(hoje: dt.date | None) -> str:
+    return (hoje or dt.date.today()).strftime("%d/%m/%Y")
+
+
+def gravar_estimativa(ticker: str, periodo: str, data: str, fonte: str = "Yahoo Finance", *,
+                      hoje: dt.date | None = None, arq: Path | None = None) -> bool:
+    """Grava a data ESTIMADA só se ainda não há entrada de ticker+trimestre. Devolve False (sem gravar) se já há."""
+    if not ticker or not periodo or not data or ler(ticker, periodo, arq):
+        return False
+    tab = _ler_tudo(arq)
+    tab.setdefault(ticker.upper(), {})[periodo] = {"data": data, "oficial": False, "fonte": fonte,
+                                                   "gravado_em": _hoje(hoje)}
+    _gravar_tudo(tab, arq)
+    return True
+
+
+def gravar_oficial(ticker: str, periodo: str, data: str, fonte: str, *, hoje: dt.date | None = None,
+                   arq: Path | None = None) -> bool:
+    """Troca a ESTIMADA pela data OFICIAL anunciada pela empresa (fonte obrigatória). Entrada já oficial não muda."""
+    if not ticker or not periodo or not data or not fonte:
+        return False
+    atual = ler(ticker, periodo, arq)
+    if atual and atual.get("oficial"):
+        return False
+    tab = _ler_tudo(arq)
+    tab.setdefault(ticker.upper(), {})[periodo] = {"data": data, "oficial": True, "fonte": fonte,
+                                                   "gravado_em": _hoje(hoje)}
+    _gravar_tudo(tab, arq)
+    return True
+
+
+def registrar_estimativa(ticker: str, periodo: str, buscar, *, hoje: dt.date | None = None,
+                         arq: Path | None = None) -> bool:
+    """Uso do robô: só chama `buscar(ticker)` (Yahoo) se ainda NÃO há entrada gravada; nunca sobrescreve."""
+    if not periodo or ler(ticker, periodo, arq):
+        return False
+    try:
+        data = buscar(ticker)
+    except Exception:  # noqa: BLE001
+        return False
+    return gravar_estimativa(ticker, periodo, data, hoje=hoje, arq=arq) if data else False
