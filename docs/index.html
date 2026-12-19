@@ -1869,20 +1869,11 @@ function montar(root, d) {
       const linha = (rot, val) => `<div>${rot}<b style="white-space:nowrap">${val}</b></div>`;
       const bigNum = (txt, cor = 'inherit') => `<div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${cor}">${txt}</div>`;
       let pegTriHtml;
+      // regra 1 (guidance GAAP oficial): o P/L Futuro pro-forma vive só no tile "P/L guidance" da grade
+      // (pedido do usuário, 19/12/2026) - sem card avulso, para o mesmo número não aparecer 2 vezes
+      const tilePlGuia = C.regra === 1 && tem(C.plFuturo) ? mini(`P/L guidance (${C.periodo || 'próximo trimestre'})`, f(C.plFuturo)) : '';
       if (C.regra === 1) {
-        pegTriHtml = `<div class="card" style="margin-top:10px">
-          <div class="cab"><span class="rot">P/L Futuro (pro-forma)</span><span class="st neutro">${C.aviso}</span></div>
-          ${bigNum(f(C.plFuturo))}
-          <div class="lista-v num" style="margin-top:8px">
-            ${linha('Cotação', din(C.preco))}
-            ${linha(`LPA 12 meses (até ${C.fimTtm})`, din(C.lpaTtm))}
-            ${linha(`− Trimestre que sai (${C.fimSai})`, din(C.lpaSai))}
-            ${linha(`+ ${C.periodo || 'Próximo trimestre'} · guidance GAAP (meio de ${din(C.lpaGuiaMin)} a ${din(C.lpaGuiaMax)})`, din(C.lpaGuia))}
-            ${linha('= LPA pro-forma', din(C.lpaProForma))}
-            ${tem(C.peg) ? linha('PEG futuro', `<span style="color:${corPeg(C.peg)}">${f(C.peg)}</span>`) : linha('PEG futuro', `Sem PEG${C.pegMotivo ? `: ${C.pegMotivo}` : ''}${tem(C.crescimento) ? ` (${sinal(C.crescimento, 1)})` : ''}`)}
-          </div>
-          <div class="nota">Fonte: ${C.fonteGuia || 'SEC'} · trimestres: ${C.fonte}</div>
-        </div>`;
+        pegTriHtml = '';
       } else if (C.regra === 2) {
         pegTriHtml = `<div class="card" style="margin-top:10px">
           <div class="cab"><span class="rot">Crescimento do lucro (12 meses)</span></div>
@@ -1904,7 +1895,7 @@ function montar(root, d) {
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         <div class="grade2">
           ${mini('P/L', tem(d.pl) ? f(d.pl) : '—')}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
-          ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
+          ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}${tilePlGuia}
         </div>
         ${tem(P.peg) ? '' : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
         ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">

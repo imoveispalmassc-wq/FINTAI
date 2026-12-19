@@ -96,5 +96,5 @@ def test_regra3_sem_nada_da_sec_continua_com_motivo():
 def test_js_do_card_tem_as_3_regras_e_nunca_fica_em_branco():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    assert "P/L Futuro (pro-forma)" in js and "Crescimento do lucro (12 meses)" in js and "P/L (12 meses)" in js
+    assert "P/L guidance (" in js and "Crescimento do lucro (12 meses)" in js and "P/L (12 meses)" in js
     assert "'Dados indisponíveis'" in js[js.index("P/L (12 meses)"):]
