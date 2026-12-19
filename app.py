@@ -436,7 +436,9 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "lpaBase": ao_vivo.get("lpa_base")}}
             # PEG futuro do trimestre depende do guidance trimestral: refaz com o que chegou ao vivo
             dados["lynch"] = {**dados["lynch"], "pegFuturoTri": tela.dados._peg_tri_tela(
-                dados["outlookTrimestral"], dados.get("lpaSec"), dados.get("pl"), dados.get("lpaFonte"))}
+                dados["outlookTrimestral"], dados.get("lpaSec"), dados.get("pl"), dados.get("lpaFonte")),
+                "cardFuturo": tela.dados.card_futuro(dados["outlookTrimestral"], dados.get("lpaSec"),
+                                                     dados.get("preco"), dados.get("pl"), dados.get("lpaFonte"))}
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}

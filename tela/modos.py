@@ -11,7 +11,7 @@ import pandas as pd
 
 from calculos import Resultado
 from tela.series import _n, _sem_fuso
-from utils.lynch import crescimento_anual, peg_realizado, peg_trimestre, veredito
+from utils.lynch import PEG_CRESC_MAX, crescimento_anual, peg_realizado, peg_trimestre, veredito
 from utils.percentile import percentil_na_faixa, zonas
 from utils.signals import backtest_percentil, decidir_estado, selo_backtest
 from utils.simons import SELO as SELO_SIMONS
@@ -148,6 +148,104 @@ def peg_futuro_trimestre(ot: dict | None, lpa_sec: dict | None, pl, lpa_fonte: s
                 fonteAnoAntes=antes.get("fonte") or "SEC (GAAP)")
     r = peg_trimestre(_pl_oficial(pl, lpa_fonte), base["lpaGuia"], base["lpaAnoAntes"])
     return {**base, **r}
+
+
+def _motivo_curto(txt: str) -> str:
+    """Só a 1ª parte do motivo (antes de ':'), para o card compacto."""
+    return (txt or "").split(":")[0].strip()
+
+
+def _ttm_ano_antes(lpa_sec: dict) -> tuple[dict | None, str]:
+    """TTM terminado 12 meses antes do atual: os 4 trimestres GAAP de `trimestres_anteriores` (os 4
+    imediatamente anteriores aos 4 do TTM, cada um com link da SEC). Nunca o LPA do ano fiscal (10-K):
+    o ano fiscal termina em outra data e não é o TTM de 12 meses atrás."""
+    tri = lpa_sec.get("trimestres") or []
+    ant = lpa_sec.get("trimestres_anteriores") or []
+    if len(tri) < 4 or len(ant) < 4:
+        return None, "Sem 8 trimestres GAAP da SEC"
+    ant = ant[-4:]
+    if any((t.get("tipo") or "GAAP") != "GAAP" or t.get("lpa") is None for t in ant + tri[-4:]):
+        return None, "Sem 8 trimestres GAAP da SEC"
+    fins = [_data_br(t.get("fim")) for t in ant + tri[-4:]]
+    if any(f is None for f in fins) or not all(80 <= (b - a).days <= 100 for a, b in zip(fins, fins[1:])):
+        return None, "Trimestres da SEC sem datas consecutivas"
+    antes = lpa_sec.get("trimestre_ano_antes") or {}
+    if antes.get("fim") and (antes["fim"] != ant[-1].get("fim") or antes.get("lpa") != ant[-1].get("lpa")):
+        return None, "Trimestres anteriores não batem com o mesmo trimestre do ano anterior gravado"
+    return {"lpa": round(sum(float(t["lpa"]) for t in ant), 4), "fim": ant[-1].get("fim") or "",
+            "inicio": ant[0].get("fim") or "", "fonte": ant[-1].get("fonte") or "SEC (GAAP)",
+            "url": ant[-1].get("url") or ""}, ""
+
+
+def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str | None) -> dict:
+    """Card de futuro compacto (pedido do usuário, 19/12/2026), em cascata, nunca em branco:
+
+    1. Com guidance GAAP oficial do próximo trimestre (mesmas travas de `peg_futuro_trimestre`):
+       P/L Futuro (pro-forma) = cotação ÷ (LPA TTM − trimestre que sai + ponto médio do guidance).
+       Sem anualizar. PEG futuro só com crescimento implícito (guidance x trimestre que sai, que é o
+       mesmo trimestre do ano anterior) positivo até 100%; senão, o motivo curto.
+    2. Sem guidance GAAP: crescimento realizado = LPA TTM atual x LPA TTM de 12 meses atrás (8
+       trimestres GAAP da SEC); PEG realizado só com crescimento positivo até 100%.
+    3. Nem isso: só o P/L TTM, com o motivo curto."""
+    pl_of = _pl_oficial(pl, lpa_fonte)
+    base = {"regra": 3, "pl": _n(pl_of, 4), "plFuturo": None, "peg": None, "pegMotivo": "", "crescimento": None,
+            "motivo": "", "aviso": "", "preco": _n(preco, 4), "lpaTtm": None, "fimTtm": "",
+            "lpaSai": None, "fimSai": "", "lpaGuia": None, "lpaGuiaMin": None, "lpaGuiaMax": None,
+            "periodo": "", "lpaProForma": None, "fonteGuia": "", "urlGuia": "",
+            "lpaTtmAntes": None, "fimTtmAntes": "", "fonteTtmAntes": "", "urlTtmAntes": "",
+            "fonte": "SEC (GAAP)"}
+    tri = (lpa_sec or {}).get("trimestres") or []
+    ok_sec = bool(lpa_sec) and lpa_sec.get("status") == "ok" and len(tri) >= 4 \
+        and all(t.get("lpa") is not None for t in tri[-4:])
+    if ok_sec:
+        lpa_ttm = lpa_sec.get("lpa_12m")
+        lpa_ttm = float(lpa_ttm) if lpa_ttm is not None else round(sum(float(t["lpa"]) for t in tri[-4:]), 4)
+        base.update(lpaTtm=_n(lpa_ttm, 4), fimTtm=tri[-1].get("fim") or "")
+    motivos = []
+
+    # ---- regra 1: guidance GAAP oficial do próximo trimestre
+    pt = peg_futuro_trimestre(ot, lpa_sec, pl, lpa_fonte)
+    if ok_sec and pt["lpaGuia"] is not None and pt["lpaAnoAntes"] is not None:
+        lpa_pf = base["lpaTtm"] - pt["lpaAnoAntes"] + pt["lpaGuia"]
+        dados_g = dict(lpaSai=_n(pt["lpaAnoAntes"], 4), fimSai=pt["fimAnoAntes"], lpaGuia=_n(pt["lpaGuia"], 4),
+                       lpaGuiaMin=_n(pt["lpaGuiaMin"], 4), lpaGuiaMax=_n(pt["lpaGuiaMax"], 4),
+                       periodo=pt["periodo"], lpaProForma=_n(lpa_pf, 4), fonteGuia=pt["fonteGuia"],
+                       urlGuia=pt["urlGuia"])
+        if lpa_pf <= 0:
+            motivos.append("Lucro pro-forma negativo")
+        elif preco is None or preco <= 0:
+            motivos.append("Sem cotação")
+        else:
+            return {**base, **dados_g, "regra": 1, "plFuturo": _n(preco / lpa_pf, 4),
+                    "aviso": "usa previsão da empresa", "crescimento": _n(pt["crescimento"], 2),
+                    "peg": _n(pt["peg"], 4), "pegMotivo": "" if pt["peg"] is not None else _motivo_curto(pt["motivo"])}
+    else:
+        motivos.append("Sem guidance GAAP")
+
+    # ---- regra 2: crescimento realizado TTM x TTM de 12 meses atrás
+    if ok_sec:
+        antes, m = _ttm_ano_antes(lpa_sec)
+        if antes is None:
+            motivos.append(m)
+        elif antes["lpa"] <= 0:
+            motivos.append("TTM de 12 meses atrás com prejuízo")
+        else:
+            g = (base["lpaTtm"] / antes["lpa"] - 1) * 100
+            r = {**base, "regra": 2, "crescimento": _n(g, 2), "lpaTtmAntes": _n(antes["lpa"], 4),
+                 "fimTtmAntes": antes["fim"], "fonteTtmAntes": antes["fonte"], "urlTtmAntes": antes["url"]}
+            if g <= 0:
+                return {**r, "pegMotivo": "Lucro não cresceu"}
+            if g > PEG_CRESC_MAX:
+                return {**r, "pegMotivo": "Base muito baixa"}
+            if pl_of is None or pl_of <= 0:
+                return {**r, "pegMotivo": "Sem P/L oficial"}
+            return {**r, "peg": _n(pl_of / g, 4)}
+    else:
+        motivos.append("Sem 8 trimestres GAAP da SEC")
+
+    # ---- regra 3: só o P/L TTM, com o motivo curto
+    m = list(dict.fromkeys(motivos))
+    return {**base, "regra": 3, "motivo": " e ".join([m[0]] + [x[:1].lower() + x[1:] for x in m[1:]])}
 
 
 def trimestre_oficial(lpa_sec: dict | None) -> dict:

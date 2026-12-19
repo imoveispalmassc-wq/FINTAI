@@ -113,8 +113,10 @@ def test_mu_gravado_no_repo_le_base_gaap_pelo_trecho():
 def test_tela_mostra_card_e_aba_abre_com_qualquer_peg():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    assert "PEG futuro (próximo trimestre)" in js and "guidance oficial (GAAP)" in js
-    assert "Mesmo trimestre, ano anterior (${T.fimAnoAntes})" in js and "sem anualizar" in js
+    # card compacto em cascata (19/12/2026): regra 1 mostra o P/L Futuro pro-forma com as entradas e o PEG futuro
+    assert "P/L Futuro (pro-forma)" in js and "guidance GAAP" in js
+    assert "Trimestre que sai (${C.fimSai})" in js and "linha('PEG futuro'" in js
+    assert "temNum(pegT.peg) || temNum(pegC.peg)" in js
 
 
 def test_rotulo_adjusted_e_nao_gaap_lin():

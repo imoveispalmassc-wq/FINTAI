@@ -142,20 +142,45 @@
       const serieP = P.serie || [];
       const anosPeg = serieP.map(a => `<div>${a.ano}${a.guidance ? ' (guidance)' : ''}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
       const vezesP = tem(P.lpaIni) && tem(P.lpaFim) && P.lpaIni > 0 ? P.lpaFim / P.lpaIni : null;
-      // PEG futuro do próximo trimestre: guidance oficial GAAP x mesmo trimestre do ano anterior (SEC)
-      const T = L.pegFuturoTri || {};
-      const pegTriHtml = `<div class="card" style="margin-top:10px">
-          <div class="cab"><span class="rot">PEG futuro (próximo trimestre)</span>${tem(T.peg) ? '' : '<span class="st neutro">Sem PEG</span>'}</div>
-          <div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${corPeg(T.peg)}">${tem(T.peg) ? f(T.peg) : '—'}</div>
-          <div class="nota num">${tem(T.peg) ? `PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(T.crescimento, 1)}% = ${f(T.peg)}` : 'PEG futuro = P/L contábil dividido pelo crescimento do lucro por ação previsto pela empresa para o próximo trimestre, contra o mesmo trimestre do ano anterior'}</div>
-          ${tem(T.lpaGuia) && tem(T.lpaAnoAntes) ? `<div class="lista-v num" style="margin-top:8px">
-            <div>${T.periodo || 'Próximo trimestre'} · guidance oficial (GAAP)<b>${din(T.lpaGuia)}</b></div>
-            <div>Mesmo trimestre, ano anterior (${T.fimAnoAntes})<b style="white-space:nowrap">${din(T.lpaAnoAntes)}</b></div>
-            <div>Crescimento<b>${tem(T.crescimento) ? sinal(T.crescimento, 1) : 'Sem dado'}</b></div></div>` : ''}
-          ${tem(T.lpaGuia) ? `<div class="nota">Guidance: ${T.fonteGuia}${T.dataGuia && !T.fonteGuia.includes(T.dataGuia) ? ` (${T.dataGuia})` : ''}, faixa ${din(T.lpaGuiaMin)} a ${din(T.lpaGuiaMax)}, ponto médio${T.fonteAnoAntes ? ` · Ano anterior: ${T.fonteAnoAntes}` : ''}</div>` : ''}
-          ${T.motivo ? `<div class="destaque">${T.motivo}</div>` : ''}
-          <div class="nota" style="margin-top:6px">Compara 1 trimestre com o mesmo trimestre 12 meses antes, sem anualizar. É previsão da empresa: se ela não entregar, o número muda.</div>
+      // Card de futuro compacto em cascata (pedido do usuário, 19/12/2026; tela.modos.card_futuro):
+      // 1) guidance GAAP oficial -> P/L Futuro (pro-forma); 2) sem guidance -> crescimento realizado
+      // TTM x TTM de 12 meses atrás; 3) nem isso -> só o P/L TTM com o motivo. Nunca em branco.
+      const C = L.cardFuturo || { regra: 3, pl: tem(d.pl) ? d.pl : null, motivo: '' };
+      const linha = (rot, val) => `<div>${rot}<b style="white-space:nowrap">${val}</b></div>`;
+      const bigNum = (txt, cor = 'inherit') => `<div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${cor}">${txt}</div>`;
+      let pegTriHtml;
+      if (C.regra === 1) {
+        pegTriHtml = `<div class="card" style="margin-top:10px">
+          <div class="cab"><span class="rot">P/L Futuro (pro-forma)</span><span class="st neutro">${C.aviso}</span></div>
+          ${bigNum(f(C.plFuturo))}
+          <div class="lista-v num" style="margin-top:8px">
+            ${linha('Cotação', din(C.preco))}
+            ${linha(`LPA 12 meses (até ${C.fimTtm})`, din(C.lpaTtm))}
+            ${linha(`− Trimestre que sai (${C.fimSai})`, din(C.lpaSai))}
+            ${linha(`+ ${C.periodo || 'Próximo trimestre'} · guidance GAAP (meio de ${din(C.lpaGuiaMin)} a ${din(C.lpaGuiaMax)})`, din(C.lpaGuia))}
+            ${linha('= LPA pro-forma', din(C.lpaProForma))}
+            ${tem(C.peg) ? linha('PEG futuro', `<span style="color:${corPeg(C.peg)}">${f(C.peg)}</span>`) : linha('PEG futuro', `Sem PEG${C.pegMotivo ? `: ${C.pegMotivo}` : ''}${tem(C.crescimento) ? ` (${sinal(C.crescimento, 1)})` : ''}`)}
+          </div>
+          <div class="nota">Fonte: ${C.fonteGuia || 'SEC'} · trimestres: ${C.fonte}</div>
         </div>`;
+      } else if (C.regra === 2) {
+        pegTriHtml = `<div class="card" style="margin-top:10px">
+          <div class="cab"><span class="rot">Crescimento do lucro (12 meses)</span></div>
+          ${bigNum(sinal(C.crescimento, 1))}
+          <div class="lista-v num" style="margin-top:8px">
+            ${linha(`LPA 12 meses até ${C.fimTtm}`, din(C.lpaTtm))}
+            ${linha(`LPA 12 meses até ${C.fimTtmAntes}`, din(C.lpaTtmAntes))}
+            ${tem(C.peg) ? linha('PEG realizado (12 meses)', `<span style="color:${corPeg(C.peg)}">${f(C.peg)}</span>`) : linha('PEG realizado (12 meses)', `Sem PEG${C.pegMotivo ? `: ${C.pegMotivo}` : ''}`)}
+          </div>
+          <div class="nota">Fonte: ${C.fonteTtmAntes || C.fonte} · sem previsão da empresa</div>
+        </div>`;
+      } else {
+        pegTriHtml = `<div class="card" style="margin-top:10px">
+          <div class="cab"><span class="rot">P/L (12 meses)</span></div>
+          ${bigNum(tem(C.pl) ? f(C.pl) : 'Dados indisponíveis')}
+          ${C.motivo ? `<div class="nota">${C.motivo}</div>` : ''}
+        </div>`;
+      }
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         <div class="grade2">
           ${mini('P/L', tem(d.pl) ? f(d.pl) : '—')}${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}
