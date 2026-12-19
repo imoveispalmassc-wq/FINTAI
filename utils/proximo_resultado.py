@@ -9,14 +9,22 @@ Regras (CLAUDE.md, seção 3.3):
   (`gravar_estimativa` devolve False se já existe qualquer entrada). A única troca permitida é a estimada
   virar OFICIAL (`gravar_oficial`, pelo robô, a partir da fonte oficial da empresa); uma entrada oficial
   também não é trocada.
-- O Yahoo só é consultado pelo robô, e só quando ainda não há entrada (`registrar_estimativa`)."""
+- O Yahoo só é consultado pelo robô, e só quando ainda não há entrada (`registrar_estimativa`).
+- Validação na GRAVAÇÃO (estimada e oficial): fonte identificável obrigatória (nada vazio ou só espaços; a estimativa
+  do robô leva origem + data da coleta) e data válida: formato DD/MM/AAAA, data real, não passada e em até
+  `JANELA_MAX_DIAS` dias. Como a entrada gravada nunca é sobrescrita por estimativa, uma data errada gravada ficaria
+  travada para sempre e iria para a tela. Não existe calendário fiscal por empresa aqui: "outro trimestre" só é
+  barrado quando cai fora dessa janela (passado ou longe demais)."""
 from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from pathlib import Path
 
 ARQ = Path(__file__).resolve().parent / "proximo_resultado.json"
+JANELA_MAX_DIAS = 200          # data mais distante que isso não é a do próximo resultado
+_RE_DATA = re.compile(r"^\d{2}/\d{2}/\d{4}$")
 
 
 def _ler_tudo(arq: Path | None = None) -> dict:
@@ -50,11 +58,29 @@ def _hoje(hoje: dt.date | None) -> str:
     return (hoje or dt.date.today()).strftime("%d/%m/%Y")
 
 
-def gravar_estimativa(ticker: str, periodo: str, data: str, fonte: str = "Yahoo Finance", *,
-                      hoje: dt.date | None = None, arq: Path | None = None) -> bool:
-    """Grava a data ESTIMADA só se ainda não há entrada de ticker+trimestre. Devolve False (sem gravar) se já há."""
-    if not ticker or not periodo or not data or ler(ticker, periodo, arq):
+def data_valida(data: str | None, hoje: dt.date | None = None) -> bool:
+    """DD/MM/AAAA de verdade, não passada (hoje vale) e em até JANELA_MAX_DIAS dias."""
+    if not isinstance(data, str) or not _RE_DATA.match(data):
         return False
+    try:
+        d = dt.datetime.strptime(data, "%d/%m/%Y").date()
+    except ValueError:
+        return False
+    ref = hoje or dt.date.today()
+    return ref <= d <= ref + dt.timedelta(days=JANELA_MAX_DIAS)
+
+
+def _fonte_ok(fonte: str | None) -> bool:
+    return isinstance(fonte, str) and bool(fonte.strip())
+
+
+def gravar_estimativa(ticker: str, periodo: str, data: str, fonte: str, *,
+                      hoje: dt.date | None = None, arq: Path | None = None) -> bool:
+    """Grava a data ESTIMADA só se ainda não há entrada de ticker+trimestre. Devolve False (sem gravar) se já há,
+    se a fonte for vazia/só espaços ou se a data for inválida/passada/longe demais."""
+    if not ticker or not periodo or not _fonte_ok(fonte) or not data_valida(data, hoje) or ler(ticker, periodo, arq):
+        return False
+    fonte = fonte.strip()
     tab = _ler_tudo(arq)
     tab.setdefault(ticker.upper(), {})[periodo] = {"data": data, "oficial": False, "fonte": fonte,
                                                    "gravado_em": _hoje(hoje)}
@@ -64,9 +90,11 @@ def gravar_estimativa(ticker: str, periodo: str, data: str, fonte: str = "Yahoo 
 
 def gravar_oficial(ticker: str, periodo: str, data: str, fonte: str, *, hoje: dt.date | None = None,
                    arq: Path | None = None, link: str | None = None) -> bool:
-    """Troca a ESTIMADA pela data OFICIAL anunciada pela empresa (fonte obrigatória). Entrada já oficial não muda."""
-    if not ticker or not periodo or not data or not fonte:
+    """Troca a ESTIMADA pela data OFICIAL anunciada pela empresa (fonte obrigatória, não vazia nem só espaços; data
+    válida e futura). Entrada já oficial não muda."""
+    if not ticker or not periodo or not _fonte_ok(fonte) or not data_valida(data, hoje):
         return False
+    fonte = fonte.strip()
     atual = ler(ticker, periodo, arq)
     if atual and atual.get("oficial"):
         return False
@@ -88,4 +116,7 @@ def registrar_estimativa(ticker: str, periodo: str, buscar, *, hoje: dt.date | N
         data = buscar(ticker)
     except Exception:  # noqa: BLE001
         return False
-    return gravar_estimativa(ticker, periodo, data, hoje=hoje, arq=arq) if data else False
+    if not data:
+        return False
+    fonte = f"Yahoo Finance (calendário de resultados), coletado em {_hoje(hoje)}"
+    return gravar_estimativa(ticker, periodo, data, fonte, hoje=hoje, arq=arq)

@@ -199,6 +199,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (e ano fiscal, se citado) + "on/for <data>"; só grava com link https sec.gov/cvm.gov.br (Yahoo/agregador nunca);
   oficial igual à estimada também grava (muda o status). Sem anúncio, a estimativa fica. O arquivo vai para a main
   por PR (`proximo-resultado/revisar`), nunca direto.
+  Validação na gravação (19/12/2026, `utils/proximo_resultado.py`; estimada e oficial): fonte obrigatória e não
+  vazia (a estimativa do robô leva origem + data da coleta); data DD/MM/AAAA real, não passada e em até 200 dias.
+  Inválida não grava (entrada gravada nunca é sobrescrita por estimativa, então erro travaria para sempre).
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
   curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).
