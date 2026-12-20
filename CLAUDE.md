@@ -44,6 +44,8 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
+| `utils/data_oficial_resultado.py` + `utils/ri_dominios.json` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
+| `utils/proximo_resultado.py` + `.json` | Biblioteca gravada da data do próximo resultado (ticker+trimestre, estimada/oficial); única fonte da tela para essa data |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
@@ -185,6 +187,26 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   ponto médio do guidance do trimestre × 4) | "P/L guidance anualizado" (`plGuiaAnual` = cotação ÷ esse LPA);
   "anualizado" nos dois rótulos (conta nossa, não projeção anual da empresa); não muda a regra 1 nem o
   P/L guidance pro-forma; depois PEG realizado e crescimento. Valores lidos de `card_futuro` (fórmula não se repete no JS).
+  Datas na grade (19/12/2026, pedido do usuário): a bolinha "Atualizado em" fica SÓ no tile "LPA 12 meses" (data do
+  TTM gravado, `d.atualizacao`; sem data, sem bolinha); o tile "LPA c/ guidance" leva "Próximo resultado: DD/MM/AAAA
+  (previsto)" (sem "(previsto)" quando oficial). Essa data sai SÓ da biblioteca gravada `utils/proximo_resultado.json`
+  (`utils/proximo_resultado.py`): a tela nunca busca o Yahoo ao vivo; sem entrada, a linha some. Entrada de
+  ticker+trimestre gravada nunca é sobrescrita por nova estimativa do Yahoo (o robô só consulta o Yahoo se não há
+  entrada); a única troca é estimada -> oficial (`gravar_oficial`, com fonte da empresa).
+  Quem faz a troca (19/12/2026, `utils/data_oficial_resultado.py`, dentro do passo `outlook-trimestral` da rodada
+  diária): só para ticker com entrada ESTIMADA do trimestre do guidance GAAP vigente; lê o 8-K/6-K (e exhibit) da
+  própria empresa na SEC arquivado depois do guidance; exige verbo de futuro + "results/earnings" + mesmo trimestre
+  (e ano fiscal, se citado) + "on/for <data>"; só grava com link https sec.gov/cvm.gov.br (Yahoo/agregador nunca);
+  oficial igual à estimada também grava (muda o status). Sem anúncio, a estimativa fica.
+  RI (19/12/2026, autorizado pelo usuário, `utils/ri_dominios.json`: 1 domínio por ticker, só com confirmação escrita):
+  o RI serve para ENCONTRAR a data (candidata), a SEC CONFIRMA. SEC com a mesma data -> oficial com as 2 fontes; SEC com
+  data diferente -> vale a SEC e a divergência vai ao relatório; SEC sem nada -> segue estimada, `ri_pendente` na entrada
+  (relatório 1 vez, de novo só se mudar). Data só de RI nunca é oficial; só o domínio exato/subdomínio do PRÓPRIO ticker
+  (Yahoo, agregador, RI de outra empresa, domínio parecido: recusados); sem domínio registrado, só a SEC. O arquivo vai para a main
+  por PR (`proximo-resultado/revisar`), nunca direto.
+  Validação na gravação (19/12/2026, `utils/proximo_resultado.py`; estimada e oficial): fonte obrigatória e não
+  vazia (a estimativa do robô leva origem + data da coleta); data DD/MM/AAAA real, não passada e em até 200 dias.
+  Inválida não grava (entrada gravada nunca é sobrescrita por estimativa, então erro travaria para sempre).
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
   curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).

@@ -384,8 +384,7 @@ def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
             if dados:
                 return {**dados, "fonte": f"{nome}, Form {doc['form']} Exhibit 99.1 de {fg._data_br(doc['data'])} (SEC)",
                         "data": fg._data_br(doc["data"]), "url": link,
-                        "atualizado_em": dt.datetime.now(fg.BRASILIA).strftime("%d/%m %H:%M"),
-                        "proximo_anuncio": fg.proximo_anuncio_eua(ticker)}
+                        "atualizado_em": dt.datetime.now(fg.BRASILIA).strftime("%d/%m %H:%M")}
         return None
     except Exception:
         return None
@@ -432,13 +431,13 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "moedaOriginal": ao_vivo.get("moeda_original") or "", "taxaCambio": ao_vivo.get("taxa_cambio"),
                 "taxaCambioData": ao_vivo.get("taxa_cambio_data") or "",
                 "atualizacao": tela.dados.atualizacao_contabil(ao_vivo),
-                "proximoAnuncio": tela.dados.proximo_anuncio_info(d["info"]) or ao_vivo.get("proximo_anuncio") or "",
                 "lpaBase": ao_vivo.get("lpa_base")}}
             # PEG futuro do trimestre depende do guidance trimestral: refaz com o que chegou ao vivo
             dados["lynch"] = {**dados["lynch"], "pegFuturoTri": tela.dados._peg_tri_tela(
                 dados["outlookTrimestral"], dados.get("lpaSec"), dados.get("pl"), dados.get("lpaFonte")),
-                "cardFuturo": tela.dados.card_futuro(dados["outlookTrimestral"], dados.get("lpaSec"),
-                                                     dados.get("preco"), dados.get("pl"), dados.get("lpaFonte"))}
+                "cardFuturo": tela.dados.com_proximo_resultado(
+                    tela.dados.card_futuro(dados["outlookTrimestral"], dados.get("lpaSec"),
+                                           dados.get("preco"), dados.get("pl"), dados.get("lpaFonte")), curto(ticker))}
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}

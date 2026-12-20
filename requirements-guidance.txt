@@ -2,8 +2,8 @@
 # yfinance travado na mesma versão exata de requirements.txt (câmbio EUR/USD do guidance trimestral
 # em euro usa yfinance também - mesma preocupação de "2 instalações, 2 versões, 2 resultados").
 requests>=2.31
-pypdf>=4.0
+pypdf>=7.4.0
 yfinance==1.8.0
 anthropic>=0.70
-pdfplumber>=0.11
+pdfplumber>=0.11.11
 pymupdf>=1.24

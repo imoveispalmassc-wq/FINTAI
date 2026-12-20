@@ -1112,9 +1112,13 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
             if dados:
                 achou = {**dados, "fonte": f"{nome}, Form {doc['form']} Exhibit 99.1 de {_data_br(doc['data'])} (SEC)",
                         "data": _data_br(doc["data"]), "url": link,
-                        "atualizado_em": agora.astimezone(BRASILIA).strftime("%d/%m %H:%M"),
-                        "proximo_anuncio": buscar_proximo_anuncio(t)}
+                        "atualizado_em": agora.astimezone(BRASILIA).strftime("%d/%m %H:%M")}
                 break
+        if achou:
+            # data do próximo resultado: biblioteca gravada (utils/proximo_resultado.py); o Yahoo só é consultado se
+            # ainda não há entrada de ticker+trimestre, e nunca sobrescreve uma já gravada
+            from utils import proximo_resultado as _pr
+            _pr.registrar_estimativa(t, achou.get("periodo") or "", buscar_proximo_anuncio, hoje=agora.date())
         if achou and tab.get(t) != achou:
             tab[t] = achou
             mudou = True
@@ -2515,11 +2519,21 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--banco-auto", action="store_true",
                     help="se o ticker for banco, preenche banco.json/biblioteca.json/contabil_br*/dados_fixos.json "
                          "sozinho e abre PR (pedido pelo usuário em 04/12/2026) - desligado por padrão")
-    sub.add_parser("outlook-trimestral", help="guidance trimestral (EUA), só informativo")
+    po = sub.add_parser("outlook-trimestral", help="guidance trimestral (EUA), só informativo")
+    po.add_argument("--relatorio-datas", default="",
+                    help="arquivo onde escrever as datas oficiais do próximo resultado gravadas na rodada (só se houver)")
     args = p.parse_args(argv)
     if args.cmd == "outlook-trimestral":
         tab = atualizar_outlook_trimestral_eua()
         log.info("outlook trimestral: %d ticker(s) com dado", len(tab))
+        # data OFICIAL do próximo resultado (utils/data_oficial_resultado.py): mesma rodada, nunca derruba o robô
+        try:
+            from utils import data_oficial_resultado as dor
+            texto = dor.relatorio(dor.atualizar())
+            if texto and args.relatorio_datas:
+                Path(args.relatorio_datas).write_text(texto, encoding="utf-8")
+        except Exception as e:  # noqa: BLE001
+            log.warning("data oficial do próximo resultado: falhou (%s) - estimativas mantidas", e.__class__.__name__)
         return 0
     if args.cmd == "resumo":
         Path(args.saida).write_text(resumo_semana(_ler_json(ARQ_LOG, []), dt.date.today(), args.dias), encoding="utf-8")
