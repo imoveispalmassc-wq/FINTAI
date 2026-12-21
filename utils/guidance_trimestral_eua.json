@@ -27,7 +27,7 @@
     "fonte": "ADVANCED MICRO DEVICES INC, Form 8-K Exhibit 99.1 de 03/11/2026 (SEC)",
     "data": "03/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000188/q32026991.htm",
-    "atualizado_em": "18/12 13:55"
+    "atualizado_em": "21/12 17:16"
   },
   "ASML": {
     "periodo": "4T FY2026",
@@ -48,7 +48,7 @@
     "fonte": "ASML HOLDING NV, Form 6-K Exhibit 99.1 de 14/10/2026 (SEC)",
     "data": "14/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/pressreleasefinancialresul.htm",
-    "atualizado_em": "18/12 13:55"
+    "atualizado_em": "21/12 17:16"
   },
   "CRWD": {
     "periodo": "4T FY2027",
@@ -78,7 +78,7 @@
     "fonte": "INTEL CORP, Form 8-K Exhibit 99.1 de 29/10/2026 (SEC)",
     "data": "29/10/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/50863/000005086326000188/q326earningsrelease.htm",
-    "atualizado_em": "18/12 13:55"
+    "atualizado_em": "21/12 17:16"
   },
   "INTU": {
     "periodo": "2T FY2027",
@@ -140,7 +140,7 @@
     "fonte": "NVIDIA CORP, Form 8-K Exhibit 99.1 de 17/11/2026 (SEC)",
     "data": "17/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm",
-    "atualizado_em": "18/12 13:55"
+    "atualizado_em": "21/12 17:16"
   },
   "PANW": {
     "periodo": "2T FY2027",
@@ -155,6 +155,6 @@
     "fonte": "Palo Alto Networks Inc, Form 8-K Exhibit 99.1 de 18/11/2026 (SEC)",
     "data": "18/11/2026",
     "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000030/ex991q127earningsrelease.htm",
-    "atualizado_em": "18/12 13:55"
+    "atualizado_em": "21/12 17:16"
   }
 }
