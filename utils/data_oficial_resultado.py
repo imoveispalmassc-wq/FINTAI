@@ -1,7 +1,7 @@
 """Robô da DATA OFICIAL do próximo resultado (pedido do usuário, 19/12/2026).
 
-Roda dentro da rodada diária do guidance trimestral (`python -m utils.fetch_guidance outlook-trimestral`), sem
-rotina nova. Para cada ticker com entrada ESTIMADA na biblioteca (`utils/proximo_resultado.json`) do trimestre do
+Roda na rodada diária do guidance, em passo próprio (`python -m utils.fetch_guidance datas-oficiais`), sem depender
+dos outros passos. Para cada ticker com entrada ESTIMADA na biblioteca (`utils/proximo_resultado.json`) do trimestre do
 guidance GAAP vigente, procura no 8-K/6-K (e exhibits) que a PRÓPRIA empresa arquivou na SEC depois do guidance se
 ela já anunciou a data do resultado daquele trimestre. Achando, troca a estimada pela oficial
 (`proximo_resultado.gravar_oficial`) com fonte + link. Não achando, a estimativa fica intacta.
@@ -30,6 +30,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlparse
 
+from utils import isolamento
 from utils import proximo_resultado as pr
 
 log = logging.getLogger("data_oficial")
@@ -39,6 +40,9 @@ ARQ_RI = Path(__file__).resolve().parent / "ri_dominios.json"
 MAX_PAGINAS_RI = 6
 JANELA_MAX_DIAS = 200          # data anunciada além disso (após o documento) é descartada
 MAX_DOCS_POR_TICKER = 4
+ETAPA = "datas"
+LIMITE_RI_S = 60               # limite de cada fonte, por ticker: RI travado não impede a SEC, nem o próximo ticker
+LIMITE_SEC_S = 90
 _MESES = {"january": 1, "february": 2, "march": 3, "april": 4, "may": 5, "june": 6, "july": 7, "august": 8,
           "september": 9, "october": 10, "november": 11, "december": 12, "jan": 1, "feb": 2, "mar": 3, "apr": 4,
           "jun": 6, "jul": 7, "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dec": 12}
@@ -103,19 +107,22 @@ def comunicados_ri(ticker: str, dominio: str, *, get=None, max_paginas: int = MA
     dominios = {ticker.upper(): dominio}
 
     def _get(url):
-        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (fintai; estudo)"}, timeout=30)
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0 (fintai; estudo)"}, timeout=(10, 20))
         r.raise_for_status()
         return r
 
     get = get or _get
     achados: list[str] = []
+    erros: list[str] = []
     for caminho in ("/news-events/press-releases", "/news/press-releases", "/news-releases", "/"):
         base = f"https://{dominio}{caminho}"
         try:
             r = get(base)
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            erros.append(f"{caminho}: {_erro_curto(e)}")
             continue
         if not link_ri_valido(getattr(r, "url", base), ticker, dominios):
+            erros.append(f"{caminho}: redirecionou para fora do domínio")
             continue
         for href in re.findall(r'href=["\']([^"\']+)["\']', r.text):
             url = urljoin(base, h.unescape(href)).split("#")[0]
@@ -128,12 +135,21 @@ def comunicados_ri(ticker: str, dominio: str, *, get=None, max_paginas: int = MA
     for url in achados[:max_paginas]:
         try:
             r = get(url)
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            erros.append(_erro_curto(e))
             continue
         final = getattr(r, "url", url)
         if link_ri_valido(final, ticker, dominios):
             saida.append((final, texto_de_html(r.text)))
+    if not saida:       # sem isto, RI bloqueado ou mudado de lugar pareceria "sem anúncio"
+        isolamento.falha(ticker, ETAPA, f"RI {dominio}",
+                         "nenhum comunicado lido: " + ("; ".join(erros) or "páginas abriram, mas sem link de comunicado"))
     return saida
+
+
+def _erro_curto(e: Exception) -> str:
+    codigo = getattr(getattr(e, "response", None), "status_code", None)
+    return f"HTTP {codigo}" if codigo else e.__class__.__name__
 
 
 def _periodo(periodo: str) -> tuple[int, int | None] | None:
@@ -225,20 +241,25 @@ def _iso(br: str) -> dt.date | None:
 
 def _achar_na_sec(docs, periodo, base, ler_anexo, cab, t, fg):
     """Primeiro anúncio do trimestre num 8-K/6-K da SEC: (data, trecho, link, doc) ou None."""
+    lidos = 0
     for doc in docs:
         try:
             anexo = ler_anexo(doc, cab)
         except Exception as e:  # noqa: BLE001
-            log.info("  data oficial %s: não abriu %s de %s (%s)", t, doc["form"], doc["data"], e.__class__.__name__)
+            isolamento.falha(t, ETAPA, "SEC", f"não abriu {doc['form']} de {doc['data']} ({_erro_curto(e)})")
             continue
+        lidos += 1
         if not anexo:
             continue
         link, texto = anexo
         achou = extrair_data_anuncio(texto, periodo, fg._data(doc["data"]) or base)
         if achou and fonte_oficial_valida(link):
+            isolamento.leitura(t, ETAPA, "SEC", f"anúncio do {periodo}: {achou[0]}")
             return achou[0], achou[1], link, doc
         if achou:
             log.info("  data oficial %s: %s sem link oficial identificável - não gravada", t, achou[0])
+    isolamento.leitura(t, ETAPA, "SEC", f"{lidos} de {len(docs)} documento(s) desde {base:%d/%m/%Y} lido(s), "
+                                        f"sem anúncio da data do {periodo}")
     return None
 
 
@@ -247,17 +268,16 @@ def _achar_no_ri(t, periodo, base, dominios, comunicados):
     dom = dominios.get(t.upper())
     if not dom:
         return None
-    try:
-        itens = comunicados(t, dom)
-    except Exception as e:  # noqa: BLE001
-        log.info("  data oficial %s: RI indisponível (%s)", t, e.__class__.__name__)
-        return None
+    itens = comunicados(t, dom)
     for link, texto in itens:
         if not link_ri_valido(link, t, dominios):
             continue
         achou = extrair_data_anuncio(texto, periodo, base)
         if achou:
+            isolamento.leitura(t, ETAPA, f"RI {dom}", f"anúncio do {periodo}: {achou[0]} (candidata) em {link}")
             return achou[0], link
+    if itens:
+        isolamento.leitura(t, ETAPA, f"RI {dom}", f"{len(itens)} comunicado(s) lido(s), sem anúncio da data do {periodo}")
     return None
 
 
@@ -280,28 +300,38 @@ def atualizar(*, cabecalho=None, buscar_cik=None, buscar_docs=None, ler_anexo=No
         return []
     cab = cabecalho()
     if not cab:
-        log.warning("data oficial do próximo resultado: sem SEC_CONTACT_EMAIL: pulado")
+        isolamento.falha("todos", ETAPA, "SEC", "sem SEC_CONTACT_EMAIL (Secret do GitHub): datas não buscadas")
         return []
+    limite = lambda s: s if prazo is None else min(s, prazo.restante())      # noqa: E731
     saida = []
     for c in cands:
         if prazo is not None and prazo.esgotado():
-            log.info("data oficial: prazo esgotado - o resto fica para a próxima rodada")
-            break
+            isolamento.falha(c["ticker"], ETAPA, "todas", "prazo do passo esgotado: fica para a próxima rodada")
+            continue
         t, periodo = c["ticker"], c["periodo"]
         base = _iso(c["doc_data"])
         if not base:
             continue
-        try:
+        # cada fonte com o seu limite: uma travada não impede a outra nem o próximo ticker
+        try:                                      # etapa a: ENCONTRAR no RI (só candidata)
+            ri = isolamento.rodar(limite(LIMITE_RI_S), lambda: _achar_no_ri(t, periodo, base, dominios, comunicados))
+        except Exception as e:  # noqa: BLE001
+            isolamento.falha(t, ETAPA, f"RI {dominios.get(t.upper(), '')}".strip(), e)
+            ri = None
+
+        def _na_sec():                            # etapa b: CONFRONTAR com a SEC
             empresa = buscar_cik(t, cab)
             if not empresa:
-                continue
+                raise LookupError("ticker não encontrado na SEC")
             cik, nome = empresa
             docs = [d for d in buscar_docs(cik, cab) if (fg._data(d["data"]) or dt.date.min) >= base][:max_docs]
+            return nome, _achar_na_sec(docs, periodo, base, ler_anexo, cab, t, fg)
+
+        try:
+            nome, sec = isolamento.rodar(limite(LIMITE_SEC_S), _na_sec)
         except Exception as e:  # noqa: BLE001
-            log.info("  data oficial %s: não consegui listar os documentos (%s)", t, e.__class__.__name__)
+            isolamento.falha(t, ETAPA, "SEC", e)
             continue      # SEC inacessível: não dá para confrontar, nada é afirmado
-        ri = _achar_no_ri(t, periodo, base, dominios, comunicados)       # etapa a: ENCONTRAR (candidata)
-        sec = _achar_na_sec(docs, periodo, base, ler_anexo, cab, t, fg)  # etapa b: CONFRONTAR com a SEC
         if sec:
             data, trecho, link, doc = sec
             fonte = f"{nome}, Form {doc['form']} Exhibit 99.1 de {fg._data_br(doc['data'])} (SEC), acesso {doc['acc']}"

@@ -132,18 +132,17 @@ def test_relatorio_so_quando_ha_novidade(arqs):
 
 
 def test_cli_escreve_relatorio_so_com_novidade_e_nao_derruba_o_robo(tmp_path, monkeypatch):
-    monkeypatch.setattr(fg, "atualizar_outlook_trimestral_eua", lambda *a, **k: {})
     rel = tmp_path / "datas.md"
     monkeypatch.setattr(dor, "atualizar", lambda **k: [])
-    assert fg.main(["outlook-trimestral", "--relatorio-datas", str(rel)]) == 0 and not rel.exists()
+    assert fg.main(["datas-oficiais", "--relatorio-datas", str(rel)]) == 0 and not rel.exists()
     monkeypatch.setattr(dor, "atualizar", lambda **k: [{"ticker": "MU", "periodo": "2T FY2027", "data": "24/03/2027",
                                                         "estimada": "24/03/2027", "fonte": "f", "link": LINK_8K, "trecho": ""}])
-    assert fg.main(["outlook-trimestral", "--relatorio-datas", str(rel)]) == 0 and "24/03/2027" in rel.read_text(encoding="utf-8")
+    assert fg.main(["datas-oficiais", "--relatorio-datas", str(rel)]) == 0 and "24/03/2027" in rel.read_text(encoding="utf-8")
 
     def _quebra(**k):
         raise RuntimeError("x")
     monkeypatch.setattr(dor, "atualizar", _quebra)
-    assert fg.main(["outlook-trimestral"]) == 0
+    assert fg.main(["datas-oficiais"]) == 0
 
 
 def test_workflow_abre_pr_das_datas_antes_de_publicar_e_nunca_empurra_na_main():
@@ -152,7 +151,7 @@ def test_workflow_abre_pr_das_datas_antes_de_publicar_e_nunca_empurra_na_main():
     nomes = list(passos)
     i = next(k for k, n in enumerate(nomes) if "datas do próximo resultado" in n)
     assert nomes.index("Buscar outlook trimestral (EUA)") < i < nomes.index("Publicar o que passou nas 4 travas")
-    assert "--relatorio-datas" in passos["Buscar outlook trimestral (EUA)"]
+    assert "datas-oficiais --relatorio-datas" in passos["Próximo resultado (datas oficiais, RI e SEC)"]
     run = passos[nomes[i]]
     assert "git worktree add" in run and "gh pr create" in run and "origin HEAD:main" not in run
     assert "origin main" in run and "proximo-resultado/revisar" in run
