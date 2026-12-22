@@ -155,6 +155,10 @@
     "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
     "data": "02/12/2026"
   },
+  "SPCX": {
+    "motivo": "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior",
+    "data": "22/12/2026"
+  },
   "SUZB3": {
     "motivo": "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior",
     "data": "26/11/2026"
