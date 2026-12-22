@@ -29,7 +29,17 @@
       "travado": true
     }
   },
+  "AMGN": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
   "AMZN": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "APP": {
     "2026": {
       "status": "sem projeção inicial encontrada"
     }
@@ -101,6 +111,11 @@
     }
   },
   "MSTR": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "MU": {
     "2026": {
       "status": "sem projeção inicial encontrada"
     }
