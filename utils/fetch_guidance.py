@@ -2,6 +2,8 @@
 
 Roda todo dia pelo GitHub Actions (.github/workflows/update-guidance.yml):
 
+    python -m utils.fetch_guidance outlook-trimestral
+    python -m utils.fetch_guidance datas-oficiais --relatorio-datas datas_oficiais.md
     python -m utils.fetch_guidance planejar --saida plano.json
     python -m utils.fetch_guidance aplicar plano.json --tipo commit
     python -m utils.fetch_guidance aplicar plano.json --tipo pr --resumo pr.md
@@ -48,10 +50,14 @@ import json
 import logging
 import os
 import re
+import time
 import unicodedata
 import zipfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from urllib.parse import urlparse
+
+from utils import isolamento
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_AUTO = RAIZ / "utils" / "guidance_auto.json"
@@ -325,12 +331,38 @@ def extrair_eps_com_claude(texto: str, ano_alvo: int, chamar=None) -> dict | Non
 
 
 # ------------------------------------------------------------ CVM (dados abertos)
-def _get(url: str, **kw):
+TIMEOUT_REDE = (10, 60)     # (conectar, ler) em segundos; host fora do ar não segura 60s por endereço e tentativa
+
+
+def _pedir(url: str, headers: dict, **kw):
+    """GET com o disjuntor da execução: host que não responde várias vezes seguidas é pulado no resto dela
+    (utils/isolamento.py). Fora de uma execução do robô (app, testes) não há disjuntor."""
     import requests
 
-    r = requests.get(url, headers=CABECALHO, timeout=60, **kw)
+    host = (urlparse(url).hostname or "").lower()
+    disjuntor = None if _CACHE_EXECUCAO is None else _CACHE_EXECUCAO.setdefault(("disjuntor",), isolamento.Disjuntor())
+    if disjuntor:
+        disjuntor.checar(host)
+    inicio = time.monotonic()
+    try:
+        r = requests.get(url, headers=headers, timeout=TIMEOUT_REDE, **kw)
+    except (requests.Timeout, requests.ConnectionError) as e:
+        if disjuntor:
+            disjuntor.falhou(host, e.__class__.__name__)
+        raise
+    except isolamento._TempoEsgotado:
+        # resposta a conta-gotas: o limite da etapa cortou este pedido. Só culpa a fonte se foi ela que gastou o tempo
+        if disjuntor and time.monotonic() - inicio >= TIMEOUT_REDE[1]:
+            disjuntor.falhou(host, "resposta não termina", definitivo=True)
+        raise
+    if disjuntor:
+        disjuntor.ok(host)
     r.raise_for_status()
     return r
+
+
+def _get(url: str, **kw):
+    return _pedir(url, CABECALHO, **kw)
 
 
 # Cache que vale só durante UMA execução do robô (planejar / outlook trimestral, utils/lotes.py): a lista
@@ -492,13 +524,13 @@ def _texto_pdf(pdf: bytes) -> str:
 
 def texto_do_pdf(link: str, tentativas: int = 3, espera: float = 4.0) -> tuple[bytes, str]:
     """Baixa e lê o PDF, com novas tentativas: o RAD da CVM às vezes devolve uma página no lugar do arquivo."""
-    import time
-
     ultimo = None
     for n in range(tentativas):
         try:
             pdf = _baixar_pdf(link)
             return pdf, _texto_pdf(pdf)
+        except isolamento.FonteForaDoAr:
+            raise                                  # não adianta insistir nem esperar
         except Exception as e:  # noqa: BLE001
             ultimo = e
             if n < tentativas - 1:
@@ -691,7 +723,7 @@ def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: s
         try:
             pdf, texto = ler_pdf(doc["link"])
         except Exception as e:  # noqa: BLE001
-            log.info("  não abriu documento de %s (%s: %s)", _data_br(doc["data"]), e.__class__.__name__, e)
+            isolamento.falha(ticker, "guidance", "CVM", f"não abriu documento de {_data_br(doc['data'])} ({e.__class__.__name__}: {e})")
             continue
         assunto = f"{doc.get('categoria', '')} {doc.get('tipo', '')} {doc.get('assunto', '')}"
         ex = extrair_por_padroes(texto, ano, titulo=assunto)
@@ -748,11 +780,7 @@ def cabecalho_sec() -> dict | None:
 
 
 def _get_sec(url: str, cab: dict):
-    import requests
-
-    r = requests.get(url, headers=cab, timeout=60)
-    r.raise_for_status()
-    return r
+    return _pedir(url, cab)
 
 
 def tickers_sec(cab: dict) -> dict:
@@ -1065,6 +1093,7 @@ def atualizar_outlook_trimestral_eua(tickers: list[str] | None = None, *, cabeca
 
 def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar_docs, ler_anexo, buscar_taxas,
                        buscar_proximo_anuncio, agora, max_docs) -> dict[str, dict]:
+    from utils.lotes import Prazo
     tab = _ler_json(ARQ_OUTLOOK_TRI, {})
     cab = cabecalho()
     if not cab:
@@ -1072,29 +1101,14 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
         return tab
     agora = agora or dt.datetime.now(BRASILIA)
     mudou = False
-    for t in tickers:
-        if t in novos_hoje and prazo.esgotado():
-            log.info("outlook trimestral: prazo esgotado - tickers novos restantes ficam para o próximo lote")
-            break
-        try:
-            empresa = buscar_cik(t, cab)
-        except Exception as e:  # noqa: BLE001
-            log.info("  outlook %s: não consegui achar o CIK (%s)", t, e.__class__.__name__)
-            continue
-        if not empresa:
-            continue
-        cik, nome = empresa
-        achou = None
-        try:
-            docs = buscar_docs(cik, cab)[:max_docs]
-        except Exception as e:  # noqa: BLE001
-            log.info("  outlook %s: não consegui listar os documentos (%s)", t, e.__class__.__name__)
-            continue
-        for doc in docs:
+    duro = Prazo(PRAZO_OUTLOOK_DURO_MIN)
+
+    def _do_ticker(t: str, cik: str, nome: str) -> dict | None:
+        for doc in buscar_docs(cik, cab)[:max_docs]:
             try:
                 anexo = ler_anexo(doc, cab)
             except Exception as e:  # noqa: BLE001
-                log.info("  outlook %s: não abriu %s de %s (%s)", t, doc["form"], _data_br(doc["data"]), e.__class__.__name__)
+                isolamento.falha(t, "outlook", "SEC", f"não abriu {doc['form']} de {_data_br(doc['data'])} ({e.__class__.__name__})")
                 continue
             if not anexo:
                 continue
@@ -1110,15 +1124,37 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
                     log.info("  outlook %s: guidance em euro mas câmbio EUR->USD indisponível na data do anúncio (mantido em euro)", t)
                     dados = None   # nunca mostra valor em euro como se fosse dólar
             if dados:
-                achou = {**dados, "fonte": f"{nome}, Form {doc['form']} Exhibit 99.1 de {_data_br(doc['data'])} (SEC)",
+                return {**dados, "fonte": f"{nome}, Form {doc['form']} Exhibit 99.1 de {_data_br(doc['data'])} (SEC)",
                         "data": _data_br(doc["data"]), "url": link,
                         "atualizado_em": agora.astimezone(BRASILIA).strftime("%d/%m %H:%M")}
-                break
+        return None
+
+    def _proximo_anuncio(t: str) -> str | None:
+        try:
+            return isolamento.rodar(min(LIMITE_YAHOO_S, duro.restante()), lambda: buscar_proximo_anuncio(t))
+        except isolamento.EtapaTravada as e:
+            isolamento.falha(t, "outlook", "Yahoo", e)
+            return None
+
+    for t in tickers:
+        if t in novos_hoje and prazo.esgotado():
+            log.info("outlook trimestral: prazo esgotado - tickers novos restantes ficam para o próximo lote")
+            break
+        try:
+            limite = min(LIMITE_OUTLOOK_S, duro.restante())
+            empresa = isolamento.rodar(limite, lambda t=t: buscar_cik(t, cab))
+            if not empresa:
+                continue
+            cik, nome = empresa
+            achou = isolamento.rodar(min(limite, duro.restante()), lambda t=t, c=cik, n=nome: _do_ticker(t, c, n))
+        except Exception as e:  # noqa: BLE001 - 1 ticker travado ou com erro não derruba os outros
+            isolamento.falha(t, "outlook", "SEC", e)
+            continue
         if achou:
             # data do próximo resultado: biblioteca gravada (utils/proximo_resultado.py); o Yahoo só é consultado se
             # ainda não há entrada de ticker+trimestre, e nunca sobrescreve uma já gravada
             from utils import proximo_resultado as _pr
-            _pr.registrar_estimativa(t, achou.get("periodo") or "", buscar_proximo_anuncio, hoje=agora.date())
+            _pr.registrar_estimativa(t, achou.get("periodo") or "", _proximo_anuncio, hoje=agora.date())
         if achou and tab.get(t) != achou:
             tab[t] = achou
             mudou = True
@@ -1126,7 +1162,7 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
         elif not achou:
             log.info("  outlook %s: sem tabela de outlook nos %d comunicados mais recentes (mantido o anterior)", t, max_docs)
     if mudou:
-        ARQ_OUTLOOK_TRI.write_text(json.dumps(dict(sorted(tab.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        isolamento.gravar_texto(ARQ_OUTLOOK_TRI, json.dumps(dict(sorted(tab.items())), ensure_ascii=False, indent=2) + "\n")
     return tab
 
 
@@ -1156,7 +1192,7 @@ def planejar_ticker_eua(ticker: str, hoje: dt.date, anterior: dict | None, *,
         try:
             anexo = ler_anexo(doc, cab)
         except Exception as e:  # noqa: BLE001
-            log.info("  não abriu %s de %s (%s)", doc["form"], _data_br(doc["data"]), e.__class__.__name__)
+            isolamento.falha(ticker, "guidance", "SEC", f"não abriu {doc['form']} de {_data_br(doc['data'])} ({e.__class__.__name__})")
             continue
         if not anexo:
             continue
@@ -1908,6 +1944,7 @@ def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ti
             _, texto = ler_pdf(doc["link"])
         except Exception as e:  # noqa: BLE001
             registrar(f"{ticker} {tri}: doc={nome_doc} link={doc['link']} gravou=não motivo=não abriu ({e.__class__.__name__})")
+            isolamento.falha(ticker, "contábil", "CVM", f"não abriu documento de {_data_br(doc['data'])} ({e.__class__.__name__})")
             continue
         relatorio = bool(RE_RELATORIO.search(f"{doc.get('categoria', '')} {doc.get('tipo', '')} {doc.get('assunto', '')}"))
         if relatorio:
@@ -2270,17 +2307,31 @@ def segurar_retroativo(item: dict, ini: dict | None, desde: dt.date) -> tuple[di
     return item, ini
 
 
-PRAZO_OUTLOOK_MIN = 6       # passo seguinte do mesmo job de 30 min
+PRAZO_OUTLOOK_MIN = 6       # depois disso nenhum ticker NOVO começa
+PRAZO_OUTLOOK_DURO_MIN = 7  # vale também para os atuais; o passo do workflow tem 8 min
+PRAZO_DATAS_MIN = 6         # passo das datas oficiais (8 min no workflow)
+LIMITE_OUTLOOK_S = 45       # por ticker (normal: 1 a 2 s)
+LIMITE_YAHOO_S = 20
 TETO_PAGO_GUIDANCE = 30     # chamadas à API do Claude por execução para tickers NOVOS (atuais: sem limite)
-PRAZO_GUIDANCE_MIN = 15     # o job inteiro tem 30 min (planejar + outlook + publicar + PR do TTM)
+PRAZO_GUIDANCE_MIN = 15     # depois disso nenhum ticker NOVO começa
+PRAZO_GUIDANCE_DURO_MIN = 20   # depois disso nem os atuais: o passo do workflow tem 22 min e grava o que já fez
+# limite de cada etapa, por ticker. Folga sobre a rodada boa de 21/12/2026 (a mais lenta: contábil da PETR4, 200 s)
+LIMITE_GUIDANCE_S = 240
+LIMITE_INICIAL_S = 120
+LIMITE_CONTABIL_BR_S = 300
+LIMITE_CONTABIL_EUA_S = 120
 
 
-def planejar(hoje: dt.date | None = None, *, prazo=None, teto=None, buscar_divulgacao=None) -> list[dict]:
+def planejar(hoje: dt.date | None = None, *, prazo=None, teto=None, buscar_divulgacao=None, prazo_duro=None,
+             ao_avancar=None) -> list[dict]:
+    """`ao_avancar(plano)` é chamado a cada ticker pronto: o CLI grava o plano parcial, que sobrevive se o passo
+    for interrompido."""
     global _TETO_CLAUDE, _TICKER_NOVO, _CACHE_EXECUCAO
     from utils.lotes import Prazo, TetoPago, ordem_pagos
     hoje = hoje or dt.date.today()
     inclusao = datas_de_inclusao()
     prazo = prazo or Prazo.do_ambiente(PRAZO_GUIDANCE_MIN)
+    prazo_duro = prazo_duro or Prazo(PRAZO_GUIDANCE_DURO_MIN)
     _TETO_CLAUDE = teto or TetoPago.do_ambiente(TETO_PAGO_GUIDANCE)
     _CACHE_EXECUCAO = {}
     try:
@@ -2288,13 +2339,26 @@ def planejar(hoje: dt.date | None = None, *, prazo=None, teto=None, buscar_divul
         # quem divulgou resultado/guidance na janela segue para o processamento (utils/checagem.py)
         tickers, novos_hoje = ordem_pagos([t.strip().upper() for t in _ler_json(ARQ_TICKERS, [])], hoje,
                                           novos=set(inclusao), buscar_divulgacao=buscar_divulgacao)
-        return _planejar(hoje, tickers, novos_hoje, inclusao, prazo)
+        return _planejar(hoje, tickers, novos_hoje, inclusao, prazo, prazo_duro, ao_avancar)
     finally:
         _TETO_CLAUDE, _TICKER_NOVO, _CACHE_EXECUCAO = None, False, None
 
 
-def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao: dict, prazo) -> list[dict]:
+def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao: dict, prazo, prazo_duro,
+              ao_avancar=None) -> list[dict]:
     global _TICKER_NOVO
+
+    def etapa(t: str, nome: str, limite: float, fn):
+        """Roda uma etapa de um ticker com limite próprio; erro ou travamento vai ao relatório e volta como exceção
+        comum, tratada abaixo por quem chamou (o ticker segue para a próxima etapa, a rodada para o próximo ticker)."""
+        try:
+            return isolamento.rodar(min(limite, prazo_duro.restante()), fn)
+        except TetoPagoAtingido:
+            raise
+        except Exception as e:  # noqa: BLE001
+            isolamento.falha(t, nome, "CVM" if re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", t) else "SEC", e)
+            raise
+
     auto = _ler_json(ARQ_AUTO, {})
     vistos_por_ticker = _ler_json(ARQ_VISTOS, {})
     iniciais = _ler_json(ARQ_INICIAL, {})
@@ -2310,20 +2374,26 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
         if _TICKER_NOVO and prazo.esgotado():
             log.info("prazo do robô esgotado: tickers novos restantes ficam para o próximo lote (o que já rodou é gravado)")
             break
+        if prazo_duro.esgotado():
+            isolamento.falha(t, "guidance", "todas", "tempo total do passo esgotado: não processado hoje")
+            continue
         log.info("%s", t)
         vistos = set(vistos_por_ticker.get(t, []))
-        adiado = False
+        adiado = travado = False
         try:
             # base da trava de 20%: o guidance que o app mostra (cadastro manual ganha do automático)
-            item = planejar_ticker(t, hoje, auto.get(t), vistos, referencia=manuais.get(t) or auto.get(t))
+            item = etapa(t, "guidance", LIMITE_GUIDANCE_S, lambda t=t, v=vistos: planejar_ticker(
+                t, hoje, auto.get(t), v, referencia=manuais.get(t) or auto.get(t)))
         except TetoPagoAtingido as e:
             adiado = True
             item = {"ticker": t, "acao": "adiado", "motivo": f"{e}: fica para o próximo lote", "novo": None,
                     "anterior": auto.get(t)}
         except Exception as e:  # noqa: BLE001 - um ticker com erro não derruba os outros
+            travado = isinstance(e, isolamento.EtapaTravada)
             item = {"ticker": t, "acao": "erro", "motivo": f"{e.__class__.__name__}: {e}", "novo": None, "anterior": auto.get(t)}
         try:
-            ini = None if adiado else planejar_inicial(t, hoje, iniciais)
+            ini = None if adiado else etapa(t, "projeção inicial", LIMITE_INICIAL_S,
+                                            lambda t=t: planejar_inicial(t, hoje, iniciais))
         except TetoPagoAtingido:
             ini = None
         except Exception as e:  # noqa: BLE001
@@ -2333,20 +2403,22 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
         cfg_br = _ler_json(ARQ_CONTABIL_BR_CFG, {})
         if t in cfg_br:
             try:
-                item["contabil_br"] = contabil_br(t, hoje, cfg_br[t])
+                item["contabil_br"] = etapa(t, "contábil", LIMITE_CONTABIL_BR_S,
+                                            lambda t=t, c=cfg_br[t]: contabil_br(t, hoje, c))
             except Exception as e:  # noqa: BLE001
                 item["contabil_br"] = {"status": "pendente", "motivo": f"{e.__class__.__name__}: {e}"}
             log.info("  contábil B3: %s", item["contabil_br"].get("lpa_12m") or item["contabil_br"].get("motivo"))
         if not re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", t):
             try:
-                item["contabil"] = contabil_eua(t, hoje, anterior=contabil_atual.get(t))
+                item["contabil"] = etapa(t, "contábil", LIMITE_CONTABIL_EUA_S,
+                                         lambda t=t: contabil_eua(t, hoje, anterior=contabil_atual.get(t)))
             except Exception as e:  # noqa: BLE001
                 item["contabil"] = {"status": "incompleto", "motivo": f"{e.__class__.__name__}: {e}"}
             log.info("  contábil SEC: %s", item["contabil"].get("lpa_12m") or item["contabil"].get("motivo"))
         if ini:
             item["inicial"] = ini
             log.info("  projeção inicial %s: %s", ini["ano"], "achada" if ini["novo"] else ini["motivo"])
-        if not adiado:                               # adiado: documento não lido continua "não visto"
+        if not (adiado or travado):                  # documento não lido até o fim continua "não visto"
             vistos_por_ticker[t] = sorted(vistos)[-50:]
         if item["acao"] == "pr":
             item["ja_avisado"] = ja_avisado(registro, item)
@@ -2364,9 +2436,16 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
             # aparece como aviso amarelo no resumo da execução, mesmo com o robô terminando "verde"
             print(f"::warning title=Guidance {t} não gravado::{item['motivo']}", flush=True)
         plano.append(item)
-    ARQ_VISTOS.parent.mkdir(exist_ok=True)
-    ARQ_VISTOS.write_text(json.dumps(vistos_por_ticker, ensure_ascii=False, indent=2), encoding="utf-8")
+        _gravar_vistos(vistos_por_ticker)
+        if ao_avancar:
+            ao_avancar(plano)
+    _gravar_vistos(vistos_por_ticker)
     return plano
+
+
+def _gravar_vistos(vistos_por_ticker: dict) -> None:
+    ARQ_VISTOS.parent.mkdir(exist_ok=True)
+    isolamento.gravar_texto(ARQ_VISTOS, json.dumps(vistos_por_ticker, ensure_ascii=False, indent=2))
 
 
 def aplicar(plano: list[dict], tipo: str, hoje: dt.date | None = None) -> list[dict]:
@@ -2519,21 +2598,26 @@ def main(argv: list[str] | None = None) -> int:
     pf.add_argument("--banco-auto", action="store_true",
                     help="se o ticker for banco, preenche banco.json/biblioteca.json/contabil_br*/dados_fixos.json "
                          "sozinho e abre PR (pedido pelo usuário em 04/12/2026) - desligado por padrão")
-    po = sub.add_parser("outlook-trimestral", help="guidance trimestral (EUA), só informativo")
+    sub.add_parser("outlook-trimestral", help="guidance trimestral (EUA), só informativo")
+    po = sub.add_parser("datas-oficiais", help="data oficial do próximo resultado (SEC, com candidata do RI)")
     po.add_argument("--relatorio-datas", default="",
                     help="arquivo onde escrever as datas oficiais do próximo resultado gravadas na rodada (só se houver)")
     args = p.parse_args(argv)
     if args.cmd == "outlook-trimestral":
         tab = atualizar_outlook_trimestral_eua()
         log.info("outlook trimestral: %d ticker(s) com dado", len(tab))
-        # data OFICIAL do próximo resultado (utils/data_oficial_resultado.py): mesma rodada, nunca derruba o robô
+        return 0
+    if args.cmd == "datas-oficiais":
+        # data OFICIAL do próximo resultado (utils/data_oficial_resultado.py): nunca derruba o robô
+        from utils.lotes import Prazo
         try:
             from utils import data_oficial_resultado as dor
-            texto = dor.relatorio(dor.atualizar())
+            with cache_da_execucao():
+                texto = dor.relatorio(dor.atualizar(prazo=Prazo(PRAZO_DATAS_MIN)))
             if texto and args.relatorio_datas:
                 Path(args.relatorio_datas).write_text(texto, encoding="utf-8")
         except Exception as e:  # noqa: BLE001
-            log.warning("data oficial do próximo resultado: falhou (%s) - estimativas mantidas", e.__class__.__name__)
+            isolamento.falha("todos", "datas", "robô", e)      # estimativas mantidas
         return 0
     if args.cmd == "resumo":
         Path(args.saida).write_text(resumo_semana(_ler_json(ARQ_LOG, []), dt.date.today(), args.dias), encoding="utf-8")
@@ -2550,8 +2634,11 @@ def main(argv: list[str] | None = None) -> int:
                  len(resultados), validados, len(resultados) - validados, bancos_pr)
         return 0
     if args.cmd == "planejar":
-        plano = planejar()
-        Path(args.saida).write_text(json.dumps(plano, ensure_ascii=False, indent=2), encoding="utf-8")
+        def gravar(plano):
+            isolamento.gravar_texto(Path(args.saida), json.dumps(plano, ensure_ascii=False, indent=2))
+
+        plano = planejar(ao_avancar=gravar)
+        gravar(plano)
         log.info("plano: %s", ", ".join(f"{i['ticker']}={i['acao']}" for i in plano) or "nenhum ticker")
         return 0
     plano = json.loads(Path(args.plano).read_text(encoding="utf-8"))

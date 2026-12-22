@@ -17,7 +17,11 @@ concurrency:
 jobs:
   guidance:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Uma fonte travada nunca cancela a rodada (19 e 20/12/2026: a CVM fora do ar segurou a BBAS3 até o limite do
+    # job e as datas foram puladas). Cada passo tem o seu limite, e a soma deles cabe neste (tests/test_isolamento.py).
+    timeout-minutes: 70
+    env:
+      FINTAI_FALHAS: /tmp/falhas_rodada.jsonl     # cada robô anota aqui; o último passo monta o relatório
     steps:
       - uses: actions/checkout@v4
 
@@ -26,33 +30,47 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar dependências do robô
+        timeout-minutes: 5
         run: pip install -r requirements-guidance.txt
 
       # documentos já tentados sem confiança: evita chamar a API do Claude todo dia no mesmo documento
       - uses: actions/cache@v4
+        timeout-minutes: 3
+        continue-on-error: true
         with:
           path: .guidance_cache
           key: guidance-vistos-${{ github.run_id }}
           restore-keys: guidance-vistos-
 
-      - name: Buscar guidance (CVM e SEC)
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          # e-mail de contato exigido pela SEC no User-Agent; só no Secret, nunca no código
-          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: python -m utils.fetch_guidance planejar --saida plano.json
-
       # Guidance TRIMESTRAL (receita, margem, LPA do próximo trimestre) - só informativo, não passa
       # pelas 4 travas (não é a projeção anual que vira "Previsão atual"/P/L)
+      # Este passo e os das datas vêm ANTES do guidance (o mais demorado) e não dependem dele.
       - name: Buscar outlook trimestral (EUA)
+        id: outlook
+        timeout-minutes: 8
+        continue-on-error: true
         env:
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: python -m utils.fetch_guidance outlook-trimestral --relatorio-datas datas_oficiais.md
+        run: python -m utils.fetch_guidance outlook-trimestral
+
+      # roda SEMPRE, mesmo que outro passo tenha falhado
+      - name: Próximo resultado (datas oficiais, RI e SEC)
+        id: datas
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
+        continue-on-error: true
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: python -m utils.fetch_guidance datas-oficiais --relatorio-datas datas_oficiais.md
 
       # Datas do próximo resultado (utils/proximo_resultado.json: estimativas novas e oficiais achadas na SEC):
       # NUNCA direto na main - vai por PR (mesmo ramo, atualizado a cada rodada). Rodada sem novidade: nada.
       # Usa um worktree separado para não mexer no working tree dos passos seguintes (rebase / TTM).
       - name: Abrir/atualizar pull request das datas do próximo resultado
+        id: pr_datas
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,11 +96,26 @@ jobs:
             --title "Datas do próximo resultado: revisar ($(date -u +%d/%m/%Y))" --body-file /tmp/datas_oficiais.md \
             || gh pr edit "$ramo" --body-file /tmp/datas_oficiais.md
 
+      # O robô limita cada etapa de cada ticker e grava o plano a cada ticker: se este passo for interrompido, os
+      # seguintes usam o que já ficou pronto.
+      - name: Buscar guidance (CVM e SEC)
+        id: guidance
+        timeout-minutes: 22
+        continue-on-error: true
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # e-mail de contato exigido pela SEC no User-Agent; só no Secret, nunca no código
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: python -m utils.fetch_guidance planejar --saida plano.json
+
       # AUTOMÁTICO COM PROTEÇÃO: só publica sozinho o que passou nas 4 travas, e avisa depois
       - name: Publicar o que passou nas 4 travas
+        id: publicar
+        timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          [ -f plano.json ] || echo "[]" > plano.json     # guidance não deixou plano: ainda publica o outlook trimestral
           python -m utils.fetch_guidance aplicar plano.json --tipo commit --aviso publicado.md
           # contabil_sec.json / contabil_br.json (TTM) NÃO entram aqui: REGRA 6 - TTM automático vai por PR (passo final).
           # Mas o script acima pode deixá-los modificados no working tree - sem guardar (stash) antes,
@@ -109,6 +142,8 @@ jobs:
 
       # travou em alguma trava (ou ficou dúvida): não grava no app, abre PR explicando e espera sua decisão
       - name: Abrir pull request com o que travou
+        id: travados
+        timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -131,7 +166,9 @@ jobs:
       # REGRA 6 (travada): o TTM da tela (contabil_sec.json / contabil_br.json) NUNCA vai direto para a main.
       # Sempre o mesmo ramo (recriado da main): o PR aberto é atualizado. Divergências no topo do PR.
       - name: Abrir/atualizar pull request do TTM (contábil 12 meses)
+        id: ttm
         if: success()
+        timeout-minutes: 9
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -157,3 +194,18 @@ jobs:
           gh pr create --base main --head "$ramo" \
             --title "TTM contábil automático: revisar ($(date -u +%d/%m/%Y))" --body-file /tmp/pr_contabil.md \
             || gh pr edit "$ramo" --body-file /tmp/pr_contabil.md
+
+      # Relatório da rodada: aparece no resumo da execução, sempre. Falha de fonte ou ticker é só registrada (verde);
+      # fica vermelho se um passo inteiro quebrou ou foi interrompido, depois de tudo o que deu certo já ter sido salvo.
+      - name: Relatório da rodada
+        if: ${{ always() }}
+        timeout-minutes: 1
+        run: |
+          python -m utils.isolamento \
+            --passo "Outlook trimestral=${{ steps.outlook.outcome }}" \
+            --passo "Datas do próximo resultado=${{ steps.datas.outcome }}" \
+            --passo "PR das datas=${{ steps.pr_datas.outcome }}" \
+            --passo "Guidance=${{ steps.guidance.outcome }}" \
+            --passo "Publicar=${{ steps.publicar.outcome }}" \
+            --passo "PR do que travou=${{ steps.travados.outcome }}" \
+            --passo "PR do TTM=${{ steps.ttm.outcome }}"

@@ -111,6 +111,10 @@ class Prazo:
     def esgotado(self) -> bool:
         return self.fim is not None and self.relogio() >= self.fim
 
+    def restante(self) -> float:
+        """Segundos até o fim (0 se já passou; infinito sem prazo)."""
+        return float("inf") if self.fim is None else max(0.0, self.fim - self.relogio())
+
     @classmethod
     def do_ambiente(cls, padrao_min: float, **kw) -> Prazo:
         return cls(_inteiro_env("FINTAI_PRAZO_MIN", int(padrao_min)), **kw)

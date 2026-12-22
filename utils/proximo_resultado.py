@@ -22,6 +22,8 @@ import json
 import re
 from pathlib import Path
 
+from utils.isolamento import gravar_texto
+
 ARQ = Path(__file__).resolve().parent / "proximo_resultado.json"
 JANELA_MAX_DIAS = 200          # data mais distante que isso não é a do próximo resultado
 _RE_DATA = re.compile(r"^\d{2}/\d{2}/\d{4}$")
@@ -36,8 +38,8 @@ def _ler_tudo(arq: Path | None = None) -> dict:
 
 
 def _gravar_tudo(tab: dict, arq: Path | None = None) -> None:
-    (arq or ARQ).write_text(json.dumps({k: tab[k] for k in sorted(tab)}, ensure_ascii=False, indent=2) + "\n",
-                            encoding="utf-8")
+    # grava inteiro ou nada: arquivo pela metade seria lido como vazio e a próxima gravação perderia as entradas
+    gravar_texto(arq or ARQ, json.dumps({k: tab[k] for k in sorted(tab)}, ensure_ascii=False, indent=2) + "\n")
 
 
 def ler(ticker: str, periodo: str, arq: Path | None = None) -> dict | None:

@@ -22,9 +22,14 @@ import logging
 import os
 import re
 
+from utils import isolamento
+from utils.lotes import Prazo
+
 log = logging.getLogger("checagem")
 
 JANELA_PADRAO_DIAS = 4
+LIMITE_CHECAGEM_S = 120      # por ticker (o 1º da B3 baixa os arquivos do ano da CVM para todos)
+PRAZO_CHECAGEM_MIN = 5       # todos os tickers juntos (normal: menos de 1 min)
 FORMS_SEC_RESULTADO = ("6-K", "10-Q", "10-K", "20-F", "40-F", "10-Q/A", "10-K/A", "20-F/A", "40-F/A")
 ITENS_8K = ("2.02", "7.01", "8.01")
 B3 = re.compile(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}")
@@ -105,6 +110,7 @@ def quem_divulgou(tickers, hoje: dt.date, *, janela: int | None = None,
     buscar_sec = buscar_sec or _sec_padrao
     buscar_cvm = buscar_cvm or _cvm_padrao
     divulgaram, falhas = {}, {}
+    prazo = Prazo(PRAZO_CHECAGEM_MIN)
     if padrao:   # fontes reais: lista da SEC, FCA e IPE da CVM baixados UMA vez para todos os tickers
         import utils.fetch_guidance as fg
         contexto = fg.cache_da_execucao()
@@ -115,9 +121,12 @@ def quem_divulgou(tickers, hoje: dt.date, *, janela: int | None = None,
         for t in tickers:
             t = t.strip().upper()
             try:
-                docs = (buscar_cvm if B3.fullmatch(t) else buscar_sec)(t, hoje, desde)
+                buscar = buscar_cvm if B3.fullmatch(t) else buscar_sec
+                docs = isolamento.rodar(min(LIMITE_CHECAGEM_S, prazo.restante()), lambda b=buscar, t=t: b(t, hoje, desde))
             except Exception as e:  # noqa: BLE001 - 1 ticker com erro não derruba a checagem dos outros
                 falhas[t] = f"{e.__class__.__name__}: {e}"
+                if not isinstance(e, (LookupError, isolamento.FonteForaDoAr)):   # fonte fora: já registrada 1 vez
+                    isolamento.falha(t, "checagem", "CVM" if B3.fullmatch(t) else "SEC", e)
                 continue
             if docs:
                 divulgaram[t] = docs
