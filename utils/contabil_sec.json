@@ -2368,5 +2368,115 @@
     "last_updated": "18/12/2026 às 17:45",
     "updated_by": "claude-chat (pedido do usuário 18/12)",
     "source_date": "19/11/2026"
+  },
+  "NKE": {
+    "status": "ok",
+    "base": "GAAP",
+    "lpa_12m": 1.92,
+    "trimestres": [
+      {
+        "fim": "28/02/2026",
+        "lpa": 0.35,
+        "tipo": "GAAP",
+        "fonte": "NIKE 8-K Ex. 99.1, release 3T FY2026 (GAAP): \"Diluted earnings per share was $0.35\"",
+        "data": "31/03/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000026/q3fy26exhibit991er.htm"
+      },
+      {
+        "fim": "31/05/2026",
+        "lpa": 0.72,
+        "tipo": "GAAP",
+        "fonte": "NIKE 8-K Ex. 99.1, release 4T FY2026 (GAAP): \"Diluted earnings per share was $0.72 for the fourth quarter\" (inclui benefício de $0.52 da recuperação esperada de tarifas IEEPA) - REGRA 3: release = cálculo (2.10 - 1.38)",
+        "data": "30/06/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000320187/000032018726000076/q4fy26exhibit991er.htm"
+      },
+      {
+        "fim": "31/08/2026",
+        "lpa": 0.48,
+        "tipo": "GAAP",
+        "fonte": "NIKE, release 1T FY2027 no RI (GAAP), DRE: \"Diluted $ 0.48\"",
+        "data": "01/10/2026",
+        "url": "https://s1.q4cdn.com/806093406/files/content_files/Q1-FY27_Press-Release-FINAL.pdf"
+      },
+      {
+        "fim": "30/11/2026",
+        "lpa": 0.37,
+        "tipo": "GAAP",
+        "fonte": "NIKE, release 2T FY2027 no RI (GAAP), DRE: \"Diluted $ 0.37\"",
+        "data": "17/12/2026",
+        "url": "https://investors.nike.com/news-events/press-releases/detail/581/nike-inc-reports-fiscal-2027-second-quarter-results"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "fonte": "Releases de resultados da NIKE (RI e SEC 8-K Ex. 99.1), lucro por ação diluído (GAAP)",
+    "data": "17/12/2026",
+    "atualizado": "21/12/2026",
+    "q4_calculado": 0.72,
+    "q4_release": 0.72,
+    "q4_usado": 0.72,
+    "q4_fonte": "NIKE 8-K Ex. 99.1, release 4T FY2026: Q4 diluted $0.72 (ano $2.10, 9 meses $1.38)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/0000320187/000032018726000076/q4fy26exhibit991er.htm",
+    "q4_fim": "31/05/2026",
+    "atualizado_em": "21/12 10:30",
+    "trimestre_ref": "4T26",
+    "trimestre_data": "nov/26",
+    "last_updated": "21/12/2026 às 10:30",
+    "updated_by": "robo-claude-10h",
+    "source_date": "17/12/2026"
+  },
+  "CTAS": {
+    "status": "ok",
+    "base": "GAAP",
+    "lpa_12m": 5.22,
+    "trimestres": [
+      {
+        "fim": "28/02/2026",
+        "lpa": 1.24,
+        "tipo": "GAAP",
+        "fonte": "Cintas 8-K Ex. 99, release 3T FY2026 (GAAP), DRE três meses: \"Diluted earnings per share $ 1.24\"",
+        "data": "25/03/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000006/ex992026-2x28.htm"
+      },
+      {
+        "fim": "31/05/2026",
+        "lpa": 1.26,
+        "tipo": "GAAP",
+        "fonte": "Cintas 8-K Ex. 99, release 4T FY2026 (GAAP), DRE três meses: \"Diluted earnings per share $ 1.26\" - REGRA 3: release = cálculo (4.91 - 3.65)",
+        "data": "15/07/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000025/ex992026-5x31.htm"
+      },
+      {
+        "fim": "31/08/2026",
+        "lpa": 1.36,
+        "tipo": "GAAP",
+        "fonte": "Cintas 8-K Ex. 99, release 1T FY2027 (GAAP), DRE três meses: \"Diluted earnings per share $ 1.36\"",
+        "data": "23/09/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723254/000072325426000044/ex992026-8x31.htm"
+      },
+      {
+        "fim": "30/11/2026",
+        "lpa": 1.36,
+        "tipo": "GAAP",
+        "fonte": "Cintas 8-K Ex. 99, release 2T FY2027 (GAAP), DRE três meses: \"Diluted earnings per share $ 1.36\" (ajustado $1.41 fica fora)",
+        "data": "17/12/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723254/000072325426000052/ex992026-11x30.htm"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "fonte": "Cintas SEC 8-K Exhibit 99 (releases trimestrais), lucro por ação diluído (GAAP)",
+    "data": "17/12/2026",
+    "atualizado": "21/12/2026",
+    "q4_calculado": 1.26,
+    "q4_release": 1.26,
+    "q4_usado": 1.26,
+    "q4_fonte": "Cintas 8-K Ex. 99, release 4T FY2026: Q4 diluted $1.26 (ano $4.91, 9 meses $3.65)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000025/ex992026-5x31.htm",
+    "q4_fim": "31/05/2026",
+    "atualizado_em": "21/12 10:30",
+    "trimestre_ref": "4T26",
+    "trimestre_data": "nov/26",
+    "last_updated": "21/12/2026 às 10:30",
+    "updated_by": "robo-claude-10h",
+    "source_date": "17/12/2026"
   }
 }
