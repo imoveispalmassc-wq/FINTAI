@@ -28,6 +28,16 @@
       "valor_ajustado": 1.77
     }
   },
+  "AMGN": {
+    "lpa_atual": {
+      "data_hora": "22/12/2026 18:10",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, Form 10-Q do 3T26 (demonstração de resultados e reconciliação EPS); release de resultados 3T26 (RI))",
+      "link": "https://www.sec.gov/Archives/edgar/data/318154/000031815426000155/amgn-20260930.htm",
+      "pagina": "10-Q, demonstração de resultados e reconciliação EPS, pp. 1 e 31",
+      "valor": 7.08,
+      "valor_ajustado": 6.45
+    }
+  },
   "AMZN": {
     "lpa_atual": {
       "data_hora": "29/11/2026 12:31",
