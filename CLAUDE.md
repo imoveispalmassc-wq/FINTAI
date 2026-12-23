@@ -258,7 +258,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 5. Bloco "Quedas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`), abaixo do comparativo:
    pregões FECHADOS em que a ação foi 4 pontos ou mais pior que o índice no mesmo dia (provento do dia somado de volta),
-   por ano (atual + 4; ano que a ação não pegou desde o começo fica fora), com as datas do ano. "O que veio depois"
+   por ano (atual + 4; ano que a ação não pegou desde o começo fica fora), com as datas do ano e o fechamento dos dois (índice em pontos). "O que veio depois"
    (5 e 20 pregões) sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
 
 ### 3.5 Tendência e Força

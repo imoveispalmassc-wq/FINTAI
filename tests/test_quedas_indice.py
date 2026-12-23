@@ -25,6 +25,7 @@ def test_conta_so_quatro_pontos_ou_mais_e_lista_do_mais_novo():
     h, i = _par(quedas=[(790, -4.0), (795, -3.9), (797, -6.0)])
     r = quedas_contra_indice(h, i, FECHADO)
     assert r["porAno"][0] == {"ano": 2026, "dias": 2} and [x["dif"] for x in r["dias"]] == [-6.0, -4.0]
+    assert [x["valorIndice"] for x in r["dias"]] == [1000.0, 1000.0]             # fechamento do índice no mesmo dia
 
 
 def test_vale_a_diferenca_e_nao_a_queda_da_acao():

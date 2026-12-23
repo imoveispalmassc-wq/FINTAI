@@ -396,7 +396,7 @@
       const cx = $('gquedas'), Q = d.quedasIndice, nome = d.indiceGrafico;
       if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
       const lim = f(Q.limite, 0), hoje = Q.porAno[0], nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
-      const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${sinal(x.indice)}</td><td><b style="color:var(--vermelho)">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
+      const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${tem(x.valorIndice) ? `${f(x.valorIndice)}<small>${sinal(x.indice)}</small>` : sinal(x.indice)}</td><td><b style="color:var(--vermelho)">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
       const tabela = l => `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`;
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas de ${lim}% contra o ${nome}</h3>
         <p class="nota">Dias em que ${d.ticker} foi ${lim} pontos ou mais pior que o ${nome}</p>
@@ -408,7 +408,7 @@
         <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a queda</th><th>Dia qualquer</th></tr></thead><tbody>${
           Q.depois.map(x => `<tr><td>${x.pregoes} pregões depois</td><td>${f(x.pct, 0)}%<small>${x.casos} casos</small></td><td>${f(x.geral, 0)}%</td></tr>`).join('')}</tbody></table>
         ${Q.depois.some(x => x.casos < 30) ? '<p class="nota">Menos de 30 casos: amostra pequena.</p>' : ''}` : ''}
-        <p class="nota">Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p></div>`;
+        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p></div>`;
     }
     function legenda() {
       const s = series[escala], v = (s.c[s.c.length - 1] / base(s) - 1) * 100;

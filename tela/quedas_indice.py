@@ -28,7 +28,7 @@ def quedas_contra_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | No
     acao = (h["Close"] + prov) / h["Close"].shift(1) - 1
     # só dia que existe nos dois, com a véspera também nos dois: senão um lado somaria dois pregões
     vesp_a, vesp_i = pd.Series(h.index, h.index).shift(1), pd.Series(ind.index, ind.index).shift(1)
-    d = pd.DataFrame({"a": acao, "i": ind.pct_change(), "va": vesp_a, "vi": vesp_i, "c": h["Close"]}).dropna()
+    d = pd.DataFrame({"a": acao, "i": ind.pct_change(), "va": vesp_a, "vi": vesp_i, "c": h["Close"], "ci": ind}).dropna()
     d = d[(d["va"] == d["vi"]) & pd.Series([dia_fechado(x.date()) for x in d.index], d.index, dtype=bool)]
     if d.empty:
         return None
@@ -53,5 +53,5 @@ def quedas_contra_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | No
     deste = d[d["caiu"] & (d.index.year == ano)].iloc[::-1]
     return {"limite": LIMITE, "ano": ano, "desde": anos[-1], "inicio": f"{max(inicio, pd.Timestamp(ano, 1, 1)):%d/%m/%Y}" if inicio > pd.Timestamp(ano, 1, 12) else None,
             "ate": f"{d.index[-1]:%d/%m/%Y}", "porAno": por_ano, "media": _n(sum(antes) / len(antes), 1) if antes else None,
-            "dias": [{"data": f"{i:%d/%m}", "preco": _n(x.c, 2), "acao": x.pa, "indice": x.pi, "dif": x.dif} for i, x in deste.iterrows()],
+            "dias": [{"data": f"{i:%d/%m}", "preco": _n(x.c, 2), "acao": x.pa, "valorIndice": _n(x.ci, 2), "indice": x.pi, "dif": x.dif} for i, x in deste.iterrows()],
             "depois": depois}
