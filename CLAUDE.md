@@ -152,6 +152,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Preço do dia (22/12/2026): depois do fechamento o Yahoo manda a barra do dia sem `Close` (EUA e Europa).
   `calculos.completar_ultimo_pregao` preenche só essa barra, com o preço regular do próprio Yahoo do MESMO dia e
   dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. O Comparativo usa o mesmo preço do card.
+- Atualização (23/12/2026): o painel roda a cada 60 s; preço e gráfico do dia ficam guardados 30 s (menos que a volta, senão o
+  preço só muda a cada 2 min); balanços, estimativas e gráficos de 1S/1M, 5 min (`dados_lentos`), para não exceder o Yahoo.
 - Pré-mercado e after (23/12/2026, `tela.dados.fora_do_pregao`): só EUA (o Yahoo não traz os da B3), só informativos, nunca
   em conta nenhuma. After só do mesmo dia do preço da tela; pré só até o pregão abrir; madrugada (22h às 6h de Brasília, consulta própria
   em `cotacao_fora_do_pregao`): vale a cotação mais recente das três, renovada a cada volta de 60 s do painel. A variação tem que
