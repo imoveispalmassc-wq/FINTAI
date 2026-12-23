@@ -1858,7 +1858,7 @@ def _saida_robo_174(salvo: dict) -> dict:
 
 
 def test_regressao_174_nvda_mesmo_valor_diff_vazio(tmp_path, monkeypatch):
-    salvo = json.load(open("utils/contabil_sec.json", encoding="utf-8"))["NVDA"]
+    salvo = json.load(open("tests/congelado/contabil_sec.json", encoding="utf-8"))["NVDA"]
     assert salvo["trimestres"][-1]["url"] == PR_NVDA
     arq = tmp_path / "sec.json"
     arq.write_text(json.dumps({"NVDA": salvo}), encoding="utf-8")

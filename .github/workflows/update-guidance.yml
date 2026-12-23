@@ -180,7 +180,7 @@ jobs:
             exit 0
           fi
           pip install -q -r requirements.txt pytest
-          python -m pytest -q
+          env -u FINTAI_FALHAS python -m pytest -q      # sem a variável: erro inventado de teste não entra no relatório
           python tools/resumo_ttm_pr.py --base origin/main --saida /tmp/pr_contabil.md
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

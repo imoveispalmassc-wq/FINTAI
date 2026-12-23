@@ -561,6 +561,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 1. `python -m pytest` precisa passar. O workflow `.github/workflows/testes.yml` roda sozinho a cada
    commit e PR (Python 3.12): ❌ ao lado do commit = algo quebrou, corrigir antes de seguir.
+   Teste nunca compara número exato com um JSON que robô atualiza (`contabil_sec`, `ttm_diario`, guidance...): usa a
+   cópia fixa `tests/congelado/` (fixture `congelado`). Senão o balanço seguinte derruba o teste e trava o robô.
 2. Mudou `tela/detalhe.*`? Rodar `python tools/gerar_demo.py` para atualizar `docs/index.html`.
 3. Módulo novo com `from outro_modulo import ...` entra na lista de `importlib.reload` de `app.py`
    DEPOIS do módulo de quem importa (teste em `tests/test_app_reload.py`).
