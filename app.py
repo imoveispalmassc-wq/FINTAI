@@ -861,6 +861,15 @@ def _preco_comparativo(p: dict, cot: dict) -> float | None:
     return cot["preco"]
 
 
+def _fora_do_pregao_comparativo(p: dict) -> str | None:
+    """Texto da coluna "Fora do pregão" (pré-mercado ou after, só EUA): a mesma leitura do card, nunca recalculada."""
+    a = p.get("after")
+    if not a:
+        return None
+    numero = lambda v, sinal="": f"{v:{sinal},.2f}".translate(str.maketrans(",.", ".,"))
+    return f"{'Pré' if a['tipo'] == 'pre' else 'After'} {numero(a['preco'])} ({numero(a['variacao'], '+')}%)"
+
+
 def resumo(tickers: list[str]):
     if not tickers:
         return
@@ -873,7 +882,7 @@ def resumo(tickers: list[str]):
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             decisao, oport_ate, cara_acima = _zona_comparativo(p)
             return {
-                "Ticker": t, "Preço": preco, "Zona": decisao["zona"],
+                "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(p), "Zona": decisao["zona"],
                 "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
@@ -884,6 +893,8 @@ def resumo(tickers: list[str]):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
     df = pd.DataFrame(linhas).set_index("Ticker")
+    if "Fora do pregão" in df and df["Fora do pregão"].isna().all():
+        df = df.drop(columns="Fora do pregão")   # só B3 na lista: a coluna não aparece vazia
     st.dataframe(df.style.format(precision=2, na_rep="—"), width="stretch")
 
 st.markdown(CSS, unsafe_allow_html=True)

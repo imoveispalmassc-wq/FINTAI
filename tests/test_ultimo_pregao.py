@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from calculos import calcular, completar_ultimo_pregao
-from tela.dados import montar
+from tela.dados import fora_do_pregao, montar
 from tests.test_app import _carregar_funcao
 
 NY = "America/New_York"
@@ -76,6 +76,44 @@ def _after(hist):
 def test_after_market_so_aparece_junto_do_preco_do_mesmo_pregao():
     assert _after(completar_ultimo_pregao(_hist(), _info()))["preco"] == 781.33
     assert _after(_hist()) is None                                # preço ficou em 21/12: a % seria de outro preço
+
+
+def _fora(preco, pct, quando, campo="pre", dia="2026-12-22", tela=773.915, **extra):
+    info = {f"{campo}MarketPrice": preco, f"{campo}MarketChangePercent": pct, "exchangeTimezoneName": NY,
+            f"{campo}MarketTime": int(pd.Timestamp(quando, tz=NY).timestamp()), **extra}
+    return fora_do_pregao(info, tela, dt.date.fromisoformat(dia))
+
+
+AFTER = {"postMarketPrice": 781.33, "postMarketChangePercent": 0.958,
+         "postMarketTime": int(pd.Timestamp("2026-12-22 19:59", tz=NY).timestamp())}
+
+
+def test_pre_mercado_ganha_do_after_e_sai_em_horario_de_brasilia():
+    r = _fora(789.39, 2.0, "2026-12-23 07:15", **AFTER)
+    assert r == {"tipo": "pre", "rotulo": "Pré-mercado", "preco": 789.39, "variacao": 2.0, "hora": "09:15"}
+
+
+def test_pre_mercado_some_quando_o_pregao_do_dia_abre():
+    assert _fora(789.39, 2.0, "2026-12-23 09:29", dia="2026-12-23", tela=790.0) is None
+
+
+def test_after_de_ontem_nao_fica_ao_lado_do_preco_de_hoje():
+    assert _fora(781.33, 0.958, "2026-12-22 19:59", "post", dia="2026-12-23", tela=774.0) is None
+
+
+def test_variacao_que_nao_bate_com_o_preco_da_tela_nao_aparece():
+    assert _fora(789.39, 5.0, "2026-12-23 07:15") is None
+
+
+def test_b3_sem_campo_nao_mostra_nada():
+    assert fora_do_pregao({"regularMarketPrice": 40.8}, 40.8, dt.date(2026, 12, 22)) is None
+
+
+def test_coluna_do_comparativo():
+    f = _carregar_funcao("_fora_do_pregao_comparativo")
+    assert f({"after": {"tipo": "pre", "preco": 1789.39, "variacao": 2.0}}) == "Pré 1.789,39 (+2,00%)"
+    assert f({"after": {"tipo": "after", "preco": 341.01, "variacao": -0.16}}) == "After 341,01 (-0,16%)"
+    assert f({"after": None}) is None
 
 
 def test_comparativo_nao_volta_para_o_pregao_anterior():
