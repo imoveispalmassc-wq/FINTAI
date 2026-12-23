@@ -16,12 +16,13 @@ name: Revisão (gate de merge - modo ausência)
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:        # PR aberto por robô (checks-dos-robos.yml)
 
 permissions:
   contents: read
 
 concurrency:
-  group: review-${{ github.event.pull_request.number }}
+  group: review-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 # Arquivos de dados conhecidos onde a TRAVA 3 (fonte) e a TRAVA 5 (GAAP x ajustado) fazem sentido -
@@ -60,6 +61,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -e
+          # disparado para PR de robô não traz o PR no evento: a base é o ponto em que o ramo saiu da main
+          [ -n "$BASE_SHA" ] || BASE_SHA=$(git merge-base origin/main HEAD)
           mudados=""
           for arq in $ARQUIVOS_DADOS; do
             if ! git diff --quiet "$BASE_SHA" -- "$arq" 2>/dev/null; then
