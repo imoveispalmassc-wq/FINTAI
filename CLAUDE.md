@@ -275,6 +275,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - TTM = 4 trimestres REAIS somados. Guidance nunca entra no TTM.
 - 4º tri = ano − 9 meses, exceto quando o release divulga o 4º tri explicitamente (`utils/q4_release.json`).
 - Ano fiscal completo com LPA anual oficial no 10-K → TTM = o próprio anual.
+- Base de ações (23/12/2026, `utils/base_acoes.py`, só EUA): LPA de antes de desdobramento/grupamento é convertido para a
+  quantidade de ações atual ANTES de qualquer conta (fator = quantidade média de ações do mesmo período em 2 filings da SEC,
+  confirmado pelo LPA). Só fato de balanço periódico (nunca DEF 14A). Ano − 9 meses usa os 9 meses da época do balanço anual.
+  Lucro e LPA têm de cobrir os MESMOS trimestres; sinais opostos = LPA não gravado (pendência). Mudou essa conta: subir
+  `REGRA_TTM` em `utils/ttm_auto.py`, que refaz cada ticker uma vez.
 - A janela de 4 trimestres NUNCA retrocede: se a fonte só tem trimestres mais antigos que o já
   salvo, tenta o press release do trimestre novo; sem achar, mantém o anterior.
 - Sem cotação verificada, sem P/L (`pl_status = "cotação pendente"`).

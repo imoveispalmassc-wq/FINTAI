@@ -14,6 +14,9 @@ try:
 except Exception:
     TZ_BR = timezone(timedelta(hours=-3))
 
+try: from utils import base_acoes
+except ImportError: import base_acoes  # rodando como `python utils/ttm_auto.py`
+
 DOMINIOS_OFICIAIS = ("sec.gov", "cvm.gov.br")
 ATIVOS: dict[str, dict[str, Any]] = {
     "AAPL": {"mercado": "EUA", "regra": "xbrl"},
@@ -31,7 +34,8 @@ ATIVOS: dict[str, dict[str, Any]] = {
     "WEGE3": {"mercado": "BR", "regra": "cvm", "cnpj": "84.429.695/0001-11", "acoes": 4.20e9, "yahoo": "WEGE3.SA", "lpa_tipo": "lucro_contabil_div_acoes", "ri": ["ri.weg.net", "mziq.com"]},
     "B3SA3": {"mercado": "BR", "regra": "cvm", "cnpj": "09.346.601/0001-25", "acoes": 4.81e9, "yahoo": "B3SA3.SA", "lpa_tipo": "lucro_contabil_div_acoes", "ri": ["ri.b3.com.br", "mziq.com"]},
 }
-TAGS_LUCRO_PADRAO = ["NetIncomeLoss"]
+# 2ª linha: quem parou de publicar NetIncomeLoss por trimestre (CAT). Só vale a que cobre os MESMOS trimestres do LPA.
+TAGS_LUCRO_PADRAO = ["NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic"]
 TAGS_LPA_PADRAO = ["EarningsPerShareDiluted"]
 TAGS_LUCRO_CONTINUAS = ["IncomeLossFromContinuingOperationsAttributableToParent", "IncomeLossFromContinuingOperations"]
 TAGS_LPA_CONTINUAS = ["IncomeLossFromContinuingOperationsPerDilutedShare"]
@@ -105,10 +109,10 @@ class Rede:
         r=self._get(url, headers, timeout=180); return None if r is None else r.content
 def _dur(f: dict) -> int: return (_d(f["end"])-_d(f["start"])).days
 def trimestres_de_fatos(fatos: list[dict]) -> list[dict]:
-    por_periodo: dict[tuple[str, str], dict] = {}
+    por_periodo: dict[tuple[str, str], dict] = {}; versoes: dict[tuple[str, str], list[dict]] = {}
     for f in fatos:
         if not f.get("start") or not f.get("end") or f.get("val") is None: continue
-        k=(f["start"][:10], f["end"][:10]); atual=por_periodo.get(k)
+        k=(f["start"][:10], f["end"][:10]); atual=por_periodo.get(k); versoes.setdefault(k, []).append(f)
         if atual is None or str(f.get("filed", ""))>=str(atual.get("filed", "")): por_periodo[k]={**f, "start": k[0], "end": k[1]}
     tri: dict[str, dict] = {}
     for f in por_periodo.values():
@@ -118,7 +122,7 @@ def trimestres_de_fatos(fatos: list[dict]) -> list[dict]:
         inicio_q4=None; val=None
         nove=[x for x in por_periodo.values() if x["start"]==f["start"] and 260<=_dur(x)<=285 and x["end"]<f["end"]]
         if nove:
-            n=max(nove, key=lambda x: x["end"]); val=float(f["val"])-float(n["val"]); inicio_q4=_d(n["end"])+timedelta(days=1)
+            n=max(nove, key=lambda x: x["end"]); n={**n, "val": base_acoes.versao_da_epoca(versoes[(n["start"], n["end"])], str(f.get("filed", "")))["val"]}; val=float(f["val"])-float(n["val"]); inicio_q4=_d(n["end"])+timedelta(days=1)
         else:
             dentro=sorted([x for x in tri.values() if x["start"]>=f["start"] and x["end"]<f["end"]], key=lambda x: x["end"])
             if len(dentro)==3: val=float(f["val"])-sum(x["val"] for x in dentro); inicio_q4=_d(dentro[-1]["end"])+timedelta(days=1)
@@ -134,7 +138,7 @@ def ultimos_4_consecutivos(tri: list[dict]) -> list[dict] | None:
 class Fontes:
     SEC_TICKERS="https://www.sec.gov/files/company_tickers.json"
     def __init__(self, rede: Rede | None = None) -> None:
-        self.rede=rede or Rede(); self._cik: dict[str, str] | None=None; self._subs: dict[str, dict]={}; self._cvm_cache: dict[str, list[dict]]={}; self._precos: dict[str, list[tuple[date, float]]]={}; self._dolar: list[tuple[date, float]] | None=None
+        self.rede=rede or Rede(); self._cik: dict[str, str] | None=None; self._subs: dict[str, dict]={}; self._acoes: dict[str, list[dict]]={}; self._cvm_cache: dict[str, list[dict]]={}; self._precos: dict[str, list[tuple[date, float]]]={}; self._dolar: list[tuple[date, float]] | None=None
     def cik(self, ticker: str) -> str | None:
         if self._cik is None:
             dados=self.rede.json(self.SEC_TICKERS) or {}; self._cik={v["ticker"].upper(): str(v["cik_str"]).zfill(10) for v in dados.values()}
@@ -166,7 +170,7 @@ class Fontes:
     def _fatos_xbrl(self, cik: str, tag: str, unidade: str) -> list[dict] | None:
         dados=self.rede.json(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik}/us-gaap/{tag}.json")
         if not dados: return None
-        fatos=dados.get("units", {}).get(unidade, []); cik_int=str(int(cik))
+        fatos=[f for f in dados.get("units", {}).get(unidade, []) if base_acoes.periodico(f)]; cik_int=str(int(cik))
         for f in fatos: f["ref"]=(f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{f['accn'].replace('-', '')}/")
         return fatos
     def _ttm_xbrl(self, cik: str, tags: list[str], unidade: str) -> tuple[list[dict] | None, str | None]:
@@ -196,16 +200,21 @@ class Fontes:
         if regra=="guidance_receita": return self._guidance_receita(cik)
         if regra=="guidance_lpa": return self._guidance_lpa(cik, cfg)
         return vazio("PENDENTE_CONFIG", f"Regra desconhecida: {regra}")
-    def _serie_ttm(self, cik: str, tags: list[str], unidade: str, q4_rel: dict | None = None) -> dict | None:
+    def _acoes_xbrl(self, cik: str) -> list[dict]:
+        if cik not in self._acoes: self._acoes[cik]=next((x for x in (self._fatos_xbrl(cik, tag, "shares") for tag in base_acoes.TAGS_ACOES) if x), [])
+        return self._acoes[cik]
+    def _serie_ttm(self, cik: str, tags: list[str], unidade: str, q4_rel: dict | None = None, fins: list[str] | None = None) -> dict | None:
+        """`fins`: só aceita a tag cujos 4 trimestres são exatamente esses (lucro e LPA do mesmo período)."""
         for tag in tags:
             fatos=self._fatos_xbrl(cik, tag, unidade)
             if not fatos: continue
+            if unidade=="USD/shares": fatos=base_acoes.lpa_na_base_atual(fatos, self._acoes_xbrl(cik))
             tri=trimestres_de_fatos(fatos); q4={}
             for x in tri:
                 if x["derivado"] and q4_rel and x["end"] in q4_rel: q4={"q4_calculado": round(x["val"], 4), "q4_release": q4_rel[x["end"]], "q4_usado": q4_rel[x["end"]], "q4_fim": x["end"]}; x["val"]=q4_rel[x["end"]]
                 elif x["derivado"]: q4={"q4_calculado": round(x["val"], 4), "q4_release": None, "q4_usado": round(x["val"], 4), "q4_fim": x["end"]}
             q=ultimos_4_consecutivos(tri)
-            if not q: continue
+            if not q or (fins and [x["end"] for x in q]!=fins): continue
             soma=sum(x["val"] for x in q); res={"q": q, "tag": tag, "valor": soma, "q4": q4 if q4.get("q4_fim") in [x["end"] for x in q] else {}}
             anual=[f for f in fatos if f.get("start", "")[:10]==q[0]["start"] and f.get("end", "")[:10]==q[-1]["end"] and 350<=_dur(f)<=380 and f.get("val") is not None]
             if anual:
@@ -214,11 +223,11 @@ class Fontes:
         return None
     def _ttm_padrao(self, ticker: str, cfg: dict, cik: str) -> dict:
         q4_rel=q4_release(ticker); tl=cfg.get("tags_lucro", TAGS_LUCRO_PADRAO); tp=cfg.get("tags_lpa", TAGS_LPA_PADRAO)
-        sl=self._serie_ttm(cik, tl, "USD"); sp=self._serie_ttm(cik, tp, "USD/shares", q4_rel)
+        sp=self._serie_ttm(cik, tp, "USD/shares", q4_rel); fins=[x["end"] for x in sp["q"]] if sp else None; sl=self._serie_ttm(cik, tl, "USD", fins=fins)
         cont_p=self._serie_ttm(cik, TAGS_LPA_CONTINUAS, "USD/shares", q4_rel) if "tags_lpa" not in cfg else None
         res=vazio("ATUALIZADO"); res.update(lucro_moeda="USD", lpa_moeda="USD", lpa_tipo=cfg.get("lpa_tipo", "diluido_gaap"))
         if cont_p and sp and [x["end"] for x in cont_p["q"]]==[x["end"] for x in sp["q"]] and abs(cont_p["valor"]-sp["valor"])>=0.005:
-            res.update(tem_descontinuadas=True, lpa_total=round(sp["valor"], 4), lpa_tipo="diluido_operacoes_continuas"); cont_l=self._serie_ttm(cik, TAGS_LUCRO_CONTINUAS, "USD")
+            res.update(tem_descontinuadas=True, lpa_total=round(sp["valor"], 4), lpa_tipo="diluido_operacoes_continuas"); cont_l=self._serie_ttm(cik, TAGS_LUCRO_CONTINUAS, "USD", fins=fins)
             if sl: res["lucro_total"]=round(sl["valor"], 2)
             sp, tp=cont_p, TAGS_LPA_CONTINUAS
             if cont_l: sl, tl=cont_l, TAGS_LUCRO_CONTINUAS
@@ -228,13 +237,15 @@ class Fontes:
             res["lpa_ttm"]=round(sp["valor"], 4); res.update(sp["q4"])
             if sp.get("ttm_regra"): res.update(ttm_regra=sp["ttm_regra"], soma_trimestres=sp["soma_trimestres"])
         else: res["pendencias"].append(f"PENDENTE_XBRL: sem 4 trimestres para {tp}")
-        if sl and sp and [x["end"] for x in sl["q"]]!=[x["end"] for x in sp["q"]]: res["pendencias"].append("Trimestres do lucro e do LPA não coincidem.")
+        if res["lucro_ttm"] and res["lpa_ttm"] and (res["lucro_ttm"]>0)!=(res["lpa_ttm"]>0):   # sinais opostos: base de ações ou período misturado
+            res["pendencias"].append(f"CONFERIR: lucro {res['lucro_ttm']:.0f} e LPA {res['lpa_ttm']} com sinais opostos; LPA não gravado."); res["lpa_ttm"]=None
         base=sp or sl
         if base:
             res["trimestres"]=[x["end"] for x in base["q"]]; res["derivados"]=[x["end"] for x in base["q"] if x["derivado"]]; res["link_oficial"]=base["q"][-1]["ref"]; res["fonte"]=f"SEC XBRL ({sl['tag'] if sl else '-'} / {sp['tag'] if sp else '-'})"
             datas=[x.get("filed", "") for x in base["q"] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", x.get("filed", "")[:10])]
             if datas: res["source_date"]=_data_br_iso(max(datas)[:10])
         if res["pendencias"]: res["status"]="PENDENTE_XBRL"
+        else: res["regra_ttm"]=REGRA_TTM
         return res
     def _ttm_xp(self, cik: str) -> dict:
         res=vazio("ATUALIZADO"); res.update(lucro_moeda="BRL", lpa_moeda="BRL", lpa_tipo="diluido_gaap"); trimestres: dict[str, dict]={}
@@ -406,7 +417,7 @@ def config_ativo(ticker: str) -> dict:
     if ticker in ATIVOS: return ATIVOS[ticker]
     if ticker[-1:].isdigit(): return {"mercado": "BR", "regra": "pendente", "yahoo": f"{ticker}.SA"}
     return {"mercado": "EUA", "regra": "xbrl"}
-CAMPOS_TTM=("lucro_ttm", "lucro_moeda", "lpa_ttm", "lpa_moeda", "lpa_tipo", "lpa_limpo", "receita_guidance", "trimestres", "derivados", "fonte", "link_oficial", "link_lucro", "status", "pendencias", "lpa_ajustado", "lucro_ajustado", "tem_descontinuadas", "lpa_total", "lucro_total", "q4_calculado", "q4_release", "q4_usado", "q4_fim", "ttm_regra", "soma_trimestres", "lucro_cvm", "divergencia_cvm", "last_updated", "updated_by", "source_date")
+CAMPOS_TTM=("lucro_ttm", "lucro_moeda", "lpa_ttm", "lpa_moeda", "lpa_tipo", "lpa_limpo", "receita_guidance", "trimestres", "derivados", "fonte", "link_oficial", "link_lucro", "status", "pendencias", "lpa_ajustado", "lucro_ajustado", "tem_descontinuadas", "lpa_total", "lucro_total", "q4_calculado", "q4_release", "q4_usado", "q4_fim", "ttm_regra", "soma_trimestres", "lucro_cvm", "divergencia_cvm", "regra_ttm", "last_updated", "updated_by", "source_date")
 CAMPOS_MARCACAO=("last_updated", "updated_by", "source_date"); CAMPOS_NUMERICOS_OFICIAIS=("lucro_ttm", "lpa_ttm", "lpa_limpo", "receita_guidance")
 def validar_registro(reg: dict) -> dict:
     descartados=[]; ri=tuple(config_ativo(reg["ticker"]).get("ri", ())) if reg.get("ticker") else (); link_principal_ok=link_oficial_valido(reg.get("link_oficial"), ri)
@@ -436,9 +447,15 @@ def calcular_pl(reg: dict, usd_brl: float | None) -> tuple[float | None, str | N
     if lpa<=0: return None, f"P/L negativo (n/s): LPA {lpa}"
     return round(preco/lpa, 2), None
 def _data_br_iso(iso: str) -> str: return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
+# Mudou a conta do TTM pelo XBRL? Aumente: cada ticker é refeito uma vez na rodada seguinte, mesmo sem documento novo.
+REGRA_TTM=2   # 2 (23/12/2026): base de ações atual, só balanço periódico, lucro e LPA dos mesmos trimestres
 def _precisa_recalcular(prev: dict | None, docs: list[dict]) -> bool:
     if docs or prev is None: return True
+    if prev.get("ticker") and config_ativo(prev["ticker"])["regra"]=="xbrl" and prev.get("regra_ttm")!=REGRA_TTM: return True
     return str(prev.get("status", "")).startswith("PENDENTE")
+def _troca_mesmo_pendente(ticker: str, prev: dict, ttm: dict) -> bool:
+    """LPA novo já pela regra atual vale mais que o registro da regra antiga, mesmo faltando o lucro (que sai vazio)."""
+    return config_ativo(ticker)["regra"]=="xbrl" and prev.get("regra_ttm")!=REGRA_TTM and ttm.get("lpa_ttm") is not None
 def _marcar_lag(ttm: dict, docs: list[dict]) -> None:
     if not docs or not ttm.get("trimestres"): return
     ultimo=_d(ttm["trimestres"][-1])
@@ -481,10 +498,12 @@ def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
                 docs=fontes.documentos_novos(t, dia); prev=ultimo.get(t)
                 if _precisa_recalcular(prev, docs):
                     ttm=fontes.calcular_ttm(t); _marcar_lag(ttm, docs)
-                    if prev and ttm["status"].startswith("PENDENTE") and (prev.get("lpa_ttm") is not None or prev.get("lucro_ttm") is not None):
-                        manter={c: prev.get(c) for c in CAMPOS_TTM if c not in ("status", "pendencias")}; ttm={**manter, "status": "MANTIDO_TTM_ANTERIOR", "pendencias": list(ttm["pendencias"])}; origem="MANTIDO_TTM_ANTERIOR"
+                    if prev and ttm["status"].startswith("PENDENTE") and (prev.get("lpa_ttm") is not None or prev.get("lucro_ttm") is not None) and not _troca_mesmo_pendente(t, prev, ttm):
+                        manter={c: prev.get(c) for c in CAMPOS_TTM if c not in ("status", "pendencias")}
+                        if manter["lucro_ttm"] and manter["lpa_ttm"] and (manter["lucro_ttm"]>0)!=(manter["lpa_ttm"]>0): manter["lpa_ttm"]=None   # nunca carrega adiante o par incoerente
+                        ttm={**manter, "status": "MANTIDO_TTM_ANTERIOR", "pendencias": list(ttm["pendencias"])}; origem="MANTIDO_TTM_ANTERIOR"
                     else:
-                        origem="RECALCULADO" if docs or prev is None else "RETENTATIVA_PENDENTE"
+                        origem="RECALCULADO" if docs or prev is None else "RETENTATIVA_PENDENTE" if str(prev.get("status", "")).startswith("PENDENTE") else "REGRA_ATUALIZADA"
                         if not ttm["status"].startswith("PENDENTE"):
                             ttm["last_updated"]=datetime.now(TZ_BR).strftime("%d/%m/%Y às %H:%M"); ttm["updated_by"]="ttm_auto.py"; ttm["source_date"]=ttm.get("source_date") or (_data_br_iso(max(d["data"] for d in docs)) if docs else (prev or {}).get("source_date"))
                         for c in CAMPOS_MARCACAO:

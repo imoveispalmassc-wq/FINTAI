@@ -100,7 +100,7 @@ class TestCatchUp(unittest.TestCase):
         anterior = {"data": "2026-11-17", "ticker": "ADM", "lucro_ttm": 2486e6, "lucro_moeda": "USD",
                     "lpa_ttm": 5.13, "lpa_moeda": "USD", "trimestres": ["2026-09-30"],
                     "fonte": "SEC XBRL", "link_oficial": SEC, "status": "ATUALIZADO",
-                    "pendencias": [], "preco": 69.0, "preco_moeda": "USD", "pl": 13.45}
+                    "pendencias": [], "regra_ttm": t.REGRA_TTM, "preco": 69.0, "preco_moeda": "USD", "pl": 13.45}
         preparar(self.dir, ["ADM"], last_run="2026-11-17", historico=[anterior])
         # Se recalculasse, viriam valores diferentes (999 / 9.99): prova que NÃO recalculou.
         f = FontesFalsas(ttm={"ADM": (999.0, 9.99)},

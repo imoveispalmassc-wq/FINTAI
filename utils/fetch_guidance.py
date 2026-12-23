@@ -57,7 +57,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from utils import isolamento
+from utils import base_acoes, isolamento
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_AUTO = RAIZ / "utils" / "guidance_auto.json"
@@ -1368,6 +1368,23 @@ def q4_release_cfg(ticker: str | None) -> dict:
         return {}
 
 
+def _fatos_tag(fatos: dict, tag: str, unidade: str) -> list[dict]:
+    """Fatos de uma tag do XBRL. LPA sai sempre na quantidade de ações atual (utils/base_acoes.py)."""
+    gaap = (fatos.get("facts") or {}).get("us-gaap") or {}
+    ler = lambda t, u: ((gaap.get(t) or {}).get("units") or {}).get(u, [])
+    if unidade != "USD/shares":
+        return ler(tag, unidade)
+    acoes = next((x for x in (ler(t, "shares") for t in base_acoes.TAGS_ACOES) if x), [])
+    return base_acoes.lpa_na_base_atual(ler(tag, unidade), acoes)
+
+
+def _nove_meses(fatos_tag: list[dict], ini: dt.date, fim: dt.date, filed_ano: str) -> float:
+    """9 meses para a conta do 4º tri, na versão que valia quando o balanço do ano saiu."""
+    versoes = [e for e in fatos_tag if e.get("form") in ("10-Q", "10-K", "10-Q/A", "10-K/A") and e.get("start") and e.get("end")
+               and _data(e["start"]) == ini and _data(e["end"]) == fim]
+    return float(base_acoes.versao_da_epoca(versoes, filed_ano)["val"])
+
+
 def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict | None = None) -> dict:
     """Soma dos 4 últimos trimestres de um conceito de LPA diluído (GAAP) da SEC.
 
@@ -1381,7 +1398,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
     ({"fim": date, "val": float, "filed": "DD/MM/AAAA", "fonte": str, "url": str}). Só entra se o
     `fim` ainda não estiver no XBRL (senão o oficial sempre ganha) e só é usado se continuar
     consecutivo na janela (mesma checagem de 80-100 dias de qualquer outro trimestre)."""
-    eps = (((fatos.get("facts") or {}).get("us-gaap") or {}).get(tag) or {}).get("units", {}).get("USD/shares", [])
+    eps = _fatos_tag(fatos, tag, "USD/shares")
     if not eps and not extra:
         return {"status": "incompleto", "motivo": f"SEC sem {tag}"}
     por_periodo = {}
@@ -1410,7 +1427,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
             continue
         nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
         if nove:
-            calc = round(val - nove[3], 4)
+            calc = round(val - _nove_meses(eps, nove[0], nove[1], filed), 4)
             rel = q4_rel.get(f"{fim:%d/%m/%Y}")
             usado = round(float(rel["lpa"]), 4) if rel and rel.get("lpa") is not None else calc
             tri[fim] = (usado, filed, form, accn)
@@ -1496,7 +1513,7 @@ def trimestrais_sec(fatos: dict, tag: str, unidade: str, q4_rel: dict | None = N
     """Valor de cada trimestre (3 meses) de uma tag do XBRL da SEC: {fim: {"val", "filed", "form",
     "accn"}}. Mesma regra do TTM (REGRA 3): 4º tri = ano - 9 meses do mesmo ano fiscal, salvo release
     explícito em q4_release.json (só para LPA). Reapresentação mais recente do mesmo período ganha."""
-    eps = (((fatos.get("facts") or {}).get("us-gaap") or {}).get(tag) or {}).get("units", {}).get(unidade, [])
+    eps = _fatos_tag(fatos, tag, unidade)
     por_periodo = {}
     for e in eps:
         if e.get("form") not in ("10-Q", "10-K", "10-Q/A", "10-K/A") or "start" not in e or "end" not in e:
@@ -1520,7 +1537,7 @@ def trimestrais_sec(fatos: dict, tag: str, unidade: str, q4_rel: dict | None = N
         nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
         if nove:
             rel = (q4_rel or {}).get(f"{fim:%d/%m/%Y}")
-            val = float(rel["lpa"]) if rel and rel.get("lpa") is not None else reg["val"] - nove[3]["val"]
+            val = float(rel["lpa"]) if rel and rel.get("lpa") is not None else reg["val"] - _nove_meses(eps, nove[0], nove[1], reg["filed"])
             tri[fim] = {**reg, "val": val, "q4": "release" if rel else "10-K - 9 meses",
                         "url_release": (rel or {}).get("url", "")}
     return tri

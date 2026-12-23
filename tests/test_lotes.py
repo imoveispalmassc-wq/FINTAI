@@ -185,6 +185,7 @@ class FontesFake:
 def _base(tmp_path):
     reg = next(r for r in json.loads((Path(ttm.__file__).parent / "ttm_diario.json").read_text(encoding="utf-8"))
                if r["ticker"] == "AAPL")
+    reg = {**reg, "regra_ttm": ttm.REGRA_TTM}      # já calculado pela regra atual: sem documento novo, não refaz
     (tmp_path / "guidance_tickers.json").write_text(json.dumps(["AAPL", "AVGO"]), encoding="utf-8")
     (tmp_path / "empresas_codigos.json").write_text(
         json.dumps({"sec": {"AVGO": {"cik": "1", "desde": "15/12/2026"}}}), encoding="utf-8")
