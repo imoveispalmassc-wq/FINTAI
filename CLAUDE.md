@@ -113,7 +113,7 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 ### 2.3 Dado ausente
 - Linha/barra/card sem dado NÃO aparece vazio nem com 0. Some.
 - Teste sempre `is not None`, nunca `> 0` (valor negativo real, como prejuízo, aparece).
-- Cards extras (P/VP, Payout, ROE) somem sem dado; cards do núcleo (P/L, LPA) mostram
+- Cards extras (VPA, P/VP, Payout, ROE, Margem líquida, Dívida líquida ÷ EBITDA) somem sem dado; cards do núcleo (P/L, LPA) mostram
   "Dados indisponíveis".
 
 ### 2.4 LPA: um só no app inteiro
@@ -297,7 +297,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;
   `VPA = patrimonio / acoes`; `P/VP = cotação / VPA`; `ROE = lucro_12m / patrimonio`;
-  `Payout = dividendo_12m (por ação) / LPA`.
+  `Payout = dividendo_12m (por ação) / LPA`; `Margem líquida = lucro_12m / receita dos MESMOS 4 trimestres`;
+  `Dívida líquida ÷ EBITDA` = a mesma conta do alerta de risco (`utils/balanco_cvm.py`, `indicadores_12m`).
+- Margem e dívida (23/12/2026) só para quem está em `balanco_cvm.json` (tickers liberados pelo usuário, 1 por vez). VPA para
+  todos com patrimônio e ações oficiais na moeda da cotação. Sem dado, o card some.
 - Dividendo: "Pago" (Yahoo, 365 dias) e "Declarado" (CVM, 4 trimestres) são conceitos diferentes
   e aparecem juntos, explicados, nunca como se fossem a mesma conta.
 - Tudo aparece num card só, "Indicadores". Não existe mais o bloco "Dados fixos".

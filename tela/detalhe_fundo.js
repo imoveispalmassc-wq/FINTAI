@@ -195,13 +195,22 @@ function montar(root, d) {
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, subLucro, `Lucro líquido total da empresa nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
     ];
+    const B12 = d.balanco12m;
     const cartoesExtra = [
+      temDF && tem(DF.vpa) && tem(DF.pvp) && DF.fatorAdr === 1 ? c('Valor patrimonial por ação', din(DF.vpa), 'patrimônio ÷ ações',
+        `Quanto do patrimônio da empresa cabe a cada ação.${tem(DF.patrimonioLiquido) && tem(DF.acoesTotal) ? ` Conta: ${f(DF.patrimonioLiquido / 1e9, 2)} bi ÷ ${f(DF.acoesTotal / 1e9, 3)} bi de ações = ${din(DF.vpa)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, 'dividendo declarado ÷ LPA',
         `Payout = Dividendo declarado na ${orgao} ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, 'lucro líquido ÷ patrimônio líquido',
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
+      // (23/12/2026, pedido do usuário) balanço da CVM: só empresas de utils/balanco_cvm.json; sem dado, o cartão some
+      B12 && tem(B12.margem) ? c('Margem líquida', `${f(B12.margem, 1)}%`, `lucro ÷ receita · até ${B12.ate}`,
+        `De cada ${d.moeda} 100 de receita, ${din(B12.margem)} viraram lucro. Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(B12.receita / 1e9, 2)} bi = ${f(B12.margem, 1)}%. Fonte: CVM, 4 trimestres até ${B12.ate}.`) : null,
+      B12 && tem(B12.dividaEbitda) ? c('Dívida líquida ÷ EBITDA', f(B12.dividaEbitda, 2),
+        B12.dividaLiquida < 0 ? `caixa maior que a dívida · ${B12.ate}` : `até ${B12.ate}`,
+        `Dívida menos caixa, dividida pela geração de resultado de 12 meses. Conta: ${f(B12.dividaLiquida / 1e9, 2)} bi ÷ ${f(B12.ebitda / 1e9, 2)} bi = ${f(B12.dividaEbitda, 2)}. EBITDA aproximado (lucro operacional + depreciação), não é o ajustado da empresa. Desconta só caixa e equivalentes, sem outras aplicações. Fonte: CVM, balanço de ${B12.ate}.`) : null,
     ].filter(Boolean);
     const todosCartoes = [...cartoes, ...cartoesExtra];
     // (19/12/2026, pedido do usuário) "P/L atual" e "LPA (12 meses)" também estão na grade do Crescimento (tela/detalhe/

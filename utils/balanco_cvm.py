@@ -128,3 +128,30 @@ def indicadores_do_ticker(ticker_curto: str, base: dict | None = None) -> dict[s
                 ponto["composicao"] = derivados.get("divida_ebitda_composicao")
             saida[chave].append(ponto)
     return saida
+
+
+def indicadores_12m(ticker_curto: str, lucro_12m: float | None = None, lucro_ate: str | None = None, base: dict | None = None) -> dict | None:
+    """Cards "Margem líquida" e "Dívida líquida ÷ EBITDA" (pedido do usuário, 23/12/2026), dos últimos 4 trimestres SEGUIDOS.
+    `lucro_12m`/`lucro_ate` (DD/MM/AAAA) = lucro oficial do card "Lucro líquido (12 meses)": a margem só sai se for do mesmo
+    período da receita. Mesma conta de dívida do alerta de risco (`_derivar`). Nada calculável: None."""
+    base = carregar() if base is None else base
+    reg = base.get(ticker_curto.upper()) or {}
+    trimestres = [t for t in (reg.get("trimestres") or []) if _trimestre_valido(t)]
+    fins = [str(t.get("fim") or "") for t in trimestres[-4:]]
+    try:
+        meses = [int(f[:4]) * 12 + int(f[5:7]) for f in fins]
+    except ValueError:
+        return None
+    if len(fins) < 4 or [m - meses[0] for m in meses] != [0, 3, 6, 9]:
+        return None
+    ultimo, ate = trimestres[-1], "/".join(reversed(fins[-1].split("-")))
+    r = {"ate": ate, "fonte": ultimo["fonte"], "link": str(ultimo["link"]).replace("http://", "https://"),
+         "margem": None, "receita": None, "dividaEbitda": None, "dividaLiquida": None, "ebitda": None}
+    receitas = [t.get("receita_liquida") for t in trimestres[-4:]]
+    if all(_numero(v) for v in receitas) and sum(receitas) > 0 and _numero(lucro_12m) and lucro_ate == ate:
+        r.update(receita=sum(receitas), margem=lucro_12m / sum(receitas) * 100)
+    multiplo = _derivar(trimestres, len(trimestres) - 1)["divida_ebitda"]
+    if multiplo is not None:
+        r.update(dividaEbitda=multiplo, dividaLiquida=ultimo["divida_bruta"] - ultimo["caixa_equivalentes"],
+                 ebitda=_ebitda_ttm(trimestres, len(trimestres) - 1))
+    return r if r["margem"] is not None or r["dividaEbitda"] is not None else None
