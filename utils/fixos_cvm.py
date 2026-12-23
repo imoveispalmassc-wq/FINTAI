@@ -310,6 +310,28 @@ def atualizar(tickers: list[str], hoje: dt.date, tabela: dict, *, baixar=_baixar
     return nova, {"gravados": gravados, "fora": fora, "total": len(tickers)}
 
 
+def atualizar_eua(hoje: dt.date, tabela: dict, *, buscar=df.buscar_fixos_eua) -> tuple[dict, dict]:
+    """EUA já salvos em dados_fixos.json: refaz pela SEC só quando há trimestre mais novo. (tabela nova, {ticker: resultado})."""
+    nova, rel = dict(tabela), {}
+    for t in [t for t in tabela if not df.eh_br(t)]:
+        try:
+            r = buscar(t, hoje)
+        except Exception as e:  # noqa: BLE001 - fonte fora do ar: fica o salvo
+            r = {"motivo": e.__class__.__name__}
+        fim, salvo = df._data(r.get("data_ultimo_balanco")), df._data(tabela[t].get("data_ultimo_balanco"))
+        if r.get("status") != "ok" or not fim:
+            rel[t] = f"não atualizado ({r.get('motivo')})"
+        elif salvo and fim <= salvo:
+            rel[t] = f"em dia ({r['data_ultimo_balanco']})"
+        else:
+            nova[t] = {**{k: v for k, v in r.items() if k != "status"}, "last_updated": hoje.isoformat(), "updated_by": "utils/fixos_cvm.py"}
+            div = r.get("dividendo_12m")
+            rel[t] = (f"ATUALIZADO para {r['data_ultimo_balanco']}: lucro 12m US$ {r['lucro_12m'] / 1e9:.3f} bi (era {tabela[t]['lucro_12m'] / 1e9:.3f}), "
+                      f"ações {r['acoes_total'] / 1e6:.1f} mi, dividendo {'sem dado' if div is None else div}, "
+                      f"trimestres {[(q['fim'], round(q['valor'] / 1e9, 3)) for q in r['trimestres']]}, fonte {r['link']}")
+    return nova, rel
+
+
 def relatorio(rel: dict, tabela: dict) -> str:
     n = lambda v, c=2: f"{v:,.{c}f}".replace(",", "_").replace(".", ",").replace("_", ".")      # noqa: E731
     linhas = [f"Dados fixos da B3 pelas tabelas ITR/DFP da CVM: {len(rel['gravados'])} tickers novos ou atualizados.", "",
@@ -328,12 +350,19 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--tickers", default="", help="separados por vírgula; vazio = todos os da B3 acompanhados")
     p.add_argument("--relatorio", default="")
+    p.add_argument("--eua", action="store_true", help="também confere na SEC os americanos já salvos")
     a = p.parse_args(argv)
     tickers = [df.chave(t) for t in a.tickers.split(",") if t.strip()] or tickers_b3()
     nova, rel = atualizar(tickers, dt.date.today(), df._ler())
-    if rel["gravados"]:
-        df._gravar(nova)
     texto = relatorio(rel, nova)
+    mudou = bool(rel["gravados"])
+    if a.eua:
+        antes = nova
+        nova, eua = atualizar_eua(dt.date.today(), nova)
+        mudou = mudou or nova != antes
+        texto += "\n**EUA (SEC):**\n\n" + "".join(f"- {t}: {r}\n" for t, r in sorted(eua.items()))
+    if mudou:
+        df._gravar(nova)
     print(texto)
     if a.relatorio:
         Path(a.relatorio).write_text(texto, encoding="utf-8")
