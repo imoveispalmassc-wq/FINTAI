@@ -191,6 +191,26 @@ def fechamentos_salvos(ticker: str) -> dict | None:
     except Exception:
         return None
 
+@st.cache_data(ttl=30, show_spinner=False)
+def cotacao_fora_do_pregao(ticker: str) -> dict:
+    """Pré, after e madrugada (20h às 4h de Nova York) numa consulta leve só deles. A ficha (`tk.info`) não traz a madrugada,
+    e o after ficava parado nas 21:59 de Brasília (print do usuário, 23/12/2026, MU). Guardada por 30 s, menos que os 60 s do
+    painel: assim cada volta dele busca de novo. Erro do Yahoo sobe (não fica guardado)."""
+    r = yf.Ticker(ticker)._data.get("https://query1.finance.yahoo.com/v7/finance/quote",
+                                    params={"symbols": ticker, "formatted": "false", "overnightPrice": "true"}, timeout=8)
+    q = r.json()["quoteResponse"]["result"][0]
+    return {k: v for k, v in q.items() if k.startswith(("preMarket", "postMarket", "overnightMarket", "exchangeTimezoneName"))}
+
+def com_fora_do_pregao(ticker: str, dados: dict) -> dict:
+    """Troca só o `after` pelo de agora (só EUA). Consulta falhou: fica o que veio no pacote."""
+    if ticker.endswith(".SA"):
+        return dados
+    try:
+        agora = cotacao_fora_do_pregao(ticker)
+        return {**dados, "after": tela.dados.fora_do_pregao(agora, dados["preco"], dt.datetime.strptime(dados["data"], "%d/%m/%Y").date())}
+    except Exception:
+        return dados
+
 @st.cache_data(ttl=60, show_spinner=False)
 def baixar(ticker: str) -> dict:
     tk = yf.Ticker(ticker)
@@ -826,7 +846,7 @@ def painel(ticker: str):
     aviso = aviso_guidance_pendente(ticker)
     if aviso:
         dados = {**dados, "avisoGuidanceAnual": aviso}
-    tela_detalhe(data={"dados": dados}, key=f"tela_{ticker}")
+    tela_detalhe(data={"dados": com_fora_do_pregao(ticker, dados)}, key=f"tela_{ticker}")
     pontos_lpa = _pontos_lpa_grafico(dados)
     if pontos_lpa:
         with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):
@@ -882,7 +902,7 @@ def resumo(tickers: list[str]):
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             decisao, oport_ate, cara_acima = _zona_comparativo(p)
             return {
-                "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(p), "Zona": decisao["zona"],
+                "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(com_fora_do_pregao(t, p)), "Zona": decisao["zona"],
                 "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],

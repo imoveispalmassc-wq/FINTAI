@@ -153,7 +153,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `calculos.completar_ultimo_pregao` preenche só essa barra, com o preço regular do próprio Yahoo do MESMO dia e
   dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. O Comparativo usa o mesmo preço do card.
 - Pré-mercado e after (23/12/2026, `tela.dados.fora_do_pregao`): só EUA (o Yahoo não traz os da B3), só informativos, nunca
-  em conta nenhuma. After só do mesmo dia do preço da tela; pré só até o pregão abrir, e ganha do after. A variação tem que
+  em conta nenhuma. After só do mesmo dia do preço da tela; pré só até o pregão abrir; madrugada (22h às 6h de Brasília, consulta própria
+  em `cotacao_fora_do_pregao`): vale a cotação mais recente das três, renovada a cada volta de 60 s do painel. A variação tem que
   bater com o preço da tela. Aparece no card, no cabeçalho rolado e na coluna "Fora do pregão" do Comparativo (horário de Brasília).
   B3 (23/12/2026): à noite o dia vem zerado ou nem vem. A barra é montada com o preço regular (com o leilão final) + mínima
   e máxima do gráfico de 5 min, só com os dois do mesmo dia; o último preço dos 5 min nunca vira fechamento da B3.

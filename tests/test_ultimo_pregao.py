@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import tela.dados
 from calculos import calcular, completar_ultimo_pregao
 from tela.dados import fora_do_pregao, montar
 from tests.test_app import _carregar_funcao
@@ -103,6 +104,37 @@ def test_after_de_ontem_nao_fica_ao_lado_do_preco_de_hoje():
 
 def test_variacao_que_nao_bate_com_o_preco_da_tela_nao_aparece():
     assert _fora(789.39, 5.0, "2026-12-23 07:15") is None
+
+
+def _noite(quando, dia="2026-12-22", tela=773.915, **extra):
+    return _fora(770.71, -0.414, quando, "overnight", dia=dia, tela=tela, **extra)
+
+
+def test_madrugada_mais_recente_que_o_after():
+    r = _noite("2026-12-22 23:49", **AFTER)
+    assert (r["tipo"], r["preco"], r["variacao"], r["hora"]) == ("madrugada", 770.71, -0.41, "01:49")
+    assert _noite("2026-12-23 03:50")["hora"] == "05:50"
+
+
+def test_pre_mercado_mais_recente_que_a_madrugada():
+    pre = {"preMarketPrice": 789.39, "preMarketChangePercent": 2.0,
+           "preMarketTime": int(pd.Timestamp("2026-12-23 04:05", tz=NY).timestamp())}
+    assert _noite("2026-12-23 03:59", **pre)["tipo"] == "pre"
+
+
+def test_madrugada_some_com_o_pregao_do_dia():
+    assert _noite("2026-12-23 03:59", dia="2026-12-23", tela=774.0) is None
+
+
+def test_after_da_tela_vem_da_consulta_propria():
+    f = _carregar_funcao("com_fora_do_pregao")
+    dados = {"preco": 773.915, "data": "22/12/2026", "after": {"preco": 781.33}}
+    noite = {"overnightMarketPrice": 770.71, "overnightMarketChangePercent": -0.414, "exchangeTimezoneName": NY,
+             "overnightMarketTime": int(pd.Timestamp("2026-12-22 23:49", tz=NY).timestamp())}
+    f.__globals__.update(dt=dt, tela=tela, cotacao_fora_do_pregao=lambda t: noite)
+    assert f("MU", dados)["after"]["preco"] == 770.71 and dados["after"]["preco"] == 781.33
+    f.__globals__["cotacao_fora_do_pregao"] = lambda t: {}["quoteResponse"]      # Yahoo falhou: fica o do pacote
+    assert f("MU", dados) is dados and f("PETR4.SA", dados) is dados
 
 
 def test_b3_sem_campo_nao_mostra_nada():
