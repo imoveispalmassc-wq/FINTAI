@@ -104,16 +104,60 @@ def ler_salvo(ticker: str, *, get=None) -> dict | None:
     return r.json()
 
 
+def _hoje(fuso) -> dt.date:
+    return dt.datetime.now(fuso).date()
+
+
+def pregoes_que_faltam(hist: pd.DataFrame) -> list[dt.date]:
+    """Dias úteis sem barra entre as últimas do Yahoo (caso real, 23/12/2026: ele deixou de mandar 22/12 em MU, Nasdaq
+    e Ibovespa, e a variação do dia saiu contra 21/12). Pode ser feriado: só vira barra com fechamento comprovado."""
+    dias = [i.date() for i in hist.index[-JANELA - 1:]]
+    fim = max(dias[-1], _hoje(hist.index.tz) - dt.timedelta(days=1))
+    if (fim - dias[-1]).days > 5:                 # papel parado há dias: não é falha de um pregão
+        fim = dias[-1]
+    return [d.date() for d in pd.bdate_range(dias[0], fim) if d.date() not in set(dias)]
+
+
+def _repor_pregoes(hist: pd.DataFrame, por_dia: dict, semana: pd.DataFrame | None, anterior) -> pd.DataFrame:
+    """Recoloca o pregão que falta: barra da biblioteca ou, sem ela, o fechamento anterior oficial do Yahoo com a
+    abertura, mínima e máxima do gráfico de 30 min daquele dia (só para a véspera da última barra)."""
+    novas = {}
+    for dia in pregoes_que_faltam(hist):
+        antes = hist[[i.date() < dia for i in hist.index]]
+        vizinho, guardada = antes.index[-1].date(), por_dia.get(dia)
+        if guardada is not None:                   # mesma escala de preço (desdobramento novo muda a série do Yahoo)
+            mesmo = por_dia.get(vizinho)
+            if mesmo is None or not barra_boa(guardada) or abs(mesmo["Close"] / antes["Close"].iloc[-1] - 1) > TOLERANCIA:
+                continue
+            novas[dia] = {k: guardada[k] for k in CAMPOS if k in hist.columns}
+            continue
+        c = _num(anterior)
+        if len(antes) != len(hist) - 1 or not c > 0 or semana is None or semana.empty or not {"High", "Low"} <= set(semana.columns):
+            continue
+        b = semana[[i.date() == dia for i in semana.index]].dropna(subset=["High", "Low"])
+        if b.empty or not b["Low"].min() * 0.98 <= c <= b["High"].max() * 1.02:
+            continue
+        nova = {"Open": b["Open"].iloc[0] if "Open" in b else c, "High": max(b["High"].max(), c), "Low": min(b["Low"].min(), c),
+                "Close": c, "Volume": b["Volume"].sum() if "Volume" in b else 0, "Dividends": 0, "Stock Splits": 0}
+        novas[dia] = {k: v for k, v in nova.items() if k in hist.columns}
+    if not novas:
+        return hist
+    extra = pd.DataFrame(list(novas.values()), index=pd.DatetimeIndex([pd.Timestamp(d, tz=hist.index.tz) for d in novas]))
+    return pd.concat([hist, extra.astype(float)]).sort_index()
+
+
 def precisa_da_biblioteca(hist: pd.DataFrame | None) -> bool:
     if hist is None or hist.empty:
         return True
-    return any(not barra_boa(b) for _, b in hist.tail(JANELA).iterrows())
+    return bool(pregoes_que_faltam(hist)) or any(not barra_boa(b) for _, b in hist.tail(JANELA).iterrows())
 
 
-def completar(hist: pd.DataFrame | None, salvo: pd.DataFrame | None, intraday: pd.DataFrame | None = None) -> pd.DataFrame:
+def completar(hist: pd.DataFrame | None, salvo: pd.DataFrame | None, intraday: pd.DataFrame | None = None,
+              semana: pd.DataFrame | None = None, anterior=None) -> pd.DataFrame:
     """Conserta as últimas barras do Yahoo com a biblioteca. Barra ruim: usa a salva do mesmo dia; sem ela, a
     mínima/máxima do gráfico de 5 min do mesmo dia (se o fechamento veio certo); sem nenhuma das duas, a barra
-    sai e vale o pregão anterior. Yahoo vazio: devolve a biblioteca."""
+    sai e vale o pregão anterior. Pregão que nem veio: `_repor_pregoes` (`semana` = 30 min de 5 dias, `anterior` =
+    fechamento anterior oficial). Yahoo vazio: devolve a biblioteca."""
     salvo = salvo if salvo is not None else pd.DataFrame()
     if hist is None or hist.empty:
         return salvo
@@ -142,6 +186,7 @@ def completar(hist: pd.DataFrame | None, salvo: pd.DataFrame | None, intraday: p
     hist = hist.drop(index=sair)
     if hist.empty:
         return salvo
+    hist = _repor_pregoes(hist, por_dia, semana, anterior)
     if "Adj Close" in hist:                       # ajustado que faltou: mesmo fator do dia seguinte
         fator = (hist["Adj Close"] / hist["Close"])
         fator.iloc[-1] = 1.0

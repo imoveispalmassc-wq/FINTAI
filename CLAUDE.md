@@ -507,6 +507,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   falha vai ao "Relatório da rodada" (`isolamento.falha`), junto do que foi lido no RI e na SEC para as datas. Etapa
   interrompida nunca grava valor pela metade nem marca documento como visto.
 
+- **Pregão que o Yahoo não manda (23/12/2026, `utils.fechamentos.pregoes_que_faltam`)**: dia útil sem barra entre as últimas
+  volta pela biblioteca (mesma escala de preço) ou pelo fechamento anterior oficial do Yahoo (só a véspera). Sem prova, nada
+  é criado (pode ser feriado). Vale para a ação e para o índice.
 - **Biblioteca de fechamentos (22/12/2026, `utils/fechamentos.py`, `fechamentos.yml`)**: grava sozinha, SÓ no ramo
   `dados-fechamentos` (autorizado pelo usuário; nunca na `main`), 5 anos + o dia de cada ticker acompanhado e dos
   índices. Fonte: Yahoo. Não entra dia sem fechamento, zerado ou fora da mínima/máxima; pregão aberto não entra; o dia

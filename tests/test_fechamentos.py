@@ -126,6 +126,11 @@ def test_robo_sem_resposta_do_yahoo_nao_apaga_nada(tmp_path):
 
 
 # ------------------------------------------------------------ leitura
+@pytest.fixture(autouse=True)
+def _dia_do_teste(monkeypatch):
+    monkeypatch.setattr(fe, "_hoje", lambda fuso: dt.date(2026, 12, 23))
+
+
 def _tz(h, fuso="America/New_York"):
     return h.tz_localize(fuso)
 
@@ -167,3 +172,39 @@ def test_ler_salvo_separa_ticker_fora_da_lista_de_falha_de_rede():
     with pytest.raises(OSError):
         fe.ler_salvo("MU", get=lambda *a, **k: R(503))
     assert fe.nome_arquivo("^BVSP") == "IDX_BVSP.json"
+
+
+# ------------------------------------------------------------ pregão que o Yahoo não mandou (caso real, 23/12/2026)
+def _sem_dia_22():
+    return _tz(_hist({"2026-12-18": 806.37, "2026-12-21": 800.0, "2026-12-23": 769.75}))
+
+
+def test_pregao_que_falta_volta_pela_biblioteca():
+    h = _sem_dia_22()
+    assert fe.precisa_da_biblioteca(h)
+    salvo = fe.para_df(_reg(_dia("2026-12-21", 800.0), _dia("2026-12-22", 773.915)))
+    r = fe.completar(h, salvo)
+    assert list(r["Close"]) == [806.37, 800.0, 773.915, 769.75]
+    assert r["Close"].iloc[-1] / r["Close"].iloc[-2] - 1 == pytest.approx(-0.0054, abs=1e-4)   # e não -3,78%
+    assert r["Adj Close"].notna().all() if "Adj Close" in r else True
+
+
+def test_biblioteca_em_outra_escala_ou_feriado_nao_cria_barra():
+    outra = fe.para_df(_reg(_dia("2026-12-21", 8000.0), _dia("2026-12-22", 7739.15)))      # desdobramento novo no Yahoo
+    assert len(fe.completar(_sem_dia_22(), outra)) == 3
+    assert len(fe.completar(_sem_dia_22(), fe.para_df(_reg(_dia("2026-12-21", 800.0))))) == 3   # ninguém tem o dia: feriado
+
+
+def test_pregao_que_falta_sem_biblioteca_usa_o_fechamento_anterior_oficial():
+    semana = pd.DataFrame({"Open": [758.0, 770.0], "High": [777.4, 775.0], "Low": [747.9, 768.0], "Close": [770.0, 773.0], "Volume": [5, 6]},
+                          index=pd.DatetimeIndex(["2026-12-22 09:30", "2026-12-22 15:30"], tz="America/New_York"))
+    b = fe.completar(_sem_dia_22(), None, None, semana, 773.915).iloc[-2]
+    assert (b["Close"], b["High"], b["Low"], b["Volume"]) == (773.915, 777.4, 747.9, 11)
+    assert len(fe.completar(_sem_dia_22(), None, None, semana, 900.0)) == 3                 # não bate com o dia: não inventa
+    assert len(fe.completar(_sem_dia_22(), None, None, None, 773.915)) == 3
+
+
+def test_vespera_que_falta_antes_de_abrir_o_pregao():
+    h = _tz(_hist({"2026-12-18": 806.37, "2026-12-21": 800.0}))
+    salvo = fe.para_df(_reg(_dia("2026-12-21", 800.0), _dia("2026-12-22", 773.915)))
+    assert fe.completar(h, salvo)["Close"].iloc[-1] == 773.915
