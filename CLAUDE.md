@@ -542,6 +542,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     3. Trocar GAAP por ajustado num ticker que já era contábil (TRAVA 5).
     4. Apagar dado que já estava na main (TRAVA 1).
 
+  PR aberto por robô não dispara checks sozinho no GitHub (ficam em "action_required"):
+  `.github/workflows/checks-dos-robos.yml` roda depois de cada robô e dispara os que faltam (23/12/2026).
+
   Pra esse ❌ bloquear o botão "Merge" de verdade (não só aparecer vermelho), o repositório precisa
   marcar o check como obrigatório em Settings > Branches > main > "Require status checks to pass"
   - isso é configuração do GitHub, pedida separadamente, não some/aparece só por este arquivo.
