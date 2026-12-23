@@ -215,36 +215,7 @@
         ${pegTriHtml}
         <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>`;
     } else {
-      const sm = d.simons, mx = sm.maximo || 5, bolas = Array.from({ length: mx }, (_, k) => `<i class="${k < sm.nivel ? 'on' : ''}"></i>`).join('');
-      const dias = `${sm.dias} ${sm.dias === 1 ? 'dia' : 'dias'}`;
-      // régua visual (mesmo padrão das outras barras): nomes em cima, valores dos limites, bola com o valor embaixo
-      const barra = ({ ini, fim, segs, marcas = [], bola, rotBola, extra = '' }) => {
-        const pos = v => Math.max(0, Math.min(100, (v - ini) / (fim - ini) * 100));
-        let ant = ini; const cols = segs.map(g => { const w = pos(g.ate) - pos(ant); ant = g.ate; return w; });
-        let acc = 0; const grad = segs.map((g, k) => { const a0 = acc; acc += cols[k]; return `${g.cor} ${a0}% ${acc}%`; }).join(',');
-        return `<div class="zonas-rot" style="grid-template-columns:${cols.map(w => `${Math.max(w, 0.01)}fr`).join(' ')}">${segs.map(g => `<span style="color:${g.corTxt || g.cor}"><b>${g.nome}</b></span>`).join('')}</div>
-          <div class="marca-cima limites num">${marcas.map((m, k) => `<span class="${k === 0 && m.v === ini ? 'esq' : k === marcas.length - 1 && m.v === fim ? 'dir' : ''}" style="${(k === 0 && m.v === ini) || (k === marcas.length - 1 && m.v === fim) ? '' : `left:${pos(m.v)}%`};${m.cor ? `color:${m.cor}` : ''}">${m.t}</span>`).join('')}</div>
-          <div class="regua" style="background:linear-gradient(90deg,${grad});margin-top:4px">${segs.slice(0, -1).map(g => `<span class="traco" style="left:${pos(g.ate)}%"></span>`).join('')}${extra.replace(/POS\((.+?)\)/g, (_, v) => pos(+v))}${tem(bola) ? `<span class="bola" style="left:${pos(bola)}%"></span>` : ''}</div>
-          ${tem(bola) ? `<div class="marca-baixo so-valor num"><span style="${ancora(pos(bola))}">${rotBola}</span></div>` : ''}`;
-      };
-      const nomeClasse = { OPORTUNIDADE: 'Faixa inferior', NEUTRO: 'Neutro', CARO: 'Faixa superior' }[sm.classe] || '—';
-      // dias de queda: régua de 0 a 10 com as etapas
-      const foraOp = sm.classe !== 'OPORTUNIDADE';
-      const segsBase = sm.conservador
-        ? [{ ate: 4, cor: 'var(--ardosia)', corTxt: '#aab4c6', nome: '0/3' }, { ate: 7, cor: '#2fbf8a66', corTxt: 'var(--verde)', nome: '1/3' }, { ate: 10, cor: '#2fbf8aaa', corTxt: 'var(--verde)', nome: '2/3' }]
-        : [{ ate: 2, cor: 'var(--ardosia)', corTxt: '#aab4c6', nome: '0/3' }, { ate: 4, cor: '#2fbf8a55', corTxt: 'var(--verde)', nome: '1/3' }, { ate: 7, cor: '#2fbf8a99', corTxt: 'var(--verde)', nome: '2/3' }, { ate: 10, cor: 'var(--verde)', nome: '3/3' }];
-      // fora da oportunidade a régua continua com as partes, mas apagada: mostra o que valeria se fosse oportunidade
-      const segsDias = foraOp ? segsBase.map(g => ({ ...g, cor: '#3a4558', corTxt: 'var(--fraco)' })) : segsBase;
-      const marcasDias = [0, ...segsDias.slice(0, -1).map(g => g.ate), 10].map(v => ({ v, t: v === 10 ? '10+ dias' : v === 0 ? '0 dia' : `${v} dias` }));
-      const cartao3 = barra({ ini: 0, fim: 10, segs: segsDias, marcas: marcasDias, bola: Math.min(sm.dias, 10), rotBola: sm.dias ? `Hoje: ${dias} de queda (${sinal(sm.queda)})` : 'Hoje: sem queda' });
-      el.innerHTML = `<h2>Movimento curto <small>dias de queda</small></h2>
-        <div class="card"><span class="rot">Dias de queda (etapas)</span>
-          <div class="duas" style="margin:8px 0 2px"><span class="esq">Etapa hoje</span><span class="dir">${sm.entrada}</span></div>
-          <div class="nota" style="margin:0 0 4px">${foraOp ? `Régua apagada: a classificação é ${nomeClasse}, então os dias de queda não contam etapa. A régua mostra como seria na Faixa inferior${tem(sm.oportunidadeAte) ? ` (até ${din(sm.oportunidadeAte)} na faixa de 52 semanas e até 5% acima da média de 200 dias)` : ''}.` : `Etapa conforme os dias de queda${sm.conservador ? ' (modo conservador)' : ''}.`}</div>
-          ${cartao3}
-          <div class="nota" style="margin-top:2px">${sm.dias ? `Topo ${din(sm.topo)} em ${sm.topoData}${sm.altas ? `, ${sm.altas} ${sm.altas === 1 ? 'alta' : 'altas'} no meio` : ''}. ` : ''}${sm.entradaDetalhe}. ${sm.classe === 'OPORTUNIDADE' ? (sm.conservador ? 'A última etapa só conta com o preço acima da MM200 ou a média parando de cair.' : 'O 5º dia sozinho não completa as 3 etapas.') : ''}</div></div>
-        <div style="margin-top:10px"><span class="selo sem">${sm.selo}</span></div>
-        <p class="nota" style="margin:10px 2px 0">Os dias contam desde o maior fechamento dos últimos ${sm.pregoes} pregões, desde que o último pregão tenha sido de queda. Uma alta no meio não quebra a contagem enquanto o preço não passar do topo.</p>`;
+      el.innerHTML = '';                       // Quantitativo: os blocos dele ficam em detalhe/grafico.js
     }
     if (OT) { const oz = el.querySelector('#ot-fonte'); if (oz) { oz.textContent = OT.fonte; oz.href = OT.url || ''; } }
   }

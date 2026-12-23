@@ -354,7 +354,8 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
     blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario,
                     lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora)) or {}
-    return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice")}
+    return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
+            "quedaDoTopo": blocos.get("topo")}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}

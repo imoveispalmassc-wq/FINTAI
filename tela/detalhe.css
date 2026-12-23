@@ -103,6 +103,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 #grafico [hidden] { display: none; }
 .quedas-indice h4 { margin: 18px 0 0; font-size: 13px; }
 .quedas-indice .q-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.quedas-indice .q-lados > div { padding: 10px 12px; border: 1px solid var(--borda); border-radius: 11px; }
 .quedas-indice .q-lados button { padding: 10px 12px; text-align: left; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 11px; font: inherit; cursor: pointer; }
 .quedas-indice .q-lados button[aria-pressed="true"] { border-color: var(--azul); background: #5b8def1a; }
 .quedas-indice .q-lados b { font-size: 20px; }
