@@ -159,9 +159,9 @@ def test_entrada_conservadora_abaixo_da_mm200_em_baixa(dias, parte):
 
 def test_dias_de_queda_nao_compram_fora_da_oportunidade():
     from utils.simons import timing
-    assert timing("NEUTRO", 8, False) == {"parte": 0, "acao": "AGUARDAR", "detalhe": "Fora da oportunidade: dias de queda são só alerta"}
-    assert timing("CARO", 8, False)["acao"] == "NÃO COMPRA"
-    assert timing("OPORTUNIDADE", 5, False)["acao"] == "ENTRADA 2/3"      # 5º dia nunca manda tudo
+    assert timing("NEUTRO", 8, False) == {"parte": 0, "acao": "Sem etapa", "detalhe": "Fora da faixa inferior, os dias de queda não contam etapa"}
+    assert timing("CARO", 8, False)["acao"] == "Sem etapa"
+    assert timing("OPORTUNIDADE", 5, False)["acao"] == "Etapa 2 de 3"      # 5º dia nunca manda tudo
 
 
 def test_historico_conta_queda_longa_uma_vez_no_grupo_de_10():
@@ -174,13 +174,13 @@ def test_historico_conta_queda_longa_uma_vez_no_grupo_de_10():
 
 # ------------------------------------------------------------ SIMONS: faixa 30/70 + MM200
 def test_simons_csmg3_neutro_pela_faixa():
-    from utils.simons import classificar
+    from utils.simons import classificar, timing
     c = classificar(54.67, 56.94, 8.7, 46.48, 58.68)
     assert c["classe"] == "NEUTRO" and c["oportunidadeAte"] == 46.48 and c["caroAcima"] == 58.68
 
 
 def test_simons_usa_faixa_e_mm200():
-    from utils.simons import classificar
+    from utils.simons import classificar, timing
     assert classificar(11, 11.5, 0.5, 12, 18)["classe"] == "OPORTUNIDADE"
     assert classificar(11, 10.0, 0.5, 12, 18)["classe"] == "NEUTRO"          # 10% acima da MM200
     assert classificar(19, 18, 0, 12, 18)["classe"] == "CARO"                # zona cara
@@ -241,3 +241,30 @@ def test_melhor_exige_30_casos_8_pontos_da_media_e_5_do_segundo():
     assert melhor_linha(_h(**base, d2=(40, 28)))["dias"] == 2           # 70%: +18 da média e +20 do segundo
     assert melhor_linha(_h(**base, d2=(29, 25)))["dias"] is None         # só 29 casos
     assert melhor_linha(_h(**base, d2=(40, 28), d4=(40, 27)))["dias"] is None   # 70% x 67,5%: empate
+
+
+def test_quantitativo_sem_palavra_de_recomendacao_na_tela():
+    """Regra 2.2: os 3 modos mostram faixa e etapa, nunca ordem nem juízo (23/12/2026)."""
+    import re
+    from pathlib import Path
+
+    from utils.simons import classificar, timing
+    proibidas = re.compile(r"oportunidade|\bcar[oa]\b|compra|aguarda|esper|entrada|observa|evita", re.I)
+    for classe in ("OPORTUNIDADE", "NEUTRO", "CARO"):
+        for dias in range(11):
+            for conservador in (False, True):
+                t = timing(classe, dias, conservador)
+                assert not proibidas.search(f"{t['acao']} {t['detalhe']}"), t
+    assert [classificar(p, 100, 0, 90, 110)["subzona"] for p in (80, 100, 120)] == ["Faixa inferior", "Zona neutra", "Faixa superior"]
+    pasta = Path(__file__).parent.parent / "tela" / "detalhe"
+    js = "\n".join(l for a in ("bloco_modo.js", "grafico.js") for l in (pasta / a).read_text(encoding="utf-8").splitlines()
+                   if not l.strip().startswith("//"))
+    for frase in ("'Oportunidade", "'Caro", "'Cara'", "Quanto comprar", "Entrada hoje", "a compra toda", "abrem compra"):
+        assert frase not in js, frase
+
+
+def test_pagina_de_exemplo_tem_os_passos_do_quantitativo():
+    """Sem estes campos a página pública mostrava "undefined"."""
+    from pathlib import Path
+    html = (Path(__file__).parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
+    assert all(f'"{c}":' in html for c in ("classe", "entrada", "entradaDetalhe", "zona52", "caraAcima"))

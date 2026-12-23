@@ -289,7 +289,7 @@
         linhas.forEach(([v, c, dash]) => { ctx.setLineDash(dash); ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, Y(v)); ctx.lineTo(x1, Y(v)); ctx.stroke(); });
         ctx.setLineDash([]); ctx.restore();
         // nome e valor escritos na própria linha, no canto esquerdo (afasta os que se encostam)
-        const nomes = { '#f06a6a': 'Caro acima de', '#f2994a': 'Média 200d', '#2fbf8a': 'Oportunidade até', '#7aa2f7': 'Oportunidade desde' };
+        const nomes = { '#f06a6a': 'Faixa superior acima de', '#f2994a': 'Média 200d', '#2fbf8a': 'Faixa inferior até', '#7aa2f7': 'Faixa inferior desde' };
         const rots = linhas.map(([v, c]) => ({ y: Y(v) - 7, t: `${nomes[c]} ${f(v)}`, c })).sort((p, q) => q.y - p.y);
         rots.forEach((r, k) => { if (k && rots[k - 1].y - r.y < 15) r.y = rots[k - 1].y - 15; });
         ctx.font = '600 10.5px Inter, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';

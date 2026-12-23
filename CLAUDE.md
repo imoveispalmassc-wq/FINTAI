@@ -101,8 +101,8 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 - Nunca "percentil" nem sigla IFR como título. Card de IFR: "Força - RSI", subtítulo "Últimos 14 dias".
 - Nunca a palavra em inglês para operação de curto prazo: sempre "movimento curto".
 - Rodapé: "Ferramenta de estudo, não é recomendação de investimento." + "Versão: branch@commit".
-- Exceção conhecida: o vocabulário interno do modo Simons (OPORTUNIDADE/NEUTRO/CARO,
-  "AGUARDAR"/"NÃO COMPRA") ainda não foi renomeado; só o badge compartilhado do topo é neutro.
+- Vale nos 3 modos (23/12/2026): no Quantitativo, OPORTUNIDADE/NEUTRO/CARO é só código interno; a tela mostra
+  Faixa inferior/Neutro/Faixa superior e "Etapa N de 3" (nunca "entrada", "comprar" ou "esperar").
 
 ### 2.3 Dado ausente
 - Linha/barra/card sem dado NÃO aparece vazio nem com 0. Some.
@@ -225,7 +225,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 3.4 Simons (Quantitativo)
 1. MM200 com preço e distância %.
 2. Classificação pela Faixa de 52 semanas + MM200.
-3. Dias de queda desde o topo (últimos 10 pregões) → entrada escalonada só na Faixa inferior:
+3. Dias de queda desde o topo (últimos 10 pregões) → etapas (na tela, "Etapa N de 3") só na Faixa inferior:
    2-3 dias 1/3, 4-6 dias 2/3, 7+ 3/3. Abaixo da MM200 com média caindo: 4-6 dias 1/3, 7+ 2/3,
    última parte só com preço acima da MM200 ou média parando de cair.
 

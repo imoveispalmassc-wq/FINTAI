@@ -81,7 +81,7 @@ def historico(fechamentos: pd.Series, anos: int = 5, janela: int = JANELA) -> di
     return {n: {"vezes": v, "altas": a, "pct": (a / v * 100) if v else None} for n, (v, a) in conta.items()}
 
 
-# ------------------------------------------------------------ ordem: MM200 -> oportunidade -> dias
+# ------------------------------------------------------------ ordem: MM200 -> faixa -> dias
 MM200_OPORTUNIDADE = 5.0   # oportunidade só com o preço até +5% acima da média de 200 dias
 MM200_CARO = 15.0          # +15% ou mais acima da média de 200 dias = esticado, caro
 
@@ -94,11 +94,11 @@ def classificar(preco: float, mm200: float | None, inclinacao: float | None,
     Caro: zona cara da faixa OU +15% ou mais acima da MM200. O resto é Neutro.
     "conservador": preço abaixo da MM200 com a média caindo (tendência de baixa)."""
     dist = round((preco / mm200 - 1) * 100, 2) if mm200 else None   # arredonda como na tela
-    zona = "Oportunidade" if preco <= oportunidade_ate else "Cara" if preco > cara_acima else "Neutra"
+    zona = "Faixa inferior" if preco <= oportunidade_ate else "Faixa superior" if preco > cara_acima else "Zona neutra"
     caindo = inclinacao is not None and not pd.isna(inclinacao) and inclinacao < -1
-    if zona == "Cara" or (dist is not None and dist >= MM200_CARO):
+    if zona == "Faixa superior" or (dist is not None and dist >= MM200_CARO):
         classe = "CARO"
-    elif zona == "Oportunidade" and (dist is None or dist <= MM200_OPORTUNIDADE):
+    elif zona == "Faixa inferior" and (dist is None or dist <= MM200_OPORTUNIDADE):
         classe = "OPORTUNIDADE"
     else:
         classe = "NEUTRO"
@@ -108,26 +108,27 @@ def classificar(preco: float, mm200: float | None, inclinacao: float | None,
 
 
 def timing(classe: str, dias: int, conservador: bool) -> dict:
-    """Passo 3: os dias de queda viram entrada escalonada (em terços), só dentro de uma oportunidade.
+    """Passo 3: os dias de queda viram etapas (de 1 a 3), só dentro da faixa inferior. Os textos vão para a tela:
+    descrevem a etapa, nunca mandam comprar nem esperar.
 
     Normal: 2-3 dias = 1/3, 4-6 dias = 2/3, 7+ dias = 3/3 (o 5º dia nunca manda tudo).
     Conservador (abaixo da MM200 com média caindo): 4-6 dias = 1/3, 7+ dias = 2/3; a última parte
     só depois que o preço voltar acima da MM200 ou a média parar de cair."""
     if classe == "CARO":
-        return {"parte": 0, "acao": "NÃO COMPRA", "detalhe": "Preço caro: dias de queda não abrem compra"}
+        return {"parte": 0, "acao": "Sem etapa", "detalhe": "Na faixa superior, os dias de queda não contam etapa"}
     if classe == "NEUTRO":
-        return {"parte": 0, "acao": "AGUARDAR", "detalhe": "Fora da oportunidade: dias de queda são só alerta"}
+        return {"parte": 0, "acao": "Sem etapa", "detalhe": "Fora da faixa inferior, os dias de queda não contam etapa"}
     if conservador:
         parte = 2 if dias >= 7 else 1 if dias >= 4 else 0
-        limite = "; última parte só com o preço acima da MM200 ou a média parando de cair"
+        limite = "; a última etapa só conta com o preço acima da MM200 ou a média parando de cair"
     else:
         parte = 3 if dias >= 7 else 2 if dias >= 4 else 1 if dias >= 2 else 0
         limite = ""
     if parte == 0:
-        return {"parte": 0, "acao": "OBSERVA",
-                "detalhe": f"Oportunidade validada; esperar {4 if conservador else 2} dias de queda para a 1ª parte{limite}"}
-    return {"parte": parte, "acao": f"ENTRADA {parte}/3",
-            "detalhe": f"Movimento curto: {parte}ª parte de 3{limite}"}
+        return {"parte": 0, "acao": "Etapa 0 de 3",
+                "detalhe": f"Na faixa inferior, a 1ª etapa começa com {4 if conservador else 2} dias de queda{limite}"}
+    return {"parte": parte, "acao": f"Etapa {parte} de 3",
+            "detalhe": f"Movimento curto: {parte}ª etapa de 3{limite}"}
 
 
 # ------------------------------------------------------------ "melhor" linha do histórico: só com padrão forte

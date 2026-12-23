@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -184,7 +185,8 @@ def pacote() -> dict:
             "lucroTrimestre": None, "receitaTrimestre": None,
             "veredito": sem_peg,
         },
-        "simons": modo_simons(hist),
+        # o exemplo não tem a inclinação da média gravada: None, e a frase sobre ela não aparece
+        "simons": modo_simons(hist, SimpleNamespace(preco_atual=PRECO, mm200=MM200, inclinacao_mm200=None), faixa),
         "pl": round(pl, 4), "plMedio12": 26.00, "plMetodo": "trimestral",
         "lpa": LPA, "lpaAgora": LPA, "lpa12Atras": 8.29, "baseLpa": "últimos 4 trimestres",
         "dividendo": DIVIDENDO, "dividendo12Atras": 0.46, "dyMedio12": 0.0949, "dividendos5Anos": 2.50,
