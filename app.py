@@ -34,6 +34,7 @@ import utils.contabil_br_leitura
 import utils.banco_biblioteca
 import utils.benchmarks
 import utils.dados_fixos
+import utils.falha_passageira
 import utils.fechamentos
 import utils.fetch_guidance
 import utils.formato
@@ -49,7 +50,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.falha_passageira, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
@@ -354,13 +355,27 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
 @st.cache_data(ttl=86400, show_spinner=False)
 def _tickers_sec_cache(cab: dict) -> dict:
     import utils.fetch_guidance as fg
-    try:
-        return fg.tickers_sec(cab)
-    except Exception:
-        return {}
+    mapa = fg.tickers_sec(cab)
+    if not mapa:
+        raise ValueError("lista de tickers vazia")
+    return mapa
+
+# SEC (23/12/2026): só o que deu certo fica guardado por 24 h; falha passageira é tentada de novo em 5 min
+@st.cache_resource
+def _falhas_recentes() -> dict:
+    return {}
+
+def lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
+    return utils.falha_passageira.com_pausa(("lpa", ticker), lambda: _lpa_anual_eua(ticker), _falhas_recentes())
+
+def outlook_trimestral_eua(ticker: str) -> dict | None:
+    return utils.falha_passageira.com_pausa(("outlook", ticker), lambda: _outlook_trimestral_eua(ticker), _falhas_recentes())
+
+def dados_fixos_fonte(ticker: str) -> dict:
+    return utils.falha_passageira.com_pausa(("fixos", ticker), lambda: _dados_fixos_fonte(ticker), _falhas_recentes())
 
 @st.cache_data(ttl=86400, show_spinner=False)
-def lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
+def _lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
     if ticker.endswith(".SA"):
         return [], "ticker da B3"
     email = (st.secrets.get("SEC_CONTACT_EMAIL") or "").strip() if hasattr(st, "secrets") else ""
@@ -370,8 +385,6 @@ def lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
     cab = {"User-Agent": f"fintai/1.0 (contato: {email})", "Accept-Encoding": "gzip, deflate"}
     try:
         mapa = _tickers_sec_cache(cab)
-        if not mapa:
-            return [], "SEC sem a lista de tickers (tente de novo mais tarde)"
         empresa = fg.cik_do_ticker(ticker, cab, mapa=mapa)
         if not empresa:
             return [], "SEC não encontrou esse ticker"
@@ -379,10 +392,13 @@ def lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
         anos = fg.converter_lpa_anual_para_usd(fg.lpa_anual_sec(fatos))
         return anos, ("SEC OK" if anos else "SEC sem o dado de lucro por ação pra esse ticker")
     except Exception as e:
-        return [], f"SEC falhou ({e})"
+        falha = ([], f"SEC falhou ({e})")
+        if utils.falha_passageira.passageira(e):
+            raise utils.falha_passageira.FalhaPassageira(falha) from e
+        return falha
 
 @st.cache_data(ttl=86400, show_spinner=False)
-def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
+def _outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
     if ticker.endswith(".SA"):
         return None
     email = (st.secrets.get("SEC_CONTACT_EMAIL") or "").strip() if hasattr(st, "secrets") else ""
@@ -392,8 +408,6 @@ def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
     cab = {"User-Agent": f"fintai/1.0 (contato: {email})", "Accept-Encoding": "gzip, deflate"}
     try:
         mapa = _tickers_sec_cache(cab)
-        if not mapa:
-            return None
         empresa = fg.cik_do_ticker(ticker, cab, mapa=mapa)
         if not empresa:
             return None
@@ -416,11 +430,13 @@ def outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
                         "data": fg._data_br(doc["data"]), "url": link,
                         "atualizado_em": dt.datetime.now(fg.BRASILIA).strftime("%d/%m %H:%M")}
         return None
-    except Exception:
+    except Exception as e:
+        if utils.falha_passageira.passageira(e):
+            raise utils.falha_passageira.FalhaPassageira(None) from e
         return None
 
 @st.cache_data(ttl=86400, show_spinner=False)
-def dados_fixos_fonte(ticker: str) -> dict:
+def _dados_fixos_fonte(ticker: str) -> dict:
     # utils/dados_usd.json (05/12/2026, BDR Nubank/ROXO34): ticker cadastrado lá nunca passa pelo
     # auto-fetch CVM/SEC de baixo (que é só pra registro em R$/moeda nativa) - nunca mistura com
     # dados_fixos.json (regra do usuário).
@@ -428,9 +444,15 @@ def dados_fixos_fonte(ticker: str) -> dict:
     if usd is not None:
         return usd
     try:
-        return utils.dados_fixos.obter(ticker, dt.date.today(), None, buscar_br=utils.dados_fixos.sem_busca_na_tela)
+        r = utils.dados_fixos.obter(ticker, dt.date.today(), None, buscar_br=utils.dados_fixos.sem_busca_na_tela)
     except Exception as e:
-        return {"status": "nao_encontrado", "mensagem": utils.dados_fixos.MENSAGEM_NAO_ENCONTRADO, "motivo": str(e)}
+        falha = {"status": "nao_encontrado", "mensagem": utils.dados_fixos.MENSAGEM_NAO_ENCONTRADO, "motivo": str(e)}
+        if utils.falha_passageira.passageira(e):
+            raise utils.falha_passageira.FalhaPassageira(falha) from e
+        return falha
+    if r.get("checagemFalhou"):       # mostra o salvo agora e confere de novo em 5 min, não amanhã
+        raise utils.falha_passageira.FalhaPassageira(r)
+    return r
 
 @st.cache_data(ttl=60, show_spinner=False)
 def pacote(ticker: str, versao: str = "") -> dict:

@@ -759,18 +759,19 @@ def _data_mais_recente(ticker: str, hoje: dt.date) -> str | None:
     return _data_mais_recente_br(ticker, hoje) if eh_br(ticker) else _data_mais_recente_eua(ticker, hoje)
 
 
-def _refazer_eua(ch: str, hoje: dt.date, recente: dt.date, buscar_eua) -> dict | None:
+def _refazer_eua(ch: str, hoje: dt.date, recente: dt.date, buscar_eua) -> tuple[dict | None, bool]:
     """EUA com balanço novo na SEC: refaz tudo no período novo. Sem isto, a tela mostrava LPA de um trimestre e lucro do
-    anterior (MU, 23/12/2026). Falhou ou não veio o período novo: None (fica o salvo, com o aviso)."""
+    anterior (MU, 23/12/2026). Falhou ou não veio o período novo: None (fica o salvo, com o aviso).
+    O 2º valor diz se foi falha da fonte (vale tentar de novo logo)."""
     try:
         novo = buscar_eua(ch, hoje)
     except Exception as e:  # noqa: BLE001
         log.info("%s: balanço novo na SEC, mas não consegui ler (%s)", ch, e.__class__.__name__)
-        return None
+        return None, True
     fim = _data(novo.get("data_ultimo_balanco"))
     if novo.get("status") != "ok" or not fim or fim < recente:
-        return None
-    return {k: v for k, v in novo.items() if k != "status"}
+        return None, False
+    return {k: v for k, v in novo.items() if k != "status"}, False
 
 
 def sem_busca_na_tela(ticker: str, hoje: dt.date) -> dict:
@@ -790,7 +791,7 @@ def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimest
     ch = chave(ticker)
     tab = _ler() if tabela is None else {k: dict(v) for k, v in tabela.items()}
     salvo = tab.get(ch)
-    aviso = None
+    aviso, falhou = None, False
     if salvo is None:
         novo = (buscar_br if eh_br(ticker) else buscar_eua)(ch, hoje)      # a CVM não conhece o sufixo ".SA"
         if novo.get("status") != "ok":
@@ -805,15 +806,15 @@ def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimest
             recente = buscar_recente()
         except Exception as e:  # noqa: BLE001 - checagem best-effort; sem ela, só não mostra o aviso
             log.info("%s: não consegui checar balanço novo (%s)", ch, e.__class__.__name__)
-            recente = None
+            recente, falhou = None, True
         data_recente, data_salva = _data(recente), _data(salvo.get("data_ultimo_balanco"))
         if data_recente and data_salva and data_recente > data_salva:
-            novo = None if eh_br(ticker) else _refazer_eua(ch, hoje, data_recente, buscar_eua)
+            novo, falhou = (None, False) if eh_br(ticker) else _refazer_eua(ch, hoje, data_recente, buscar_eua)
             if novo:
                 salvo = novo                 # só na tela; o arquivo versionado muda por PR (utils/fixos_cvm.py)
             else:
                 aviso = f"Balanço novo detectado, atualizar dados fixos de {ch}?"
     if cotacao is None:
-        return {"status": "ok", "ticker": ch, **salvo, "avisoBalancoNovo": aviso}
+        return {"status": "ok", "ticker": ch, **salvo, "avisoBalancoNovo": aviso, **({"checagemFalhou": True} if falhou else {})}
     ind = calcular_indicadores(salvo, cotacao, cotacoes_trimestrais=cotacoes_trimestrais)
     return {"status": "ok", "ticker": ch, **salvo, **ind, "avisoBalancoNovo": aviso}
