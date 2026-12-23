@@ -1,0 +1,106 @@
+"""Busca pelo nome da empresa na caixa de tickers (23/12/2026, pedido do usuário): "Petrobras" -> PETR4, PETR3, PBR...
+
+Só acha o ticker (busca gratuita do Yahoo Finance): nenhum número da tela sai daqui, e o app nunca escolhe pela pessoa.
+Ticker digitado direto continua abrindo como sempre, mesmo com a busca fora do ar.
+"""
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+PASTA = Path(__file__).resolve().parent
+MAX_OPCOES = 8
+_B3 = re.compile(r"^[A-Z0-9]{4}\d{1,2}\.SA$")            # fora o fracionário e outros sufixos (PETR4F, AXIA3Q)
+BOLSAS = {"SAO": "B3", "NYQ": "NYSE", "NMS": "Nasdaq", "NGM": "Nasdaq", "NCM": "Nasdaq", "ASE": "NYSE American",
+          "PNK": "EUA, balcão"}
+CLASSES = {"3": "ON", "4": "PN", "5": "PNA", "6": "PNB", "11": "Unit", "31": "BDR", "32": "BDR", "33": "BDR",
+           "34": "BDR", "35": "BDR"}
+# nome popular que o Yahoo não reconhece -> termo que ele reconhece (só o termo da busca; o resultado vem do Yahoo)
+APELIDOS = {"nubank": "nu holdings", "mercado livre": "mercadolibre", "eletrobras": "axia energia", "magalu": "magazine luiza",
+            "google": "alphabet", "natura": "natura &co", "vivo": "VIVT3", "inter": "INTR", "banco inter": "INTR",
+            "droga raia": "raia drogasil", "drogasil": "raia drogasil", "rd saude": "raia drogasil",
+            "rede dor": "rede d or", "mc donalds": "mcdonalds"}
+
+
+def simplificar(texto: str) -> str:
+    """Minúsculas, sem acento e sem espaço sobrando: o Yahoo acha "petrobras", mas não "Petrobrás"."""
+    s = unicodedata.normalize("NFKD", texto)
+    return " ".join("".join(c for c in s if not unicodedata.combining(c)).lower().split())
+
+
+def conhecidos() -> set[str]:
+    """Tickers que o app já acompanha: abrem direto, sem consultar a busca."""
+    try:
+        lista = json.loads((PASTA / "guidance_tickers.json").read_text(encoding="utf-8"))
+        return {str(t).upper() for t in lista}
+    except (OSError, ValueError):
+        return set()
+
+
+def tipo(texto: str, sabidos: set[str]) -> str:
+    """"ticker": abre direto. "nome": só pode ser nome. "duvida": letras que servem para os dois (VALE, WEG)."""
+    t = texto.strip().upper()
+    if t in sabidos or re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}[A-Z]?", t):
+        return "ticker"
+    if re.search(r"\s|[^\x00-\x7f]|['&]", t):
+        return "nome"
+    if re.search(r"[.\-^=]", t):                         # PETR4.SA, BRK-B, ^BVSP; "coca-cola" é nome
+        return "nome" if re.fullmatch(r"[A-Z]{3,}-[A-Z]{4,}", t) else "ticker"
+    return "duvida" if len(t) <= 5 else "nome"
+
+
+def _opcoes(achados: list[dict]) -> list[dict]:
+    out, vistos = [], set()
+    for a in achados:
+        s, bolsa = str(a.get("symbol") or "").upper(), a.get("exchange")
+        if a.get("quoteType") != "EQUITY" or bolsa not in BOLSAS or s in vistos or (bolsa == "SAO" and not _B3.match(s)):
+            continue
+        vistos.add(s)
+        curto = s.removesuffix(".SA")
+        classe = CLASSES.get(re.sub(r"^.{4}", "", curto)) if bolsa == "SAO" else None
+        out.append({"ticker": curto, "nome": " ".join(str(a.get("longname") or a.get("shortname") or curto).split()),
+                    "bolsa": BOLSAS[bolsa] + (f", {classe}" if classe else "")})
+    ordem = lambda o: 0 if o["bolsa"].startswith("B3") else 2 if "balcão" in o["bolsa"] else 1  # noqa: E731
+    return sorted(out, key=ordem)
+
+
+def buscar(texto: str, consultar) -> list[dict]:
+    """[{ticker, nome, bolsa}] para o nome digitado, B3 primeiro. `consultar(termo, aproximada)` devolve os achados do
+    Yahoo; erro dele sobe para quem chama (busca fora do ar não é "nada encontrado")."""
+    q = simplificar(texto)
+    termo = APELIDOS.get(q, q)
+    achadas = _opcoes(consultar(termo, False))
+    if not achadas and termo.startswith("banco "):
+        achadas = _opcoes(consultar(termo.removeprefix("banco "), False))
+    if not achadas:
+        achadas = _opcoes(consultar(termo, True))         # erro de digitação: "nvidea"
+    if achadas and " " in termo and not any(o["bolsa"].startswith("B3") for o in achadas):
+        # "itau unibanco" traz só a dos EUA: procura pela 1ª palavra e aceita só a MESMA empresa
+        nomes = {o["nome"] for o in achadas}
+        tem = {o["ticker"] for o in achadas}
+        mais = [o for o in _opcoes(consultar(termo.split()[0], False)) if o["nome"] in nomes and o["ticker"] not in tem]
+        achadas = [o for o in mais if o["bolsa"].startswith("B3")] + achadas
+    return achadas
+
+
+def resolver(texto: str, sabidos: set[str], procurar) -> dict:
+    """{"ticker": abre este ou None, "opcoes": [...], "falhou": bool}. `procurar(texto)` = `buscar` com memória, ou None
+    quando a busca está fora do ar."""
+    t, qual = texto.strip().upper(), tipo(texto, sabidos)
+    if qual == "ticker":
+        return {"ticker": t, "opcoes": [], "falhou": False}
+    achadas = procurar(simplificar(texto))
+    if qual == "duvida":
+        if not achadas:                                   # sem busca ou sem resultado: vale como ticker, como sempre foi
+            return {"ticker": t, "opcoes": [], "falhou": False}
+        if any(o["ticker"] == t for o in achadas):        # VALE é ticker nos EUA: abre, e mostra também a da B3
+            return {"ticker": t, "opcoes": [o for o in achadas if o["bolsa"].startswith("B3")][:MAX_OPCOES], "falhou": False}
+    return {"ticker": None, "opcoes": (achadas or [])[:MAX_OPCOES], "falhou": achadas is None}
+
+
+def trocar(entrada: str, texto: str, ticker: str) -> str:
+    """Troca o nome digitado pelo ticker escolhido, sem mexer no resto da caixa nem repetir ticker."""
+    novos = [ticker if p.strip() == texto else p.strip() for p in entrada.split(",") if p.strip()]
+    return ", ".join(dict.fromkeys(novos))

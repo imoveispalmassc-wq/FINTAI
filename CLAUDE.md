@@ -19,6 +19,8 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
     - **Crescimento** (Lynch): mesma Faixa de preço do Conservador + crescimento/PEG.
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
 - Tela inicial abre VAZIA (nenhum ticker fixo). Com 2+ tickers aparece o **Comparativo**.
+- A caixa aceita ticker ou nome da empresa (23/12/2026, `utils/busca_nome.py`): "Petrobras" mostra as opções (B3 primeiro) e a
+  pessoa escolhe; o app nunca escolhe por ela. Busca do Yahoo só para achar o ticker. Fora do ar: ticker direto continua abrindo.
 - Cada pessoa pode salvar a sua lista de tickers (cookie no aparelho, ver seção 5.3).
 
 ### Mapa de arquivos
@@ -47,6 +49,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
+| `utils/busca_nome.py` | Busca pelo nome da empresa na caixa de tickers (só acha o ticker; nenhum número) |
 | `utils/pr_robo.py` | PR dos robôs de guidance, fila e lista da biblioteca: junta o que espera no PR aberto com o que a rodada achou |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
 | `utils/data_oficial_resultado.py` + `utils/ri_dominios.json` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
