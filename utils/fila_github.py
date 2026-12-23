@@ -12,7 +12,10 @@ permissão de conteúdo. O valor do token nunca aparece no código nem no log.
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
+import ipaddress
 import logging
+import time
 
 import requests
 
@@ -23,6 +26,13 @@ REPO = "imoveispalmassc-wq/fintai"
 LABEL = "fila-ticker"
 PREFIXO = "Fila: "
 TIMEOUT = 8
+
+# Limites (23/12/2026): cada ticker novo põe os robôs para trabalhar, inclusive com leitura paga. Pico real até aqui:
+# 10 pedidos num dia, somando todo mundo.
+JANELA = 24 * 3600
+LIMITE_POR_PESSOA = 5
+LIMITE_GERAL = 20
+OK, LIMITE, FALHA = "ok", "limite", "falha"
 
 
 def _cabecalho(token: str) -> dict:
@@ -54,20 +64,64 @@ def _comentar_issue(numero: int, token: str, corpo: str = "+1 pedido.") -> None:
     r.raise_for_status()
 
 
-def pedir_ticker(ticker: str, token: str | None, *, buscar=None, criar=None, comentar=None) -> bool:
+def _pedidos_na_janela(token: str) -> int:
+    """Quantas Issues da fila foram abertas nas últimas 24 h (abertas ou já fechadas). A contagem mora no GitHub:
+    vale para todos os usuários e não zera quando o app reinicia."""
+    r = requests.get(f"{API}/repos/{REPO}/issues", headers=_cabecalho(token), timeout=TIMEOUT,
+                     params={"state": "all", "labels": LABEL, "sort": "created", "direction": "desc",
+                             "per_page": LIMITE_GERAL})
+    r.raise_for_status()
+    corte = dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=JANELA)
+    return sum(dt.datetime.fromisoformat(i["created_at"].replace("Z", "+00:00")) >= corte for i in r.json())
+
+
+def quem_pede(ip: str | None, sessao: str) -> str:
+    """Identifica a pessoa pelo endereço de rede público ou, sem ele, pela sessão. Só o código embaralhado fica, e só
+    na memória do app: nunca vai para Issue, arquivo ou log. IP privado é o do servidor da frente, igual para todo
+    mundo, então não serve."""
+    try:
+        base = ip if ip and ipaddress.ip_address(ip).is_global else sessao
+    except ValueError:
+        base = sessao
+    return hashlib.sha256(base.encode()).hexdigest()[:16]
+
+
+def pessoa_pode(quem: str, ticker: str, memoria: dict, *, agora=time.time) -> bool:
+    """Até LIMITE_POR_PESSOA tickers diferentes por pessoa em 24 h. Repetir o mesmo ticker não gasta outro."""
+    corte = agora() - JANELA
+    for p in list(memoria):
+        memoria[p] = {t: q for t, q in memoria[p].items() if q >= corte}
+        if not memoria[p]:
+            del memoria[p]
+    feitos = memoria.get(quem, {})
+    return ticker in feitos or len(feitos) < LIMITE_POR_PESSOA
+
+
+def anotar_pedido(quem: str, ticker: str, memoria: dict, *, agora=time.time) -> None:
+    memoria.setdefault(quem, {}).setdefault(ticker, agora())
+
+
+def pedir_ticker(ticker: str, token: str | None, *, buscar=None, criar=None, comentar=None, contar=None) -> str:
     """Registra um pedido de `ticker` na fila (abre a Issue, ou comenta numa já aberta para dar dedup
     e contar quantas vezes foi pedido). Nunca levanta exceção — uma falha na fila não pode travar a
-    tela do usuário. True se conseguiu falar com a API; False se faltou token ou a API falhou."""
+    tela do usuário. OK se registrou; LIMITE se a fila já recebeu LIMITE_GERAL tickers novos em 24 h (não abre
+    outra); FALHA se faltou token ou a API falhou."""
     if not token:
-        return False
+        return FALHA
     buscar, criar, comentar = buscar or _buscar_issue, criar or _criar_issue, comentar or _comentar_issue
     try:
         issue = buscar(ticker, token)
-        comentar(issue["number"], token) if issue else criar(ticker, token)
-        return True
+        if issue:
+            comentar(issue["number"], token)
+            return OK
+        if (contar or _pedidos_na_janela)(token) >= LIMITE_GERAL:
+            log.warning("fila: limite de %d tickers novos em 24 h atingido, %s ficou de fora", LIMITE_GERAL, ticker)
+            return LIMITE
+        criar(ticker, token)
+        return OK
     except Exception as e:  # noqa: BLE001
         log.warning("fila: não consegui registrar %s (%s: %s)", ticker, e.__class__.__name__, e)
-        return False
+        return FALHA
 
 
 def _listar_issues_abertas(token: str) -> list[dict]:

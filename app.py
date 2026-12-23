@@ -12,6 +12,7 @@ import importlib
 import json
 import subprocess
 import time
+import uuid
 from pathlib import Path
 from urllib.parse import quote
 
@@ -36,6 +37,7 @@ import utils.benchmarks
 import utils.dados_fixos
 import utils.falha_passageira
 import utils.fechamentos
+import utils.fila_github
 import utils.fetch_guidance
 import utils.formato
 import utils.guidance_padroes
@@ -50,7 +52,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.falha_passageira, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.falha_passageira, utils.fila_github, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
@@ -536,10 +538,13 @@ def _estado_fila() -> tuple[set[str], set[str], set[str]]:
     return registrados, nao_validados, com_trimestral
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def _pedir_na_fila(ticker_curto: str) -> bool:
-    import utils.fila_github as fila
+def _pedir_na_fila(ticker_curto: str) -> str:
     token = st.secrets.get("GITHUB_QUEUE_TOKEN") if hasattr(st, "secrets") else None
-    return fila.pedir_ticker(ticker_curto, token)
+    return utils.fila_github.pedir_ticker(ticker_curto, token)
+
+@st.cache_resource
+def _pedidos_por_pessoa() -> dict:
+    return {}
 
 def aviso_guidance_pendente(ticker: str) -> str | None:
     curto_t = curto(ticker)
@@ -553,8 +558,17 @@ def aviso_guidance_pendente(ticker: str) -> str | None:
         return None
     pedidos = st.session_state.setdefault("_fila_pedidos", set())
     if curto_t not in pedidos:
+        fila = utils.fila_github
+        memoria = _pedidos_por_pessoa()
+        quem = fila.quem_pede(st.context.ip_address, st.session_state.setdefault("_fila_sessao", uuid.uuid4().hex))
+        pode = fila.pessoa_pode(quem, curto_t, memoria)
+        resposta = _pedir_na_fila(curto_t) if pode else fila.LIMITE
+        if resposta == fila.LIMITE:
+            return (f"Guidance ANUAL de {curto_t} ainda não verificado. O limite de pedidos de tickers novos foi "
+                    "atingido por hoje: abra este ticker de novo amanhã para pedir a verificação.")
+        if resposta == fila.OK:
+            fila.anotar_pedido(quem, curto_t, memoria)
         pedidos.add(curto_t)
-        _pedir_na_fila(curto_t)
     return f"Guidance ANUAL de {curto_t} ainda não verificado — vamos checar hoje à noite."
 
 def alternar_lista(ticker: str):
