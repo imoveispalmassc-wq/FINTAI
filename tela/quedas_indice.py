@@ -1,6 +1,7 @@
-"""Blocos "Quedas de 4% contra o índice" e "Quando o índice cai 1% ou mais" do Quantitativo (regras do usuário, 23/12/2026).
+"""Blocos "Quedas e altas de 4% contra o índice" e "Quando o índice cai ou sobe 1% ou mais" do Quantitativo (regras do usuário,
+23/12/2026).
 
-Conta os pregões fechados em que a ação foi pelo menos 4 pontos pior que o índice da bolsa dela no mesmo dia, ano a ano,
+Conta os pregões fechados em que a ação foi pelo menos 4 pontos pior (ou melhor) que o índice da bolsa dela no mesmo dia, ano a ano,
 e mostra o que veio 5 e 20 pregões depois ao lado de um dia qualquer. Só descreve o passado; não é sinal.
 
 O provento do dia é somado de volta: sem isso, a data "ex" de um dividendo grande contaria como queda.
@@ -12,7 +13,7 @@ import pandas as pd
 from tela.series import _fechamentos, _n, _sem_fuso
 
 LIMITE = 4.0              # pontos percentuais
-LIMITE_INDICE = 1.0       # queda do índice no dia, em %
+LIMITE_INDICE = 1.0       # variação do índice no dia, em %
 ANOS = 5                  # o ano atual + 4
 HORIZONTES = (5, 20)      # pregões
 MINIMO = 10               # menos casos que isso: não mostra o depois
@@ -57,39 +58,41 @@ def _media_anterior(por_ano: list[dict]) -> float | None:
     return _n(sum(antes) / len(antes), 1) if antes else None
 
 
-def quedas_contra_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
-    base = _pregoes(hist, ind_hist, dia_fechado)
-    if base is None:
-        return None
-    d, info = base
-    ano, anos = info["ano"], info.pop("anos")
-    d["caiu"] = d["dif"] <= -LIMITE
-    por_ano = [{"ano": a, "dias": int(d["caiu"][d.index.year == a].sum())} for a in anos]
+def _contra_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
+    """Dias em que a ação foi 4 pontos ou mais melhor (`alta`) ou pior que o índice, e o que veio depois."""
+    entra, ano = (d["dif"] >= LIMITE) if alta else (d["dif"] <= -LIMITE), info["ano"]
+    por_ano = [{"ano": a, "dias": int(entra[d.index.year == a].sum())} for a in info["anos"]]
     acum_a, acum_i = (1 + d["a"]).cumprod(), (1 + d["i"]).cumprod()
-    janela = d.index.year >= anos[-1]
+    janela = d.index.year >= info["desde"]
     depois = []
     for n in HORIZONTES:
         melhor = (acum_a.shift(-n) / acum_a - acum_i.shift(-n) / acum_i)[janela].dropna()
-        casos = melhor[d["caiu"].reindex(melhor.index)]
+        casos = melhor[entra.reindex(melhor.index)]
         if len(casos) >= MINIMO:
             depois.append({"pregoes": n, "casos": len(casos), "pct": _n((casos > 0).mean() * 100, 0),
                            "geral": _n((melhor > 0).mean() * 100, 0)})
-    return {**info, "limite": LIMITE, "porAno": por_ano, "media": _media_anterior(por_ano),
-            "dias": _dias(d[d["caiu"] & (d.index.year == ano)]), "depois": depois}
+    return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": _dias(d[entra & (d.index.year == ano)]), "depois": depois}
 
 
-def dias_de_queda_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
-    """Dias em que o ÍNDICE caiu 1% ou mais e o que a ação fez neles, por ano (pedido do usuário, 23/12/2026)."""
+def _dias_do_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
+    """Dias em que o ÍNDICE subiu (`alta`) ou caiu 1% ou mais e o que a ação fez neles, por ano."""
+    q = d[d["pi"] >= LIMITE_INDICE] if alta else d[d["pi"] <= -LIMITE_INDICE]
+    lado, por_ano = 1 if alta else -1, []
+    for a in info["anos"]:
+        x = q[q.index.year == a]
+        media = lambda col: _n(x[col].mean(), 2) if len(x) else None
+        # alem: a ação andou mais que o índice na mesma direção; contra: foi para o outro lado
+        por_ano.append({"ano": a, "dias": len(x), "acao": media("pa"), "indice": media("pi"),
+                        "alem": int((x["dif"] * lado > 0).sum()), "contra": int((x["pa"] * lado < 0).sum())})
+    return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": _dias(q[q.index.year == info["ano"]])}
+
+
+def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
+    """Os dois blocos, cada um com queda e alta lado a lado (pedido do usuário, 23/12/2026)."""
     base = _pregoes(hist, ind_hist, dia_fechado)
     if base is None:
         return None
     d, info = base
-    anos, q = info.pop("anos"), d[d["pi"] <= -LIMITE_INDICE]
-    por_ano = []
-    for a in anos:
-        x = q[q.index.year == a]
-        media = lambda col: _n(x[col].mean(), 2) if len(x) else None
-        por_ano.append({"ano": a, "dias": len(x), "acao": media("pa"), "indice": media("pi"),
-                        "pior": int((x["dif"] < 0).sum()), "subiu": int((x["pa"] > 0).sum())})
-    return {**info, "limite": LIMITE_INDICE, "porAno": por_ano, "media": _media_anterior(por_ano),
-            "dias": _dias(q[q.index.year == info["ano"]])}
+    geral = {k: v for k, v in info.items() if k != "anos"}
+    return {nome: {**geral, "limite": limite, "queda": conta(d, info, False), "alta": conta(d, info, True)}
+            for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}

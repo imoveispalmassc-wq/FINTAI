@@ -3,9 +3,20 @@ import pandas as pd
 import pytest
 
 from tela.montagem_js import js_da_tela
-from tela.quedas_indice import dias_de_queda_do_indice, quedas_contra_indice
+from tela.quedas_indice import blocos_do_indice
 
 FECHADO = lambda dia: True
+
+
+def _lado(nome, lado):
+    def conta(h, i, fechado):
+        r = blocos_do_indice(h, i, fechado)
+        return r and {**r[nome], **r[nome][lado]}
+    return conta
+
+
+quedas_contra_indice, altas_contra_indice = _lado("contra", "queda"), _lado("contra", "alta")
+dias_de_queda_do_indice, dias_de_alta_do_indice = _lado("indice", "queda"), _lado("indice", "alta")
 
 
 def _par(n=800, fim="2026-12-22", quedas=(), **prov):
@@ -65,7 +76,7 @@ def test_depois_compara_com_dia_qualquer_e_some_com_poucos_casos():
 
 
 def test_so_no_quantitativo():
-    assert "if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }" in js_da_tela("detalhe")
+    assert "if (modo !== 'simons' || !B) { cx.innerHTML = ''; return; }" in js_da_tela("detalhe")
 
 
 def test_quantitativo_nao_repete_blocos_das_outras_abas():
@@ -80,7 +91,7 @@ def test_dias_em_que_o_indice_caiu_um_por_cento():
     for pos, pct in ((790, -1.0), (793, -0.98), (795, -2.0)):     # 797: só a ação caiu, não entra
         i.iloc[pos:] *= 1 + pct / 100
     r = dias_de_queda_do_indice(h, i, FECHADO)
-    assert r["porAno"][0] == {"ano": 2026, "dias": 2, "acao": -0.5, "indice": -1.5, "pior": 1, "subiu": 1}
+    assert r["porAno"][0] == {"ano": 2026, "dias": 2, "acao": -0.5, "indice": -1.5, "alem": 1, "contra": 1}
     assert [(x["indice"], x["acao"], x["dif"]) for x in r["dias"]] == [(-2.0, 2.0, 4.0), (-1.0, -3.0, -2.0)]
     assert r["media"] == 0.0                                     # dias por ano nos anos anteriores
     assert r["porAno"][1]["dias"] == 0 and r["porAno"][1]["acao"] is None      # sem dia assim: sem média, nunca 0
@@ -96,3 +107,16 @@ def test_quantitativo_esconde_os_graficos_das_outras_abas():
 
 def test_preco_e_classificacao_no_topo_so_no_quantitativo():
     assert "$('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));" in js_da_tela("detalhe")
+
+
+def test_altas_sao_o_espelho_das_quedas():
+    h, i = _par(quedas=[(790, 4.0), (793, 3.9), (795, 7.0), (797, -5.0)])
+    r = altas_contra_indice(h, i, FECHADO)
+    assert r["porAno"][0]["dias"] == 2 and [x["dif"] for x in r["dias"]] == [7.0, 4.0]
+    for pos, pct in ((790, 1.0), (795, 2.0), (797, 3.0)):
+        i.iloc[pos:] *= 1 + pct / 100
+    assert dias_de_alta_do_indice(h, i, FECHADO)["porAno"][0] == {"ano": 2026, "dias": 3, "acao": 2.0, "indice": 2.0, "alem": 2, "contra": 1}
+
+
+def test_quadro_do_dia_seguinte_saiu():
+    assert "O que aconteceu no dia seguinte" not in js_da_tela("detalhe")
