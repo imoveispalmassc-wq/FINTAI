@@ -415,6 +415,44 @@ def teto_valuation_conservador(media_1a: float | None, media_3a: float | None,
 
 
 
+def completar_ultimo_pregao(hist: pd.DataFrame, info: dict | None, intraday: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Depois do fechamento o Yahoo manda a barra do dia com Close vazio (Open/High/Low/Volume vêm certos):
+    sem isto a barra era descartada e a tela mostrava o preço do pregão ANTERIOR (caso real MU, 22/12/2026:
+    800,00 em vez de 773,92). Preenche só o Close que falta na última barra, com o preço regular do próprio
+    Yahoo (`regularMarketPrice`) ou, sem ele, o último preço do gráfico de 5 min - os dois exigem o MESMO dia da
+    barra e preço dentro da mínima/máxima dela. Sem confirmação, devolve `hist` igual (nada é estimado)."""
+    if hist is None or hist.empty or not {"High", "Low", "Close"} <= set(hist.columns):
+        return hist
+    ultima = hist.iloc[-1]
+    if pd.notna(ultima["Close"]) or pd.isna(ultima["High"]) or pd.isna(ultima["Low"]):
+        return hist
+    info, dia = info or {}, hist.index[-1].date()
+    fuso = hist.index.tz or info.get("exchangeTimezoneName")
+
+    def _serve(preco, data) -> bool:
+        # 0,1% de folga: o Yahoo arredonda preço e mínima/máxima com casas diferentes
+        return data == dia and ultima["Low"] * 0.999 <= preco <= ultima["High"] * 1.001
+
+    preco = None
+    try:
+        p = float(info["regularMarketPrice"])
+        if _serve(p, pd.Timestamp(info["regularMarketTime"], unit="s", tz="UTC").tz_convert(fuso).date()):
+            preco = p
+    except (KeyError, TypeError, ValueError):
+        pass
+    if preco is None and intraday is not None and "Close" in intraday:
+        c = intraday["Close"].dropna()
+        if len(c) and _serve(float(c.iloc[-1]), c.index[-1].date()):
+            preco = float(c.iloc[-1])
+    if preco is None:
+        return hist
+    hist = hist.copy()
+    for coluna in ("Close", "Adj Close"):       # na última barra o ajustado é o próprio fechamento
+        if coluna in hist:
+            hist.iloc[-1, hist.columns.get_loc(coluna)] = preco
+    return hist
+
+
 def calcular(hist: pd.DataFrame, dividendos: pd.Series | None) -> Resultado:
     """hist: histórico diário (colunas High, Low, Close e, se houver, Adj Close)."""
     hist = _sem_fuso(hist).dropna(subset=["High", "Low", "Close"])
