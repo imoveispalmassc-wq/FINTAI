@@ -893,8 +893,11 @@ def resumo(tickers: list[str]):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
     df = pd.DataFrame(linhas).set_index("Ticker")
-    if "Fora do pregão" in df and df["Fora do pregão"].isna().all():
-        df = df.drop(columns="Fora do pregão")   # só B3 na lista: a coluna não aparece vazia
+    if "Fora do pregão" in df:
+        if df["Fora do pregão"].isna().all():
+            df = df.drop(columns="Fora do pregão")   # só B3 na lista: a coluna não aparece vazia
+        else:
+            df["Fora do pregão"] = df["Fora do pregão"].fillna("—")   # sem isso a tabela escreve "None"
     st.dataframe(df.style.format(precision=2, na_rep="—"), width="stretch")
 
 st.markdown(CSS, unsafe_allow_html=True)
