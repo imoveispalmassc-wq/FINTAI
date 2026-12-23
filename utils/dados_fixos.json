@@ -2274,21 +2274,16 @@
     "updated_by": "utils/fixos_cvm.py"
   },
   "MU": {
-    "acoes_total": 1131423212.0,
+    "acoes_total": 1130655076.0,
     "tipo_acao": "comum",
     "fator_adr": 1,
     "moeda_resultado": "USD",
     "fonte_oficial": "SEC EDGAR, XBRL companyfacts (10-Q/10-K)",
-    "data_ultimo_balanco": "03/09/2026",
-    "lucro_12m": 84969000000.0,
-    "dividendo_12m": 0.53,
+    "data_ultimo_balanco": "03/12/2026",
+    "lucro_12m": 126940000000.0,
+    "dividendo_12m": 0.565,
     "dividendo_motivo": null,
     "trimestres": [
-      {
-        "fim": "27/11/2025",
-        "valor": 5240000000.0,
-        "form": "10-Q"
-      },
       {
         "fim": "26/02/2026",
         "valor": 13785000000.0,
@@ -2303,8 +2298,16 @@
         "fim": "03/09/2026",
         "valor": 37701000000.0,
         "form": "10-K"
+      },
+      {
+        "fim": "03/12/2026",
+        "valor": 47211000000.0,
+        "form": "10-Q"
       }
-    ]
+    ],
+    "link": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
   },
   "MULT3": {
     "acoes_total": 513163701.0,
