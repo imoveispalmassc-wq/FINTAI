@@ -35,28 +35,28 @@ def _par(n=800, fim="2026-12-22", quedas=(), **prov):
 def test_conta_so_quatro_pontos_ou_mais_e_lista_do_mais_novo():
     h, i = _par(quedas=[(790, -4.0), (795, -3.9), (797, -6.0)])
     r = quedas_contra_indice(h, i, FECHADO)
-    assert r["porAno"][0] == {"ano": 2026, "dias": 2} and [x["dif"] for x in r["dias"]] == [-6.0, -4.0]
-    assert [x["valorIndice"] for x in r["dias"]] == [1000.0, 1000.0]             # fechamento do índice no mesmo dia
+    assert r["porAno"][0] == {"ano": 2026, "dias": 2} and [x["dif"] for x in r["dias"][0]] == [-6.0, -4.0]
+    assert [x["valorIndice"] for x in r["dias"][0]] == [1000.0, 1000.0]             # fechamento do índice no mesmo dia
 
 
 def test_vale_a_diferenca_e_nao_a_queda_da_acao():
     h, i = _par(quedas=[(797, -6.0)])
     i.iloc[797:] *= 0.95                                         # o índice caiu junto: diferença de 1 ponto
-    assert quedas_contra_indice(h, i, FECHADO)["dias"] == []
+    assert quedas_contra_indice(h, i, FECHADO)["dias"][0] == []
     i.iloc[790:] *= 1.05                                         # índice subiu e a ação ficou parada: conta
-    assert quedas_contra_indice(h, i, FECHADO)["dias"][0]["acao"] == 0
+    assert quedas_contra_indice(h, i, FECHADO)["dias"][0][0]["acao"] == 0
 
 
 def test_data_ex_de_provento_grande_nao_conta():
     h, i = _par(quedas=[(797, -5.0)], prov={797: 5.0})
-    assert quedas_contra_indice(h, i, FECHADO)["dias"] == []
+    assert quedas_contra_indice(h, i, FECHADO)["dias"][0] == []
 
 
 def test_pregao_aberto_e_dia_sem_indice_ficam_fora():
     h, i = _par(quedas=[(799, -9.0)])
-    assert quedas_contra_indice(h, i, lambda dia: dia < h.index[-1].date())["dias"] == []
+    assert quedas_contra_indice(h, i, lambda dia: dia < h.index[-1].date())["dias"][0] == []
     h, i = _par(quedas=[(790, -9.0)])
-    assert quedas_contra_indice(h, i.drop(index=i.index[789]), FECHADO)["dias"] == []       # variação do índice seria de 2 dias
+    assert quedas_contra_indice(h, i.drop(index=i.index[789]), FECHADO)["dias"][0] == []       # variação do índice seria de 2 dias
     assert quedas_contra_indice(h, None, FECHADO) is None
 
 
@@ -83,7 +83,7 @@ def test_quantitativo_nao_repete_blocos_das_outras_abas():
     js = js_da_tela("detalhe")
     assert "tendencia: ['graham', 'lynch'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };" in js
     assert "régua fixa" not in js.lower() and "Média de 200 dias e classificação" not in js
-    assert "`Média 200d ${din(sm.mm200)}: preço" in js                 # continua no texto do topo
+    assert "da média de 200 dias (${din(sm.mm200)})" in js                 # continua no texto do topo
 
 
 def test_dias_em_que_o_indice_caiu_um_por_cento():
@@ -92,7 +92,7 @@ def test_dias_em_que_o_indice_caiu_um_por_cento():
         i.iloc[pos:] *= 1 + pct / 100
     r = dias_de_queda_do_indice(h, i, FECHADO)
     assert r["porAno"][0] == {"ano": 2026, "dias": 2, "acao": -0.5, "indice": -1.5, "alem": 1, "contra": 1}
-    assert [(x["indice"], x["acao"], x["dif"]) for x in r["dias"]] == [(-2.0, 2.0, 4.0), (-1.0, -3.0, -2.0)]
+    assert [(x["indice"], x["acao"], x["dif"]) for x in r["dias"][0]] == [(-2.0, 2.0, 4.0), (-1.0, -3.0, -2.0)]
     assert r["media"] == 0.0                                     # dias por ano nos anos anteriores
     assert r["porAno"][1]["dias"] == 0 and r["porAno"][1]["acao"] is None      # sem dia assim: sem média, nunca 0
     assert dias_de_queda_do_indice(h, None, FECHADO) is None
@@ -112,7 +112,7 @@ def test_preco_e_classificacao_no_topo_so_no_quantitativo():
 def test_altas_sao_o_espelho_das_quedas():
     h, i = _par(quedas=[(790, 4.0), (793, 3.9), (795, 7.0), (797, -5.0)])
     r = altas_contra_indice(h, i, FECHADO)
-    assert r["porAno"][0]["dias"] == 2 and [x["dif"] for x in r["dias"]] == [7.0, 4.0]
+    assert r["porAno"][0]["dias"] == 2 and [x["dif"] for x in r["dias"][0]] == [7.0, 4.0]
     for pos, pct in ((790, 1.0), (795, 2.0), (797, 3.0)):
         i.iloc[pos:] *= 1 + pct / 100
     assert dias_de_alta_do_indice(h, i, FECHADO)["porAno"][0] == {"ano": 2026, "dias": 3, "acao": 2.0, "indice": 2.0, "alem": 2, "contra": 1}
@@ -142,3 +142,9 @@ def test_queda_que_ainda_nao_voltou_e_volta_no_ano_seguinte():
 def test_movimento_curto_saiu_da_tela():
     js = js_da_tela("detalhe")
     assert "<h2>Movimento curto" not in js and "sm.entrada" not in js
+
+
+def test_dias_de_cada_ano_na_ordem_dos_anos():
+    h, i = _par(quedas=[(790, -5.0), (500, -6.0)])
+    r = blocos_do_indice(h, i, FECHADO)["contra"]["queda"]
+    assert [len(x) for x in r["dias"]] == [x["dias"] for x in r["porAno"]] and sum(map(len, r["dias"])) == 2

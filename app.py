@@ -349,14 +349,15 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     simbolo, nome = indice
     intraday = {"hoje": tentar(_indice_hoje, simbolo), "1s": tentar(_indice_intraday, simbolo, "5d", "30m"),
                 "1m": tentar(_indice_intraday, simbolo, "1mo", "60m")}
+    fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
+    def fechado(dia):
+        return utils.fechamentos.dia_fechado(dia, fuso, agora)
     try:
         diario = tentar(_indice_diario, simbolo)
-        series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday)
+        series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday, fechado)
     except Exception:
         return dados
-    fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
-    blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario,
-                    lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora)) or {}
+    blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado) or {}
     return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
             "quedaDoTopo": blocos.get("topo")}
 

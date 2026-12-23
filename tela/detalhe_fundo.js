@@ -317,6 +317,7 @@ function montar(root, d) {
   function aplicarModo(modo) {
     // os gráficos nativos (LPA e Retorno) ficam fora daqui: o CSS do app.py os esconde no Quantitativo por este atributo
     document.documentElement.setAttribute('data-fintai-modo', modo);
+    root.querySelector('.app').style.paddingBottom = modo === 'simons' ? '0' : '';      // sem card nenhum aqui, seria só um vazio
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);
       const dado = DADO_DA_SECAO[id];

@@ -78,3 +78,15 @@ def test_indice_fica_no_bloco_proprio_e_so_no_quantitativo():
 
 def test_tabela_por_dia_so_no_10d():
     assert "escala !== '10d' ? '' : `<table" in js_da_tela("detalhe")
+
+
+def test_pregao_encerrado_usa_o_fechamento_oficial_dos_dois():
+    """Bug de 23/12/2026: o card dizia -0,37% e o comparativo -0,45% (último preço de 5 min, sem o leilão)."""
+    acao, ind = _df([100.0] * 29 + [104.0]), _df([1000.0] * 29 + [1050.0])
+    cinco = lambda v: {k: _df(v, fim="2026-12-22 15:55", freq="5min") for k in ("hoje", "1s", "1m")}
+    ser = series_do_grafico(acao, cinco([101, 102, 103]))
+    assert all(ser[k]["c"][-1] == 104 and ser[k]["h"][-1] == 104 for k in ("hoje", "1s", "1m"))
+    s = indice_nas_series(ser, acao, ind, cinco([1010, 1020, 1030]), lambda dia: True)
+    assert s["hoje"]["indice"][-1] == 5.0 and s["10d"]["indicePontos"][-1] == 1050
+    aberto = indice_nas_series(ser, acao, ind, cinco([1010, 1020, 1030]), lambda dia: False)
+    assert aberto["10d"]["indicePontos"][-1] == 1030            # pregão aberto: o de 5 min é o mais novo

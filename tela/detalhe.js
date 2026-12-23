@@ -448,12 +448,15 @@ function montar(root, d) {
       const sm = d.simons;
       const R = { OPORTUNIDADE: ['Faixa inferior', 'COMPRAR'], NEUTRO: ['Neutro', 'AGUARDAR'], CARO: ['Faixa superior', 'CARO'] }[sm.classe] || ['Sem dado', ''];
       rotulo = R[0]; classe = R[1];
-      const mmTxt = tem(sm.mm200) ? `Média 200d ${din(sm.mm200)}: preço ${sinal(sm.distMM200, 1)} ${sm.distMM200 < 0 ? 'abaixo' : 'acima'}${sm.mm200Caindo ? ', média caindo' : ''}.` : 'Sem média de 200 dias (histórico curto).';
-      texto = `1. ${mmTxt} 2. ${sm.classe === 'OPORTUNIDADE' ? 'Faixa inferior' : sm.classe === 'CARO' ? 'Faixa superior' : 'Neutro'} (faixa de 52 semanas: ${(sm.zona52 || '').toLowerCase()}).`
-        // limite da PRÓPRIA zona em que o preço está, mesma regra travada de utils.signals.decidir_estado
-        + (sm.classe === 'OPORTUNIDADE' ? ` Faixa inferior até ${din(sm.oportunidadeAte)}.`
-          : sm.classe === 'CARO' ? ` Faixa superior acima de ${din(sm.caraAcima)}.`
-          : ` Faixa neutra a partir de ${din(sm.oportunidadeAte)}.`);
+      const mmTxt = !tem(sm.mm200) ? 'Sem média de 200 dias (histórico curto).'
+        : `Preço ${f(Math.abs(sm.distMM200), 1)}% ${sm.distMM200 < 0 ? 'abaixo' : 'acima'} da média de 200 dias (${din(sm.mm200)})${sm.mm200Caindo ? ', que está caindo' : ''}.`;
+      // limite da PRÓPRIA zona em que o preço está, mesma regra travada de utils.signals.decidir_estado
+      const zona = { 'Faixa inferior': `Na faixa inferior das 52 semanas, que vai até ${din(sm.oportunidadeAte)}.`,
+        'Faixa superior': `Na faixa superior das 52 semanas, acima de ${din(sm.caraAcima)}.` }[sm.zona52] || `Na zona neutra das 52 semanas, que começa em ${din(sm.oportunidadeAte)}.`;
+      // a média de 200 dias pode mudar a classificação da faixa (utils/simons.py): aí o texto diz o motivo
+      const porque = sm.classe === 'CARO' && sm.zona52 !== 'Faixa superior' ? ' Classificado na faixa superior por estar 15% ou mais acima da média.'
+        : sm.classe === 'NEUTRO' && sm.zona52 === 'Faixa inferior' ? ' Classificado como neutro por estar mais de 5% acima da média.' : '';
+      texto = `${mmTxt} ${zona}${porque}`;
     }
     const nome = document.createElement('div'); nome.className = 'razao'; nome.textContent = `${d.razao} · ${d.ticker}`;
     el.innerHTML = `<div class="decisao">
@@ -513,6 +516,7 @@ function montar(root, d) {
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
   const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };
   function renderModo() {
+    app.style.paddingBottom = modo === 'simons' ? '8px' : '';      // o espaço do fim é para os cards que vêm depois, que não existem no Quantitativo
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
