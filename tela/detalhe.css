@@ -98,6 +98,9 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice th { color: var(--suave); font-weight: 500; font-size: 11px; }
 .comp-indice th, .comp-indice td { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--borda); }
 .comp-indice td small { display: block; margin-top: 1px; color: var(--suave); font-size: 11px; }
+.comp-indice th:nth-child(2), .comp-indice td:nth-child(2), .comp-indice th:nth-child(3), .comp-indice td:nth-child(3) { padding-right: 10px; }
+.comp-indice td.min { background: #f06a6a2e; box-shadow: inset -3px 0 0 var(--vermelho); }
+#grafico [hidden] { display: none; }
 .comp-indice th:first-child, .comp-indice td:first-child { text-align: left; }
 
 /* seções */

@@ -72,8 +72,8 @@ def test_sem_indice_a_linha_some():
 
 def test_indice_fica_no_bloco_proprio_e_so_no_quantitativo():
     js = js_da_tela("detalhe")
-    assert "if (modo !== 'simons' || !idx || !tem(idx[n - 1])) { cx.innerHTML = ''; return; }" in js
-    assert "indiceDe" not in js and "dias10" not in js                       # o gráfico de preço não desenha o índice
+    assert "const mostra = modo === 'simons' && !!idx && tem(idx[n - 1]);" in js
+    assert "['gbox', 'gvela', 'gvar', 'glegenda'].forEach(id => { $(id).hidden = mostra; });" in js   # sem índice, o de preço continua
 
 
 def test_tabela_por_dia_so_no_10d():
