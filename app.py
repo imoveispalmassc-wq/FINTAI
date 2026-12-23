@@ -196,9 +196,14 @@ def cotacao_fora_do_pregao(ticker: str) -> dict:
     """Pré, after e madrugada (20h às 4h de Nova York) numa consulta leve só deles. A ficha (`tk.info`) não traz a madrugada,
     e o after ficava parado nas 21:59 de Brasília (print do usuário, 23/12/2026, MU). Guardada por 30 s, menos que os 60 s do
     painel: assim cada volta dele busca de novo. Erro do Yahoo sobe (não fica guardado)."""
-    r = yf.Ticker(ticker)._data.get("https://query1.finance.yahoo.com/v7/finance/quote",
-                                    params={"symbols": ticker, "formatted": "false", "overnightPrice": "true"}, timeout=8)
-    q = r.json()["quoteResponse"]["result"][0]
+    tk = yf.Ticker(ticker)
+    try:
+        r = tk._data.get("https://query1.finance.yahoo.com/v7/finance/quote",
+                         params={"symbols": ticker, "formatted": "false", "overnightPrice": "true"}, timeout=8)
+        q = r.json()["quoteResponse"]["result"][0]
+    except Exception:      # recusada ("Invalid Crumb"): o gráfico com pré e after não tem a madrugada, mas responde
+        barras = tk.history(period="1d", interval="5m", prepost=True, auto_adjust=False)
+        q = calculos.fora_do_pregao_do_grafico(barras, tk.history_metadata)
     return {k: v for k, v in q.items() if k.startswith(("preMarket", "postMarket", "overnightMarket", "exchangeTimezoneName"))}
 
 def com_fora_do_pregao(ticker: str, dados: dict) -> dict:
@@ -273,6 +278,8 @@ def baixar(ticker: str) -> dict:
         salvo = fechamentos_salvos(ticker)
     if not d["info"]:                 # Yahoo sem a ficha: nome, bolsa, moeda e setor salvos (nenhum número)
         d["info"] = dict((salvo or {}).get("cadastro") or {})
+    # ficha recusada pelo Yahoo ("Invalid Crumb"): o gráfico traz o mesmo preço oficial do fechamento, sem essa exigência
+    d["info"] = {**calculos.cotacao_do_grafico(tentar(lambda: tk.history_metadata)), **d["info"]}
     if not sem_yahoo:
         hist = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
         d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"))
@@ -678,8 +685,24 @@ def alternar_lista(ticker: str):
     st.session_state["_cookie_pendente"] = valor   # "" = apagar o cookie
 
 def abrir_lista():
-    st.session_state["_escolhidos"] |= {curto(t) for t in st.session_state["lista"]}
-    st.session_state["tickers"] = ", ".join(curto(t) for t in st.session_state["lista"])
+    """Abre a lista salva sem escrever na caixa: ela fica vazia para a pessoa digitar mais uma ação (pedido do usuário, 23/12/2026)."""
+    st.session_state["_abertos"] = list(st.session_state["lista"])
+    st.session_state["tickers"] = ""
+
+def fechar_lista():
+    st.session_state["_abertos"] = []
+    if "t" in st.query_params:
+        del st.query_params["t"]
+
+def separar_lista(texto: str, lista: list[str]) -> tuple[list[str], str]:
+    """(abertos pela lista, texto da caixa) ao carregar a página: se o endereço traz a lista inteira, ela abre como lista e
+    só o que sobrar vai para a caixa. Link de uma ação só (?t=MU) continua na caixa."""
+    digitados = [t.strip() for t in texto.split(",") if t.strip()]
+    if not digitados:
+        return list(lista), ""
+    if lista and set(lista) <= {normalizar_ticker(t) for t in digitados}:
+        return list(lista), ", ".join(t for t in digitados if normalizar_ticker(t) not in lista)
+    return [], texto
 
 def endereco_do_app() -> str:
     try:
@@ -691,6 +714,8 @@ def excluir_da_lista(ticker: str):
     """Tira da lista salva. Quem já saiu (toque repetido) não volta: `alternar_lista` salvaria de novo."""
     if ticker in st.session_state["lista"]:
         alternar_lista(ticker)
+    # aberta pela lista, não está na caixa: sem isto não haveria como fechar
+    st.session_state["_abertos"] = [t for t in st.session_state.get("_abertos", []) if t != ticker]
 
 def barra_de_acoes(ticker: str):
     salvo = ticker in st.session_state["lista"]
@@ -975,14 +1000,14 @@ if salva_cookie and not st.session_state.get("_lista_do_cookie"):
         normalizar_ticker(t) for t in salva_cookie.split(",") if t.strip()))
     if not st.query_params.get("w"):
         st.query_params["w"] = salva_cookie
-    if not st.session_state.get("tickers"):
-        st.session_state["tickers"] = salva_cookie
+    if not st.session_state.get("_abertos"):
+        st.session_state["_abertos"], st.session_state["tickers"] = separar_lista(
+            st.session_state.get("tickers", ""), st.session_state["lista"])
 
 if "tickers" not in st.session_state:
     # VAZIO de propósito: sem PETR4, AAPL fixo pra ninguém.
-    salvos_w = st.query_params.get("w", "")
-    salvos_t = st.query_params.get("t", "")
-    st.session_state["tickers"] = salvos_t or salvos_w or ""
+    st.session_state["_abertos"], st.session_state["tickers"] = separar_lista(
+        st.query_params.get("t", ""), st.session_state["lista"])
 
 # o que já veio pronto (link compartilhado, lista salva) abre direto, sem pedir confirmação
 if "_escolhidos" not in st.session_state:
@@ -1000,7 +1025,7 @@ entrada = st.text_input(
 )
 _conhecidos = (utils.busca_nome.conhecidos() | st.session_state["_escolhidos"]
                | {curto(t) for t in st.session_state["lista"]})
-tickers = []
+tickers = list(st.session_state.setdefault("_abertos", []))
 _nomes = st.empty()      # some na hora em que a pessoa escolhe, sem esperar a ação carregar
 _achados = {}
 for _texto in list(dict.fromkeys(t.strip() for t in entrada.split(",") if t.strip()))[:MAX_TICKERS + 1]:
@@ -1020,8 +1045,11 @@ if len(tickers) > MAX_TICKERS:
 
 if st.session_state["lista"]:
     with st.container(horizontal=True):
-        st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
-                  icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
+        if st.session_state["_abertos"]:
+            st.button("Fechar minha lista", icon=":material/close:", on_click=fechar_lista, key="fechar_lista")
+        if set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
+            st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
+                      icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
         with st.popover("Excluir da lista", icon=":material/delete:"):
             st.caption("Toque no ticker para tirar da sua lista salva:")
             for _t in st.session_state["lista"]:

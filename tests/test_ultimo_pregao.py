@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import tela.dados
-from calculos import calcular, completar_ultimo_pregao
+from calculos import calcular, completar_ultimo_pregao, cotacao_do_grafico, fora_do_pregao_do_grafico
 from tela.dados import fora_do_pregao, montar
 from tests.test_app import _carregar_funcao
 
@@ -219,3 +219,28 @@ def test_b3_buraco_de_varios_pregoes_nao_recebe_o_dia_de_hoje():
     assert len(completar_ultimo_pregao(h, _cotacao(anterior=45.0), _grafico())) == len(h)
     # feriado no meio: o fechamento anterior informado pelo Yahoo é o do último dia salvo
     assert len(completar_ultimo_pregao(h, _cotacao(anterior=41.57), _grafico())) == len(h) + 1
+
+
+def _meta():
+    return {"regularMarketPrice": 134.93, "regularMarketTime": pd.Timestamp("2026-12-22 16:00", tz=NY), "currency": "USD",
+            "exchangeTimezoneName": NY}
+
+
+def _barras(quando):
+    fim = pd.Timestamp(quando, tz=NY)
+    return pd.DataFrame({"Close": [135.1, 135.35, np.nan]}, index=[fim - pd.Timedelta("5min"), fim, fim + pd.Timedelta("5min")])
+
+
+def test_yahoo_recusou_a_ficha_o_preco_oficial_vem_do_grafico():
+    info = cotacao_do_grafico(_meta())
+    assert info["regularMarketPrice"] == 134.93 and info["currency"] == "USD"
+    assert pd.Timestamp(info["regularMarketTime"], unit="s", tz="UTC") == pd.Timestamp("2026-12-22 21:00", tz="UTC")
+    assert cotacao_do_grafico(None) == {}
+
+
+def test_yahoo_recusou_a_cotacao_o_pre_vem_do_grafico():
+    q = fora_do_pregao_do_grafico(_barras("2026-12-23 07:13"), _meta())
+    r = fora_do_pregao(q, 134.93, dt.date(2026, 12, 22))
+    assert (r["tipo"], r["preco"], r["variacao"], r["hora"]) == ("pre", 135.35, 0.31, "09:13")
+    assert fora_do_pregao(fora_do_pregao_do_grafico(_barras("2026-12-22 19:55"), _meta()), 134.93, dt.date(2026, 12, 22))["tipo"] == "after"
+    assert fora_do_pregao_do_grafico(_barras("2026-12-23 12:00"), _meta()) == {} == fora_do_pregao_do_grafico(None, {})

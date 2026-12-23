@@ -415,6 +415,33 @@ def teto_valuation_conservador(media_1a: float | None, media_3a: float | None,
 
 
 
+def cotacao_do_grafico(meta: dict | None) -> dict:
+    """Preço oficial e cadastro que vêm junto do gráfico do Yahoo (`history_metadata`), nos nomes da ficha."""
+    meta = meta or {}
+    saida = {k: meta[k] for k in ("regularMarketPrice", "exchangeTimezoneName", "currency", "shortName", "longName",
+                                  "fullExchangeName") if meta.get(k)}
+    hora = meta.get("regularMarketTime")
+    if hora is not None:
+        saida["regularMarketTime"] = int(hora.timestamp()) if hasattr(hora, "timestamp") else int(hora)
+    return saida
+
+
+def fora_do_pregao_do_grafico(barras: pd.DataFrame | None, meta: dict | None) -> dict:
+    """Última barra de 5 min do gráfico com pré e after, nos nomes da consulta de cotação (a hora é a do início da barra).
+    Dentro do pregão regular: {}. Não usa `lastTrade` dos metadados: o Yahoo nem sempre manda."""
+    regular = (meta or {}).get("regularMarketPrice")
+    fechos = barras["Close"].dropna() if barras is not None and "Close" in barras else pd.Series(dtype=float)
+    if fechos.empty or not regular:
+        return {}
+    preco, hora = float(fechos.iloc[-1]), fechos.index[-1]
+    minutos = hora.hour * 60 + hora.minute
+    campo = "preMarket" if minutos < 9 * 60 + 30 else "postMarket" if minutos >= 16 * 60 else None
+    if not campo:
+        return {}
+    return {f"{campo}Price": preco, f"{campo}ChangePercent": (preco / regular - 1) * 100,
+            f"{campo}Time": int(hora.timestamp()), "exchangeTimezoneName": meta.get("exchangeTimezoneName") or "America/New_York"}
+
+
 def _barra_que_faltou(hist: pd.DataFrame, info: dict, intraday: pd.DataFrame | None) -> pd.DataFrame:
     """B3 à noite: o Yahoo manda o último dia zerado (PETR4) ou nem manda (VALE3, ITUB4), mas a cotação e o gráfico de
     5 min já são dele (caso real, 22/12/2026: PETR4 41,57 na tela em vez de 40,80). Monta a barra com o preço regular
