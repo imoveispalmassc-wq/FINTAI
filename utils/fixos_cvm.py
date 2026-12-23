@@ -356,6 +356,15 @@ def main(argv: list[str] | None = None) -> int:
     nova, rel = atualizar(tickers, dt.date.today(), df._ler())
     texto = relatorio(rel, nova)
     mudou = bool(rel["gravados"])
+    from utils import lucro_anual_cvm as anual                  # import aqui: aquele módulo usa este
+    try:
+        salvo = anual.ler()
+        por_ano, rel_ano = anual.atualizar(tickers, dt.date.today(), salvo)
+        if rel_ano["gravados"]:
+            anual.gravar(por_ano)
+        texto += anual.relatorio(rel_ano, por_ano)
+    except Exception as e:  # noqa: BLE001 - o lucro anual nunca derruba os dados fixos
+        texto += f"\n**Lucro anual não lido hoje:** {e.__class__.__name__}\n"
     if a.eua:
         antes = nova
         nova, eua = atualizar_eua(dt.date.today(), nova)
