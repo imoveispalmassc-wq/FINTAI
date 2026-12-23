@@ -366,7 +366,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     4. P/L novo positivo, até 100, e entre 1/3 e 3× o P/L de 12 meses.
 
   Projeção de outro ano ou documento com mais de 120 dias também trava. Travou → PR separado (`guidance/revisar`) para decisão humana.
-- Guidance TRIMESTRAL (EUA) é só informativo, em card separado; nunca entra no P/L.
+- Guidance TRIMESTRAL (EUA) é só informativo, em card separado (só no Conservador); nunca entra no P/L.
 - Projeção do início do ano (`utils/guidance_inicial.json`) é gravada uma única vez e nunca sobrescrita.
 - Fila pública: ticker novo fora da lista abre Issue "Fila: TICKER"; o app nunca grava arquivo.
   Limite em 24 h (23/12/2026, `utils/fila_github.py`): 5 tickers novos por pessoa e 20 no total. Ticker já na fila não
