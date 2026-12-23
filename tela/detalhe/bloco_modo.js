@@ -25,7 +25,7 @@
         : d.lpaAnualSecMotivo ? `Yahoo Finance (SEC não usada: ${d.lpaAnualSecMotivo}). ` : '';
       const nota = fonteAnual + (rg.status === 'excluido' ? `Média dos anos com lucro: ${din(rg.media)}.`
         : rg.status === 'recorrente' ? 'Dois ou mais anos de prejuízo nos últimos 3 anos.'
-        : rg.status === 'ok' ? 'Sem prejuízo nos últimos 3 anos.' : 'O Yahoo Finance não traz o lucro anual deste ativo.');
+        : rg.status === 'ok' ? 'Sem prejuízo nos últimos 3 anos.' : 'Sem lucro por ação de cada ano confirmado em fonte oficial.');
       // projeção: LPA estimado pelos analistas para o ano fiscal em curso (o seguinte ao último divulgado)
       const proj = d.lynch && d.lynch.futuro ? d.lynch.futuro.lpaEsteAno : null;
       // com guidance cadastrado, o período vem da empresa (ex.: FY2027); senão, o ano seguinte ao último divulgado

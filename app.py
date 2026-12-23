@@ -36,6 +36,7 @@ import utils.banco_biblioteca
 import utils.benchmarks
 import utils.busca_nome
 import utils.dados_fixos
+import utils.lucro_anual_cvm
 import utils.falha_passageira
 import utils.fechamentos
 import utils.fila_github
@@ -56,7 +57,7 @@ import utils.simons
 for _modulo in (utils.isolamento, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
-                utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
+                utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
@@ -286,7 +287,7 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
 
 VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
-    utils.percentile, utils.formato, utils.banco, utils.fechamentos)) + open(__file__, "rb").read()).hexdigest()[:10]
+    utils.percentile, utils.formato, utils.banco, utils.fechamentos, utils.lucro_anual_cvm)) + open(__file__, "rb").read()).hexdigest()[:10]
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def brasil(dia: str, versao: str = "") -> dict:
@@ -470,6 +471,11 @@ def pacote(ticker: str, versao: str = "") -> dict:
             "lpa_anual_fonte": fonte}
     elif not ticker.endswith(".SA"):
         d = {**d, "lpa_anual_sec_motivo": sec_motivo}
+    else:                             # B3: demonstrações anuais da CVM, gravadas por robô (o Yahoo não traz o lucro por ano)
+        splits = d["hist"].get("Stock Splits", pd.Series(dtype=float))
+        anos_cvm, fonte_cvm = utils.lucro_anual_cvm.anos_para_tela(ticker, [f"{i:%Y-%m-%d}" for i in splits.index[splits > 0]])
+        if anos_cvm:
+            d = {**d, "lpa_anual": pd.Series({pd.Timestamp(k): v for k, v in anos_cvm.items()}), "lpa_anual_fonte": fonte_cvm}
     hist = d["hist"]
     proventos = hist["Dividends"][hist["Dividends"] > 0] if "Dividends" in hist else None
     r = calcular(hist, proventos)

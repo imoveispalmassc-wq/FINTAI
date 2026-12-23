@@ -49,10 +49,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          arq="utils/dados_fixos.json"
-          if git diff --quiet -- "$arq"; then echo "Nada novo."; exit 0; fi
+          arq="utils/dados_fixos.json utils/lucro_anual_br.json"
+          if git diff --quiet -- $arq; then echo "Nada novo."; exit 0; fi
           testes=$(python -m pytest -q 2>&1 | tail -1) || true
-          travas=$(python utils/revisao_pr.py --arquivo "$arq" --base origin/main 2>&1 | tail -20) || true
+          travas=$(python utils/revisao_pr.py --arquivo utils/dados_fixos.json --arquivo utils/lucro_anual_br.json --base origin/main 2>&1 | tail -20) || true
           {
             cat /tmp/fixos.md
             echo
@@ -69,7 +69,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$ramo"
-          git add "$arq"
+          git add $arq
           git commit -qm "Dados fixos da B3 (tabelas CVM) - $(date -u +%d/%m/%Y) [revisar]"
           git push --force origin "$ramo"
           gh pr create --draft --base main --head "$ramo" --title "Dados fixos da B3: revisar ($(date -u +%d/%m/%Y))" \

@@ -162,6 +162,22 @@ def _diferenca_mesmo_periodo(ticker: str, campo: str | None, a: dict, d: dict) -
     return out
 
 
+def anos_alterados(antes: dict, depois: dict) -> list[dict]:
+    """TRAVA 2 (lucro_anual_br.json): lucro por ação de um ano mudou lendo o MESMO documento, na mesma quantidade de
+    ações. Documento mais novo ou desdobramento confirmado é atualização legítima."""
+    achados = []
+    for t in sorted(set(antes) & set(depois)):
+        if not all(isinstance(r, dict) and isinstance(r.get("anos"), list) for r in (antes[t], depois[t])):
+            continue
+        novos = {x.get("ano"): x for x in depois[t]["anos"]}
+        for x in antes[t]["anos"]:
+            n = novos.get(x.get("ano"))
+            mesmo = n and all(n.get(k) == x.get(k) for k in ("documento", "url", "ajuste_acoes"))
+            if mesmo and n.get("lpa") != x.get("lpa"):
+                achados.append({"ticker": t, "campo": f"anos.{x['ano']}.lpa", "antes": x.get("lpa"), "depois": n.get("lpa")})
+    return achados
+
+
 def marcacoes_apagadas(antes: dict, depois: dict) -> list[dict]:
     """TRAVA 2 (dentro do registro): last_updated/updated_by/source_date/correcao presentes no
     registro em `antes` (o que já está no main) nunca podem sumir em `depois` (o que o PR propõe) -
@@ -297,7 +313,7 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
     removidos = tickers_removidos(antes, depois)
     if removidos:
         falhas["TRAVA 1 - ticker apagado"] = removidos
-    regredidos = valores_regredidos(antes, depois)
+    regredidos = valores_regredidos(antes, depois) + anos_alterados(antes, depois)
     if regredidos:
         falhas["TRAVA 2 - valor regredido"] = regredidos
     apagadas = marcacoes_apagadas(antes, depois)

@@ -47,6 +47,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
 | `utils/fixos_cvm.py` | Robô dos dados fixos da B3 pelas tabelas ITR/DFP da CVM (`fixos-cvm.yml`, por PR), ver 3.9 |
+| `utils/lucro_anual_cvm.py` + `utils/lucro_anual_br.json` | Lucro por ação de cada ano da B3 pelas DFPs da CVM (mesma rodada `fixos-cvm.yml`, por PR), ver 3.9 |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
@@ -181,7 +182,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   > 100% a.a. (base quase zero). Cíclica = queda ≥ 20% num ano ou crescimento > 50% a.a.: aviso
   na tela. Série anual da SEC sempre na base ATUAL de ações: desdobramento detectado nos próprios
   10-K (mesmo ano com valor n× maior num filing antigo) divide os anos antigos (`desdobramentos_sec`). Tela mostra período (anos fiscais, LPA início → fim) e
-  fonte. B3 fica sem PEG até existir histórico anual oficial da CVM. `utils.lynch.peg_realizado`.
+  fonte. B3 (23/12/2026): a série anual vem de `lucro_anual_br.json` (3.9); ticker fora dele segue sem PEG. `utils.lynch.peg_realizado`.
 - PEG futuro do próximo trimestre (16/12/2026, `tela.modos.peg_futuro_trimestre`): P/L contábil ÷
   crescimento do LPA GAAP guiado pela empresa para o próximo trimestre (ponto médio, 8-K/6-K) contra
   o MESMO trimestre do ano anterior (`contabil_sec.json`, GAAP). Sem anualizar. Só entra guidance com
@@ -288,6 +289,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   tabelas) e o DY desses tickers segue sobre o Pago (`dividendoForaDaFonte`), sem Payout.
 - EUA (23/12/2026): saiu trimestre novo na SEC, a tela refaz lucro, ações e dividendo no período novo (só na tela; o
   arquivo muda por PR, no mesmo robô). O card do lucro mostra até quando ele vai e avisa se o LPA já é mais novo.
+- Lucro por ação de cada ano da B3 (23/12/2026, `utils/lucro_anual_cvm.py`): o básico que a empresa informou na DFP, na
+  classe do ticker, na quantidade ATUAL de ações. Desdobramento só com duas provas (dois documentos seguidos + evento do
+  Yahoo); documentos que se contradizem tiram o ano e os anteriores; o último ano precisa bater com o ITR seguinte.
+  Unit/BDR não entram. Desdobramento depois de gravado: a tela esconde a série até o robô regravar.
 - Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria.
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;
