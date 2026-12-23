@@ -154,6 +154,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. O Comparativo usa o mesmo preço do card.
 - Atualização (23/12/2026): o painel roda a cada 60 s; preço e gráfico do dia ficam guardados 30 s (menos que a volta, senão o
   preço só muda a cada 2 min); balanços, estimativas e gráficos de 1S/1M, 5 min (`dados_lentos`), para não exceder o Yahoo.
+- Ficha ou cotação recusada pelo Yahoo ("Invalid Crumb", 23/12/2026): preço oficial e pré/after vêm dos metadados do gráfico
+  (`calculos.cotacao_do_grafico`, `fora_do_pregao_do_grafico`), nunca do último preço de 5 min se houver o oficial.
 - Pré-mercado e after (23/12/2026, `tela.dados.fora_do_pregao`): só EUA (o Yahoo não traz os da B3), só informativos, nunca
   em conta nenhuma. After só do mesmo dia do preço da tela; pré só até o pregão abrir; madrugada (22h às 6h de Brasília, consulta própria
   em `cotacao_fora_do_pregao`): vale a cotação mais recente das três, renovada a cada volta de 60 s do painel. A variação tem que
@@ -417,8 +419,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
      `st.fragment`, e o clique só reroda o fragmento).
     3. Validade por `expires_at` (datetime), não `max_age`.
     4. Cada chamada de set/delete usa `key` única.
-- "Excluir da lista" (23/12/2026), ao lado de "Abrir minha lista": um botão por ticker salvo; só tira da lista salva, a
-  ação aberta na tela continua. O botão "Na minha lista" da ação faz o mesmo.
+- Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
+  se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
+- "Excluir da lista" (23/12/2026): um botão por ticker salvo; tira da lista salva e, se ela estiver aberta, da tela.
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
   guardar nada sensível em cookie.
