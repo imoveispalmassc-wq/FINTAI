@@ -34,6 +34,7 @@ meta tags Open Graph. O ajuste:
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 LOG = logging.getLogger(__name__)
@@ -75,12 +76,12 @@ def tags_og(titulo: str, descricao: str, imagem: str = IMAGEM_OG, url: str | Non
 
 
 def aplicar_meta_og(titulo: str = "FINTAI", descricao: str =
-                     "Análise de ações do Brasil e dos EUA: decisão COMPRAR/AGUARDAR/CARO com "
-                     "fundamentos, faixa de preço e comparação com o índice.",
+                     "Estudo de ações do Brasil e dos EUA: faixa de preço, fundamentos com fonte "
+                     "oficial e comparação com o índice. Não é recomendação de investimento.",
                      imagem: str = IMAGEM_OG, url: str | None = None) -> bool:
     """Injeta as meta tags de Open Graph no HTML estático do Streamlit (ver módulo acima).
 
-    Idempotente (não reescreve se o marcador já estiver lá) e nunca derruba o app: qualquer
+    Idempotente (não reescreve se as tags já forem estas; texto antigo é trocado pelo novo) e nunca derruba o app: qualquer
     falha (sem permissão de escrita, arquivo não encontrado etc.) só grava um aviso no log e
     devolve False - a tela continua funcionando normalmente, só sem o preview corrigido.
     """
@@ -90,12 +91,14 @@ def aplicar_meta_og(titulo: str = "FINTAI", descricao: str =
         return False
     try:
         html = caminho.read_text(encoding="utf-8")
-        if MARCADOR in html:
-            return True   # já aplicado (idempotente)
         if "</head>" not in html:
             LOG.warning("SEO: index.html do Streamlit sem </head> - preview do WhatsApp não ajustado.")
             return False
         bloco = tags_og(titulo, descricao, imagem, url)
+        if bloco in html:
+            return True   # já aplicado (idempotente)
+        # servidor que ainda guarda as tags de uma versão anterior do app: tira o bloco antigo
+        html = re.sub(rf"\s*{re.escape(MARCADOR)}(?:\s*<meta [^>]*>)*\s*(?=</head>)", "\n  ", html)
         html = html.replace("<title>Streamlit</title>", f"<title>{titulo}</title>", 1)
         html = html.replace("</head>", f"    {bloco}\n  </head>", 1)
         caminho.write_text(html, encoding="utf-8")

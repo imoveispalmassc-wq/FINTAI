@@ -72,3 +72,22 @@ def test_aplicar_meta_og_erro_de_escrita_nunca_derruba_o_app(tmp_path, monkeypat
 
     monkeypatch.setattr(Path, "write_text", _escrita_falha)
     assert aplicar_meta_og() is False
+
+
+def test_texto_antigo_e_trocado_pelo_novo_sem_duplicar(tmp_path, monkeypatch):
+    index = tmp_path / "index.html"
+    index.write_text("<html><head><title>Streamlit</title><meta charset='utf-8'>\n</head><body></body></html>", encoding="utf-8")
+    monkeypatch.setattr("utils.seo._index_html_do_streamlit", lambda: index)
+    assert aplicar_meta_og(descricao="texto antigo") and aplicar_meta_og()
+    html = index.read_text(encoding="utf-8")
+    assert "texto antigo" not in html and html.count(MARCADOR) == 1 and html.count("og:description") == 1
+    assert "charset" in html and "<title>FINTAI</title>" in html and html.count("</head>") == 1
+    aplicar_meta_og()
+    assert index.read_text(encoding="utf-8") == html
+
+
+def test_previa_do_link_usa_linguagem_neutra():
+    import inspect
+    texto = inspect.signature(aplicar_meta_og).parameters["descricao"].default
+    assert not any(p in texto.upper() for p in ("COMPRAR", "AGUARDAR", "CARO", "OPORTUNIDADE", "VENDER"))
+    assert "Não é recomendação de investimento" in texto
