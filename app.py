@@ -211,7 +211,40 @@ def com_fora_do_pregao(ticker: str, dados: dict) -> dict:
     except Exception:
         return dados
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)
+def _dados_lentos(ticker: str) -> dict:
+    """Balanços, estimativas e gráficos de 1S/1M: 5 minutos. Separados do preço para ele se renovar a cada volta do painel
+    sem dobrar as consultas ao Yahoo, que bloqueia por excesso. Consulta que falhou não fica guardada."""
+    tk, falhou = yf.Ticker(ticker), []
+    def tentar(funcao):
+        try:
+            return funcao()
+        except (KeyError, TypeError, AttributeError):     # respondeu, mas não tem o dado
+            return None
+        except Exception:
+            falhou.append(1)
+            return None
+    d = {"lpa_tri": tentar(lambda: tk.get_earnings_dates(limit=28)["Reported EPS"].dropna()),
+         "lucro_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Net Income", "Net Income Common Stockholders"])),
+         "lpa_anual": tentar(lambda: _linha(tk.income_stmt, ["Basic EPS", "Diluted EPS"])),
+         "receita_anual": tentar(lambda: _linha(tk.income_stmt, ["Total Revenue", "Operating Revenue"])),
+         "receita_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Total Revenue", "Operating Revenue"])),
+         "est_lucro": tentar(lambda: tk.earnings_estimate), "est_receita": tentar(lambda: tk.revenue_estimate),
+         "est_cresc": tentar(lambda: tk.growth_estimates)}
+    d["intraday"] = {chave: tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
+                     for chave, periodo, intervalo in (("1s", "5d", "30m"), ("1m", "1mo", "60m"))}
+    # o yfinance engole alguns erros e devolve vazio: sem nenhum balanço ou gráfico, também não guarda
+    vazio = all(d[k] is None for k in ("lucro_tri", "receita_tri", "receita_anual")) or any(
+        h is None or h.empty for h in d["intraday"].values())
+    if falhou or vazio:
+        raise utils.falha_passageira.FalhaPassageira(d)
+    return d
+
+def dados_lentos(ticker: str) -> dict:
+    return utils.falha_passageira.com_pausa(("lentos", ticker), lambda: _dados_lentos(ticker), _falhas_recentes(), pausa=60)
+
+# 30 s: menos que os 60 s do painel. Com 60, a volta seguinte ainda achava o preço guardado e ele só mudava a cada 2 minutos.
+@st.cache_data(ttl=30, show_spinner=False)
 def baixar(ticker: str) -> dict:
     tk = yf.Ticker(ticker)
     try:
@@ -232,16 +265,10 @@ def baixar(ticker: str) -> dict:
         except Exception:
             return None
     d["info"] = tentar(lambda: dict(tk.info or {})) or {}
-    d["lpa_tri"] = tentar(lambda: tk.get_earnings_dates(limit=28)["Reported EPS"].dropna())
-    d["lucro_tri"] = tentar(lambda: _linha(tk.quarterly_income_stmt, ["Net Income", "Net Income Common Stockholders"]))
-    d["lpa_anual"] = tentar(lambda: _linha(tk.income_stmt, ["Basic EPS", "Diluted EPS"]))
-    d["receita_anual"] = tentar(lambda: _linha(tk.income_stmt, ["Total Revenue", "Operating Revenue"]))
-    d["receita_tri"] = tentar(lambda: _linha(tk.quarterly_income_stmt, ["Total Revenue", "Operating Revenue"]))
-    d["est_lucro"] = tentar(lambda: tk.earnings_estimate)
-    d["est_receita"] = tentar(lambda: tk.revenue_estimate)
-    d["est_cresc"] = tentar(lambda: tk.growth_estimates)
-    for chave, periodo, intervalo in (("hoje", "1d", "5m"), ("1s", "5d", "30m"), ("1m", "1mo", "60m")):
-        d["intraday"][chave] = tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
+    d["intraday"]["hoje"] = tentar(lambda: tk.history(period="1d", interval="5m", auto_adjust=False))
+    lentos = dados_lentos(ticker)
+    d["intraday"].update(lentos["intraday"])
+    d.update({k: v for k, v in lentos.items() if k != "intraday"})
     if not d["info"] and salvo is None:
         salvo = fechamentos_salvos(ticker)
     if not d["info"]:                 # Yahoo sem a ficha: nome, bolsa, moeda e setor salvos (nenhum número)
@@ -479,7 +506,7 @@ def _dados_fixos_fonte(ticker: str) -> dict:
         raise utils.falha_passageira.FalhaPassageira(r)
     return r
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=30, show_spinner=False)
 def pacote(ticker: str, versao: str = "") -> dict:
     d = baixar(ticker)
     sec_anual, sec_motivo = lpa_anual_eua(ticker)

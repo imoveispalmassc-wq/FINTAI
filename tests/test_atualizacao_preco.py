@@ -1,0 +1,69 @@
+"""O preço se renova a cada volta de 60 s do painel; os dados lentos ficam à parte (23/12/2026)."""
+import re
+from pathlib import Path
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+import utils.falha_passageira
+
+FONTE = Path(__file__).parents[1].joinpath("app.py").read_text(encoding="utf-8")
+
+
+def _guarda(funcao):
+    return int(re.search(rf"@st\.cache_data\(ttl=(\d+)[^\n]*\)\ndef {funcao}\(", FONTE).group(1))
+
+
+def test_preco_guardado_por_menos_tempo_que_a_volta_do_painel():
+    volta = int(re.search(r"@st\.fragment\(run_every=(\d+)\)\ndef painel", FONTE).group(1))
+    assert all(_guarda(f) <= volta / 2 for f in ("baixar", "pacote", "cotacao_fora_do_pregao"))
+    assert _guarda("_dados_lentos") > volta
+
+
+class _Yahoo:
+    quarterly_income_stmt = income_stmt = "balanco"
+    earnings_estimate = revenue_estimate = growth_estimates = "estimativa"
+
+    def __init__(self, erro=None):
+        self.erro = erro
+
+    def get_earnings_dates(self, limit):
+        if self.erro:
+            raise self.erro
+        return {"Reported EPS": pd.Series([1.0])}
+
+    def history(self, **k):
+        return pd.DataFrame({"Close": [1.0]})
+
+
+def _rodar(yahoo, linha=lambda df, nomes: pd.Series([1.0])):
+    arvore = FONTE[FONTE.index("def _dados_lentos("):FONTE.index("def dados_lentos(")]
+    ns = {"yf": SimpleNamespace(Ticker=lambda t: yahoo), "_linha": linha, "utils": SimpleNamespace(falha_passageira=utils.falha_passageira)}
+    exec(arvore, ns)
+    return ns["_dados_lentos"]("MU")
+
+
+def test_dados_lentos_completos():
+    d = _rodar(_Yahoo())
+    assert set(d["intraday"]) == {"1s", "1m"} and d["est_lucro"] == "estimativa" and len(d["lpa_tri"]) == 1
+
+
+def test_erro_do_yahoo_nao_fica_guardado_mas_o_resto_aparece():
+    with pytest.raises(utils.falha_passageira.FalhaPassageira) as e:
+        _rodar(_Yahoo(ConnectionError("fora")))
+    assert e.value.reserva["lpa_tri"] is None and e.value.reserva["lucro_tri"] is not None
+
+
+def test_dado_que_nao_existe_nao_e_falha():
+    assert _rodar(_Yahoo(KeyError("Reported EPS")))["lpa_tri"] is None
+
+
+def test_tudo_vazio_nao_fica_guardado():
+    with pytest.raises(utils.falha_passageira.FalhaPassageira):
+        _rodar(_Yahoo(), linha=lambda df, nomes: None)
+
+
+def test_baixar_junta_preco_e_dados_lentos():
+    corpo = FONTE[FONTE.index("def baixar("):FONTE.index("def baixar_indice(")]
+    assert "dados_lentos(ticker)" in corpo and "income_stmt" not in corpo
