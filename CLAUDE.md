@@ -39,9 +39,11 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
+| `utils/falha_passageira.py` | Falha momentânea da SEC/CVM não fica guardada por 24 h: a tela tenta de novo em 5 min |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
+| `utils/fixos_cvm.py` | Robô dos dados fixos da B3 pelas tabelas ITR/DFP da CVM (`fixos-cvm.yml`, por PR), ver 3.9 |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
@@ -270,6 +272,13 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em
   `utils/dados_fixos.json` (versionado), sob demanda, sem recalcular todo dia.
+- B3 (23/12/2026, `utils/fixos_cvm.py`): a tela nunca lê PDF na hora; o robô preenche `dados_fixos.json` pelas tabelas
+  ITR/DFP da CVM, por PR, e só regrava o que ele mesmo gravou (`origem`). Fora: banco, unit, BDR, operação
+  descontinuada, desdobramento depois do balanço. Linha zerada da controladora = não preenchida (vale o individual),
+  nunca lucro zero. Escala das ações sempre conferida. Dividendo por ação fica vazio (não consta das
+  tabelas) e o DY desses tickers segue sobre o Pago (`dividendoForaDaFonte`), sem Payout.
+- EUA (23/12/2026): saiu trimestre novo na SEC, a tela refaz lucro, ações e dividendo no período novo (só na tela; o
+  arquivo muda por PR, no mesmo robô). O card do lucro mostra até quando ele vai e avisa se o LPA já é mais novo.
 - Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria.
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;
@@ -282,8 +291,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 ### 3.10 Selo de Fundamentos
 - 3 critérios: Lucro (contábil), ROE e Dividendo. Compara 2 trimestres mais recentes vs 2 anteriores.
+  Lucro dos EUA (23/12/2026, pedido do usuário): os 2 mais recentes vs os MESMOS 2 do ano anterior
+  (`trimestres_anteriores`), para sazonalidade não virar alarme falso; sem esse histórico, sem aviso de lucro.
 - 1 ruim: "Observar: [motivo]"; 2: "Fundamentos em alerta"; 3 por 2+ trimestres: "Fundamentos deteriorados".
 - Sem dado de um critério: "ROE: sem dado" (nunca "em queda" sem dado). Nível 3 exige ROE real.
+- Taxa nunca se soma na tela (23/12/2026): inadimplência mostra 1º → último trimestre, em pontos percentuais; ROE e
+  demais taxas mostram a média de cada par de trimestres. Só lucro e dividendo aparecem somados.
 - Bloco "Por que está em alerta?" mostra só os critérios que realmente dispararam, com os mesmos
   números da decisão. Fonte: "SEC EDGAR" (EUA) ou "CVM" (B3), detectada pela forma do dado.
 
@@ -528,6 +541,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     2. Faltar fonte oficial + link + página em qualquer número novo (TRAVA 3).
     3. Trocar GAAP por ajustado num ticker que já era contábil (TRAVA 5).
     4. Apagar dado que já estava na main (TRAVA 1).
+
+  PR aberto por robô não dispara checks sozinho no GitHub (ficam em "action_required"):
+  `.github/workflows/checks-dos-robos.yml` roda depois de cada robô e dispara os que faltam (23/12/2026).
 
   Pra esse ❌ bloquear o botão "Merge" de verdade (não só aparecer vermelho), o repositório precisa
   marcar o check como obrigatório em Settings > Branches > main > "Require status checks to pass"

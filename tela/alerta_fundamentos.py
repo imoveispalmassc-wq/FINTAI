@@ -5,6 +5,8 @@ Extraído de tela/dados.py sem mudar comportamento. tela.dados reexporta todos o
 """
 from __future__ import annotations
 
+import datetime as dt
+
 from utils.banco import eh_banco
 from utils.biblioteca import buscar_na_biblioteca
 from utils.signals import avaliar_fundamentos
@@ -31,6 +33,29 @@ def _tendencia_detalhe(pontos: list[dict], tolerancia: float = 0.0) -> dict | No
     soma_antes, soma_depois = p[0]["valor"] + p[1]["valor"], p[2]["valor"] + p[3]["valor"]
     return {"pontos": p, "somaAntes": soma_antes, "somaDepois": soma_depois,
             "caindo": soma_depois < soma_antes - tolerancia}
+
+
+def _data(texto: str | None) -> dt.date | None:
+    try:
+        return dt.datetime.strptime(texto or "", "%d/%m/%Y").date()
+    except ValueError:
+        return None
+
+
+def _lucro_ano_a_ano(lpa_sec: dict) -> dict | None:
+    """Lucro dos 2 últimos trimestres contra os MESMOS 2 do ano anterior (23/12/2026, decisão do usuário). Contra os 2
+    trimestres imediatamente anteriores, empresa sazonal dava alarme falso (AAPL: o Natal sempre é maior).
+    `pontos` = [2 do ano anterior, 2 atuais]. Sem os trimestres do ano anterior, ou fora de ~1 ano: None (sem veredito)."""
+    atuais, antes = lpa_sec.get("trimestres") or [], lpa_sec.get("trimestres_anteriores") or []
+    if len(atuais) < 4 or len(antes) != 4:
+        return None
+    pares = list(zip(antes[-2:], atuais[-2:]))
+    for a, b in pares:
+        fim_a, fim_b = _data(a.get("fim")), _data(b.get("fim"))
+        if a.get("lpa") is None or b.get("lpa") is None or not fim_a or not fim_b or not 350 <= (fim_b - fim_a).days <= 380:
+            return None
+    detalhe = _tendencia_detalhe([{"label": t["fim"], "valor": t["lpa"]} for t in [p[0] for p in pares] + [p[1] for p in pares]])
+    return {**detalhe, "anoAnterior": True}
 
 
 def _roe_trimestral(lpa_sec: dict | None, dados_fixos: dict | None) -> tuple[dict | None, float | None]:
@@ -188,7 +213,8 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
     trimestres que `utils/contabil_br.json`/`utils/contabil_sec.json` (via `lpa_sec`, já buscado
     pra tela de qualquer jeito) e `utils/dados_fixos.json` (via `dados_fixos`) já guardam.
 
-    Lucro: compara os 2 trimestres mais recentes contra os 2 anteriores - BR usa o campo "lucro"
+    Lucro: EUA compara com os mesmos 2 trimestres do ano anterior (`_lucro_ano_a_ano`, 23/12/2026); B3 compara os 2
+    trimestres mais recentes contra os 2 anteriores - BR usa o campo "lucro"
     de cada trimestre (contabil_br.json), EUA usa "lpa" direto (contabil_sec.json, já por ação).
     Dividendo: mesma conta, campo "dividendo" por trimestre em dados_fixos.json (só existe pra
     tickers com dados_fixos cadastrado, ex. BBAS3) - sem esse campo, o dividendo fica de fora do
@@ -232,7 +258,8 @@ def _fundamentos_selo(lpa_sec: dict | None, dados_fixos: dict | None, *,
         lucro_por_acao = any(t.get("lpa") is not None for t in trimestres)
         lucro_pontos = [{"label": t.get("tri") or t.get("fim"), "valor": t.get("lpa", t.get("lucro"))}
                        for t in trimestres if t.get("lpa") is not None or t.get("lucro") is not None]
-        lucro_detalhe = _tendencia_detalhe(lucro_pontos)
+        # EUA: mesmo trimestre do ano anterior; B3 ainda não guarda esse histórico e segue nos 4 trimestres salvos
+        lucro_detalhe = _lucro_ano_a_ano(lpa_sec) if lucro_por_acao else _tendencia_detalhe(lucro_pontos)
     if lucro_detalhe is None:
         if inad is None:
             return None
@@ -312,10 +339,11 @@ def _card_generico_selo(chave: str, prova: dict, *, lucro_por_acao: bool | None)
         fmt = (lambda v: f"{v:.2f}".replace(".", ",")) if lucro_por_acao else \
             (lambda v: f"{v / 1e9:.2f}".replace(".", ",") + " bi")
         titulo = "Lucro - " + " → ".join(f"{moeda} {fmt(p['valor'])} ({p['label']})" for p in pontos)
-        variacao = (prova["somaDepois"] / prova["somaAntes"] - 1) * 100 if prova["somaAntes"] else None
+        variacao = (prova["somaDepois"] / prova["somaAntes"] - 1) * 100 if prova["somaAntes"] > 0 else None     # sobre prejuízo, o % não diz nada
+        base = "aos mesmos 2 do ano anterior" if prova.get("anoAnterior") else "aos 2 anteriores"
         texto = (f"Lucro em queda: {moeda} {fmt(ultimo)} no {pontos[-1]['label']}"
                 + (f", queda de {f'{abs(variacao):.1f}'.replace('.', ',')}% nos 2 trimestres mais "
-                   "recentes em relação aos 2 anteriores." if variacao is not None else "."))
+                   f"recentes em relação {base}." if variacao is not None else f". Comparação: 2 trimestres mais recentes em relação {base}."))
     elif chave == "roe":
         pct = lambda v: f"{v * 100:.1f}".replace(".", ",") + "%"
         primeiro = pontos[0]["valor"]
@@ -479,7 +507,7 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco
                 # "lpa": EUA, LPA por ação (contabil_sec.json, campo "lpa") - 2 casas, nunca bi/mi
                 # nem "%" (bug achado nesta revisão: unidade errada reaproveitava "pct1" do ROE).
                 m.update(pontos=prova["pontos"], somaAntes=prova["somaAntes"], somaDepois=prova["somaDepois"],
-                        unidadePontos="lpa" if P.get("lucroPorAcao") else "bi")
+                        unidadePontos="lpa" if P.get("lucroPorAcao") else "bi", anoAnterior=bool(prova.get("anoAnterior")))
             elif chave == "roe" and prova:
                 # "frac1": ROE do Selo vem FRAÇÃO (lucro/patrimônio, ex. 0,028 - ver
                 # tela.dados._roe_trimestral), precisa de ×100 pra virar "%" (bug achado em

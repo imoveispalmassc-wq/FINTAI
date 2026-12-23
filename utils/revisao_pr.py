@@ -113,7 +113,7 @@ def tickers_removidos(antes: dict, depois: dict) -> list[str]:
 def _periodos(registro: dict) -> dict:
     """Chave de período de um registro de ticker, pra comparar "mesmo período" entre antes/depois.
     Aceita os nomes de campo já usados nos vários JSONs do projeto (trimestre_ref, periodo, ano)."""
-    chaves = ("trimestre_ref", "periodo", "ano", "trimestre_data")
+    chaves = ("trimestre_ref", "periodo", "ano", "trimestre_data", "data_ultimo_balanco")     # último: dados_fixos.json
     return {k: registro.get(k) for k in chaves if registro.get(k) is not None}
 
 

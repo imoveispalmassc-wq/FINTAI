@@ -32,6 +32,426 @@
       }
     ]
   },
+  "ABEV3": {
+    "acoes_total": 15484665000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 15747174000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 90895723000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 87914039000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 90125793000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 88313174000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 90895723000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 4346604000.0,
+        "data": "12/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154733"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 3768263000.0,
+        "data": "05/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156600"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 3386914000.0,
+        "data": "30/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159791"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 4245393000.0,
+        "data": "29/10/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161890"
+      }
+    ],
+    "source_date": "2026-10-29",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "ALOS3": {
+    "acoes_total": 504190947.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1099935000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 12716491000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 13146445000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 12964627000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 12852742000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 12716491000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 252229000.0,
+        "data": "10/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155236"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 248302000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156843"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 308144000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160247"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 291260000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162058"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "ASAI3": {
+    "acoes_total": 1354393000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (individual)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1197000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 6676000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 5554000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 5887000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 6346000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 6676000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 9000000.0,
+        "data": "11/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154718"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 320000000.0,
+        "data": "27/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156418"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 484000000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160243"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 384000000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162076"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "AURE3": {
+    "acoes_total": 1050378000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": -652881000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 11557190000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 12508762000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 11909561000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 11507333000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 11557190000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 339896000.0,
+        "data": "03/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155028"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": -621338000.0,
+        "data": "06/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156730"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": -410947000.0,
+        "data": "05/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160171"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 39508000.0,
+        "data": "10/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162234"
+      }
+    ],
+    "source_date": "2026-11-10",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "AXIA3": {
+    "acoes_total": 2874657000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 18617253000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 118289932000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 118430137000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 121147598000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 122244292000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 118289932000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 13685591000.0,
+        "data": "26/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154939"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 2629666000.0,
+        "data": "06/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156724"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1190083000.0,
+        "data": "05/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160191"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1111913000.0,
+        "data": "04/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161996"
+      }
+    ],
+    "source_date": "2026-11-04",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "B3SA3": {
+    "acoes_total": 5046500000.0,
+    "acoes_detalhe": "mesmo total usado no LPA contábil",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 5710039000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 18880186000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 17442134000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 18255682000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 18704963000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 18880186000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 907784000.0,
+        "data": "26/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154935"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1476968000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156900"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1698848000.0,
+        "data": "11/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160422"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1626439000.0,
+        "data": "12/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162472"
+      }
+    ],
+    "source_date": "2026-11-12",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
   "BBAS3": {
     "acoes_total": 5708922664.0,
     "acoes_detalhe": "mesmo total usado no LPA contábil",
@@ -102,223 +522,6 @@
       }
     ]
   },
-  "BBDC4": {
-    "acoes_total": 10592012028.0,
-    "acoes_detalhe": "mesmo total usado no LPA contábil",
-    "tipo_acao": "Total (contabil_br.json)",
-    "fator_adr": 1,
-    "moeda_resultado": "BRL",
-    "fonte_oficial": "PDF RI (CVM/IPE) - ações: Bradesco, Relatório de Análise Econômica e Financeira 3T26, Nota 27(a) (reusado de contabil_br.json); lucro: reusado de contabil_br.json; dividendo: Informações Selecionadas, linha \"Dividendos/JCP por Ação – PN (Após IR)\" de cada release trimestral; patrimônio líquido: Informações Selecionadas, linha \"Patrimônio Líquido Atribuído aos Acionistas Controladores\"",
-    "data_ultimo_balanco": "30/09/2026",
-    "lucro_12m": 25665000000.0,
-    "dividendo_12m": 1.3,
-    "dividendo_motivo": null,
-    "patrimonio_liquido": 188475000000.0,
-    "patrimonio_motivo": null,
-    "patrimonio_trimestres": [
-      {
-        "trimestre": "4T25",
-        "fim": "31/12/2025",
-        "valor": 172239000000.0
-      },
-      {
-        "trimestre": "1T26",
-        "fim": "31/03/2026",
-        "valor": 173549000000.0
-      },
-      {
-        "trimestre": "2T26",
-        "fim": "30/06/2026",
-        "valor": 175230000000.0
-      },
-      {
-        "trimestre": "3T26",
-        "fim": "30/09/2026",
-        "valor": 188475000000.0
-      }
-    ],
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 6476000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1",
-        "dividendo": 0.33
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 5030000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1",
-        "dividendo": 0.32
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 7050000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1",
-        "dividendo": 0.33
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 7109000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
-        "dividendo": 0.32
-      }
-    ]
-  },
-  "ITUB4": {
-    "acoes_total": 11022000000.0,
-    "acoes_detalhe": "mesmo total usado no LPA contábil",
-    "tipo_acao": "Total (contabil_br.json)",
-    "fator_adr": 1,
-    "moeda_resultado": "BRL",
-    "fonte_oficial": "PDF RI oficial do Itaú (RAO) - ações: RAO 3T26, \"Number of Total Shares at the end of the period\" (reusado de contabil_br.json); lucro: reusado de contabil_br.json; patrimônio líquido: RAO de cada trimestre, linha \"Stockholders' Equity\"/\"Patrimônio Líquido\". Dividendo por ação trimestral SEM FONTE OFICIAL CONFIRMADA (RAO só traz o agregado em R$, não o valor por ação) - dividendo_12m deixado vazio, nunca inventado.",
-    "data_ultimo_balanco": "30/09/2026",
-    "lucro_12m": 48220000000.0,
-    "dividendo_12m": null,
-    "dividendo_motivo": "Sem fonte oficial do valor por ação trimestral (RAO só traz o agregado em R$ milhões) - ver fonte_oficial",
-    "patrimonio_liquido": 219894000000.0,
-    "patrimonio_motivo": null,
-    "patrimonio_trimestres": [
-      {
-        "trimestre": "4T25",
-        "fim": "31/12/2025",
-        "valor": 196146000000.0
-      },
-      {
-        "trimestre": "1T26",
-        "fim": "31/03/2026",
-        "valor": 200098000000.0
-      },
-      {
-        "trimestre": "2T26",
-        "fim": "30/06/2026",
-        "valor": 208512000000.0
-      },
-      {
-        "trimestre": "3T26",
-        "fim": "30/09/2026",
-        "valor": 219894000000.0
-      }
-    ],
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "fim": "31/12/2025",
-        "lucro": 11937000000.0,
-        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2"
-      },
-      {
-        "tri": "1T26",
-        "fim": "31/03/2026",
-        "lucro": 11938000000.0,
-        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2"
-      },
-      {
-        "tri": "2T26",
-        "fim": "30/06/2026",
-        "lucro": 12181000000.0,
-        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
-      },
-      {
-        "tri": "3T26",
-        "fim": "30/09/2026",
-        "lucro": 12164000000.0,
-        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
-      }
-    ]
-  },
-  "MU": {
-    "acoes_total": 1131423212.0,
-    "tipo_acao": "comum",
-    "fator_adr": 1,
-    "moeda_resultado": "USD",
-    "fonte_oficial": "SEC EDGAR, XBRL companyfacts (10-Q/10-K)",
-    "data_ultimo_balanco": "03/09/2026",
-    "lucro_12m": 84969000000.0,
-    "dividendo_12m": 0.53,
-    "dividendo_motivo": null,
-    "trimestres": [
-      {
-        "fim": "27/11/2025",
-        "valor": 5240000000.0,
-        "form": "10-Q"
-      },
-      {
-        "fim": "26/02/2026",
-        "valor": 13785000000.0,
-        "form": "10-Q"
-      },
-      {
-        "fim": "28/05/2026",
-        "valor": 28243000000.0,
-        "form": "10-Q"
-      },
-      {
-        "fim": "03/09/2026",
-        "valor": 37701000000.0,
-        "form": "10-K"
-      }
-    ]
-  },
-  "SANB11": {
-    "tipo_acao": "Total (contabil_br.json)",
-    "fator_adr": 1,
-    "moeda_resultado": "BRL",
-    "fonte_oficial": "CVM (IPE), releases oficiais - robô automático de banco (04/12/2026); patrimônio líquido (05/12/2026): mesmos releases (Informe de Resultados), \"Balanço patrimonial\", linha \"Patrimônio líquido\" - já exclui \"Participação dos acionistas minoritários\" (linha separada no mesmo balanço) - 4T25 p. 20, 1T26/2T26/3T26 p. 14",
-    "data_ultimo_balanco": "04/12/2026",
-    "acoes_total": 7488000000.0,
-    "lucro_12m": 13248000000.0,
-    "dividendo_12m": null,
-    "dividendo_motivo": "Sem valor por ação confirmado nos 4 trimestres (robô automático)",
-    "trimestres": [
-      {
-        "tri": "4T25",
-        "lucro": 4023000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1"
-      },
-      {
-        "tri": "1T26",
-        "lucro": 3725000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1"
-      },
-      {
-        "tri": "2T26",
-        "lucro": 2667000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1"
-      },
-      {
-        "tri": "3T26",
-        "lucro": 2833000000.0,
-        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1"
-      }
-    ],
-    "patrimonio_liquido": 99219000000.0,
-    "patrimonio_trimestres": [
-      {
-        "trimestre": "4T25",
-        "fim": "31/12/2025",
-        "valor": 95650000000.0
-      },
-      {
-        "trimestre": "1T26",
-        "fim": "31/03/2026",
-        "valor": 97523000000.0
-      },
-      {
-        "trimestre": "2T26",
-        "fim": "30/06/2026",
-        "valor": 98210000000.0
-      },
-      {
-        "trimestre": "3T26",
-        "fim": "30/09/2026",
-        "valor": 99219000000.0
-      }
-    ]
-  },
   "BBDC3": {
     "acoes_total": 10592012028.0,
     "acoes_detalhe": "mesmo total usado no LPA contábil",
@@ -385,6 +588,212 @@
       }
     ]
   },
+  "BBDC4": {
+    "acoes_total": 10592012028.0,
+    "acoes_detalhe": "mesmo total usado no LPA contábil",
+    "tipo_acao": "Total (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "PDF RI (CVM/IPE) - ações: Bradesco, Relatório de Análise Econômica e Financeira 3T26, Nota 27(a) (reusado de contabil_br.json); lucro: reusado de contabil_br.json; dividendo: Informações Selecionadas, linha \"Dividendos/JCP por Ação – PN (Após IR)\" de cada release trimestral; patrimônio líquido: Informações Selecionadas, linha \"Patrimônio Líquido Atribuído aos Acionistas Controladores\"",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 25665000000.0,
+    "dividendo_12m": 1.3,
+    "dividendo_motivo": null,
+    "patrimonio_liquido": 188475000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 172239000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 173549000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 175230000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 188475000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 6476000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1473833&numSequencia=998539&numVersao=1",
+        "dividendo": 0.33
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 5030000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1516958&numSequencia=1041664&numVersao=1",
+        "dividendo": 0.32
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 7050000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1552745&numSequencia=1077451&numVersao=1",
+        "dividendo": 0.33
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 7109000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "dividendo": 0.32
+      }
+    ]
+  },
+  "BBSE3": {
+    "acoes_total": 1941400000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 9188294000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 13478585000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 10384393000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 12641089000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 10890345000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 13478585000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 2302803000.0,
+        "data": "09/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154652"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 2139437000.0,
+        "data": "04/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156569"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 2412732000.0,
+        "data": "03/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160113"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 2333322000.0,
+        "data": "03/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161945"
+      }
+    ],
+    "source_date": "2026-11-03",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "BEEF3": {
+    "acoes_total": 1000542188.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": -378635000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 722945000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 1310215000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 1260431000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 1579089000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 722945000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 93265000.0,
+        "data": "18/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155476"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 57658000.0,
+        "data": "06/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156739"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 189588000.0,
+        "data": "17/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160946"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": -719146000.0,
+        "data": "11/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162308"
+      }
+    ],
+    "source_date": "2026-11-11",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
   "BPAC11": {
     "acoes_total": 3862552000.0,
     "acoes_detalhe": "Quantidade de Units (não o total de ações ON+PN subjacentes) - mesma base do LPA contábil em contabil_br.json",
@@ -450,6 +859,76 @@
         "dividendo": null
       }
     ]
+  },
+  "BRAV3": {
+    "acoes_total": 464557268.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": -221923000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 12136395000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 11774188000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 11410044000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 12282477000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 12136395000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": -587702000.0,
+        "data": "11/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155283"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": -349686000.0,
+        "data": "06/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156761"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 871147000.0,
+        "data": "05/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160174"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": -155682000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162192"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
   },
   "BRSR6": {
     "status": "ok",
@@ -518,6 +997,706 @@
       }
     ]
   },
+  "CMIG4": {
+    "acoes_total": 2861782000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 5515346000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 30717969000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 28576380000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 28887605000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 29181647000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 30717969000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1875261000.0,
+        "data": "19/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155515"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 978545000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156907"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 945032000.0,
+        "data": "13/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160713"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1716508000.0,
+        "data": "12/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162485"
+      }
+    ],
+    "source_date": "2026-11-12",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "CSMG3": {
+    "acoes_total": 380253000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1267950000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 9092225000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 8578303000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 8768804000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 8853417000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 9092225000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 336964000.0,
+        "data": "25/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154917"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 368104000.0,
+        "data": "08/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157007"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 227138000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160549"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 335744000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162144"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "CURY3": {
+    "acoes_total": 308047594.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1157308000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 1778937000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 1381706000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 1544573000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 1655024000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 1778937000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 270077000.0,
+        "data": "10/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155237"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 302867000.0,
+        "data": "12/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157190"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 270451000.0,
+        "data": "11/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160415"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 313913000.0,
+        "data": "10/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162236"
+      }
+    ],
+    "source_date": "2026-11-10",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "CXSE3": {
+    "acoes_total": 3000000000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 4561660000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 14010008000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 13550484000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 13772009000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 13794589000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 14010008000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1071979000.0,
+        "data": "26/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154941"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1150278000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156895"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1159950000.0,
+        "data": "10/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160374"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1179453000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162175"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "CYRE3": {
+    "acoes_total": 453446000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1912006000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 11518193000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 10227310000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 10621011000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 11168036000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 11518193000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 682202000.0,
+        "data": "19/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155491"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 296776000.0,
+        "data": "14/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157377"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 451576000.0,
+        "data": "13/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160611"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 481452000.0,
+        "data": "12/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162416"
+      }
+    ],
+    "source_date": "2026-11-12",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "DIRR3": {
+    "acoes_total": 520500000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 826977000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 2511965000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 1916621000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 2129548000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 2326865000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 2511965000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 211432000.0,
+        "data": "09/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155189"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 213160000.0,
+        "data": "11/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157054"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 201649000.0,
+        "data": "11/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160412"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 200736000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162147"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "EGIE3": {
+    "acoes_total": 1416381520.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 3935787000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 21317608000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 12757728000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 13600999000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 15012810000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 21317608000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 617451000.0,
+        "data": "06/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155137"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 751482000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156890"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1910006000.0,
+        "data": "05/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160167"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 656848000.0,
+        "data": "10/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162248"
+      }
+    ],
+    "source_date": "2026-11-10",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "FIQE3": {
+    "acoes_total": 399086646.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 226373000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 1253242000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 1117763000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 1168801000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 1215680000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 1253242000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 62197000.0,
+        "data": "18/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155459"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 50887000.0,
+        "data": "13/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157289"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 45980000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160488"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 67309000.0,
+        "data": "11/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162292"
+      }
+    ],
+    "source_date": "2026-11-11",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "FLRY3": {
+    "acoes_total": 547191026.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 783698000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 5472126000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 5001340000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 5182614000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 5417578000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 5472126000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 96329000.0,
+        "data": "05/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155089"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 201212000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156837"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 221850000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160244"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 264307000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162045"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "GGBR4": {
+    "acoes_total": 1978018049.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 2711842000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 54655020000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 53585393000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 52772453000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 53544554000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 54655020000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": -1298154000.0,
+        "data": "23/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154830"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1002050000.0,
+        "data": "27/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156413"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1453790000.0,
+        "data": "04/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160130"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1554156000.0,
+        "data": "26/10/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161844"
+      }
+    ],
+    "source_date": "2026-10-26",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
   "INBR32": {
     "tipo_acao": "Total (contabil_br.json)",
     "fator_adr": 1,
@@ -541,5 +1720,1699 @@
         "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1"
       }
     ]
+  },
+  "ISAE4": {
+    "acoes_total": 703327748.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 2946198000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 23852584000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 21151467000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 21426537000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 22159430000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 23852584000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 734670000.0,
+        "data": "24/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154871"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 609060000.0,
+        "data": "04/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156575"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 688618000.0,
+        "data": "03/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160110"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 913850000.0,
+        "data": "03/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161951"
+      }
+    ],
+    "source_date": "2026-11-03",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "ITSA4": {
+    "acoes_total": 11213687000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 18909000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 97973000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 88755000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 90196000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 93790000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 97973000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 4300000000.0,
+        "data": "16/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155399"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 4410000000.0,
+        "data": "11/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157117"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 5244000000.0,
+        "data": "11/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160385"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 4955000000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162174"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "ITUB4": {
+    "acoes_total": 11022000000.0,
+    "acoes_detalhe": "mesmo total usado no LPA contábil",
+    "tipo_acao": "Total (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "PDF RI oficial do Itaú (RAO) - ações: RAO 3T26, \"Number of Total Shares at the end of the period\" (reusado de contabil_br.json); lucro: reusado de contabil_br.json; patrimônio líquido: RAO de cada trimestre, linha \"Stockholders' Equity\"/\"Patrimônio Líquido\". Dividendo por ação trimestral SEM FONTE OFICIAL CONFIRMADA (RAO só traz o agregado em R$, não o valor por ação) - dividendo_12m deixado vazio, nunca inventado.",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 48220000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "Sem fonte oficial do valor por ação trimestral (RAO só traz o agregado em R$ milhões) - ver fonte_oficial",
+    "patrimonio_liquido": 219894000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 196146000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 200098000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 208512000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 219894000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 11937000000.0,
+        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/fb7d9580-424d-47aa-924e-8cf202975d59?origin=2"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 11938000000.0,
+        "url": "https://www.itau.com.br/download-file/v2/d/42787847-4cf6-4461-94a5-40ed237dca33/f6407337-eafd-ee57-d6dc-1719caaaff71?origin=2"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 12181000000.0,
+        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 12164000000.0,
+        "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
+      }
+    ]
+  },
+  "JHSF3": {
+    "acoes_total": 683756108.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 2119538000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 7804095000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 6738754000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 7062096000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 7505835000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 7804095000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1010720000.0,
+        "data": "31/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155875"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 369687000.0,
+        "data": "08/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156915"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 452131000.0,
+        "data": "13/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160668"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 287000000.0,
+        "data": "12/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162417"
+      }
+    ],
+    "source_date": "2026-11-12",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "LEVE3": {
+    "acoes_total": 135539000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 667275000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 1113501000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 861531000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 1071198000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 964164000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 1113501000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 136012000.0,
+        "data": "16/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155377"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 214251000.0,
+        "data": "06/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156703"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 159502000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160474"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 157510000.0,
+        "data": "11/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162288"
+      }
+    ],
+    "source_date": "2026-11-11",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "LREN3": {
+    "acoes_total": 1006845000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1460984000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 10212929000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 10456281000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 10366074000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 10367784000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 10212929000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 552642000.0,
+        "data": "05/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155117"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 257251000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156873"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 404645000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160266"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 246446000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162059"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "MGLU3": {
+    "acoes_total": 775945010.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": -6777000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 11171247000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 11278030000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 11271148000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 11166703000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 11171247000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 131606000.0,
+        "data": "12/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155314"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": -55220000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156880"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": -72462000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160274"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": -10701000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162170"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "MRVE3": {
+    "acoes_total": 562836000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": -510192000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 4666213000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 5327812000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 5214702000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 4578040000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 4666213000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 41409000.0,
+        "data": "09/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155167"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": -77657000.0,
+        "data": "11/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157066"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": -626635000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160562"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 152691000.0,
+        "data": "11/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162323"
+      }
+    ],
+    "source_date": "2026-11-11",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "MU": {
+    "acoes_total": 1130655076.0,
+    "tipo_acao": "comum",
+    "fator_adr": 1,
+    "moeda_resultado": "USD",
+    "fonte_oficial": "SEC EDGAR, XBRL companyfacts (10-Q/10-K)",
+    "data_ultimo_balanco": "03/12/2026",
+    "lucro_12m": 126940000000.0,
+    "dividendo_12m": 0.565,
+    "dividendo_motivo": null,
+    "trimestres": [
+      {
+        "fim": "26/02/2026",
+        "valor": 13785000000.0,
+        "form": "10-Q"
+      },
+      {
+        "fim": "28/05/2026",
+        "valor": 28243000000.0,
+        "form": "10-Q"
+      },
+      {
+        "fim": "03/09/2026",
+        "valor": 37701000000.0,
+        "form": "10-K"
+      },
+      {
+        "fim": "03/12/2026",
+        "valor": 47211000000.0,
+        "form": "10-Q"
+      }
+    ],
+    "link": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "MULT3": {
+    "acoes_total": 513163701.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1548300000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 6966165000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 6299142000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 6475353000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 6755752000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 6966165000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 421568000.0,
+        "data": "05/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154609"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 316145000.0,
+        "data": "29/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156473"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 427412000.0,
+        "data": "30/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159814"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 383175000.0,
+        "data": "29/10/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161900"
+      }
+    ],
+    "source_date": "2026-10-29",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "PETR4": {
+    "acoes_total": 12888732761.0,
+    "acoes_detalhe": "mesmo total usado no LPA contábil",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 140421000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 504698000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 415786000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 445189000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 480950000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 504698000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 15563000000.0,
+        "data": "05/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155122"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 32663000000.0,
+        "data": "11/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157120"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 52445000000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160282"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 39750000000.0,
+        "data": "10/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162255"
+      }
+    ],
+    "source_date": "2026-11-10",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "PRIO3": {
+    "acoes_total": 872495263.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 6156242000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 30852862000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 25779881000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 26630573000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 28214097000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 30852862000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": -850559000.0,
+        "data": "10/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155241"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 2410883000.0,
+        "data": "05/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156641"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1959864000.0,
+        "data": "04/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160135"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 2636054000.0,
+        "data": "04/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161976"
+      }
+    ],
+    "source_date": "2026-11-04",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "PSSA3": {
+    "acoes_total": 640402160.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 3691122000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 16710470000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 15741223000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 15535930000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 16126375000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 16710470000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 838665000.0,
+        "data": "05/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154597"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1134018000.0,
+        "data": "15/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157596"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 879427000.0,
+        "data": "07/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160285"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 839012000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "RDOR3": {
+    "acoes_total": 2240292590.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 4625196000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 21345975000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 19351708000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 19769281000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 20733450000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 21345975000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1172444000.0,
+        "data": "25/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154910"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 967326000.0,
+        "data": "06/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156740"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1208944000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160515"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1276482000.0,
+        "data": "12/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162401"
+      }
+    ],
+    "source_date": "2026-11-12",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "RENT3": {
+    "acoes_total": 1124259345.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 4290271000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 27560186000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 25535399000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 26309612000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 27102546000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 27560186000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 939963000.0,
+        "data": "26/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154953"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1221896000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156896"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1003047000.0,
+        "data": "06/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160258"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1125365000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162080"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "SANB11": {
+    "tipo_acao": "Total (contabil_br.json)",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM (IPE), releases oficiais - robô automático de banco (04/12/2026); patrimônio líquido (05/12/2026): mesmos releases (Informe de Resultados), \"Balanço patrimonial\", linha \"Patrimônio líquido\" - já exclui \"Participação dos acionistas minoritários\" (linha separada no mesmo balanço) - 4T25 p. 20, 1T26/2T26/3T26 p. 14",
+    "data_ultimo_balanco": "04/12/2026",
+    "acoes_total": 7488000000.0,
+    "lucro_12m": 13248000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "Sem valor por ação confirmado nos 4 trimestres (robô automático)",
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "lucro": 4023000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1472879&numSequencia=997585&numVersao=1"
+      },
+      {
+        "tri": "1T26",
+        "lucro": 3725000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1510319&numSequencia=1035025&numVersao=1"
+      },
+      {
+        "tri": "2T26",
+        "lucro": 2667000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549016&numSequencia=1073722&numVersao=1"
+      },
+      {
+        "tri": "3T26",
+        "lucro": 2833000000.0,
+        "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1580897&numSequencia=1105603&numVersao=1"
+      }
+    ],
+    "patrimonio_liquido": 99219000000.0,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 95650000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 97523000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 98210000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 99219000000.0
+      }
+    ]
+  },
+  "SBSP3": {
+    "acoes_total": 3524534026.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 7265443000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 46719527000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 42401124000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 43700956000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 45173827000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 46719527000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 2685440000.0,
+        "data": "30/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155830"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1749031000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156904"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1447184000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160509"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1383788000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162048"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "SMTO3": {
+    "acoes_total": 332435391.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 685984000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 7362992000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 7298618000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 7364220000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 7375591000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 7362992000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 424081000.0,
+        "data": "09/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154656"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 172851000.0,
+        "data": "25/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157941"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 38149000.0,
+        "data": "10/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160369"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 50903000.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162186"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "SUZB3": {
+    "acoes_total": 1264117615.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 8319120000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 51627853000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 43812045000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 48036016000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 49697893000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 51627853000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 109218000.0,
+        "data": "10/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154674"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 4305404000.0,
+        "data": "29/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156475"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1800561000.0,
+        "data": "12/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160523"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 2103937000.0,
+        "data": "05/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162068"
+      }
+    ],
+    "source_date": "2026-11-05",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "USIM5": {
+    "acoes_total": 1253079108.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 1448756000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 21054251000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 20813879000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 20537260000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 20751154000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 21054251000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 65754000.0,
+        "data": "13/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154757"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 771436000.0,
+        "data": "24/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156351"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 382373000.0,
+        "data": "30/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159792"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 229193000.0,
+        "data": "30/10/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161914"
+      }
+    ],
+    "source_date": "2026-10-30",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "VALE3": {
+    "acoes_total": 4439159764.0,
+    "acoes_detalhe": "mesmo total usado no LPA contábil",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 2188000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 194758000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 184299000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 191216000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 196635000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 194758000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": -21048000000.0,
+        "data": "12/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155313"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 9953000000.0,
+        "data": "28/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156449"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 6847000000.0,
+        "data": "31/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159978"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 6436000000.0,
+        "data": "29/10/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161911"
+      }
+    ],
+    "source_date": "2026-10-29",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "VBBR3": {
+    "acoes_total": 1198563000.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 7106000000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 25379000000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 20607000000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 21729000000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 23532000000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 25379000000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 676000000.0,
+        "data": "11/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155274"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1617000000.0,
+        "data": "08/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156984"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 2351000000.0,
+        "data": "14/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160918"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 2462000000.0,
+        "data": "04/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162001"
+      }
+    ],
+    "source_date": "2026-11-04",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "VIVA3": {
+    "acoes_total": 236197769.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 516471072.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 3287223343.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 2949566841.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 3030289903.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 3184284903.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 3287223343.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 177528052.0,
+        "data": "18/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155474"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 80796141.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156856"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 151665408.0,
+        "data": "05/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160188"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 106481471.0,
+        "data": "09/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162150"
+      }
+    ],
+    "source_date": "2026-11-09",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "VIVT3": {
+    "acoes_total": 3226546622.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 7166941000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 66759879000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 68721743000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 69499962000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 65629270000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 66759879000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1876881000.0,
+        "data": "23/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154821"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1261083000.0,
+        "data": "11/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=157013"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1572557000.0,
+        "data": "27/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159694"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 2456420000.0,
+        "data": "10/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224"
+      }
+    ],
+    "source_date": "2026-11-10",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
+  },
+  "WEGE3": {
+    "acoes_total": 4197317998.0,
+    "acoes_detalhe": "mesmo total usado no LPA contábil",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 6268804000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": 19956834000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": 17417185000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": 17746103000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": 18861411000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": 19956834000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": 1587762000.0,
+        "data": "25/02/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154872"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 1457187000.0,
+        "data": "29/04/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156459"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": 1558633000.0,
+        "data": "22/07/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159608"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": 1665222000.0,
+        "data": "21/10/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161774"
+      }
+    ],
+    "source_date": "2026-10-21",
+    "last_updated": "2026-12-23",
+    "updated_by": "utils/fixos_cvm.py"
   }
 }

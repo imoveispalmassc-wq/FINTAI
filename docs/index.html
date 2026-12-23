@@ -665,6 +665,20 @@ function montar(root, d) {
     // Líq/EBITDA) e "1,23" sem unidade (Liquidez Corrente - é uma razão, não tem "%"/moeda).
     x1: v => `${f(v, 1)}x`, dec2: v => f(v, 2),
   };
+  // Linha de comparação embaixo das barras (23/12/2026). Lucro e dividendo se somam; TAXA não (BBAS3 mostrava
+  // "10,22% → 11,69%" de inadimplência, a soma de 2 trimestres). Inadimplência: do 1º ao último trimestre, em pontos.
+  // Demais taxas (ROE, Dívida/EBITDA, liquidez, margem): média de cada par, a mesma comparação que decide o alerta.
+  const TAXAS = ['pct', 'pct1', 'frac1', 'x1', 'dec2'];
+  const comparacaoHtml = (m, fmt) => {
+    if (!tem(m.somaAntes) || !tem(m.somaDepois)) return '';
+    const p = m.pontos, ini = p[0], fim = p[p.length - 1];
+    if (m.chave === 'inadimplencia') {
+      const dif = fim.valor - ini.valor;
+      return `${fmt(ini.valor)} (${ini.label}) → ${fmt(fim.valor)} (${fim.label}): ${dif >= 0 ? '+' : '−'}${f(Math.abs(dif), 2)} ponto percentual`;
+    }
+    const taxa = TAXAS.includes(m.unidadePontos), v = x => fmt(taxa ? x / 2 : x, m.moeda), med = taxa ? 'média dos ' : '';
+    return `${v(m.somaAntes)} (${m.anoAnterior ? 'mesmos 2 trimestres do ano anterior' : `${med}2 primeiros`}) → ${v(m.somaDepois)} (${med}2 últimos)`;
+  };
   const provaMotivoHtml = m => {
     if (m.pontos && m.pontos.length) {
       const fmt = FMT_PONTOS[m.unidadePontos] || (v => f(v, 2));
@@ -679,7 +693,7 @@ function montar(root, d) {
       return `<div class="pf-item">
         <div class="pf-titulo">${m.tituloCurto}</div>
         <div class="pf-barras">${cols}</div>
-        <div class="pf-soma">${fmt(m.somaAntes, m.moeda)} (2 primeiros) → ${fmt(m.somaDepois, m.moeda)} (2 últimos)</div>
+        <div class="pf-soma">${comparacaoHtml(m, fmt)}</div>
         ${atualHtml}
         <div class="pf-frase">${m.frase}</div>
       </div>`;
@@ -894,7 +908,7 @@ function montar(root, d) {
     // do Yahoo do mesmo jeito - Pago só é fallback pra ticker SEM dados_fixos oficiais calculados.
     const temFixosOficiaisTopo = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
     const divDeclaradoTopo = temFixosOficiaisTopo ? d.dadosFixos.dividendo12m : null;
-    const dividendoDyTopo = temFixosOficiaisTopo ? divDeclaradoTopo : d.dividendo;
+    const dividendoDyTopo = temFixosOficiaisTopo && !d.dadosFixos.dividendoForaDaFonte ? divDeclaradoTopo : d.dividendo;
     const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
@@ -2125,7 +2139,9 @@ function montar(root, d) {
   const divDeclarado = temFixosOficiais ? d.dadosFixos.dividendo12m : null;
   // órgão do dado oficial: SEC (EUA) ou CVM (B3) - antes o texto dizia "CVM" fixo até para a NVDA
   const orgao = temFixosOficiais && /SEC/.test(d.dadosFixos.fonteOficial || '') ? 'SEC' : 'CVM';
-  const dividendoDy = temFixosOficiais ? divDeclarado : d.dividendo;
+  // exceção (23/12/2026): registro das tabelas ITR/DFP da CVM, que não têm dividendo por ação - lá a fonte não diz nada
+  // sobre dividendo (diferente do BPAC11), e o Payout também não existe, então o Pago continua valendo
+  const dividendoDy = temFixosOficiais && !d.dadosFixos.dividendoForaDaFonte ? divDeclarado : d.dividendo;
   const dyPago = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
   const dy = tem(dividendoDy) && d.preco ? dividendoDy / d.preco * 100 : null;
   const naoPagadora = tem(dyPago) && dyPago < 0.5;
@@ -2233,6 +2249,12 @@ function montar(root, d) {
     // base contábil que o resto da tela (achado do usuário com INBR32, 05/12/2026).
     const lpaConfirmadoCvm = d.lpaSec && d.lpaSec.status === 'ok';
     const avisoFonteLpa = !lpaConfirmadoCvm && d.lpaFonte ? `Fonte: ${d.lpaFonte} - não é o TTM contábil` : '';
+    // período do lucro à vista; se o LPA já tem um trimestre mais novo que o lucro, diz isso (caso MU, 23/12/2026)
+    const lucroAte = temDF ? DF.lucroAte : null;
+    const triLpa = lpaConfirmadoCvm && (d.lpaSec.trimestres || []).slice(-1)[0];
+    const diaNum = s => (/^\d{2}\/\d{2}\/\d{4}$/.test(s || '') ? +s.split('/').reverse().join('') : null);
+    const lpaMaisNovo = triLpa && diaNum(lucroAte) && diaNum(triLpa.fim) > diaNum(lucroAte) ? triLpa.fim : null;
+    const subLucro = `declarado na ${orgao}${lucroAte ? ` · até ${lucroAte}` : ''}${lpaMaisNovo ? ` (o LPA já vai até ${lpaMaisNovo})` : ''}`;
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
       c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
@@ -2240,7 +2262,7 @@ function montar(root, d) {
       c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'contábil, últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
-      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, `declarado na ${orgao}`, `Lucro líquido total da empresa nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
+      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, subLucro, `Lucro líquido total da empresa nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
     ];
     const cartoesExtra = [
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
