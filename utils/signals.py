@@ -264,8 +264,8 @@ def avaliar_fundamentos(*, lucro_caindo: bool | None, lucro_trimestres_seguidos:
     exige ROE caindo e abaixo de 10% por 2+ trimestres) nunca dispara enquanto isso não existir.
     Lucro e dividendo já usam dado real (últimos 4 trimestres de `utils/contabil_br.json` /
     `utils/contabil_sec.json` e `utils/dados_fixos.json` - ver `tela.dados._fundamentos_selo`),
-    comparando os 2 trimestres mais recentes contra os 2 anteriores (o máximo que os 4 trimestres
-    guardados permitem) - mais simples que "mesmo trimestre do ano anterior", mas real, não None.
+    comparando os 2 trimestres mais recentes contra os 2 anteriores; o lucro dos EUA compara com os
+    mesmos 2 trimestres do ano anterior (23/12/2026, `tela.alerta_fundamentos._lucro_ano_a_ano`).
     """
     if lucro_caindo is None:
         return None

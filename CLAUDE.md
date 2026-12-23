@@ -290,6 +290,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 ### 3.10 Selo de Fundamentos
 - 3 critérios: Lucro (contábil), ROE e Dividendo. Compara 2 trimestres mais recentes vs 2 anteriores.
+  Lucro dos EUA (23/12/2026, pedido do usuário): os 2 mais recentes vs os MESMOS 2 do ano anterior
+  (`trimestres_anteriores`), para sazonalidade não virar alarme falso; sem esse histórico, sem aviso de lucro.
 - 1 ruim: "Observar: [motivo]"; 2: "Fundamentos em alerta"; 3 por 2+ trimestres: "Fundamentos deteriorados".
 - Sem dado de um critério: "ROE: sem dado" (nunca "em queda" sem dado). Nível 3 exige ROE real.
 - Bloco "Por que está em alerta?" mostra só os critérios que realmente dispararam, com os mesmos

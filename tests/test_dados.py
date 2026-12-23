@@ -596,7 +596,9 @@ def test_fundamentos_selo_eua_usa_lpa_direto_do_trimestre():
     diferente."""
     trimestres = [{"fim": f, "lpa": v} for f, v in zip(
         ["30/09/2025", "31/12/2025", "31/03/2026", "30/06/2026"], [3.0, 2.8, 1.5, 1.2])]
-    lpa_sec = {"status": "ok", "trimestres": trimestres}
+    antes = [{"fim": f, "lpa": v} for f, v in zip(
+        ["30/09/2024", "31/12/2024", "31/03/2025", "30/06/2025"], [3.1, 2.9, 2.0, 1.9])]
+    lpa_sec = {"status": "ok", "trimestres": trimestres, "trimestres_anteriores": antes}
     s = _fundamentos_selo(lpa_sec, None)
     assert s is not None and s["nivel"] == 1 and s["titulo"] == "Observar: Lucro em queda"
     # 28/11/2026 (bug achado com AAPL real): EUA é LPA por ação, não lucro total - a prova precisa

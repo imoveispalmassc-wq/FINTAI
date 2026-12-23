@@ -679,7 +679,7 @@ function montar(root, d) {
       return `<div class="pf-item">
         <div class="pf-titulo">${m.tituloCurto}</div>
         <div class="pf-barras">${cols}</div>
-        <div class="pf-soma">${fmt(m.somaAntes, m.moeda)} (2 primeiros) → ${fmt(m.somaDepois, m.moeda)} (2 últimos)</div>
+        <div class="pf-soma">${fmt(m.somaAntes, m.moeda)} (${m.anoAnterior ? 'mesmos 2 trimestres do ano anterior' : '2 primeiros'}) → ${fmt(m.somaDepois, m.moeda)} (2 últimos)</div>
         ${atualHtml}
         <div class="pf-frase">${m.frase}</div>
       </div>`;
