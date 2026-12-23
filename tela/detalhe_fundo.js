@@ -69,7 +69,9 @@ function montar(root, d) {
   const divDeclarado = temFixosOficiais ? d.dadosFixos.dividendo12m : null;
   // órgão do dado oficial: SEC (EUA) ou CVM (B3) - antes o texto dizia "CVM" fixo até para a NVDA
   const orgao = temFixosOficiais && /SEC/.test(d.dadosFixos.fonteOficial || '') ? 'SEC' : 'CVM';
-  const dividendoDy = temFixosOficiais ? divDeclarado : d.dividendo;
+  // exceção (23/12/2026): registro das tabelas ITR/DFP da CVM, que não têm dividendo por ação - lá a fonte não diz nada
+  // sobre dividendo (diferente do BPAC11), e o Payout também não existe, então o Pago continua valendo
+  const dividendoDy = temFixosOficiais && !d.dadosFixos.dividendoForaDaFonte ? divDeclarado : d.dividendo;
   const dyPago = tem(d.dividendo) && d.preco ? d.dividendo / d.preco * 100 : null;
   const dy = tem(dividendoDy) && d.preco ? dividendoDy / d.preco * 100 : null;
   const naoPagadora = tem(dyPago) && dyPago < 0.5;

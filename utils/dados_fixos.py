@@ -759,6 +759,11 @@ def _data_mais_recente(ticker: str, hoje: dt.date) -> str | None:
     return _data_mais_recente_br(ticker, hoje) if eh_br(ticker) else _data_mais_recente_eua(ticker, hoje)
 
 
+def sem_busca_na_tela(ticker: str, hoje: dt.date) -> dict:
+    """B3 sem dado salvo: a tela não lê PDF na hora (2 min). Quem preenche é o robô `utils/fixos_cvm.py`."""
+    return {"status": "nao_encontrado", "motivo": "ainda sem dados oficiais salvos (robô das tabelas ITR/DFP da CVM)"}
+
+
 def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimestrais: list[float] | None = None,
          buscar_br=buscar_fixos_br, buscar_eua=buscar_fixos_eua,
          verificar_novo: bool = True, buscar_data_mais_recente=None, tabela: dict | None = None) -> dict:
@@ -773,15 +778,15 @@ def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimest
     salvo = tab.get(ch)
     aviso = None
     if salvo is None:
-        novo = (buscar_br if eh_br(ticker) else buscar_eua)(ticker, hoje)
+        novo = (buscar_br if eh_br(ticker) else buscar_eua)(ch, hoje)      # a CVM não conhece o sufixo ".SA"
         if novo.get("status") != "ok":
             return {"status": "nao_encontrado", "mensagem": MENSAGEM_NAO_ENCONTRADO, "motivo": novo.get("motivo"), "ticker": ch}
         salvo = {k: v for k, v in novo.items() if k != "status"}
         tab[ch] = salvo
         if tabela is None:
             _gravar(tab)
-    elif verificar_novo:
-        buscar_recente = buscar_data_mais_recente or (lambda: _data_mais_recente(ticker, hoje))
+    elif verificar_novo and salvo.get("origem") != "cvm_tabelas":      # esse o próprio robô atualiza
+        buscar_recente = buscar_data_mais_recente or (lambda: _data_mais_recente(ch, hoje))
         try:
             recente = buscar_recente()
         except Exception as e:  # noqa: BLE001 - checagem best-effort; sem ela, só não mostra o aviso

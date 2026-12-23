@@ -42,6 +42,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
+| `utils/fixos_cvm.py` | Robô dos dados fixos da B3 pelas tabelas ITR/DFP da CVM (`fixos-cvm.yml`, por PR), ver 3.9 |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
@@ -270,6 +271,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em
   `utils/dados_fixos.json` (versionado), sob demanda, sem recalcular todo dia.
+- B3 (23/12/2026, `utils/fixos_cvm.py`): a tela nunca lê PDF na hora; o robô preenche `dados_fixos.json` pelas tabelas
+  ITR/DFP da CVM, por PR, e só regrava o que ele mesmo gravou (`origem`). Fora: banco, unit, BDR, operação
+  descontinuada, desdobramento depois do balanço. Linha zerada da controladora = não preenchida (vale o individual),
+  nunca lucro zero. Escala das ações sempre conferida. Dividendo por ação fica vazio (não consta das
+  tabelas) e o DY desses tickers segue sobre o Pago (`dividendoForaDaFonte`), sem Payout.
 - Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria.
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;

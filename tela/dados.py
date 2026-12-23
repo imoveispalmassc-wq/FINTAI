@@ -283,6 +283,8 @@ def dados_fixos_tela(fixos: dict | None, cotacao: float | None, moeda_cotacao: s
         "fonteOficial": fixos.get("fonte_oficial") or "", "dataUltimoBalanco": fixos.get("data_ultimo_balanco") or "",
         "lucro12m": _n(fixos.get("lucro_12m"), 2), "dividendo12m": _n(fixos.get("dividendo_12m"), 4),
         "dividendoMotivo": fixos.get("dividendo_motivo") or "",
+        # tabelas ITR/DFP não trazem dividendo por ação (utils/fixos_cvm.py): o DY segue sobre o Pago, como sem registro
+        "dividendoForaDaFonte": fixos.get("origem") == "cvm_tabelas",
         # Issue #35: patrimônio líquido (valor do balanço, nunca somado) - base de P/VP e ROE
         "patrimonioLiquido": _n(fixos.get("patrimonio_liquido"), 2),
         "patrimonioMotivo": fixos.get("patrimonio_motivo") or "",
