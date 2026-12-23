@@ -315,6 +315,8 @@ function montar(root, d) {
   // "tem dado" quando há card de verdade pra mostrar (mesma condição de BancoAlerta() acima).
   const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.alertaBancario && d.alertaBancario.cards && d.alertaBancario.cards.length ? d.alertaBancario : null };
   function aplicarModo(modo) {
+    // os gráficos nativos (LPA e Retorno) ficam fora daqui: o CSS do app.py os esconde no Quantitativo por este atributo
+    document.documentElement.setAttribute('data-fintai-modo', modo);
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);
       const dado = DADO_DA_SECAO[id];

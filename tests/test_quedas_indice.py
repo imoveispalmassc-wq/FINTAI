@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 
 from tela.montagem_js import js_da_tela
-from tela.quedas_indice import quedas_contra_indice
+from tela.quedas_indice import dias_de_queda_do_indice, quedas_contra_indice
 
 FECHADO = lambda dia: True
 
@@ -73,3 +73,21 @@ def test_quantitativo_nao_repete_blocos_das_outras_abas():
     assert "tendencia: ['graham', 'lynch'], minmax: ['graham'] };" in js
     assert "régua fixa" not in js.lower() and "Média de 200 dias e classificação" not in js
     assert "`Média 200d ${din(sm.mm200)}: preço" in js                 # continua no texto do topo
+
+
+def test_dias_em_que_o_indice_caiu_um_por_cento():
+    h, i = _par(quedas=[(790, -3.0), (795, 2.0), (797, -9.0)])
+    for pos, pct in ((790, -1.0), (793, -0.98), (795, -2.0)):     # 797: só a ação caiu, não entra
+        i.iloc[pos:] *= 1 + pct / 100
+    r = dias_de_queda_do_indice(h, i, FECHADO)
+    assert r["porAno"][0] == {"ano": 2026, "dias": 2, "acao": -0.5, "indice": -1.5, "pior": 1, "subiu": 1}
+    assert [(x["indice"], x["acao"], x["dif"]) for x in r["dias"]] == [(-2.0, 2.0, 4.0), (-1.0, -3.0, -2.0)]
+    assert r["porAno"][1]["dias"] == 0 and r["porAno"][1]["acao"] is None      # sem dia assim: sem média, nunca 0
+    assert dias_de_queda_do_indice(h, None, FECHADO) is None
+
+
+def test_quantitativo_esconde_os_graficos_das_outras_abas():
+    app = open("app.py", encoding="utf-8").read()
+    for bloco in ("lpa_evolucao_bloco_", "retorno_bloco_"):
+        assert f'html[data-fintai-modo="simons"] [class*="st-key-{bloco}"]' in app and f'key=f"{bloco}' in app
+    assert "setAttribute('data-fintai-modo', modo)" in js_da_tela("detalhe_fundo")
