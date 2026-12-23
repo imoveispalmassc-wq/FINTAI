@@ -426,14 +426,17 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
 
     after = None
     if info.get("postMarketPrice") and info.get("postMarketChangePercent") is not None:
-        hora = ""
+        hora, quando = "", None
         try:
             fuso = info.get("exchangeTimezoneName") or "America/New_York"
-            hora = f"{pd.Timestamp(info['postMarketTime'], unit='s', tz='UTC').tz_convert(fuso):%H:%M}"
+            quando = pd.Timestamp(info["postMarketTime"], unit="s", tz="UTC").tz_convert(fuso)
+            hora = f"{quando:%H:%M}"
         except Exception:
             pass
-        after = {"preco": _n(info["postMarketPrice"], 4), "variacao": _n(info["postMarketChangePercent"], 2),
-                 "hora": hora}
+        # after market de um pregão mais novo que o preço da tela não pode aparecer ao lado dele (a % seria de outro preço)
+        if quando is None or quando.date() <= r.data_ultimo.date():
+            after = {"preco": _n(info["postMarketPrice"], 4), "variacao": _n(info["postMarketChangePercent"], 2),
+                     "hora": hora}
 
     series = series_do_grafico(hist, d.get("intraday") or {})
     um_ano = series["1a"]

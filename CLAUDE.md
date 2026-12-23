@@ -140,6 +140,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Validação: mínima 192,59 e máxima 1.255,00 → 511,31 e 936,28.
 - Acompanha o período do gráfico: Hoje/1S/1M/1A = 52 semanas; 5A = 260 semanas; Máx. = todo o histórico.
 
+- Preço do dia (22/12/2026): depois do fechamento o Yahoo manda a barra do dia sem `Close` (EUA e Europa).
+  `calculos.completar_ultimo_pregao` preenche só essa barra, com o preço regular do próprio Yahoo do MESMO dia e
+  dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. After market de pregão mais
+  novo que o preço da tela não aparece. O Comparativo usa o mesmo preço do card.
+
 ### 3.2 Faixa do Conservador (padrão da tela e do Comparativo)
 - Âncora/Teto = preço médio de fechamento semanal do último 1 ano.
 - Faixa inferior até **0,70 × âncora**; Zona neutra até **1,30 × âncora**; Faixa superior acima.

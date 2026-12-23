@@ -198,6 +198,7 @@ def baixar(ticker: str) -> dict:
     d["est_cresc"] = tentar(lambda: tk.growth_estimates)
     for chave, periodo, intervalo in (("hoje", "1d", "5m"), ("1s", "5d", "30m"), ("1m", "1mo", "60m")):
         d["intraday"][chave] = tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
+    d["hist"] = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
     return d
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -215,7 +216,7 @@ def baixar_indice(simbolos: tuple[str, ...]):
     return None, None
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
-    dados = {t: {"preco": None, "variacao": None, "erro": True} for t in tickers}
+    dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}
     if bruto is None or bruto.empty:
         return dados
     multi = isinstance(bruto.columns, pd.MultiIndex)
@@ -226,7 +227,7 @@ def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str,
                 continue
             preco = float(fechamentos.iloc[-1])
             variacao = round((preco / float(fechamentos.iloc[-2]) - 1) * 100, 2) if len(fechamentos) >= 2 else None
-            dados[t] = {"preco": preco, "variacao": variacao, "erro": False}
+            dados[t] = {"preco": preco, "variacao": variacao, "data": fechamentos.index[-1].date(), "erro": False}
         except (KeyError, IndexError, ValueError, TypeError):
             continue
     return dados
@@ -737,6 +738,17 @@ def _zona_comparativo(p: dict) -> tuple:
     return p["decisao"], z.oportunidade_ate, z.cara_acima
 
 
+def _preco_comparativo(p: dict, cot: dict) -> float | None:
+    """Cotação do lote só se for do mesmo pregão do card (ou mais nova): depois do fechamento nos EUA o lote
+    vem com o dia vazio e devolveria o preço do pregão anterior (ver calculos.completar_ultimo_pregao)."""
+    if cot.get("erro", True) or cot.get("preco") is None:
+        return p["preco"]
+    data = cot.get("data")
+    if data is not None and p.get("data") and data < dt.datetime.strptime(p["data"], "%d/%m/%Y").date():
+        return p["preco"]
+    return cot["preco"]
+
+
 def resumo(tickers: list[str]):
     if not tickers:
         return
@@ -745,7 +757,7 @@ def resumo(tickers: list[str]):
         try:
             p = pacote(t, VERSAO_CALCULO)
             cot = cotacoes.get(t, {})
-            preco = cot["preco"] if not cot.get("erro", True) and cot.get("preco") is not None else p["preco"]
+            preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             decisao, oport_ate, cara_acima = _zona_comparativo(p)
             return {
