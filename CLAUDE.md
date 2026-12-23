@@ -152,6 +152,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `calculos.completar_ultimo_pregao` preenche só essa barra, com o preço regular do próprio Yahoo do MESMO dia e
   dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. After market de pregão mais
   novo que o preço da tela não aparece. O Comparativo usa o mesmo preço do card.
+  B3 (23/12/2026): à noite o dia vem zerado ou nem vem. A barra é montada com o preço regular (com o leilão final) + mínima
+  e máxima do gráfico de 5 min, só com os dois do mesmo dia; o último preço dos 5 min nunca vira fechamento da B3.
 
 ### 3.2 Faixa do Conservador (padrão da tela e do Comparativo)
 - Âncora/Teto = preço médio de fechamento semanal do último 1 ano.
