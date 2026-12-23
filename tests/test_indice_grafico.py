@@ -65,3 +65,9 @@ def test_sem_indice_a_linha_some():
 def test_linha_so_no_quantitativo():
     js = js_da_tela("detalhe")
     assert "modo === 'simons' && s.indice" in js
+
+
+def test_10d_troca_volume_por_acao_e_indice_do_dia():
+    js = js_da_tela("detalhe")
+    assert "const dias10 = modo === 'simons' && escala === '10d'" in js
+    assert "if (!dias10) for (let i = 0; i < n; i++)" in js        # volume continua nos outros períodos e modos

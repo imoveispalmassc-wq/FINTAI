@@ -249,6 +249,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 4. Linha do índice no gráfico (23/12/2026, pedido do usuário; só no Quantitativo, `tela.series.indice_nas_series`):
    B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: a linha some. Mostra a variação % do
    índice desde o MESMO começo do período do ticker, na escala do preço (nunca os pontos do índice). Só preço nos dois.
+   No 10D, as barras de volume dão lugar a pares por dia (variação % da ação | do índice, mesma escala, a partir do
+   zero) com o preço de fechamento escrito embaixo. É a exceção pedida pelo usuário à regra de barras da seção 5.1.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".

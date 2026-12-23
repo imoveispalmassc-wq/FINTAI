@@ -31,7 +31,8 @@
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
       const zOportF = zOport, zCaraF = zCara;
-      const eixoW = 58, x0 = 4, x1 = W - eixoW, yTop = 44, yBase = H - 22, volH = 30, yPlot = yBase - volH - 8;
+      const dias10 = modo === 'simons' && escala === '10d';   // barras dia a dia: ação e índice lado a lado
+      const eixoW = 58, x0 = 4, x1 = W - eixoW, yTop = 44, yBase = H - 22, volH = dias10 ? 62 : 30, yPlot = yBase - volH - 8;
       const hi = velas ? s.h.map((v, i) => (tem(v) ? v : s.c[i])) : s.c, lo = velas ? s.l.map((v, i) => (tem(v) ? v : s.c[i])) : s.c;
       // SIMONS: a escala inclui a MM200 e os limites da faixa, como no painel (preço aparece na zona em que está)
       // Crescimento usa a MESMA faixa do Conservador (pedido do usuário, 16/12/2026): mesmas linhas,
@@ -44,7 +45,8 @@
       // SIMONS 10D: espaço livre em cima para o % de cada dia de queda
       const vmax = modo === 'simons' && escala === '10d' ? vmax0 + (vmax0 - vmin) * 0.16 : vmax0, folga = (vmax - vmin) * 0.05 || 1;
       const Y = v => yPlot - (v - (vmin - folga)) / (vmax - vmin + 2 * folga) * (yPlot - yTop);
-      const X = i => x0 + (x1 - x0) * (n === 1 ? 0 : i / (n - 1));
+      const margem = dias10 ? 13 : 0;   // no 10D sobra meia coluna de cada lado para o fechamento caber embaixo
+      const X = i => x0 + margem + (x1 - x0 - 2 * margem) * (n === 1 ? 0 : i / (n - 1));
       ctx.font = '11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
 
       // eixo Y
@@ -56,10 +58,27 @@
         if (modo !== 'simons' && Math.abs(y - yPreco) > 13) { ctx.fillStyle = css('--suave'); ctx.fillText(f(v), x1 + 7, y); }
       }
 
+      // 10D do Quantitativo: variação de cada dia, ação e índice na mesma escala, e o fechamento escrito embaixo
+      if (dias10) {
+        const varDe = (a, i) => (a && i && tem(a[i]) && tem(a[i - 1]) ? (a[i] / a[i - 1] - 1) * 100 : null);
+        const col = X(1) - X(0), larg = Math.max(3, Math.min(14, col * 0.36)), yPreco10 = yBase - 5, area = volH - 16;
+        const pares = s.c.map((_, i) => [varDe(s.c, i), varDe(ind, i)]), vs = pares.flat().filter(tem);
+        const topo = Math.max(0, ...vs), fundo = Math.min(0, ...vs), px = area / ((topo - fundo) || 1), yZero = yBase - volH + topo * px;
+        ctx.strokeStyle = '#8c99b066'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, yZero); ctx.lineTo(x1, yZero); ctx.stroke();
+        pares.forEach(([a, b], i) => {
+          const barra = (v, x, c) => { if (!tem(v)) return; const h = Math.max(1, Math.abs(v) * px); ctx.fillStyle = c; ctx.fillRect(x, v >= 0 ? yZero - h : yZero, larg, h); };
+          barra(a, tem(b) ? X(i) - larg - 0.5 : X(i) - larg / 2, css('--azul')); barra(b, X(i) + 0.5, COR_INDICE);
+        });
+        ctx.font = '8.5px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = css('--texto');
+        const casas = s.c.some(v => ctx.measureText(f(v)).width > col - 1) ? 0 : 2;   // preço longo: sem centavos, para não encostar
+        s.c.forEach((v, i) => ctx.fillText(f(v, casas), X(i), yPreco10));
+        ctx.font = '11px Inter, system-ui, sans-serif';
+      }
+
       // volume
       const vm = Math.max(...s.v, 1), bw = Math.max(1, (x1 - x0) / n * 0.6);
       ctx.fillStyle = '#8c99b040';
-      for (let i = 0; i < n; i++) { if (i / (n - 1) > prog) break; const h = s.v[i] / vm * volH; ctx.fillRect(X(i) - bw / 2, yBase - h, bw, h); }
+      if (!dias10) for (let i = 0; i < n; i++) { if (i / (n - 1) > prog) break; const h = s.v[i] / vm * volH; ctx.fillRect(X(i) - bw / 2, yBase - h, bw, h); }
 
       // preço
       ctx.save(); ctx.beginPath(); ctx.rect(x0 - 2, 0, (x1 - x0) * prog + 4, H); ctx.clip();
@@ -74,7 +93,7 @@
       } else {
         ctx.beginPath(); s.c.forEach((c, i) => (i ? ctx.lineTo(X(i), Y(c)) : ctx.moveTo(X(i), Y(c))));
         ctx.strokeStyle = css('--azul'); ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
-        ctx.lineTo(x1, yPlot); ctx.lineTo(x0, yPlot); ctx.closePath();
+        ctx.lineTo(X(n - 1), yPlot); ctx.lineTo(X(0), yPlot); ctx.closePath();
         const g = ctx.createLinearGradient(0, yTop, 0, yPlot); g.addColorStop(0, '#5b8def55'); g.addColorStop(1, '#5b8def00');
         ctx.fillStyle = g; ctx.fill();
       }
@@ -289,7 +308,8 @@
           legL.push([d.ticker, css('--azul')], [`${d.indiceGrafico}${tem(ult) ? ` <b style="color:${cor(ult)}">${sinal(ult, s.casas ?? 2)}</b>` : ''}`, COR_INDICE]);
         }
         elLeg.innerHTML = legL.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')
-          + (ind ? '<span>O índice sai do mesmo ponto do preço, em %.</span>' : '');
+          + (ind ? '<span>O índice sai do mesmo ponto do preço, em %.</span>' : '')
+          + (dias10 ? '<span>Barras: variação de cada dia. Embaixo: o preço de fechamento.</span>' : '');
       }
 
       // modo Simons, passos 1 e 2: MM200 e limites da faixa, iguais ao painel; valores no eixo da direita
@@ -342,7 +362,7 @@
 
       // toque: cursor e balão com a variação
       if (toque !== null) {
-        const i = Math.max(0, Math.min(n - 1, Math.round((toque - x0) / (x1 - x0) * (n - 1)))), x = X(i), y = Y(s.c[i]);
+        const i = Math.max(0, Math.min(n - 1, Math.round((toque - x0 - margem) / (x1 - x0 - 2 * margem) * (n - 1)))), x = X(i), y = Y(s.c[i]);
         ctx.strokeStyle = '#8c99b099'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, yTop - 6); ctx.lineTo(x, yBase); ctx.stroke();
         ctx.fillStyle = css('--texto'); ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
         ctx.strokeStyle = css('--azul'); ctx.lineWidth = 2; ctx.stroke();
