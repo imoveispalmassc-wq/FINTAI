@@ -113,3 +113,42 @@ def test_regra_nova_refaz_cada_ticker_uma_vez():
     velho = {"ticker": "KLAC", "status": "SEM_NOVO_DOCUMENTO"}
     assert ttm._precisa_recalcular(velho, []) and not ttm._precisa_recalcular({**velho, "regra_ttm": ttm.REGRA_TTM}, [])
     assert not ttm._precisa_recalcular({"ticker": "PETR4", "status": "SEM_NOVO_DOCUMENTO"}, [])
+
+
+# ------------------------------------------------ operações contínuas reapresentadas pela metade (HON, números da SEC)
+TRI = [("2025-07-01", "2025-09-30"), ("2025-10-01", "2025-12-31"), ("2026-01-01", "2026-03-31"), ("2026-04-01", "2026-06-30"), ("2026-07-01", "2026-09-30")]
+HON_CONT = [f("2025-01-01", "2025-12-31", 6.94, "10-K", "2026-02-17"), f(*TRI[1], -0.15, "10-K", "2026-02-17"),
+            f(*TRI[2], 1.29, "10-Q", "2026-04-23"), f(*TRI[3], 17.83, "10-Q", "2026-07-23"), f("2026-01-01", "2026-06-30", 20.39, "10-Q", "2026-07-23"),
+            f(*TRI[4], 2.40, "10-Q", "2026-10-22"), f("2026-01-01", "2026-09-30", 19.19, "10-Q", "2026-10-22")]
+HON_TOTAL = [f(*TRI[0], 2.86, "10-Q", "2025-10-23"), f(*TRI[0], 5.71, "10-Q", "2026-10-22"), f(*TRI[1], -0.18, "10-K", "2026-02-17"),
+             f(*TRI[2], 1.29, "10-Q", "2026-04-23"), f(*TRI[3], 17.83, "10-Q", "2026-07-23"), f(*TRI[4], 2.08, "10-Q", "2026-10-22"),
+             f("2026-01-01", "2026-09-30", 22.46, "10-Q", "2026-10-22"), f("2025-04-01", "2025-06-30", 2.45, "10-Q", "2025-07-24"),
+             f("2025-04-01", "2025-06-30", 4.9, "10-Q", "2026-07-23")]
+HON_ACOES = [f("2025-04-01", "2025-06-30", 640_000_000, "10-Q", "2025-07-24"), f("2025-04-01", "2025-06-30", 320_000_000, "10-Q", "2026-07-23"),
+             f(*TRI[0], 638_000_000, "10-Q", "2025-10-23"), f(*TRI[0], 319_000_000, "10-Q", "2026-10-22")]
+HON_LUCRO = [f(*TRI[0], 1_825e6, "10-Q", "2025-10-23"), f(*TRI[1], -115e6, "10-K", "2026-02-17"), f(*TRI[2], 821e6, "10-Q", "2026-04-23"),
+             f(*TRI[3], 5_682e6, "10-Q", "2026-07-23"), f(*TRI[4], 664e6, "10-Q", "2026-10-22")]
+
+
+def test_continuas_pela_metade_usa_lucro_e_lpa_totais_nos_dois_robos():
+    r = _rede(HON_TOTAL, HON_ACOES, HON_LUCRO, {ttm.TAGS_LPA_CONTINUAS[0]: ("USD/shares", HON_CONT)})
+    assert r["lucro_ttm"] == 7_052_000_000 and r["lpa_ttm"] == pytest.approx(22.13) and "totais" in r["nota_continuas"]
+    assert not r.get("tem_descontinuadas") and r["status"] == "ATUALIZADO"
+    assert r["lucro_ttm"] / r["lpa_ttm"] == pytest.approx(319e6, rel=0.01)          # bate com as ações da empresa
+    fatos = _fatos(HON_TOTAL, HON_ACOES)
+    fatos["facts"]["us-gaap"][fg.TAG_LPA_CONTINUAS] = {"units": {"USD/shares": HON_CONT}}
+    app = fg.lpa_ttm_sec(fatos, dt.date(2026, 12, 23))
+    assert app["lpa_12m"] == pytest.approx(22.13) and not app.get("tem_descontinuadas")
+
+
+def test_continuas_coerentes_seguem_a_regra_de_sempre():
+    bom = [x for x in HON_CONT if x["end"] != "2026-09-30" or x["start"] != "2026-01-01"] + [f("2026-01-01", "2026-09-30", 22.80, "10-Q", "2026-10-22")]
+    fins = [b for _a, b in TRI[1:]]
+    na_base = ba.lpa_na_base_atual(bom, HON_ACOES)                                  # sem LPA que confirme, fica como veio
+    assert not ba.continuas_misturadas([{**x, "val": 2.58} if x["start"] == "2026-01-01" and x["end"] == "2026-03-31" else x for x in na_base], fins)
+
+
+def test_ano_reapresentado_depois_do_10k_tambem_mistura():
+    fatos = [f("2025-01-01", "2025-12-31", 8.0, "10-K", "2026-02-17"), f(*TRI[0], 2.0, "10-Q", "2025-10-23"), f(*TRI[0], 1.2, "10-Q", "2026-10-22")]
+    assert ba.continuas_misturadas(fatos, [b for _a, b in TRI[1:]])
+    assert not ba.continuas_misturadas(fatos[:2] + [f(*TRI[0], 2.01, "10-Q", "2026-10-22")], [b for _a, b in TRI[1:]])

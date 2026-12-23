@@ -10,6 +10,8 @@ média de ações (KLAC 132 mi -> 1.320 mi). A quantidade é exata; o LPA vem ar
 """
 from __future__ import annotations
 
+import datetime as dt
+
 TAGS_ACOES = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
 # só relatório periódico: DEF 14A repete o lucro do ano em milhões (ANET, 3.511 em vez de 3.511.400.000)
 FORMS_PERIODICOS = ("10-Q", "10-K", "20-F", "40-F", "6-K")
@@ -93,3 +95,32 @@ def versao_da_epoca(versoes: list[dict], filed: str) -> dict | None:
     ordem = sorted(versoes, key=lambda f: str(f.get("filed", "")))
     antes = [f for f in ordem if str(f.get("filed", "")) <= str(filed)]
     return antes[-1] if antes else ordem[-1]
+
+
+def _difere(a: float, b: float) -> bool:
+    """Mais que arredondamento e troca da média de ações: 3% e 5 centavos."""
+    return abs(a - b) > max(0.05, 0.03 * max(abs(a), abs(b)))
+
+
+def continuas_misturadas(fatos: list[dict], fins: list[str]) -> bool:
+    """LPA de operações contínuas com só parte dos trimestres reapresentada: a soma junta empresas diferentes.
+
+    Caso real (HON, 23/12/2026): depois de separar negócios, o 10-Q do 3º tri trouxe 9 meses de 19,19, mas os trimestres
+    publicados somam 22,81. `fatos` já na base atual de ações; `fins` = fim (AAAA-MM-DD) dos 4 trimestres da janela."""
+    vs = _versoes(fatos)
+    dur = lambda k: (dt.date.fromisoformat(k[1]) - dt.date.fromisoformat(k[0])).days
+    if any(fim == fins[-1] and 350 <= dur((ini, fim)) <= 380 for ini, fim in vs):
+        return False                                  # ano fiscal completo: vale o anual do 10-K, não a soma
+    tri = {k: v[-1][1] for k, v in vs.items() if 80 <= dur(k) <= 100 and k[1] in fins}
+    for k, v in vs.items():
+        if k[1] in fins and 170 <= dur(k) <= 285:     # acumulado do ano x soma dos trimestres dele
+            dentro = [x for (ini, fim), x in tri.items() if ini >= k[0] and fim <= k[1]]
+            if len(dentro) == round(dur(k) / 91) and _difere(sum(dentro), v[-1][1]):
+                return True
+    for (ini, fim), v in vs.items():
+        if fim in fins and 350 <= dur((ini, fim)) <= 380:     # 4º tri vem deste ano: ele foi reapresentado depois?
+            for k, w in vs.items():
+                epoca = [x for f, x in w if f <= v[-1][0]]
+                if k != (ini, fim) and k[0] >= ini and k[1] <= fim and epoca and w[-1][0] > v[-1][0] and _difere(epoca[-1], w[-1][1]):
+                    return True
+    return False

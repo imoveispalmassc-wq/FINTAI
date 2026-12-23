@@ -1622,6 +1622,9 @@ def lpa_ttm_sec(fatos: dict, hoje: dt.date, ticker: str | None = None, extra_tot
     cont = _ttm_tag_sec(fatos, hoje, TAG_LPA_CONTINUAS, q4_rel)
     if cont.get("status") == "ok" and total.get("status") == "ok" \
             and [t["fim"] for t in cont["trimestres"]] == [t["fim"] for t in total["trimestres"]]:
+        fins = [f"{_data(t['fim']):%Y-%m-%d}" for t in cont["trimestres"]]
+        if base_acoes.continuas_misturadas(_fatos_tag(fatos, TAG_LPA_CONTINUAS, "USD/shares"), fins):
+            return {**total, "nota": "Operações contínuas reapresentadas só em parte dos trimestres: LPA total (GAAP)."}
         if abs(cont["lpa_12m"] - total["lpa_12m"]) >= 0.005:
             return {**cont, "tem_descontinuadas": True, "lpa_12m_total": total["lpa_12m"],
                     "fonte": "SEC 10-Q/10-K, lucro por ação diluído de operações contínuas (GAAP)",
