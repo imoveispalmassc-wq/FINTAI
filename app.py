@@ -34,6 +34,7 @@ import utils.contabil_br_leitura
 import utils.banco_biblioteca
 import utils.benchmarks
 import utils.dados_fixos
+import utils.fechamentos
 import utils.fetch_guidance
 import utils.formato
 import utils.guidance_padroes
@@ -52,7 +53,7 @@ for _modulo in (utils.isolamento, utils.formato, utils.banco, utils.biblioteca, 
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
-                components.retorno_chart, calculos, tela.series, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -174,13 +175,30 @@ def _linha(df, nomes):
                 return s.sort_index().astype(float)
     return None
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def _fechamentos_salvos(ticker: str) -> dict | None:
+    return utils.fechamentos.ler_salvo(ticker)      # falha de rede levanta exceção: não fica guardada no cache
+
+def fechamentos_salvos(ticker: str) -> dict | None:
+    try:
+        return _fechamentos_salvos(ticker)
+    except Exception:
+        return None
+
 @st.cache_data(ttl=60, show_spinner=False)
 def baixar(ticker: str) -> dict:
     tk = yf.Ticker(ticker)
-    hist = tk.history(period="max", interval="1d", auto_adjust=False)
-    if hist is None or hist.empty:
-        raise ValueError(f"Não encontrei dados para {ticker}. Confira o código.")
-    d = {"hist": hist, "info": {}, "lpa_tri": None, "lucro_tri": None, "lpa_anual": None, "intraday": {},
+    try:
+        hist = tk.history(period="max", interval="1d", auto_adjust=False)
+    except Exception:
+        hist = None
+    salvo = fechamentos_salvos(ticker) if utils.fechamentos.precisa_da_biblioteca(hist) else None
+    sem_yahoo = hist is None or hist.empty
+    if sem_yahoo:
+        hist = utils.fechamentos.para_df(salvo)
+        if hist.empty:
+            raise ValueError(f"Não encontrei dados para {ticker}. Confira o código.")
+    d = {"hist": hist, "so_biblioteca": sem_yahoo, "info": {}, "lpa_tri": None, "lucro_tri": None, "lpa_anual": None, "intraday": {},
          "receita_anual": None, "receita_tri": None, "est_lucro": None, "est_receita": None, "est_cresc": None}
     def tentar(funcao):
         try:
@@ -198,7 +216,13 @@ def baixar(ticker: str) -> dict:
     d["est_cresc"] = tentar(lambda: tk.growth_estimates)
     for chave, periodo, intervalo in (("hoje", "1d", "5m"), ("1s", "5d", "30m"), ("1m", "1mo", "60m")):
         d["intraday"][chave] = tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
-    d["hist"] = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
+    if not d["info"] and salvo is None:
+        salvo = fechamentos_salvos(ticker)
+    if not d["info"]:                 # Yahoo sem a ficha: nome, bolsa, moeda e setor salvos (nenhum número)
+        d["info"] = dict((salvo or {}).get("cadastro") or {})
+    if not sem_yahoo:
+        hist = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
+        d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"))
     return d
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -213,6 +237,10 @@ def baixar_indice(simbolos: tuple[str, ...]):
                 return c, s
         except Exception:
             continue
+    for s in simbolos:                # Yahoo fora: fechamentos salvos do índice
+        df = utils.fechamentos.para_df(fechamentos_salvos(s))
+        if not df.empty:
+            return df["Close"].tz_localize(None), s
     return None, None
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
@@ -254,7 +282,7 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
 
 VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
-    utils.percentile, utils.formato, utils.banco)) + open(__file__, "rb").read()).hexdigest()[:10]
+    utils.percentile, utils.formato, utils.banco, utils.fechamentos)) + open(__file__, "rb").read()).hexdigest()[:10]
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def brasil(dia: str, versao: str = "") -> dict:
@@ -440,7 +468,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "cardFuturo": tela.dados.com_proximo_resultado(
                     tela.dados.card_futuro(dados["outlookTrimestral"], dados.get("lpaSec"),
                                            dados.get("preco"), dados.get("pl"), dados.get("lpaFonte")), curto(ticker))}
-    dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados)}
+    dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados), "soBiblioteca": bool(d.get("so_biblioteca"))}
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}
     # Bloco "Alerta + Cards" (utils/banco_biblioteca.py): independente do Bloco Banco acima (lê só
@@ -711,6 +739,9 @@ def painel(ticker: str):
     with st.spinner(f"Buscando {ticker}..."):
         dados = pacote(ticker, VERSAO_CALCULO)
     barra_de_acoes(ticker)
+    if dados.get("soBiblioteca"):
+        st.info(f"O Yahoo Finance não respondeu agora. Preço de fechamento salvo em {dados['data']}.",
+                icon=":material/history:")
     aviso = aviso_guidance_pendente(ticker)
     if aviso:
         dados = {**dados, "avisoGuidanceAnual": aviso}

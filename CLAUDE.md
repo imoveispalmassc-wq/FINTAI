@@ -41,6 +41,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
+| `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
@@ -450,6 +451,13 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   seguidas é pulado no resto do passo, e cada passo do workflow tem `timeout-minutes` (a soma cabe no do job). Toda
   falha vai ao "Relatório da rodada" (`isolamento.falha`), junto do que foi lido no RI e na SEC para as datas. Etapa
   interrompida nunca grava valor pela metade nem marca documento como visto.
+
+- **Biblioteca de fechamentos (22/12/2026, `utils/fechamentos.py`, `fechamentos.yml`)**: grava sozinha, SÓ no ramo
+  `dados-fechamentos` (autorizado pelo usuário; nunca na `main`), 5 anos + o dia de cada ticker acompanhado e dos
+  índices. Fonte: Yahoo. Não entra dia sem fechamento, zerado ou fora da mínima/máxima; pregão aberto não entra; o dia
+  gravado à noite é provisório até a rodada da manhã. Fechamento confirmado nunca é trocado (diferença > 0,5% vai ao
+  relatório); variação > 60% espera o pregão seguinte; desdobramento só regrava se bater com o fator. No app, o Yahoo
+  continua sendo a fonte; a biblioteca só entra quando ele falha ou manda barra ruim, sempre com a data na tela.
 
 ### 6.1 Revisão cruzada: um revisa o outro, no final um decide
 
