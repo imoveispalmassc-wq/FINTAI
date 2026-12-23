@@ -86,6 +86,18 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .legenda-zonas { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 10px; }
 .legenda-zonas span { display: flex; align-items: center; gap: 5px; color: var(--suave); font-size: 11.5px; }
 .legenda-zonas i { width: 8px; height: 8px; border-radius: 2px; flex: none; }
+.comp-indice { margin-top: 16px; }
+.comp-indice h3 { margin: 0; font-size: 15px; }
+.comp-indice .nota { margin: 4px 0 0; color: var(--suave); font-size: 11.5px; }
+.comp-indice .tres { display: flex; justify-content: space-between; gap: 8px 14px; flex-wrap: wrap; margin: 12px 0 10px; }
+.comp-indice .tres span { display: flex; align-items: center; gap: 5px; color: var(--suave); font-size: 11.5px; }
+.comp-indice .tres i { width: 8px; height: 8px; border-radius: 2px; }
+.comp-indice .tres b { display: block; margin-top: 2px; font-size: 15px; white-space: nowrap; }
+.comp-indice svg { display: block; max-width: 100%; }
+.comp-indice table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
+.comp-indice th { color: var(--suave); font-weight: 500; font-size: 11px; }
+.comp-indice th, .comp-indice td { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--borda); }
+.comp-indice th:first-child, .comp-indice td:first-child { text-align: left; }
 
 /* seções */
 .sec { margin-top: 30px; }
@@ -221,7 +233,7 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .st { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
 .st.bom { background: #2fbf8a26; color: var(--verde); } .st.ruim { background: #f06a6a26; color: var(--vermelho); }
 .st.neutro { background: var(--claro); color: var(--tinta); }
-.vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 10px; }
+.vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 14px; flex-wrap: wrap; margin: 12px 0 10px; }
 .vals span { display: block; color: var(--suave); font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; }
 .vals b { font-size: 16px; }
 .lista-v { margin: 12px 0 10px; display: grid; gap: 6px; }

@@ -62,12 +62,11 @@ def test_sem_indice_a_linha_some():
     assert "indice" not in indice_nas_series(antes, acao, novo, {})["1a"]
 
 
-def test_linha_so_no_quantitativo():
+def test_indice_fica_no_bloco_proprio_e_so_no_quantitativo():
     js = js_da_tela("detalhe")
-    assert "modo === 'simons' && s.indice" in js
+    assert "if (modo !== 'simons' || !idx || !tem(idx[n - 1])) { cx.innerHTML = ''; return; }" in js
+    assert "indiceDe" not in js and "dias10" not in js                       # o gráfico de preço não desenha o índice
 
 
-def test_10d_troca_volume_por_acao_e_indice_do_dia():
-    js = js_da_tela("detalhe")
-    assert "const dias10 = modo === 'simons' && escala === '10d'" in js
-    assert "if (!dias10) for (let i = 0; i < n; i++)" in js        # volume continua nos outros períodos e modos
+def test_tabela_por_dia_so_no_10d():
+    assert "escala !== '10d' ? '' : `<table" in js_da_tela("detalhe")
