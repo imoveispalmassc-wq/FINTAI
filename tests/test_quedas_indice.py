@@ -70,5 +70,5 @@ def test_so_no_quantitativo():
 def test_quantitativo_nao_repete_blocos_das_outras_abas():
     js = js_da_tela("detalhe")
     assert "tendencia: ['graham', 'lynch'], minmax: ['graham'] };" in js
-    assert "Régua fixa" not in js and "Média de 200 dias e classificação" not in js
+    assert "régua fixa" not in js.lower() and "Média de 200 dias e classificação" not in js
     assert "`Média 200d ${din(sm.mm200)}: preço" in js                 # continua no texto do topo
