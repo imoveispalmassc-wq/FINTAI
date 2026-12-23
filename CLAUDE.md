@@ -325,6 +325,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Guidance TRIMESTRAL (EUA) é só informativo, em card separado; nunca entra no P/L.
 - Projeção do início do ano (`utils/guidance_inicial.json`) é gravada uma única vez e nunca sobrescrita.
 - Fila pública: ticker novo fora da lista abre Issue "Fila: TICKER"; o app nunca grava arquivo.
+  Limite em 24 h (23/12/2026, `utils/fila_github.py`): 5 tickers novos por pessoa e 20 no total. Ticker já na fila não
+  conta de novo no total. O endereço de rede só fica embaralhado na memória do app, nunca em Issue, arquivo ou log.
 - **Lista ampliada (15/12/2026):** ticker com `desde` em `utils/empresas_codigos.json` entrou no
   acompanhamento nessa data. Documento oficial ANTERIOR a ela nunca vira PR, aviso nem projeção
   inicial (`segurar_retroativo`): só fica como visto. Código CVM/CIK nunca se repete entre tickers
