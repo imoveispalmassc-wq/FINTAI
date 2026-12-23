@@ -246,10 +246,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 2. Classificação pela Faixa de 52 semanas + MM200.
 3. Dias de queda desde o topo (últimos 10 pregões) → etapas (na tela, "Etapa N de 3") só na Faixa inferior:
    2-3 dias 1/3, 4-6 dias 2/3, 7+ 3/3. Abaixo da MM200 com média caindo: 4-6 dias 1/3, 7+ 2/3,
-   última parte só com preço acima da MM200 ou média parando de cair.
+   última parte só com preço acima da MM200 ou média parando de cair. Fora da tela desde 23/12/2026 (pedido do usuário):
+   o cálculo continua em `utils/simons.py`.
 
 4. Bloco "TICKER x ÍNDICE" (23/12/2026, pedido do usuário; só no Quantitativo, `tela.series.indice_nas_series`), no lugar
-   do gráfico de preço (que só volta sem índice); dias de queda ficam no "Movimento curto".
+   do gráfico de preço (que só volta sem índice).
    Limpeza (23/12/2026, pedido do usuário): MM200 e classificação só no texto do topo; "Tendência", "Mínima e máxima"
    e a régua fixa não aparecem no Quantitativo.
    B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
@@ -263,8 +264,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
 6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias por
    ano, média simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado, datas e
-   médias de cada ano. Ordem da aba: preço e classificação, comparativo, item 5, item 6, "Movimento curto" (só os dias de
-   queda; o quadro do dia seguinte saiu em 23/12/2026, a pedido do usuário).
+   médias de cada ano. Ordem da aba: preço e classificação, comparativo, item 5, item 6, item 7 (o quadro do dia seguinte e o
+   "Movimento curto" saíram em 23/12/2026, a pedido do usuário).
+7. Bloco "Queda desde o topo" (23/12/2026, pedido do usuário, mesmo módulo): distância de hoje até o maior FECHAMENTO de 52
+   semanas, ação e índice, e a maior queda do topo ao fundo dentro de cada ano (atual + 4), com as datas e os pregões que a
+   ação levou do fundo até fechar de novo naquele topo ("Ainda não" se não voltou). Só preço, sem somar proventos.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".

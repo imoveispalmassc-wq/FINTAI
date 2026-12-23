@@ -441,13 +441,11 @@ function montar(root, d) {
         ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : '<div class="nota" style="margin-top:8px">Sem PEG realizado com dado oficial.</div>'}</div>`;
       }
     } else {
-      const sm = d.simons, hA = sm.histAtual;
+      const sm = d.simons;
       const R = { OPORTUNIDADE: ['Faixa inferior', 'COMPRAR'], NEUTRO: ['Neutro', 'AGUARDAR'], CARO: ['Faixa superior', 'CARO'] }[sm.classe] || ['Sem dado', ''];
       rotulo = R[0]; classe = R[1];
       const mmTxt = tem(sm.mm200) ? `Média 200d ${din(sm.mm200)}: preço ${sinal(sm.distMM200, 1)} ${sm.distMM200 < 0 ? 'abaixo' : 'acima'}${sm.mm200Caindo ? ', média caindo' : ''}.` : 'Sem média de 200 dias (histórico curto).';
-      const diasTxt = sm.dias ? `${sm.dias} ${sm.dias === 1 ? 'dia' : 'dias'} de queda desde o topo${sm.altas ? ` (${sm.altas} ${sm.altas === 1 ? 'alta' : 'altas'} no meio)` : ''}, ${sinal(sm.queda)}` : 'sem queda no último pregão';
-      texto = `1. ${mmTxt} 2. ${sm.classe === 'OPORTUNIDADE' ? 'Faixa inferior' : sm.classe === 'CARO' ? 'Faixa superior' : 'Neutro'} (faixa de 52 semanas: ${(sm.zona52 || '').toLowerCase()}). 3. ${diasTxt}: ${sm.entrada}. ${sm.entradaDetalhe}.`
-        + (hA && hA.vezes && sm.classe === 'OPORTUNIDADE' ? ` Histórico da ação: subiu no dia seguinte em ${f(hA.pct, 0)}% de ${hA.vezes} ${hA.vezes === 1 ? 'vez' : 'vezes'}${hA.vezes < 20 ? ' (poucos casos)' : ''}.` : '')
+      texto = `1. ${mmTxt} 2. ${sm.classe === 'OPORTUNIDADE' ? 'Faixa inferior' : sm.classe === 'CARO' ? 'Faixa superior' : 'Neutro'} (faixa de 52 semanas: ${(sm.zona52 || '').toLowerCase()}).`
         // limite da PRÓPRIA zona em que o preço está, mesma regra travada de utils.signals.decidir_estado
         + (sm.classe === 'OPORTUNIDADE' ? ` Faixa inferior até ${din(sm.oportunidadeAte)}.`
           : sm.classe === 'CARO' ? ` Faixa superior acima de ${din(sm.caraAcima)}.`
@@ -509,7 +507,7 @@ function montar(root, d) {
 
   // fundamentos/indicadores/retorno saíram daqui (tela/detalhe_fundo.js, componente separado,
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
-  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch'], minmax: ['graham'] };
+  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });

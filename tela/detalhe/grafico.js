@@ -18,7 +18,8 @@
       <div class="legenda-zonas" id="glegenda"></div>
       <div id="gindice"></div>
       <div id="gquedas"></div>
-      <div id="gqindice"></div>`;
+      <div id="gqindice"></div>
+      <div id="gqtopo"></div>`;
 
     const cv = $('gcanvas'), ctx = cv.getContext('2d');
     const css = n => getComputedStyle(app).getPropertyValue(n).trim();
@@ -416,6 +417,7 @@
     }
     // regras do usuário (23/12/2026); nenhum dos dois depende do período escolhido no comparativo
     function blocosIndice() {
+      quedaDoTopo();
       const nome = d.indiceGrafico;
       blocoIndice('gquedas', d.contraIndice, (B, Q, alta) => `<h3>Quedas e altas de ${f(B.limite, 0)}% contra o ${nome}</h3>
         <p class="nota">Dias em que ${d.ticker} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}</p>
@@ -437,6 +439,22 @@
         <table class="num"><thead><tr><th>Ano</th><th>${nome}</th><th>${d.ticker}</th></tr></thead><tbody>${
           Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
         <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p>`; });
+    }
+    // quanto a ação e o índice estão abaixo do topo, hoje e no pior momento de cada ano (pedido do usuário, 23/12/2026)
+    function quedaDoTopo() {
+      const cx = $('gqtopo'), T = d.quedaDoTopo, nome = d.indiceGrafico;
+      if (modo !== 'simons' || !T) { cx.innerHTML = ''; return; }
+      const A = T.hoje.acao, I = T.hoje.indice, sn = v => (v ? sinal(v) : '0,00%');
+      const cel = q => `<td>${q ? `${sinal(q.pct)}<small>${q.topo} a ${q.fundo}</small>` : '-'}</td>`;
+      const volta = q => (!q ? '-' : tem(q.pregoes) ? `${q.pregoes}<small>${q.pregoes === 1 ? 'pregão' : 'pregões'}</small>` : 'Ainda não');
+      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Queda desde o topo</h3>
+        <p class="nota">Abaixo do maior fechamento de 52 semanas, em ${T.ate}</p>
+        <div class="q-lados num"><div><b>${sn(A.pct)}</b><span>${d.ticker}<br>Topo ${din(A.topo)} em ${A.data}</span></div>
+          <div><b>${sn(I.pct)}</b><span>${nome}<br>Topo ${f(I.topo)} em ${I.data}</span></div></div>
+        <h4>Maior queda dentro de cada ano</h4>
+        <table class="num"><thead><tr><th>Ano</th><th>${d.ticker}</th><th>${nome}</th><th>${d.ticker} voltou em</th></tr></thead><tbody>${
+          T.porAno.map(x => `<tr><td>${x.ano}</td>${cel(x.acao)}${cel(x.indice)}<td>${volta(x.acao)}</td></tr>`).join('')}</tbody></table>
+        <p class="nota">A maior queda entre um fechamento e outro depois dele, no mesmo ano; embaixo, as datas do topo e do fundo. "Voltou em": pregões do fundo até fechar de novo naquele topo. Só preço, sem somar proventos. Fonte: Yahoo Finance.</p></div>`;
     }
     function legenda() {
       const s = series[escala], v = (s.c[s.c.length - 1] / base(s) - 1) * 100;

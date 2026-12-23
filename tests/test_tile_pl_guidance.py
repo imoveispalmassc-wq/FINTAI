@@ -168,7 +168,7 @@ def test_crescimento_sem_card_de_guidance_e_bolinha_no_tile_2t():
     """19/12/2026 (pedido do usuário): no Crescimento o guidance já está nos tiles do 2T; o card separado sai e a
     bolinha com data fica dentro do tile 'LPA c/ guidance'. Os outros modos mantêm o card."""
     js = js_da_tela("detalhe")
-    cresc = js[(i := js.index("const L = d.lynch, F = L.futuro;")):js.index("const sm = d.simons", i)]
+    cresc = js[(i := js.index("const L = d.lynch, F = L.futuro;")):js.index("// Quantitativo: os blocos dele", i)]
     assert "outlookHtml" not in cresc
     assert "bolaAtualizacao(OT" not in cresc
     assert js.count("${outlookHtml}") == 1      # só no Conservador (Quantitativo sem ele desde 23/12/2026)

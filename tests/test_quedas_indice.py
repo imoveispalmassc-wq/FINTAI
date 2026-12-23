@@ -81,7 +81,7 @@ def test_so_no_quantitativo():
 
 def test_quantitativo_nao_repete_blocos_das_outras_abas():
     js = js_da_tela("detalhe")
-    assert "tendencia: ['graham', 'lynch'], minmax: ['graham'] };" in js
+    assert "tendencia: ['graham', 'lynch'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };" in js
     assert "régua fixa" not in js.lower() and "Média de 200 dias e classificação" not in js
     assert "`Média 200d ${din(sm.mm200)}: preço" in js                 # continua no texto do topo
 
@@ -120,3 +120,25 @@ def test_altas_sao_o_espelho_das_quedas():
 
 def test_quadro_do_dia_seguinte_saiu():
     assert "O que aconteceu no dia seguinte" not in js_da_tela("detalhe")
+
+
+def test_queda_do_topo_hoje_e_por_ano():
+    h, i = _par(quedas=[(560, -20.0), (570, -10.0), (580, 60.0), (790, -10.0), (795, 5.0)])       # 2026 começa perto da posição 545
+    r = blocos_do_indice(h, i, FECHADO)["topo"]
+    assert r["hoje"]["acao"]["pct"] == -5.5 and r["hoje"]["indice"]["pct"] == 0
+    a = r["porAno"][0]
+    assert (a["ano"], a["acao"]["pct"], a["acao"]["pregoes"], a["indice"]) == (2026, -28.0, 10, None)
+    assert a["acao"]["fundo"] == f"{h.index[570]:%d/%m}"
+
+
+def test_queda_que_ainda_nao_voltou_e_volta_no_ano_seguinte():
+    h, i = _par(quedas=[(790, -10.0)])
+    assert blocos_do_indice(h, i, FECHADO)["topo"]["porAno"][0]["acao"]["pregoes"] is None
+    h, i = _par(quedas=[(500, -10.0), (600, 12.0)])                      # caiu em 2025, voltou em 2026
+    r = {x["ano"]: x["acao"] for x in blocos_do_indice(h, i, FECHADO)["topo"]["porAno"]}
+    assert r[2025]["pct"] == -10.0 and r[2025]["pregoes"] == 100 and r[2026] is None
+
+
+def test_movimento_curto_saiu_da_tela():
+    js = js_da_tela("detalhe")
+    assert "<h2>Movimento curto" not in js and "sm.entrada" not in js

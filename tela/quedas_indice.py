@@ -87,12 +87,47 @@ def _dias_do_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
     return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": _dias(q[q.index.year == info["ano"]])}
 
 
+def _maior_queda(s: pd.Series, ano: int) -> dict | None:
+    """Maior queda do topo ao fundo dentro do ano e quantos pregões levou, do fundo, para voltar àquele topo (pode ser já no
+    ano seguinte; None = ainda não voltou)."""
+    x = s[s.index.year == ano]
+    if len(x) < 2:
+        return None
+    baixo = x / x.cummax() - 1
+    if not baixo.min() < 0:
+        return None
+    fundo = baixo.idxmin()
+    topo = x[:fundo].idxmax()
+    depois = s[s.index > fundo]
+    voltou = depois[depois >= x[topo]]
+    return {"pct": _n(baixo.min() * 100, 2), "topo": f"{topo:%d/%m}", "fundo": f"{fundo:%d/%m}",
+            "pregoes": int((depois.index <= voltou.index[0]).sum()) if len(voltou) else None}
+
+
+def queda_do_topo(hist: pd.DataFrame, ind_hist, anos: list[int]) -> dict | None:
+    """Quanto a ação e o índice estão abaixo do maior fechamento de 52 semanas e a maior queda de cada ano (pedido do
+    usuário, 23/12/2026). Só preço, nos dias que existem nos dois; o último ponto é o preço atual."""
+    h, ind = _sem_fuso(hist).dropna(subset=["Close"])["Close"], _fechamentos(ind_hist)
+    h.index, ind.index = h.index.normalize(), ind.index.normalize()
+    d = pd.DataFrame({"acao": h[~h.index.duplicated(keep="last")], "indice": ind[~ind.index.duplicated(keep="last")]}).dropna()
+    if len(d) < 2:
+        return None
+    ano_52 = d[d.index >= d.index[-1] - pd.Timedelta(days=365)]
+    hoje = {}
+    for lado in ("acao", "indice"):
+        topo = ano_52[lado].idxmax()
+        hoje[lado] = {"pct": _n((d[lado].iloc[-1] / ano_52[lado][topo] - 1) * 100, 2), "topo": _n(ano_52[lado][topo], 4), "data": f"{topo:%d/%m/%Y}"}
+    return {"ate": f"{d.index[-1]:%d/%m/%Y}", "hoje": hoje,
+            "porAno": [{"ano": a, "acao": _maior_queda(d["acao"], a), "indice": _maior_queda(d["indice"], a)} for a in anos]}
+
+
 def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
-    """Os dois blocos, cada um com queda e alta lado a lado (pedido do usuário, 23/12/2026)."""
+    """Os dois blocos com queda e alta lado a lado e a queda desde o topo (pedidos do usuário, 23/12/2026)."""
     base = _pregoes(hist, ind_hist, dia_fechado)
     if base is None:
         return None
     d, info = base
     geral = {k: v for k, v in info.items() if k != "anos"}
-    return {nome: {**geral, "limite": limite, "queda": conta(d, info, False), "alta": conta(d, info, True)}
-            for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
+    blocos = {nome: {**geral, "limite": limite, "queda": conta(d, info, False), "alta": conta(d, info, True)}
+              for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
+    return {**blocos, "topo": queda_do_topo(hist, ind_hist, info["anos"])}
