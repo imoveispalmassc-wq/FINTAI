@@ -16,6 +16,7 @@ from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
                       teto_valuation_conservador)
 from utils import dados_fixos as _df
+from utils.balanco_cvm import indicadores_12m as _balanco_12m
 from utils.balanco_cvm import indicadores_do_ticker as _indicadores_risco_cvm
 from utils.banco import eh_banco
 from utils.risco_naofinanceiro import montar_alerta_risco as _montar_alerta_risco
@@ -538,6 +539,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "preco1AnoAtras": um_ano["c"][0] if um_ano else None,
         "data1AnoAtras": f"{pd.Timestamp(um_ano['t'][0], unit='ms'):%d/%m/%Y}" if um_ano else None,
         "dadosFixos": dados_fixos_tela(dados_fixos, r.preco_atual, moeda_cotacao=cod),
+        "balanco12m": _balanco_12m(curto, (dados_fixos or {}).get("lucro_12m"),
+                                   (((dados_fixos or {}).get("trimestres") or [{}])[-1]).get("fim")) if ticker.endswith(".SA") else None,
         "comparadores": comparadores, "comparadorPadrao": padrao, "rendaFixa": renda_fixa or {},
         # Selo de Fundamentos (issue #47, item 11; ligado com dado real em 28/11/2026, ver
         # _fundamentos_selo): lucro e dividendo vêm dos 4 trimestres já salvos (contabil_br.json/
