@@ -807,6 +807,16 @@
       }
     }
   },
+  "CEG": {
+    "lpa_atual": {
+      "data_hora": "23/12/2026 18:06",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC, release 3T26 (Constellation Reports Third Quarter 2026 Results), reconciliação EPS)",
+      "link": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000116/ceg-20261109991.htm",
+      "pagina": "reconciliação EPS p. 4",
+      "valor": 5.19,
+      "valor_ajustado": 5.06
+    }
+  },
   "COST": {
     "lpa_atual": {
       "data_hora": "19/12/2026 16:04",
