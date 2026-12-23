@@ -268,3 +268,13 @@ def test_pagina_de_exemplo_tem_os_passos_do_quantitativo():
     from pathlib import Path
     html = (Path(__file__).parent.parent / "docs" / "index.html").read_text(encoding="utf-8")
     assert all(f'"{c}":' in html for c in ("classe", "entrada", "entradaDetalhe", "zona52", "caraAcima"))
+
+
+def test_cabecalho_so_fica_fixo_depois_de_rolar():
+    """Fixo desde o início, o nome da empresa cobria o logo do app (23/12/2026)."""
+    import re
+    from pathlib import Path
+    css = re.sub(r"/\*.*?\*/", "", (Path(__file__).parent.parent / "tela" / "detalhe.css").read_text(encoding="utf-8"), flags=re.S)
+    regras = re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+    fixos = [sel.strip() for sel, corpo in regras if "position: fixed" in corpo and ".topo" in sel]
+    assert fixos == [".topo.rolou"]

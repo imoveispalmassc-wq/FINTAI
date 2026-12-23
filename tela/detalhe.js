@@ -337,20 +337,6 @@ function montar(root, d) {
     // nem como. Observa uma sentinela de 1px logo ACIMA do cabeçalho (t-sentinela-topo no HTML):
     // quando ela sai da tela (intersectionRatio 0), o cabeçalho já colou no topo - liga "rolou";
     // quando ela volta a aparecer, desliga.
-    // #t-topo-espaco (05/12/2026, ".topo" virou "position: fixed" - ver CSS): repõe a altura que
-    // .topo deixou de reservar no fluxo normal (fixed não reserva espaço sozinho, diferente de
-    // sticky) - sem isso, ".modo-linha" ficaria escondido atrás do cabeçalho fixo. Medida de
-    // verdade via getBoundingClientRect(), nunca um valor fixo em pixels (a altura muda entre
-    // estado normal/".rolou" e entre tickers com nome maior/menor).
-    const espacoEl = $('t-topo-espaco');
-    const ajustarEspaco = () => { if (espacoEl) espacoEl.style.height = `${topoEl.getBoundingClientRect().height}px`; };
-    const io = new IntersectionObserver(
-      (entradas) => { topoEl.classList.toggle('rolou', entradas[0].intersectionRatio === 0); ajustarEspaco(); },
-      { threshold: [0] }
-    );
-    io.observe(sentinela);
-    limpar.push(() => io.disconnect());
-
     // 3º BUG, só visível com .rolou já ligando de verdade: o Streamlit tem a sua PRÓPRIA barra fixa
     // no topo (header com o menu/Deploy, fora da shadow root deste componente), position:absolute,
     // top:0, com z-index MUITO alto (999990) - mesmo com .topo preso em top:0 e z-index:20, essa
@@ -360,8 +346,23 @@ function montar(root, d) {
     // exemplo fora do Streamlit), fica 0 como antes - nunca inventa um valor fixo em pixels, que
     // quebraria se o Streamlit mudar a altura da própria barra numa versão futura.
     const barraStreamlit = document.querySelector('[data-testid="stHeader"]');
-    topoEl.style.top = barraStreamlit ? `${barraStreamlit.getBoundingClientRect().height}px` : '0';
-    ajustarEspaco();
+    const alturaBarra = barraStreamlit ? barraStreamlit.getBoundingClientRect().height : 0;
+    topoEl.style.top = `${alturaBarra}px`;
+    // O cabeçalho só vira fixo (.rolou) quando o lugar dele passa da barra do Streamlit; antes disso fica no fluxo
+    // normal, abaixo do logo e da busca do app (23/12/2026: fixo desde o início, cobria o logo).
+    // #t-topo-espaco guarda a altura que ele ocupava, medida na hora: sem isso a página pularia ao rolar.
+    const espacoEl = $('t-topo-espaco');
+    const io = new IntersectionObserver((entradas) => {
+      const e = entradas[entradas.length - 1];
+      if (!e.boundingClientRect.width) return;                       // aba de outro ticker, escondida
+      // sentinela fora da tela por BAIXO (cabeçalho ainda nem apareceu) não é rolagem
+      const rolou = !e.isIntersecting && e.boundingClientRect.top < alturaBarra;
+      if (rolou === topoEl.classList.contains('rolou')) return;
+      if (espacoEl) espacoEl.style.height = rolou ? `${topoEl.getBoundingClientRect().height}px` : '0';
+      topoEl.classList.toggle('rolou', rolou);
+    }, { threshold: [0], rootMargin: `-${alturaBarra}px 0px 0px 0px` });
+    io.observe(sentinela);
+    limpar.push(() => io.disconnect());
   }
   let modo = 'graham';
   try { modo = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }

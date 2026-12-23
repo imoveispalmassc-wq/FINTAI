@@ -19,17 +19,18 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--azul); ou
 
 .proto { margin: 10px 0 0; padding: 6px 10px; border-radius: 8px; background: #f2b84b1f; color: var(--ambar); font-size: 11.5px; text-align: center; }
 
-/* topo: fixo no alto da viewport o tempo todo (nunca perder de vista qual ativo está sendo
+/* topo: no lugar dele enquanto a página não rola; ao rolar (.rolou) fica fixo no alto (nunca perder de vista qual ativo está sendo
    olhado - nome + preço; o badge/decisão continua só na posição normal, mais abaixo). 05/12/2026:
    era "position: sticky", que só gruda enquanto o PRÓPRIO componente (tela/detalhe.js) ainda está
    na tela - ao rolar pra dentro de tela/detalhe_fundo.js (2º componente Streamlit) ou do bloco de
    Retorno (3º, nativo), o cabeçalho sumia (limitação conhecida, CLAUDE.md seção 7). "position:
    fixed" não depende do próprio container: fica preso o tempo todo, até o fim da página. #t-topo-
    espaco (detalhe.html) repõe a altura que .topo deixou de reservar no fluxo (fixed não reserva
-   espaço sozinho, diferente de sticky) - medida de verdade via JS, nunca um valor fixo em pixels. */
+   espaço sozinho, diferente de sticky) - medida de verdade via JS, nunca um valor fixo em pixels.
+   23/12/2026: era fixo também antes de rolar, e o nome da empresa cobria o logo do app. */
 .topo { display: flex; align-items: center; gap: 10px; padding: 12px 0 8px;
-  position: fixed; top: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto;
-  z-index: 20; background: var(--bg); }
+  background: var(--bg); }
+.topo.rolou { position: fixed; top: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; }
 .topo .icone { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; flex: none; }
 .topo .icone:active { background: var(--card); }
 .topo .meio { flex: 1; min-width: 0; }
@@ -394,7 +395,7 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 @media (max-width: 552px) {
   /* cabeçalho fixo ocupa a largura toda da tela: sem isto o nome encostava na borda, desalinhado
      da coluna (o conteúdo tem a margem do Streamlit/página, o fixo não herda) */
-  .topo { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .topo.rolou { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   /* os 3 modos cabem na coluna (antes "QUANTITATIVO" empurrava a fila 16px além da margem) e o
      toque fica com 38px de altura */
   .modos { gap: 8px; }
