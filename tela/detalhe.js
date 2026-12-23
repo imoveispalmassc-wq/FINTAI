@@ -513,6 +513,8 @@ function montar(root, d) {
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
+    // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
+    $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
     $('selo-fund-topo').innerHTML = topoAlertaHtml();
     $('alerta-risco-topo').innerHTML = riscoTopoHtml();
     $('prova-risco').innerHTML = provaRiscoHtml();

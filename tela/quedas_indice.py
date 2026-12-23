@@ -51,6 +51,12 @@ def _dias(d: pd.DataFrame) -> list[dict]:
             for i, x in d.iloc[::-1].iterrows()]
 
 
+def _media_anterior(por_ano: list[dict]) -> float | None:
+    """Dias por ano, em média, nos anos antes do atual."""
+    antes = [x["dias"] for x in por_ano[1:]]
+    return _n(sum(antes) / len(antes), 1) if antes else None
+
+
 def quedas_contra_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
     base = _pregoes(hist, ind_hist, dia_fechado)
     if base is None:
@@ -59,7 +65,6 @@ def quedas_contra_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | No
     ano, anos = info["ano"], info.pop("anos")
     d["caiu"] = d["dif"] <= -LIMITE
     por_ano = [{"ano": a, "dias": int(d["caiu"][d.index.year == a].sum())} for a in anos]
-    antes = [x["dias"] for x in por_ano[1:]]
     acum_a, acum_i = (1 + d["a"]).cumprod(), (1 + d["i"]).cumprod()
     janela = d.index.year >= anos[-1]
     depois = []
@@ -69,7 +74,7 @@ def quedas_contra_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | No
         if len(casos) >= MINIMO:
             depois.append({"pregoes": n, "casos": len(casos), "pct": _n((casos > 0).mean() * 100, 0),
                            "geral": _n((melhor > 0).mean() * 100, 0)})
-    return {**info, "limite": LIMITE, "porAno": por_ano, "media": _n(sum(antes) / len(antes), 1) if antes else None,
+    return {**info, "limite": LIMITE, "porAno": por_ano, "media": _media_anterior(por_ano),
             "dias": _dias(d[d["caiu"] & (d.index.year == ano)]), "depois": depois}
 
 
@@ -86,4 +91,5 @@ def dias_de_queda_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict |
         media = lambda col: _n(x[col].mean(), 2) if len(x) else None
         por_ano.append({"ano": a, "dias": len(x), "acao": media("pa"), "indice": media("pi"),
                         "pior": int((x["dif"] < 0).sum()), "subiu": int((x["pa"] > 0).sum())})
-    return {**info, "limite": LIMITE_INDICE, "porAno": por_ano, "dias": _dias(q[q.index.year == info["ano"]])}
+    return {**info, "limite": LIMITE_INDICE, "porAno": por_ano, "media": _media_anterior(por_ano),
+            "dias": _dias(q[q.index.year == info["ano"]])}

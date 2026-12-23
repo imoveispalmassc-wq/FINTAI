@@ -262,7 +262,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    (5 e 20 pregões) sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
 
 6. Bloco "Quando o ÍNDICE cai 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias do ano, média
-   simples do índice e da ação nesses dias, em quantos a ação foi pior e em quantos subiu, datas do ano e quadro ano a ano.
+   simples do índice e da ação nesses dias, em quantos a ação foi pior e em quantos subiu, datas do ano, contagem por ano (atual + 4) e médias de cada ano.
+   Ordem da aba: preço e classificação, comparativo, item 5, item 6, "Movimento curto".
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".
