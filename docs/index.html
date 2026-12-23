@@ -1029,7 +1029,8 @@ function montar(root, d) {
       <div class="legenda-var num"><span id="gvar"></span></div>
       <div class="legenda-zonas" id="glegenda"></div>
       <div id="gindice"></div>
-      <div id="gquedas"></div>`;
+      <div id="gquedas"></div>
+      <div id="gqindice"></div>`;
 
     const cv = $('gcanvas'), ctx = cv.getContext('2d');
     const css = n => getComputedStyle(app).getPropertyValue(n).trim();
@@ -1403,19 +1404,39 @@ function montar(root, d) {
           ${eixo.map(([i, r], k) => `<text x="${X(i)}" y="${H - 4}" fill="#8c99b0" font-size="10" text-anchor="${k ? i === n - 1 ? 'end' : 'middle' : 'start'}">${r}</text>`).join('')}
         </svg>${linhas}</div>`;
     }
+    const nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+    // dias do ano nos dois blocos de queda: 5 mais novos à vista, os outros num toque
+    function listaDias(Q) {
+      const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${f(x.valorIndice)}<small>${sinal(x.indice)}</small></td><td><b style="color:${cor(x.dif)}">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
+      const tabela = l => `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${d.indiceGrafico}</th><th>Diferença</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`;
+      return (Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${Q.ano}.</p>`)
+        + (Q.dias.length > 5 ? `<details><summary>Ver os outros ${nd(Q.dias.length - 5)}</summary>${tabela(Q.dias.slice(5))}</details>` : '');
+    }
+    // dias em que o ÍNDICE caiu 1% ou mais e o que a ação fez neles (pedido do usuário, 23/12/2026)
+    function quedasDoIndice() {
+      const cx = $('gqindice'), Q = d.quedasDoIndice, nome = d.indiceGrafico;
+      if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
+      const h = Q.porAno[0], lim = f(Q.limite, 0);
+      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quando o ${nome} cai ${lim}% ou mais</h3>
+        <p class="nota">O que ${d.ticker} fez nesses dias em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}</p>
+        ${h.dias ? `<div class="tres num"><div><span>Dias</span><b>${h.dias}</b></div><div><span>${nome}, média</span><b>${sinal(h.indice)}</b></div><div><span>${d.ticker}, média</span><b>${sinal(h.acao)}</b></div></div>
+        <p class="nota">${d.ticker} foi pior que o ${nome} em ${h.pior} de ${nd(h.dias)} e subiu em ${h.subiu}.</p>` : ''}
+        ${listaDias(Q)}
+        ${Q.porAno.length > 1 ? `<h4>Ano a ano</h4>
+        <table class="num"><thead><tr><th>Ano</th><th>Dias</th><th>${nome}, média</th><th>${d.ticker}, média</th></tr></thead><tbody>${
+          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${x.dias}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+        <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p></div>`;
+    }
     // dias em que a ação foi 4 pontos ou mais pior que o índice (regra do usuário, 23/12/2026); não depende do período escolhido
     function quedas() {
       const cx = $('gquedas'), Q = d.quedasIndice, nome = d.indiceGrafico;
       if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const lim = f(Q.limite, 0), hoje = Q.porAno[0], nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
-      const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${tem(x.valorIndice) ? `${f(x.valorIndice)}<small>${sinal(x.indice)}</small>` : sinal(x.indice)}</td><td><b style="color:var(--vermelho)">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
-      const tabela = l => `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`;
+      const lim = f(Q.limite, 0), hoje = Q.porAno[0];
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas de ${lim}% contra o ${nome}</h3>
         <p class="nota">Dias em que ${d.ticker} foi ${lim} pontos ou mais pior que o ${nome}</p>
         <div class="q-total num"><b>${nd(hoje.dias)}</b><span>em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}${tem(Q.media) ? `<br>Média de ${Q.porAno.length > 2 ? `${Q.desde} a ${Q.ano - 1}` : Q.desde}: ${f(Q.media, 1)} por ano` : ''}</span></div>
         ${Q.porAno.length > 1 ? `<div class="q-anos num">${Q.porAno.map(x => `<div><span>${x.ano}</span><b>${x.dias}</b></div>`).join('')}</div>` : ''}
-        ${Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${Q.ano}.</p>`}
-        ${Q.dias.length > 5 ? `<details><summary>Ver os outros ${nd(Q.dias.length - 5)}</summary>${tabela(Q.dias.slice(5))}</details>` : ''}
+        ${listaDias(Q)}
         ${Q.depois.length ? `<h4>O que veio depois, desde ${Q.desde}</h4>
         <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a queda</th><th>Dia qualquer</th></tr></thead><tbody>${
           Q.depois.map(x => `<tr><td>${x.pregoes} pregões depois</td><td>${f(x.pct, 0)}%<small>${x.casos} casos</small></td><td>${f(x.geral, 0)}%</td></tr>`).join('')}</tbody></table>
@@ -1443,9 +1464,9 @@ function montar(root, d) {
     const ro = new ResizeObserver(() => { desenhar(); if (el.clientWidth !== larg) { larg = el.clientWidth; comparar(); } }); ro.observe(cv); ro.observe($('gindice'));
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
-    legenda(); comparar(); quedas(); desenhar();
+    legenda(); comparar(); quedas(); quedasDoIndice(); desenhar();
     aoMudarModo = () => {
-      quedas();
+      quedas(); quedasDoIndice();
       const b10 = el.querySelector('[data-e="10d"]');
       if (b10) b10.hidden = modo !== 'simons' || !series['10d'];
       if (modo === 'simons' && series['10d']) trocar('10d');
@@ -2458,6 +2479,8 @@ function montar(root, d) {
   // "tem dado" quando há card de verdade pra mostrar (mesma condição de BancoAlerta() acima).
   const DADO_DA_SECAO = { banco: () => d.banco, 'banco-alerta': () => d.alertaBancario && d.alertaBancario.cards && d.alertaBancario.cards.length ? d.alertaBancario : null };
   function aplicarModo(modo) {
+    // os gráficos nativos (LPA e Retorno) ficam fora daqui: o CSS do app.py os esconde no Quantitativo por este atributo
+    document.documentElement.setAttribute('data-fintai-modo', modo);
     Object.entries(SECOES_FUNDO).forEach(([id, modos]) => {
       const el = $(id);
       const dado = DADO_DA_SECAO[id];

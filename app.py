@@ -139,6 +139,9 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 .stApp { font-family: 'Inter', system-ui, sans-serif; }
 .block-container { padding-top: 2.2rem; max-width: 1150px; }
+/* Quantitativo sem os gráficos que já estão nas outras abas; quem marca a aba ativa é tela/detalhe_fundo.js */
+html[data-fintai-modo="simons"] [class*="st-key-lpa_evolucao_bloco_"],
+html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
 .marca { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:.4rem; }
@@ -351,7 +354,9 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
     quedas = tentar(tela.quedas_indice.quedas_contra_indice, d["hist"], diario,
                     lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora))
-    return {**dados, "series": series, "indiceGrafico": nome, "quedasIndice": quedas}
+    do_indice = tentar(tela.quedas_indice.dias_de_queda_do_indice, d["hist"], diario,
+                       lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora))
+    return {**dados, "series": series, "indiceGrafico": nome, "quedasIndice": quedas, "quedasDoIndice": do_indice}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}
@@ -961,7 +966,8 @@ def painel(ticker: str):
             st.subheader("Lucro por ação - Evolução")
             components.lpa_chart.render_lpa_chart(pontos_lpa)
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
-    _retorno_bloco(dados, ticker)
+    with st.container(key=f"retorno_bloco_{curto(ticker)}"):
+        _retorno_bloco(dados, ticker)
 
 def _zona_comparativo(p: dict) -> tuple:
     """Zona/limites do quadro Comparativo, na MESMA fonte de verdade do card individual (modo

@@ -261,6 +261,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    por ano (atual + 4; ano que a ação não pegou desde o começo fica fora), com as datas do ano e o fechamento dos dois (índice em pontos). "O que veio depois"
    (5 e 20 pregões) sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
 
+6. Bloco "Quando o ÍNDICE cai 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias do ano, média
+   simples do índice e da ação nesses dias, em quantos a ação foi pior e em quantos subiu, datas do ano e quadro ano a ano.
+
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".
 - Régua de Força da tendência (−30% a +30%): Baixa < −10% | Equilíbrio −10% a +10% | Alta leve
@@ -619,7 +622,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Sem fonte de T-Bill/Fed Funds: card "Renda fixa" só para B3.
 - Sem conversão BRL↔USD: índice em outra moeda simplesmente não entra.
 - Receita não está em `dados_fixos.py` (decisão: não gravar sem definição oficial confirmada).
-- Gráfico nativo de LPA e card de Retorno aparecem nos 3 modos (Python não sabe a aba ativa).
+- Gráfico nativo de LPA e card de Retorno são montados nos 3 modos (Python não sabe a aba ativa); no Quantitativo o CSS os esconde
+  (atributo `data-fintai-modo` no `<html>`, marcado por `tela/detalhe_fundo.js`; pedido do usuário, 23/12/2026).
 - Cabeçalho fixo deixa de aparecer ao rolar pela 2ª metade da tela (consequência da divisão em 2 componentes).
 - Preview do WhatsApp depende de ajuste no HTML estático do Streamlit (`utils/seo.py`), não oficial.
 - Validação da SEC exige `SEC_CONTACT_EMAIL`; sem ele, EUA cai no Yahoo com o motivo na tela.
