@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # utils/pr_robo.py compara o PR aberto com o ponto em que ele saiu da main
 
       - uses: actions/setup-python@v5
         with:
@@ -43,6 +45,12 @@ jobs:
 
       - name: Instalar dependências do robô
         run: pip install -r requirements-guidance.txt
+
+      # o PR da lista pode estar esperando: parte do que já está nele, senão o pedido anterior se perderia
+      - name: Trazer os tickers que esperam aprovação
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m utils.pr_robo trazer --ramo fila/revisar utils/guidance_tickers.json utils/queue_nao_validado.json
 
       - name: Processar só o ticker desta Issue (dispara em até ~2 min, 1 única vez)
         if: github.event_name == 'issues'
@@ -62,21 +70,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python -m utils.fetch_guidance fila --banco-auto
 
-      - name: Gravar o resultado
-        run: |
-          # git diff --quiet não vê arquivo novo (sem histórico, ainda não rastreado) - por isso
-          # queue_nao_validado.json nunca era commitado na primeira vez que um ticker travava.
-          # git status --porcelain pega os dois casos (modificado e novo).
-          if [ -n "$(git status --porcelain -- utils/guidance_tickers.json utils/queue_nao_validado.json)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add utils/guidance_tickers.json utils/queue_nao_validado.json
-            git commit -m "Fila de tickers: validados e travados ($(date -u +'%d/%m/%Y %H:%M') UTC)"
-            # o job por Issue pode disparar várias vezes em paralelo (issues abertas quase juntas);
-            # busca o que entrou no main nesse tempo antes de empurrar, como o update-guidance.yml já faz.
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
-          else
-            echo "Fila vazia ou nada resolvido nesta execução."
-          fi
+      # nunca direto na main (23/12/2026, pedido do usuário)
+      - name: Abrir/atualizar pull request da lista de tickers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -m utils.pr_robo abrir --ramo fila/revisar --titulo "Fila de tickers"
+          utils/guidance_tickers.json utils/queue_nao_validado.json

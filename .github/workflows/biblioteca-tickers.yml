@@ -47,6 +47,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # utils/pr_robo.py compara o PR aberto com o ponto em que ele saiu da main
 
       - uses: actions/setup-python@v5
         with:
@@ -73,6 +75,12 @@ jobs:
           fi
           echo "ticker=$ticker" >> "$GITHUB_OUTPUT"
 
+      # o PR da lista pode estar esperando: parte do que já está nele, senão o ticker anterior se perderia
+      - name: Trazer os tickers que esperam aprovação
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m utils.pr_robo trazer --ramo biblioteca/lista utils/biblioteca_tickers.json
+
       - name: Ticker novo da Issue -> lista mestra + processa na hora
         if: github.event_name == 'issues'
         env:
@@ -86,7 +94,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f utils/biblioteca_tickers.json ] && grep -q "\"${{ steps.ticker.outputs.ticker }}\"" utils/biblioteca_tickers.json; then
-            gh issue comment ${{ github.event.issue.number }} --body "Ticker \`${{ steps.ticker.outputs.ticker }}\` entrou na lista mestra (\`utils/biblioteca_tickers.json\`) e foi processado - ver o log da execução para o resultado (achou/não achou dado com fonte oficial)."
+            gh issue comment ${{ github.event.issue.number }} --body "Ticker \`${{ steps.ticker.outputs.ticker }}\` foi processado e entra na lista mestra (\`utils/biblioteca_tickers.json\`) quando o PR da lista for aprovado - ver o log da execução para o resultado (achou/não achou dado com fonte oficial)."
           else
             gh issue comment ${{ github.event.issue.number }} --body "Não consegui processar este ticker (ver o log da execução para o motivo). A Issue fica aberta."
             exit 0
@@ -105,30 +113,15 @@ jobs:
             echo "utils/biblioteca_tickers.json ainda não existe (nenhum ticker cadastrado pela Issue ainda)."
           fi
 
-      - name: Gravar lista mestra (direto na main - mesmo padrão de guidance_tickers.json)
+      # nunca direto na main (23/12/2026, pedido do usuário); PR separado dos números da biblioteca
+      - name: Abrir/atualizar pull request da lista mestra
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$(git status --porcelain -- utils/biblioteca_tickers.json)" ]; then
-            echo "Lista mestra sem mudança."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add utils/biblioteca_tickers.json
-          git commit -m "Lista mestra da biblioteca: ticker(s) novo(s) ($(date -u +'%d/%m/%Y %H:%M') UTC)"
-          # BUG CORRIGIDO (27/11/2026, achado testando PETR4+AAPL de verdade): utils/biblioteca.json
-          # pode estar modificado e AINDA NÃO commitado aqui de propósito (quem commita ele é o
-          # próximo passo, pro PR de biblioteca/revisar) - isso bloqueia "git rebase" com "You have
-          # unstaged changes" sempre que o main andou nesse meio-tempo (ex.: 2 Issues quase juntas,
-          # uma empurra pro main entre o fetch e o rebase da outra). Dá stash só dele antes do
-          # rebase e devolve depois, pro próximo passo continuar vendo a mudança.
-          git stash push --include-untracked -- utils/biblioteca.json || true
-          git fetch origin main
-          git rebase origin/main
-          git push origin HEAD:main
-          git stash pop || true
+          python -m utils.pr_robo abrir --ramo biblioteca/lista --titulo "Lista da biblioteca" utils/biblioteca_tickers.json
+          # o passo seguinte troca de ramo: a lista já está no PR dela (arquivo novo ainda sem histórico: apaga)
+          git checkout -- utils/biblioteca_tickers.json 2>/dev/null || rm -f utils/biblioteca_tickers.json
 
       - name: Abrir/atualizar pull request da biblioteca (dados numéricos - REGRA 6, nunca direto na main)
         if: success()

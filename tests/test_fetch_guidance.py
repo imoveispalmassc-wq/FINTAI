@@ -911,7 +911,7 @@ def test_resumo_de_sexta_separa_publicado_e_travado():
          "duvidas": []},
         {"data": "2026-11-01", "ticker": "VELHO", "decisao": "publicado", "faixa": "x", "fonte": "x", "url": "x"}]
     txt = fg.resumo_semana(registro, dt.date(2026, 11, 13))
-    assert "Publicado sozinho (1)" in txt and "**BBAS3** (09/11/2026)" in txt
+    assert "Passou nas 4 travas e foi aprovado (1)" in txt and "**BBAS3** (09/11/2026)" in txt
     assert "Travado para você decidir (1)" in txt and "❌ Variação até 20%" in txt and "VELHO" not in txt
     assert "Nada." in fg.resumo_semana([], dt.date(2026, 11, 13))
 
@@ -1062,8 +1062,8 @@ def test_fila_ticker_ja_registrado_fecha_issue_sem_reprocessar_guidance(tmp_path
         listar=lambda tok: [{"ticker": "BBAS3", "numero": 1, "pedidos": 5}],
         fechar=lambda n, tok, c: fechadas.append((n, c)), planejar_br=lambda t, h, a, v: chamadas.append(t))
     assert not chamadas
-    assert len(fechadas) == 1 and fechadas[0] == (1, "✅ **BBAS3** já está cadastrado em "
-                                                   "`utils/guidance_tickers.json` e sendo acompanhado "
+    assert len(fechadas) == 1 and fechadas[0] == (1, "✅ **BBAS3** já está em `utils/guidance_tickers.json` "
+                                                   "(ou no PR dela, esperando aprovação) e é acompanhado "
                                                    "pelo robô diário.")
     assert resultados[0]["validado"] is True
 

@@ -591,7 +591,7 @@ def criar_branch_banco(ticker: str, hoje: dt.date, *, executar=None) -> str:
 
 def voltar_para_main(*, executar=None) -> None:
     """Sempre chamado no fim (sucesso ou erro) pra devolver o checkout em `main`, senão os passos
-    seguintes do mesmo job (ex.: commit de guidance_tickers.json direto na main) ficariam rodando
+    seguintes do mesmo job (ex.: PR da lista de tickers) ficariam rodando
     em cima da branch de banco por engano."""
     import subprocess
     try:
@@ -652,7 +652,7 @@ def banco_fn_real(ticker: str, hoje: dt.date, *, token: str | None = None) -> di
 
     Cria a branch de banco ANTES de gravar qualquer arquivo (senão o checkout desfaz as mudanças),
     e sempre volta pra `main` no final (`finally`), pra não deixar o checkout do job na branch
-    errada pros passos seguintes (ex.: o commit de guidance_tickers.json direto na main)."""
+    errada pros passos seguintes (ex.: o PR da lista de tickers)."""
     import yfinance as yf
     from utils.banco import eh_banco
 

@@ -150,7 +150,7 @@ def test_workflow_abre_pr_das_datas_antes_de_publicar_e_nunca_empurra_na_main():
     passos = {(p.get("name") or ""): p.get("run", "") for p in y["jobs"]["guidance"]["steps"]}
     nomes = list(passos)
     i = next(k for k, n in enumerate(nomes) if "datas do próximo resultado" in n)
-    assert nomes.index("Buscar outlook trimestral (EUA)") < i < nomes.index("Publicar o que passou nas 4 travas")
+    assert nomes.index("Buscar outlook trimestral (EUA)") < i < nomes.index("Abrir/atualizar pull request do que passou nas 4 travas")
     assert "datas-oficiais --relatorio-datas" in passos["Próximo resultado (datas oficiais, RI e SEC)"]
     run = passos[nomes[i]]
     assert "git worktree add" in run and "gh pr create" in run and "origin HEAD:main" not in run

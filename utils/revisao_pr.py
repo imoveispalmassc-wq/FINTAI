@@ -85,6 +85,12 @@ def _publica_numero(registro: dict) -> bool:
     return registro.get("lpa_ttm") is not None or registro.get("lucro_ttm") is not None
 
 
+def _so_aviso(registro: dict) -> bool:
+    """guidance_inicial.json: {"2026": {"status": "sem projeção inicial encontrada"}} - o robô procurou e não achou.
+    Não publica número nenhum, então não há fonte a exigir (23/12/2026: o guidance passou a ir por PR)."""
+    return bool(registro) and all(isinstance(v, dict) and set(v) == {"status"} for v in registro.values())
+
+
 def _ultimo_por_ticker(log: dict) -> dict:
     """Última linha (maior data) de cada ticker no log, com `base` = base ou lpa_tipo - pra TRAVA 5."""
     ultimos: dict = {}
@@ -303,6 +309,7 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
                      and not (all(isinstance(v, dict) for v in reg.values()) and reg
                               and any(fonte_oficial_rastreavel(v) for v in reg.values()))
                      and not fonte_oficial_rastreavel(reg)
+                     and not _so_aviso(reg)
                      and (not formato_log or _publica_numero(reg))]
         if sem_fonte:
             falhas["TRAVA 3 - sem fonte rastreável"] = sem_fonte
