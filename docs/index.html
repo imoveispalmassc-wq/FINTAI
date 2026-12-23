@@ -665,6 +665,20 @@ function montar(root, d) {
     // Líq/EBITDA) e "1,23" sem unidade (Liquidez Corrente - é uma razão, não tem "%"/moeda).
     x1: v => `${f(v, 1)}x`, dec2: v => f(v, 2),
   };
+  // Linha de comparação embaixo das barras (23/12/2026). Lucro e dividendo se somam; TAXA não (BBAS3 mostrava
+  // "10,22% → 11,69%" de inadimplência, a soma de 2 trimestres). Inadimplência: do 1º ao último trimestre, em pontos.
+  // Demais taxas (ROE, Dívida/EBITDA, liquidez, margem): média de cada par, a mesma comparação que decide o alerta.
+  const TAXAS = ['pct', 'pct1', 'frac1', 'x1', 'dec2'];
+  const comparacaoHtml = (m, fmt) => {
+    if (!tem(m.somaAntes) || !tem(m.somaDepois)) return '';
+    const p = m.pontos, ini = p[0], fim = p[p.length - 1];
+    if (m.chave === 'inadimplencia') {
+      const dif = fim.valor - ini.valor;
+      return `${fmt(ini.valor)} (${ini.label}) → ${fmt(fim.valor)} (${fim.label}): ${dif >= 0 ? '+' : '−'}${f(Math.abs(dif), 2)} ponto percentual`;
+    }
+    const taxa = TAXAS.includes(m.unidadePontos), v = x => fmt(taxa ? x / 2 : x, m.moeda), med = taxa ? 'média dos ' : '';
+    return `${v(m.somaAntes)} (${m.anoAnterior ? 'mesmos 2 trimestres do ano anterior' : `${med}2 primeiros`}) → ${v(m.somaDepois)} (${med}2 últimos)`;
+  };
   const provaMotivoHtml = m => {
     if (m.pontos && m.pontos.length) {
       const fmt = FMT_PONTOS[m.unidadePontos] || (v => f(v, 2));
@@ -679,7 +693,7 @@ function montar(root, d) {
       return `<div class="pf-item">
         <div class="pf-titulo">${m.tituloCurto}</div>
         <div class="pf-barras">${cols}</div>
-        <div class="pf-soma">${fmt(m.somaAntes, m.moeda)} (${m.anoAnterior ? 'mesmos 2 trimestres do ano anterior' : '2 primeiros'}) → ${fmt(m.somaDepois, m.moeda)} (2 últimos)</div>
+        <div class="pf-soma">${comparacaoHtml(m, fmt)}</div>
         ${atualHtml}
         <div class="pf-frase">${m.frase}</div>
       </div>`;

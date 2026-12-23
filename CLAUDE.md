@@ -294,6 +294,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (`trimestres_anteriores`), para sazonalidade não virar alarme falso; sem esse histórico, sem aviso de lucro.
 - 1 ruim: "Observar: [motivo]"; 2: "Fundamentos em alerta"; 3 por 2+ trimestres: "Fundamentos deteriorados".
 - Sem dado de um critério: "ROE: sem dado" (nunca "em queda" sem dado). Nível 3 exige ROE real.
+- Taxa nunca se soma na tela (23/12/2026): inadimplência mostra 1º → último trimestre, em pontos percentuais; ROE e
+  demais taxas mostram a média de cada par de trimestres. Só lucro e dividendo aparecem somados.
 - Bloco "Por que está em alerta?" mostra só os critérios que realmente dispararam, com os mesmos
   números da decisão. Fonte: "SEC EDGAR" (EUA) ou "CVM" (B3), detectada pela forma do dado.
 
