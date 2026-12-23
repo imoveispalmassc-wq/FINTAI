@@ -283,7 +283,8 @@ def baixar(ticker: str) -> dict:
     d["info"] = {**calculos.cotacao_do_grafico(tentar(lambda: tk.history_metadata)), **d["info"]}
     if not sem_yahoo:
         hist = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
-        d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"))
+        d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"),
+                                                d["intraday"].get("1s"), d["info"].get("regularMarketPreviousClose"))
     return d
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -309,6 +310,14 @@ def _indice_diario(simbolo: str) -> pd.DataFrame:
     h = yf.Ticker(simbolo).history(period="max", interval="1d", auto_adjust=False)
     if h is None or h.empty:
         raise ValueError(f"sem histórico de {simbolo}")      # vazio não fica guardado
+    if utils.fechamentos.precisa_da_biblioteca(h):           # pregão que o Yahoo não mandou: mesma reposição da ação
+        tk, semana, anterior = yf.Ticker(simbolo), None, None
+        try:
+            semana = tk.history(period="5d", interval="30m", auto_adjust=False)
+            anterior = (tk.history_metadata or {}).get("previousClose")
+        except Exception:
+            pass
+        h = utils.fechamentos.completar(h, utils.fechamentos.para_df(fechamentos_salvos(simbolo)), None, semana, anterior)
     return h[["Close"]]
 
 @st.cache_data(ttl=300, show_spinner=False)
