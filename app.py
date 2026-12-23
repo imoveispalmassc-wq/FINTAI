@@ -34,6 +34,7 @@ import utils.biblioteca
 import utils.contabil_br_leitura
 import utils.banco_biblioteca
 import utils.benchmarks
+import utils.busca_nome
 import utils.dados_fixos
 import utils.falha_passageira
 import utils.fechamentos
@@ -52,7 +53,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.falha_passageira, utils.fila_github, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, components.lpa_chart,
@@ -571,6 +572,37 @@ def aviso_guidance_pendente(ticker: str) -> str | None:
         pedidos.add(curto_t)
     return f"Guidance ANUAL de {curto_t} ainda não verificado — vamos checar hoje à noite."
 
+@st.cache_data(ttl=86400, show_spinner=False)
+def _buscar_nome_cache(nome: str) -> list[dict]:
+    def consultar(termo: str, aproximada: bool) -> list[dict]:
+        return yf.Search(termo, max_results=20, news_count=0, lists_count=0, recommended=0,
+                         enable_fuzzy_query=aproximada, timeout=6).quotes
+    try:
+        return utils.busca_nome.buscar(nome, consultar)
+    except Exception as e:
+        raise utils.falha_passageira.FalhaPassageira(None) from e
+
+def buscar_nome(nome: str) -> list[dict] | None:
+    """Opções para o nome digitado; None = busca fora do ar (não fica guardado como resposta)."""
+    return utils.falha_passageira.com_pausa(("nome", nome), lambda: _buscar_nome_cache(nome), _falhas_recentes(), pausa=60)
+
+def escolher_ticker(texto: str, ticker: str):
+    st.session_state["tickers"] = utils.busca_nome.trocar(st.session_state["tickers"], texto, ticker)
+
+def mostrar_opcoes(texto: str, r: dict) -> None:
+    if r["falhou"]:
+        st.warning(f"A busca por nome está indisponível agora. Digite o ticker de {texto} (ex.: PETR4, AAPL).")
+    elif not r["opcoes"]:
+        if not r["ticker"]:
+            st.warning(f"Nenhuma ação encontrada para {texto}. Confira o nome ou digite o ticker (ex.: PETR4, AAPL).")
+    else:
+        st.caption(f"Procurava outra ação com o nome {texto}?" if r["ticker"] else f"Ações encontradas para {texto}. Toque para abrir:")
+        with st.container(horizontal=True):
+            for o in r["opcoes"]:
+                nome = o["nome"] if len(o["nome"]) <= 40 else o["nome"][:39] + "…"
+                st.button(f"{o['ticker']} · {nome} · {o['bolsa']}", key=f"nome_{texto}_{o['ticker']}",
+                          on_click=escolher_ticker, args=(texto, o["ticker"]))
+
 def alternar_lista(ticker: str):
     """Callback do botão: só atualiza a lista e marca o cookie como pendente.
     A gravação de verdade é feita por gravar_cookie_pendente(), fora do callback."""
@@ -877,11 +909,25 @@ if "tickers" not in st.session_state:
 gravar_cookie_pendente()
 
 entrada = st.text_input(
-    "Tickers", key="tickers",
-    help="Separe por vírgula. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
-    placeholder="Ex: PETR4, VALE3, AAPL",
+    "Ticker ou nome da empresa", key="tickers",
+    help="Digite o ticker ou o nome da empresa (Petrobras) e escolha a ação. Separe por vírgula. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
+    placeholder="Ex: PETR4, AAPL ou Petrobras",
 )
-tickers = list(dict.fromkeys(normalizar_ticker(t) for t in entrada.split(",") if t.strip()))
+_conhecidos = utils.busca_nome.conhecidos() | {curto(t) for t in st.session_state["lista"]}
+tickers = []
+_nomes = st.empty()      # some na hora em que a pessoa escolhe, sem esperar a ação carregar
+_achados = {}
+for _texto in list(dict.fromkeys(t.strip() for t in entrada.split(",") if t.strip()))[:MAX_TICKERS + 1]:
+    _achado = _achados[_texto] = utils.busca_nome.resolver(_texto, _conhecidos, buscar_nome)
+    if _achado["ticker"]:
+        tickers.append(normalizar_ticker(_achado["ticker"]))
+if any(a["opcoes"] or not a["ticker"] for a in _achados.values()):
+    with _nomes.container():
+        for _texto, _achado in _achados.items():
+            mostrar_opcoes(_texto, _achado)
+else:
+    _nomes.empty()
+tickers = list(dict.fromkeys(tickers))
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
@@ -891,7 +937,8 @@ if st.session_state["lista"]:
               icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
 
 if not tickers:
-    st.info("Digite pelo menos um ticker.")
+    if not entrada.strip(" ,"):
+        st.info("Digite o ticker ou o nome da empresa.")
     st.stop()
 
 if tickers:
