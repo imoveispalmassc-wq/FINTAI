@@ -417,6 +417,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
      `st.fragment`, e o clique só reroda o fragmento).
     3. Validade por `expires_at` (datetime), não `max_age`.
     4. Cada chamada de set/delete usa `key` única.
+- "Excluir da lista" (23/12/2026), ao lado de "Abrir minha lista": um botão por ticker salvo; só tira da lista salva, a
+  ação aberta na tela continua. O botão "Na minha lista" da ação faz o mesmo.
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
   guardar nada sensível em cookie.
