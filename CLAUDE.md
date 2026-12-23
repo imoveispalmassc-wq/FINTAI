@@ -260,11 +260,13 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
    no 10D, também a tabela por dia com o fechamento dos dois (índice em pontos, só o do próprio dia) e tarja
    vermelha no fechamento mais baixo de cada um. A diferença sai dos números escritos na tela.
+   O último ponto de Hoje/1S/1M é o preço do card; pregão encerrado usa o fechamento OFICIAL do índice, nunca o último de 5 min
+   (sem o leilão: Ibovespa de 23/12/2026 saía 166.430 em vez de 166.987).
 
 5. Bloco "Quedas e altas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`), abaixo do comparativo:
    pregões FECHADOS em que a ação foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do
    dia somado de volta), por ano (atual + 4; ano que a ação não pegou desde o começo fica fora). Os dois lados à vista; tocar
-   num deles mostra as datas do ano, com o fechamento dos dois (índice em pontos), e "O que veio depois" (5 e 20 pregões)
+   num deles ou num ano mostra as datas daquele ano (fechadas por padrão, itens 5 e 6), com o fechamento dos dois (índice em pontos), e "O que veio depois" (5 e 20 pregões)
    sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
 6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias por
    ano, média simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado, datas e

@@ -60,7 +60,7 @@ def _media_anterior(por_ano: list[dict]) -> float | None:
 
 def _contra_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
     """Dias em que a ação foi 4 pontos ou mais melhor (`alta`) ou pior que o índice, e o que veio depois."""
-    entra, ano = (d["dif"] >= LIMITE) if alta else (d["dif"] <= -LIMITE), info["ano"]
+    entra = (d["dif"] >= LIMITE) if alta else (d["dif"] <= -LIMITE)
     por_ano = [{"ano": a, "dias": int(entra[d.index.year == a].sum())} for a in info["anos"]]
     acum_a, acum_i = (1 + d["a"]).cumprod(), (1 + d["i"]).cumprod()
     janela = d.index.year >= info["desde"]
@@ -71,7 +71,7 @@ def _contra_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
         if len(casos) >= MINIMO:
             depois.append({"pregoes": n, "casos": len(casos), "pct": _n((casos > 0).mean() * 100, 0),
                            "geral": _n((melhor > 0).mean() * 100, 0)})
-    return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": _dias(d[entra & (d.index.year == ano)]), "depois": depois}
+    return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": [_dias(d[entra & (d.index.year == a)]) for a in info["anos"]], "depois": depois}
 
 
 def _dias_do_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
@@ -84,7 +84,7 @@ def _dias_do_indice(d: pd.DataFrame, info: dict, alta: bool) -> dict:
         # alem: a ação andou mais que o índice na mesma direção; contra: foi para o outro lado
         por_ano.append({"ano": a, "dias": len(x), "acao": media("pa"), "indice": media("pi"),
                         "alem": int((x["dif"] * lado > 0).sum()), "contra": int((x["pa"] * lado < 0).sum())})
-    return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": _dias(q[q.index.year == info["ano"]])}
+    return {"porAno": por_ano, "media": _media_anterior(por_ano), "dias": [_dias(q[q.index.year == a]) for a in info["anos"]]}
 
 
 def _maior_queda(s: pd.Series, ano: int) -> dict | None:

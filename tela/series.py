@@ -43,11 +43,27 @@ def _serie(df: pd.DataFrame, rot: str, variacao: str, base=None, **extra) -> dic
             "base": _n(base, 4), **extra}
 
 
+def _com_fechamento(df, dia, preco):
+    """Último ponto do intraday = preço oficial do MESMO dia: o último de 5 min não tem o leilão de fechamento."""
+    if df is None or df.empty or preco is None or df.index[-1].date() != dia:
+        return df
+    df = df.copy()
+    df.iloc[-1, df.columns.get_loc("Close")] = preco
+    for col, junta in (("High", max), ("Low", min)):
+        if col in df:
+            df.iloc[-1, df.columns.get_loc(col)] = junta(df[col].iloc[-1], preco)
+    return df
+
+
 def series_do_grafico(hist: pd.DataFrame, intraday: dict) -> dict:
     h = _sem_fuso(hist).dropna(subset=["Close"])
     fim = h.index[-1]
     regra = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
     anterior = h["Close"].iloc[-2] if len(h) > 1 else None
+
+    # a variação do período tem que terminar no preço do card
+    intraday = {k: _com_fechamento(v.dropna(subset=["Close"]) if v is not None and len(v) else v, fim.date(), h["Close"].iloc[-1])
+                for k, v in intraday.items()}
 
     def desde(anos):
         """Do último pregão até `anos` atrás, incluindo o fechamento-base (o mesmo que o
@@ -90,15 +106,21 @@ def _fechamentos(df) -> pd.Series:
     return _sem_fuso(df)["Close"].dropna()
 
 
-def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: dict) -> dict:
+def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: dict, dia_fechado=None) -> dict:
     """Junta a cada período `indice`: variação % do índice desde o MESMO começo da variação do ticker.
 
     Só preço nos dois lados. Cada ponto usa o último fechamento do índice até aquele instante, com limite de
-    idade: sem índice recente o ponto fica None. Sem o ponto de partida, o período inteiro fica sem a linha."""
+    idade: sem índice recente o ponto fica None. Sem o ponto de partida, o período inteiro fica sem a linha.
+    `dia_fechado(data)`: pregão encerrado usa o fechamento oficial do índice, nunca o último preço de 5 minutos."""
     dia, intra = _fechamentos(ind_hist), {k: _fechamentos(v) for k, v in (ind_intraday or {}).items()}
     dia.index = dia.index.normalize()
     dia = dia[~dia.index.duplicated(keep="last")]
     hoje = intra.get("hoje")
+    oficial = dia.index[-1] if len(dia) and dia_fechado and dia_fechado(dia.index[-1].date()) else None
+    if oficial is not None:
+        for v in intra.values():
+            if len(v) and v.index[-1].normalize() == oficial:
+                v.iloc[-1] = dia.iloc[-1]
     if hoje is not None and len(hoje) and (dia.empty or hoje.index[-1].normalize() >= dia.index[-1]):
         dia.loc[hoje.index[-1].normalize()] = hoje.iloc[-1]      # o diário pode estar minutos atrás do intraday
     datas = _sem_fuso(hist).dropna(subset=["Close"]).index.normalize()
