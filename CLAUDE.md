@@ -248,10 +248,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    2-3 dias 1/3, 4-6 dias 2/3, 7+ 3/3. Abaixo da MM200 com média caindo: 4-6 dias 1/3, 7+ 2/3,
    última parte só com preço acima da MM200 ou média parando de cair.
 
-4. Bloco "TICKER x ÍNDICE" (23/12/2026, pedido do usuário; só no Quantitativo, `tela.series.indice_nas_series`), logo abaixo
-   do gráfico de preço, que não desenha mais o índice. B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou
-   sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
-   no 10D, também a tabela por dia com o fechamento dos dois (índice em pontos, só o do próprio dia). A diferença sai dos números escritos na tela.
+4. Bloco "TICKER x ÍNDICE" (23/12/2026, pedido do usuário; só no Quantitativo, `tela.series.indice_nas_series`), no lugar
+   do gráfico de preço (que só volta sem índice); MM200, faixas e dias de queda ficam no "Movimento curto".
+   B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
+   no 10D, também a tabela por dia com o fechamento dos dois (índice em pontos, só o do próprio dia) e tarja
+   vermelha no fechamento mais baixo de cada um. A diferença sai dos números escritos na tela.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".

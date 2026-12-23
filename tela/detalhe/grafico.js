@@ -354,12 +354,15 @@
     const COR_INDICE = '#c084fc';
     function comparar() {
       const cx = $('gindice'), s = series[escala], idx = s.indice, n = s.c.length;
-      if (modo !== 'simons' || !idx || !tem(idx[n - 1])) { cx.innerHTML = ''; return; }
+      // no Quantitativo o comparativo substitui o gráfico de preço (pedido do usuário, 23/12/2026); sem índice, o de preço continua
+      const mostra = modo === 'simons' && !!idx && tem(idx[n - 1]);
+      ['gbox', 'gvela', 'gvar', 'glegenda'].forEach(id => { $(id).hidden = mostra; });
+      if (!mostra) { cx.innerHTML = ''; return; }
       const cs = Math.max(...s.c.map(v => Math.abs(v / base(s) - 1))) > 10 ? 0 : s.casas ?? 2, nome = d.indiceGrafico, acao = s.c.map(v => (v / base(s) - 1) * 100);
       const pts = v => `${sinal(v, cs).replace('%', '')} pontos`, fimA = acao[n - 1], fimI = idx[n - 1];
       const arr = v => Number(v.toFixed(cs)), difFim = arr(fimA) - arr(fimI);   // diferença dos números escritos, para a conta bater na tela
-      const W = Math.max(260, el.clientWidth - 30), H = 150, dir = Math.max(62, 20 + 7 * Math.max(sinal(fimA, cs).length, sinal(fimI, cs).length)), topo = 10, pe = 20, vs = [0, ...acao, ...idx].filter(tem);
-      const mn = Math.min(...vs), mx = Math.max(...vs), X = i => 2 + (W - dir - 2) * (n === 1 ? 0 : i / (n - 1)), Y = v => topo + (mx - v) / ((mx - mn) || 1) * (H - topo - pe);
+      const W = Math.max(260, el.clientWidth - 30), H = 200, esq = 24, dir = Math.max(62, 20 + 7 * Math.max(sinal(fimA, cs).length, sinal(fimI, cs).length)), topo = 10, pe = 20, vs = [0, ...acao, ...idx].filter(tem);
+      const mn = Math.min(...vs), mx = Math.max(...vs), X = i => esq + (W - dir - esq) * (n === 1 ? 0 : i / (n - 1)), Y = v => topo + (mx - v) / ((mx - mn) || 1) * (H - topo - pe);
       const linha = a => { let solto = true; return a.map((v, i) => { if (!tem(v)) { solto = true; return ''; } const c = solto ? 'M' : 'L'; solto = false; return `${c}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; }).join(''); };
       // a linha termina no valor real; só o texto se afasta quando os dois finais ficam perto, com um traço ligando
       let ya = Y(fimA), yi = Y(fimI); const falta = 15 - Math.abs(ya - yi);
@@ -369,19 +372,20 @@
       const eixo = escala === '10d' ? [0, 5, 10].filter(i => i < n).map(i => [i, i === n - 1 ? 'Hoje' : String(i - (n - 1))])
         : [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
       const dia = (a, i) => (tem(a[i]) && tem(a[i - 1]) ? ((1 + a[i] / 100) / (1 + a[i - 1] / 100) - 1) * 100 : null);
-      const cel = (v, p) => `<td>${tem(v) ? f(v) : '-'}<small>${tem(p) ? sinal(p, 2) : '-'}</small></td>`;   // fechamento em cima, variação do dia embaixo
+      const minimo = a => Math.min(...(a || []).slice(1).filter(tem)), minA = minimo(s.c), minI = minimo(s.indicePontos);
+      const cel = (v, p, m) => `<td${tem(v) && v === m ? ' class="min"' : ''}>${tem(v) ? f(v) : '-'}<small>${tem(p) ? sinal(p, 2) : '-'}</small></td>`;   // fechamento em cima, variação do dia embaixo
       const linhas = escala !== '10d' ? '' : `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${
         s.c.map((c, i) => i).slice(1).reverse().map(i => { const a = dia(acao, i), b = dia(idx, i), dif = tem(a) && tem(b) ? Math.round(a * 100) / 100 - Math.round(b * 100) / 100 : null;
-          return `<tr><td>${i === n - 1 ? 'Hoje' : i - (n - 1)}</td>${cel(s.c[i], a)}${cel((s.indicePontos || [])[i], b)}<td>${tem(dif) ? `<b style="color:${cor(dif)}">${sinal(dif, 2).replace('%', '')}</b>` : '-'}</td></tr>`; }).join('')}</tbody></table>
-        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Hoje: último preço. Diferença: % de ${d.ticker} menos % do ${nome}.</p>`;
+          return `<tr><td>${i === n - 1 ? 'Hoje' : i - (n - 1)}</td>${cel(s.c[i], a, minA)}${cel((s.indicePontos || [])[i], b, minI)}<td>${tem(dif) ? `<b style="color:${cor(dif)}">${sinal(dif, 2).replace('%', '')}</b>` : '-'}</td></tr>`; }).join('')}</tbody></table>
+        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Hoje: último preço. Tarja vermelha: o fechamento mais baixo desses dias. Diferença: % de ${d.ticker} menos % do ${nome}.</p>`;
       cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, só preço</p>
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b></div>
           <div><span>Diferença</span><b style="color:${cor(difFim)}">${pts(difFim)}</b></div></div>
         <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.ticker} ${sinal(fimA, cs)} e ${nome} ${sinal(fimI, cs)}">
-          <path d="M2 ${Y(0)}H${W - dir}" stroke="#8c99b0" stroke-opacity=".6" stroke-dasharray="3 4"/>
+          <path d="M${esq} ${Y(0)}H${W - dir}" stroke="#8c99b0" stroke-opacity=".6" stroke-dasharray="3 4"/>
           <path d="${linha(idx)}" fill="none" stroke="${COR_INDICE}" stroke-width="1.8" stroke-linejoin="round"/><path d="${linha(acao)}" fill="none" stroke="var(--azul)" stroke-width="1.8" stroke-linejoin="round"/>
-          <text x="3" y="${Y(0) > H - pe - 14 ? Y(0) - 5 : Y(0) + 12}" fill="#8c99b0" font-size="10" stroke="var(--card)" stroke-width="4" paint-order="stroke">0%</text>
+          <text x="0" y="${Y(0) + 3.5}" fill="#8c99b0" font-size="10">0%</text>
           ${fim(fimI, yi, COR_INDICE)}${fim(fimA, ya, 'var(--azul)')}
           ${eixo.map(([i, r], k) => `<text x="${X(i)}" y="${H - 4}" fill="#8c99b0" font-size="10" text-anchor="${k ? i === n - 1 ? 'end' : 'middle' : 'start'}">${r}</text>`).join('')}
         </svg>${linhas}</div>`;
@@ -403,7 +407,8 @@
     cv.onpointermove = e => { if (e.pointerType === 'mouse' || e.buttons || toque !== null) mover(e); };
     cv.onpointerleave = () => { toque = null; desenhar(); };
     cv.onpointerup = e => { if (e.pointerType !== 'mouse') { toque = null; desenhar(); } };
-    const ro = new ResizeObserver(() => { desenhar(); comparar(); }); ro.observe(cv);
+    let larg = 0;    // o comparativo só se refaz quando a largura muda (girar o celular)
+    const ro = new ResizeObserver(() => { desenhar(); if (el.clientWidth !== larg) { larg = el.clientWidth; comparar(); } }); ro.observe(cv); ro.observe($('gindice'));
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
     legenda(); comparar(); desenhar();
