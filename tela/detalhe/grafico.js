@@ -16,7 +16,8 @@
       </div>
       <div class="legenda-var num"><span id="gvar"></span></div>
       <div class="legenda-zonas" id="glegenda"></div>
-      <div id="gindice"></div>`;
+      <div id="gindice"></div>
+      <div id="gquedas"></div>`;
 
     const cv = $('gcanvas'), ctx = cv.getContext('2d');
     const css = n => getComputedStyle(app).getPropertyValue(n).trim();
@@ -390,6 +391,25 @@
           ${eixo.map(([i, r], k) => `<text x="${X(i)}" y="${H - 4}" fill="#8c99b0" font-size="10" text-anchor="${k ? i === n - 1 ? 'end' : 'middle' : 'start'}">${r}</text>`).join('')}
         </svg>${linhas}</div>`;
     }
+    // dias em que a ação foi 4 pontos ou mais pior que o índice (regra do usuário, 23/12/2026); não depende do período escolhido
+    function quedas() {
+      const cx = $('gquedas'), Q = d.quedasIndice, nome = d.indiceGrafico;
+      if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
+      const lim = f(Q.limite, 0), hoje = Q.porAno[0], nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+      const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${sinal(x.indice)}</td><td><b style="color:var(--vermelho)">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
+      const tabela = l => `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`;
+      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas de ${lim}% contra o ${nome}</h3>
+        <p class="nota">Dias em que ${d.ticker} foi ${lim} pontos ou mais pior que o ${nome}</p>
+        <div class="q-total num"><b>${nd(hoje.dias)}</b><span>em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}${tem(Q.media) ? `<br>Média de ${Q.porAno.length > 2 ? `${Q.desde} a ${Q.ano - 1}` : Q.desde}: ${f(Q.media, 1)} por ano` : ''}</span></div>
+        ${Q.porAno.length > 1 ? `<div class="q-anos num">${Q.porAno.map(x => `<div><span>${x.ano}</span><b>${x.dias}</b></div>`).join('')}</div>` : ''}
+        ${Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${Q.ano}.</p>`}
+        ${Q.dias.length > 5 ? `<details><summary>Ver os outros ${nd(Q.dias.length - 5)}</summary>${tabela(Q.dias.slice(5))}</details>` : ''}
+        ${Q.depois.length ? `<h4>O que veio depois, desde ${Q.desde}</h4>
+        <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a queda</th><th>Dia qualquer</th></tr></thead><tbody>${
+          Q.depois.map(x => `<tr><td>${x.pregoes} pregões depois</td><td>${f(x.pct, 0)}%<small>${x.casos} casos</small></td><td>${f(x.geral, 0)}%</td></tr>`).join('')}</tbody></table>
+        ${Q.depois.some(x => x.casos < 30) ? '<p class="nota">Menos de 30 casos: amostra pequena.</p>' : ''}` : ''}
+        <p class="nota">Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p></div>`;
+    }
     function legenda() {
       const s = series[escala], v = (s.c[s.c.length - 1] / base(s) - 1) * 100;
       $('gvar').innerHTML = `Variação ${s.variacao}: <b style="color:${cor(v)}">${sinal(v, s.casas ?? 2)}</b>${s.soPreco ? ' só preço' : ''}`;
@@ -411,8 +431,9 @@
     const ro = new ResizeObserver(() => { desenhar(); if (el.clientWidth !== larg) { larg = el.clientWidth; comparar(); } }); ro.observe(cv); ro.observe($('gindice'));
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
-    legenda(); comparar(); desenhar();
+    legenda(); comparar(); quedas(); desenhar();
     aoMudarModo = () => {
+      quedas();
       const b10 = el.querySelector('[data-e="10d"]');
       if (b10) b10.hidden = modo !== 'simons' || !series['10d'];
       if (modo === 'simons' && series['10d']) trocar('10d');
