@@ -9,17 +9,17 @@
         "valor": 6.08,
         "unidade": "%",
         "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26"
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (INAD+90d)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13"
       },
       "custo_credito": {
         "valor": 21234000000,
         "unidade": "R$",
         "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "Análise do Desempenho 3T26",
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Custo do Crédito)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13",
         "exibir_como": "R$ 21,23 bi"
       },
       "indice_cobertura": {
@@ -59,17 +59,17 @@
         "valor": 13.45,
         "unidade": "%",
         "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "p. 45"
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Índice de Basileia)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13"
       },
       "capital_principal": {
         "valor": 10.8,
         "unidade": "%",
         "periodo": "3T26",
-        "fonte": "Análise do Desempenho 3T26",
-        "link": "https://www.bb.com.br/ri/",
-        "pagina": "p. 45"
+        "fonte": "BB, Análise do Desempenho 3T26, Tabela 1 (Índice de Capital Principal)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1589018&numSequencia=1113724&numVersao=2",
+        "pagina": "p. 13"
       }
     }
   },
@@ -82,9 +82,9 @@
         "valor": 4.6,
         "unidade": "%",
         "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26"
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Inadimplência, atraso acima de 90 dias)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 41"
       },
       "pdd": {
         "valor": 11492000000,
@@ -282,9 +282,9 @@
         "valor": 4.6,
         "unidade": "%",
         "periodo": "3T26",
-        "fonte": "Bradesco - Análise do Desempenho 3T26",
-        "link": "https://www.bradescori.com.br/",
-        "pagina": "Análise do Desempenho 3T26"
+        "fonte": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (Índice de Inadimplência, atraso acima de 90 dias)",
+        "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+        "pagina": "p. 41"
       },
       "pdd": {
         "valor": 11492000000,

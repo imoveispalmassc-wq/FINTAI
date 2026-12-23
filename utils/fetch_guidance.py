@@ -1399,13 +1399,13 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
     for (ini, fim), e in por_periodo.items():
         dias = (fim - ini).days
         if 80 <= dias <= 100:
-            tri[fim] = (float(e["val"]), e.get("filed", ""), e.get("form", ""))
+            tri[fim] = (float(e["val"]), e.get("filed", ""), e.get("form", ""), e.get("accn", ""))
             inicio[fim] = ini
         elif 255 <= dias <= 285 or 350 <= dias <= 380:
-            longos.append((ini, fim, dias, float(e["val"]), e.get("filed", ""), e.get("form", "")))
-    anuais = {(ini, fim): val for ini, fim, dias, val, _f, _fo in longos if dias >= 350}
+            longos.append((ini, fim, dias, float(e["val"]), e.get("filed", ""), e.get("form", ""), e.get("accn", "")))
+    anuais = {(ini, fim): val for ini, fim, dias, val, _f, _fo, _ac in longos if dias >= 350}
     # 4º trimestre: ano fiscal menos os 9 meses do mesmo ano fiscal (exceção: release explícito)
-    for ini, fim, dias, val, filed, form in longos:
+    for ini, fim, dias, val, filed, form, accn in longos:
         if dias < 350 or fim in tri:
             continue
         nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
@@ -1413,7 +1413,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
             calc = round(val - nove[3], 4)
             rel = q4_rel.get(f"{fim:%d/%m/%Y}")
             usado = round(float(rel["lpa"]), 4) if rel and rel.get("lpa") is not None else calc
-            tri[fim] = (usado, filed, form)
+            tri[fim] = (usado, filed, form, accn)
             inicio[fim] = nove[1] + dt.timedelta(days=1)
             q4[fim] = {"q4_calculado": calc, "q4_release": usado if rel else None, "q4_usado": usado,
                        "q4_fonte": (rel or {}).get("fonte"), "q4_url": (rel or {}).get("url")}
@@ -1428,7 +1428,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
                 }
     if extra and extra.get("fim") not in tri:
         fim = extra["fim"]
-        tri[fim] = (float(extra["val"]), extra.get("filed", ""), "PRESS_RELEASE")
+        tri[fim] = (float(extra["val"]), extra.get("filed", ""), "PRESS_RELEASE", "")
         fonte_extra[fim] = {"fonte": extra.get("fonte"), "url": extra.get("url")}
     fins = sorted(tri)
     if len(fins) < 4:
@@ -1442,6 +1442,8 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
     trimestres = []
     for f in ultimos:
         item = {"fim": f"{f:%d/%m/%Y}", "lpa": round(tri[f][0], 4), "form": tri[f][2]}
+        if tri[f][3]:       # documento do XBRL de onde saiu o número: vira o link do trimestre (contabil_eua)
+            item.update(accn=tri[f][3], filed=tri[f][1])
         if f in fonte_extra:
             item.update(fonte=fonte_extra[f].get("fonte"), url=fonte_extra[f].get("url"))
         trimestres.append(item)
@@ -1478,6 +1480,16 @@ def _link_filing_sec(cik: str | None, accn: str | None) -> str:
     if not cik or not accn:
         return ""
     return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace('-', '')}/"
+
+
+def _com_link_do_filing(gaap: dict, cik: str | None) -> dict:
+    """Trimestre lido do XBRL leva o link e a data do 10-Q/10-K de onde o número saiu (23/12/2026: o link ficava
+    vazio). O que já tem link próprio (press release, 4º tri do release) não muda."""
+    tri = []
+    for t in gaap["trimestres"]:
+        link = "" if t.get("url") else _link_filing_sec(cik, t.get("accn"))
+        tri.append({**t, "url": link, "data": _data_br(t.get("filed", ""))} if link else t)
+    return {**gaap, "trimestres": tri}
 
 
 def trimestrais_sec(fatos: dict, tag: str, unidade: str, q4_rel: dict | None = None) -> dict:
@@ -1707,7 +1719,7 @@ def contabil_ajustado(gaap: dict, ajustados: dict) -> dict:
         # carrega sua própria fonte/url - nunca "SEC 10-Q/10-K", que seria uma fonte que esse trimestre não tem.
         fonte_tri = t.get("fonte") or f"SEC {t.get('form') or '10-Q/10-K'} (GAAP)"
         tri.append({"fim": t["fim"], "lpa": t["lpa"], "tipo": "GAAP", "fonte": fonte_tri,
-                    "data": gaap.get("data", ""), "url": t.get("url", ""),
+                    "data": t.get("data") or gaap.get("data", ""), "url": t.get("url", ""),
                     **({"lpa_ajustado": round(float(a["lpa"]), 4), "fonte_ajustado": a.get("fonte", "SEC 8-K Exhibit 99.1"),
                         "url_ajustado": a.get("url", "")} if a and a.get("lpa") is not None else {})})
     extras = {k: gaap[k] for k in ("tem_descontinuadas", "lpa_12m_total", "nota", "soma_trimestres", "ttm_regra", "nota_ttm",
@@ -1763,6 +1775,7 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
                                      buscar_pendente=buscar_pendente)
     if gaap.get("status") != "ok":
         return gaap
+    gaap = _com_link_do_filing(gaap, cik)
     res = contabil_ajustado(gaap, ajustados_sec(cik, cab, [t["fim"] for t in gaap["trimestres"]]))
     return {**res, **quinto_trimestre_sec(fatos, cik, gaap, ticker)}
 
