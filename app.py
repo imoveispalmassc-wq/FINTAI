@@ -687,6 +687,11 @@ def endereco_do_app() -> str:
     except Exception:
         return ""
 
+def excluir_da_lista(ticker: str):
+    """Tira da lista salva. Quem já saiu (toque repetido) não volta: `alternar_lista` salvaria de novo."""
+    if ticker in st.session_state["lista"]:
+        alternar_lista(ticker)
+
 def barra_de_acoes(ticker: str):
     salvo = ticker in st.session_state["lista"]
     with st.container(horizontal=True):
@@ -984,7 +989,8 @@ if "_escolhidos" not in st.session_state:
     st.session_state["_escolhidos"] = tickers_do_texto(st.session_state["tickers"])
 
 # grava o cookie se o botão "Salvar na lista" marcou algo nesta execução
-gravar_cookie_pendente()
+with st.container():      # lugar fixo: solto, empurrava os botões de baixo e a lista aparecia duplicada enquanto a tela recarregava
+    gravar_cookie_pendente()
 
 entrada = st.text_input(
     "Ticker ou nome da empresa", key="tickers",
@@ -1013,8 +1019,14 @@ if len(tickers) > MAX_TICKERS:
     tickers = tickers[:MAX_TICKERS]
 
 if st.session_state["lista"]:
-    st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
-              icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
+    with st.container(horizontal=True):
+        st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
+                  icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
+        with st.popover("Excluir da lista", icon=":material/delete:"):
+            st.caption("Toque no ticker para tirar da sua lista salva:")
+            for _t in st.session_state["lista"]:
+                st.button(f"Excluir {curto(_t)}", icon=":material/close:", key=f"excluir_{_t}",
+                          on_click=excluir_da_lista, args=(_t,), width="stretch")
 
 if not tickers:
     if not entrada.strip(" ,"):
