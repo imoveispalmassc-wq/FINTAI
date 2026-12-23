@@ -101,6 +101,18 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice th:nth-child(2), .comp-indice td:nth-child(2), .comp-indice th:nth-child(3), .comp-indice td:nth-child(3) { padding-right: 10px; }
 .comp-indice td.min { background: #f06a6a2e; box-shadow: inset -3px 0 0 var(--vermelho); }
 #grafico [hidden] { display: none; }
+.quedas-indice h4 { margin: 18px 0 0; font-size: 13px; }
+.quedas-indice .q-total { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+.quedas-indice .q-total b { font-size: 24px; white-space: nowrap; }
+.quedas-indice .q-total span { color: var(--suave); font-size: 11.5px; line-height: 1.5; }
+.quedas-indice .q-anos { display: flex; gap: 6px; }
+.quedas-indice .q-anos div { flex: 1; padding: 7px 4px; text-align: center; border: 1px solid var(--borda); border-radius: 9px; }
+.quedas-indice .q-anos span { display: block; color: var(--suave); font-size: 11px; }
+.quedas-indice .q-anos b { font-size: 14px; }
+.quedas-indice .q-anos div:first-child { border-color: var(--azul); }
+.quedas-indice th:last-child, .quedas-indice td:last-child { padding-right: 0 !important; }
+.quedas-indice summary { padding: 10px 0; color: var(--azul); font-size: 12.5px; cursor: pointer; }
+.quedas-indice details table { margin-top: 0; }
 .comp-indice th:first-child, .comp-indice td:first-child { text-align: left; }
 
 /* seções */

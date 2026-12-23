@@ -25,6 +25,7 @@ import calculos
 import components.lpa_chart
 import components.retorno_chart
 import tela.series
+import tela.quedas_indice
 import tela.modos
 import tela.alerta_fundamentos
 import tela.dados
@@ -60,7 +61,7 @@ for _modulo in (utils.isolamento, utils.base_acoes, utils.falha_passageira, util
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -343,10 +344,14 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     intraday = {"hoje": tentar(_indice_hoje, simbolo), "1s": tentar(_indice_intraday, simbolo, "5d", "30m"),
                 "1m": tentar(_indice_intraday, simbolo, "1mo", "60m")}
     try:
-        series = tela.series.indice_nas_series(dados["series"], d["hist"], tentar(_indice_diario, simbolo), intraday)
+        diario = tentar(_indice_diario, simbolo)
+        series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday)
     except Exception:
         return dados
-    return {**dados, "series": series, "indiceGrafico": nome}
+    fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
+    quedas = tentar(tela.quedas_indice.quedas_contra_indice, d["hist"], diario,
+                    lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora))
+    return {**dados, "series": series, "indiceGrafico": nome, "quedasIndice": quedas}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}

@@ -1,0 +1,67 @@
+"""Quedas de 4% contra o índice (regra do usuário, 23/12/2026)."""
+import pandas as pd
+import pytest
+
+from tela.montagem_js import js_da_tela
+from tela.quedas_indice import quedas_contra_indice
+
+FECHADO = lambda dia: True
+
+
+def _par(n=800, fim="2026-12-22", quedas=(), **prov):
+    """Índice parado e ação parada, menos nos dias de `quedas` {posição: % da ação}."""
+    idx = pd.bdate_range(end=fim, periods=n, tz="America/New_York")
+    c, v = [], 100.0
+    for i in range(n):
+        v *= 1 + dict(quedas).get(i, 0) / 100
+        c.append(v)
+    h = pd.DataFrame({"Close": c, "Dividends": 0.0}, idx)
+    for pos, valor in prov.get("prov", {}).items():
+        h.iloc[pos, 1] = valor
+    return h, pd.DataFrame({"Close": 1000.0}, idx)
+
+
+def test_conta_so_quatro_pontos_ou_mais_e_lista_do_mais_novo():
+    h, i = _par(quedas=[(790, -4.0), (795, -3.9), (797, -6.0)])
+    r = quedas_contra_indice(h, i, FECHADO)
+    assert r["porAno"][0] == {"ano": 2026, "dias": 2} and [x["dif"] for x in r["dias"]] == [-6.0, -4.0]
+
+
+def test_vale_a_diferenca_e_nao_a_queda_da_acao():
+    h, i = _par(quedas=[(797, -6.0)])
+    i.iloc[797:] *= 0.95                                         # o índice caiu junto: diferença de 1 ponto
+    assert quedas_contra_indice(h, i, FECHADO)["dias"] == []
+    i.iloc[790:] *= 1.05                                         # índice subiu e a ação ficou parada: conta
+    assert quedas_contra_indice(h, i, FECHADO)["dias"][0]["acao"] == 0
+
+
+def test_data_ex_de_provento_grande_nao_conta():
+    h, i = _par(quedas=[(797, -5.0)], prov={797: 5.0})
+    assert quedas_contra_indice(h, i, FECHADO)["dias"] == []
+
+
+def test_pregao_aberto_e_dia_sem_indice_ficam_fora():
+    h, i = _par(quedas=[(799, -9.0)])
+    assert quedas_contra_indice(h, i, lambda dia: dia < h.index[-1].date())["dias"] == []
+    h, i = _par(quedas=[(790, -9.0)])
+    assert quedas_contra_indice(h, i.drop(index=i.index[789]), FECHADO)["dias"] == []       # variação do índice seria de 2 dias
+    assert quedas_contra_indice(h, None, FECHADO) is None
+
+
+def test_ano_pela_metade_fica_fora_da_media():
+    h, i = _par(n=400)                                           # começa em junho de 2025
+    r = quedas_contra_indice(h, i, FECHADO)
+    assert [x["ano"] for x in r["porAno"]] == [2026] and r["media"] is None and r["inicio"] is None
+    assert quedas_contra_indice(*_par(n=100), FECHADO)["inicio"]
+
+
+def test_depois_compara_com_dia_qualquer_e_some_com_poucos_casos():
+    h, i = _par(quedas=[(200 + 40 * k, -5.0) for k in range(9)])
+    assert quedas_contra_indice(h, i, FECHADO)["depois"] == []
+    h, i = _par(quedas=[(200 + 40 * k, -5.0) for k in range(12)] + [(203 + 40 * k, 2.0) for k in range(12)])
+    d5 = quedas_contra_indice(h, i, FECHADO)["depois"][0]
+    assert (d5["pregoes"], d5["casos"], d5["pct"]) == (5, 12, 100) and d5["geral"] < 20
+
+
+def test_so_no_quantitativo():
+    assert "if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }" in js_da_tela("detalhe")
