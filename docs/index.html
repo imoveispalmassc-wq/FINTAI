@@ -833,14 +833,16 @@ function montar(root, d) {
   // cabeçalho fixo (sticky, CSS): nome completo + bolsa + preço no topo da página. Ao rolar (classe
   // .rolou, abaixo), esconde nome completo/bolsa e mostra só o ticker + a cotação + a variação do
   // dia (ex. "MU  US$ 601,25  ▼ -4,53%", a pedido do usuário) - mesma cor/seta/sinal do resto da tela.
+  function cotacaoNoCabecalho() {
   $('t-preco').textContent = din(d.preco);
   $('t-preco').style.color = tem(d.varDia) ? cor(d.varDia) : '';
   $('t-var').textContent = tem(d.varDia) ? `${seta(d.varDia)} ${sinal(d.varDia)}` : '';
   $('t-var').style.color = tem(d.varDia) ? cor(d.varDia) : '';
-  $('t-ticker').textContent = d.ticker;
-  if (d.after) {   // 2 linhas curtas à direita do cabeçalho rolado: cabe no celular sem empurrar a cotação
-    $('t-after').innerHTML = `<span>${d.after.tipo === 'pre' ? 'Pré' : 'After'} ${f(d.after.preco)}</span><span style="color:${cor(d.after.variacao)}">${seta(d.after.variacao)} ${sinal(d.after.variacao)}</span>`;
+  // 2 linhas curtas à direita do cabeçalho rolado: cabe no celular sem empurrar a cotação
+  $('t-after').innerHTML = !d.after ? '' : `<span>${d.after.tipo === 'pre' ? 'Pré' : 'After'} ${f(d.after.preco)}</span><span style="color:${cor(d.after.variacao)}">${seta(d.after.variacao)} ${sinal(d.after.variacao)}</span>`;
   }
+  $('t-ticker').textContent = d.ticker;
+  cotacaoNoCabecalho();
   const topoEl = root.querySelector('.topo');
   const sentinela = $('t-sentinela-topo');
   if (topoEl && sentinela && typeof IntersectionObserver === 'function') {
@@ -916,7 +918,7 @@ function montar(root, d) {
     const avisoModo = $('modo-aviso');
     if (avisoModo) { avisoModo.textContent = motivoSemPeg; avisoModo.hidden = false; }
   }
-  let aoMudarModo = () => {};
+  let aoMudarModo = () => {}, aoCotarGrafico = () => {};
 
   /* Resumo do topo (conforto no celular): P/L, DY e LPA numa linha só, logo abaixo da Zona -
      os MESMOS valores do card "Indicadores" (d.pl, DY sobre Declarado/CVM quando existe senão
@@ -932,7 +934,7 @@ function montar(root, d) {
     const temFixosOficiaisTopo = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
     const divDeclaradoTopo = temFixosOficiaisTopo ? d.dadosFixos.dividendo12m : null;
     const dividendoDyTopo = temFixosOficiaisTopo && !d.dadosFixos.dividendoForaDaFonte ? divDeclaradoTopo : d.dividendo;
-    const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
+    const dyTopo = tem(dividendoDyTopo) && precoAberto ? dividendoDyTopo / precoAberto * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,
       tem(dyTopo) ? `DY <b>${f(dyTopo)}%</b>` : null,
@@ -941,6 +943,8 @@ function montar(root, d) {
     return itens.length ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '';
   }
 
+  // P/L e DY do topo ficam com o preço de quando a tela abriu, igual ao resto dela (Indicadores, tiles)
+  const precoAberto = d.preco;
   function renderDecisao() {
     const el = $('decisao');
     // O badge e o texto desta função nunca usam palavra de julgamento ("Oportunidade"/"Evitar")
@@ -1474,6 +1478,7 @@ function montar(root, d) {
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
     legenda(); comparar(); blocosIndice(); desenhar();
+    aoCotarGrafico = desenhar;      // cotação viva: só a linha e a etiqueta do preço atual mudam
     aoMudarModo = () => {
       blocosIndice();
       const b10 = el.querySelector('[data-e="10d"]');
@@ -2112,6 +2117,15 @@ function montar(root, d) {
     renderModo();
   }; });
   renderModo();
+
+  // cotação viva (tela/cotacao.js, a cada 60 s): troca só preço, variação, pré/after e zona, sem refazer a tela
+  const aoCotar = e => {
+    if (e.detail.ticker !== d.ticker) return;
+    Object.assign(d, e.detail);
+    aplicarFaixa(faixaK); cotacaoNoCabecalho(); renderDecisao(); aoCotarGrafico();
+  };
+  document.addEventListener('fintai-cotacao', aoCotar);
+  limpar.push(() => document.removeEventListener('fintai-cotacao', aoCotar));
 
   return () => limpar.forEach(fn => fn());
 }

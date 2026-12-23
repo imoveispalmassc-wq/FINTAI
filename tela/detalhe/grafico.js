@@ -478,6 +478,7 @@
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
     legenda(); comparar(); blocosIndice(); desenhar();
+    aoCotarGrafico = desenhar;      // cotação viva: só a linha e a etiqueta do preço atual mudam
     aoMudarModo = () => {
       blocosIndice();
       const b10 = el.querySelector('[data-e="10d"]');
