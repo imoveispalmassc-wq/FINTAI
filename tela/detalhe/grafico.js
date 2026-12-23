@@ -393,6 +393,9 @@
         </svg>${linhas}</div>`;
     }
     const nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
+    // total do ano, média dos anteriores e um quadrinho por ano: igual nos dois blocos de queda
+    const totalDoAno = Q => `<div class="q-total num"><b>${nd(Q.porAno[0].dias)}</b><span>em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}${tem(Q.media) ? `<br>Média de ${Q.porAno.length > 2 ? `${Q.desde} a ${Q.ano - 1}` : Q.desde}: ${f(Q.media, 1)} por ano` : ''}</span></div>
+        ${Q.porAno.length > 1 ? `<div class="q-anos num">${Q.porAno.map(x => `<div><span>${x.ano}</span><b>${x.dias}</b></div>`).join('')}</div>` : ''}`;
     // dias do ano nos dois blocos de queda: 5 mais novos à vista, os outros num toque
     function listaDias(Q) {
       const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${f(x.valorIndice)}<small>${sinal(x.indice)}</small></td><td><b style="color:${cor(x.dif)}">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
@@ -404,26 +407,26 @@
     function quedasDoIndice() {
       const cx = $('gqindice'), Q = d.quedasDoIndice, nome = d.indiceGrafico;
       if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const h = Q.porAno[0], lim = f(Q.limite, 0);
+      const h = Q.porAno[0], lim = f(Q.limite, 0), dif = h.dias ? Math.round((h.acao - h.indice) * 100) / 100 : null;
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quando o ${nome} cai ${lim}% ou mais</h3>
-        <p class="nota">O que ${d.ticker} fez nesses dias em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}</p>
-        ${h.dias ? `<div class="tres num"><div><span>Dias</span><b>${h.dias}</b></div><div><span>${nome}, média</span><b>${sinal(h.indice)}</b></div><div><span>${d.ticker}, média</span><b>${sinal(h.acao)}</b></div></div>
-        <p class="nota">${d.ticker} foi pior que o ${nome} em ${h.pior} de ${nd(h.dias)} e subiu em ${h.subiu}.</p>` : ''}
+        <p class="nota">O que ${d.ticker} fez nesses dias</p>
+        ${totalDoAno(Q)}
+        ${h.dias ? `<div class="tres num"><div><span>${nome}, média</span><b>${sinal(h.indice)}</b></div><div><span>${d.ticker}, média</span><b>${sinal(h.acao)}</b></div><div><span>Diferença</span><b style="color:${cor(dif)}">${sinal(dif).replace('%', '')} pontos</b></div></div>
+        <p class="nota">Médias de ${Q.ano}. ${d.ticker} foi pior que o ${nome} em ${h.pior} de ${nd(h.dias)} e subiu em ${h.subiu}.</p>` : ''}
         ${listaDias(Q)}
-        ${Q.porAno.length > 1 ? `<h4>Ano a ano</h4>
-        <table class="num"><thead><tr><th>Ano</th><th>Dias</th><th>${nome}, média</th><th>${d.ticker}, média</th></tr></thead><tbody>${
-          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${x.dias}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${Q.porAno.length > 1 ? `<h4>Média de cada ano nesses dias</h4>
+        <table class="num"><thead><tr><th>Ano</th><th>${nome}</th><th>${d.ticker}</th></tr></thead><tbody>${
+          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
         <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p></div>`;
     }
     // dias em que a ação foi 4 pontos ou mais pior que o índice (regra do usuário, 23/12/2026); não depende do período escolhido
     function quedas() {
       const cx = $('gquedas'), Q = d.quedasIndice, nome = d.indiceGrafico;
       if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const lim = f(Q.limite, 0), hoje = Q.porAno[0];
+      const lim = f(Q.limite, 0);
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas de ${lim}% contra o ${nome}</h3>
         <p class="nota">Dias em que ${d.ticker} foi ${lim} pontos ou mais pior que o ${nome}</p>
-        <div class="q-total num"><b>${nd(hoje.dias)}</b><span>em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}${tem(Q.media) ? `<br>Média de ${Q.porAno.length > 2 ? `${Q.desde} a ${Q.ano - 1}` : Q.desde}: ${f(Q.media, 1)} por ano` : ''}</span></div>
-        ${Q.porAno.length > 1 ? `<div class="q-anos num">${Q.porAno.map(x => `<div><span>${x.ano}</span><b>${x.dias}</b></div>`).join('')}</div>` : ''}
+        ${totalDoAno(Q)}
         ${listaDias(Q)}
         ${Q.depois.length ? `<h4>O que veio depois, desde ${Q.desde}</h4>
         <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a queda</th><th>Dia qualquer</th></tr></thead><tbody>${

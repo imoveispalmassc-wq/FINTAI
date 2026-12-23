@@ -82,6 +82,7 @@ def test_dias_em_que_o_indice_caiu_um_por_cento():
     r = dias_de_queda_do_indice(h, i, FECHADO)
     assert r["porAno"][0] == {"ano": 2026, "dias": 2, "acao": -0.5, "indice": -1.5, "pior": 1, "subiu": 1}
     assert [(x["indice"], x["acao"], x["dif"]) for x in r["dias"]] == [(-2.0, 2.0, 4.0), (-1.0, -3.0, -2.0)]
+    assert r["media"] == 0.0                                     # dias por ano nos anos anteriores
     assert r["porAno"][1]["dias"] == 0 and r["porAno"][1]["acao"] is None      # sem dia assim: sem média, nunca 0
     assert dias_de_queda_do_indice(h, None, FECHADO) is None
 
@@ -91,3 +92,7 @@ def test_quantitativo_esconde_os_graficos_das_outras_abas():
     for bloco in ("lpa_evolucao_bloco_", "retorno_bloco_"):
         assert f'html[data-fintai-modo="simons"] [class*="st-key-{bloco}"]' in app and f'key=f"{bloco}' in app
     assert "setAttribute('data-fintai-modo', modo)" in js_da_tela("detalhe_fundo")
+
+
+def test_preco_e_classificacao_no_topo_so_no_quantitativo():
+    assert "$('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));" in js_da_tela("detalhe")
