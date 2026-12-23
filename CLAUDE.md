@@ -365,7 +365,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   nativo de LPA logo abaixo do card "Lucro por ação". O corte é entre "bloco de cada modo" e
   "Fundamentos"; nunca no meio de um card.
 - O modo ativo passa da 1ª para a 2ª metade pelo evento `fintai-modo-mudou` + `sessionStorage`.
-- Cabeçalho fixo: estado normal mostra nome + bolsa; rolado mostra ticker + cotação (com moeda) +
+- Cabeçalho fixo: estado normal mostra nome + bolsa, no lugar dele (nunca fixo antes de rolar: cobria o logo); rolado mostra ticker + cotação (com moeda) +
   variação. Usa sentinela + `IntersectionObserver` (não evento de scroll) e desconta a barra do Streamlit.
 - Gráficos de barra: SÓ `components/lpa_chart.py` e `components/retorno_chart.py` (Altair nativo).
   Proibido desenhar barra com div/CSS, altura em pixel ou barras empilhadas.

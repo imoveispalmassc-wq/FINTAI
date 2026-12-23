@@ -19,7 +19,7 @@ def _regras(bloco: str) -> dict[str, str]:
 
 def test_bloco_de_celular_corrige_cabecalho_modos_e_etiqueta_longa():
     r = _regras(_bloco_celular())
-    assert "padding-left" in r[".topo"] and "padding-right" in r[".topo"]
+    assert "padding-left" in r[".topo.rolou"] and "padding-right" in r[".topo.rolou"]
     assert "min-width: 0" in r[".modos button"]
     assert "white-space: normal" in r[".st"]
 
