@@ -62,9 +62,11 @@ jobs:
       - name: 'Extrair ticker do título da Issue ("Biblioteca: TICKER")'
         if: github.event_name == 'issues'
         id: ticker
+        env:
+          # texto escrito por outra pessoa entra só como variável: direto no script, viraria comando (23/12/2026)
+          titulo: ${{ github.event.issue.title }}
         run: |
-          titulo="${{ github.event.issue.title }}"
-          ticker="$(echo "$titulo" | sed -n 's/^[Bb]iblioteca:[[:space:]]*\([A-Za-z0-9.]*\).*$/\1/p' | tr '[:lower:]' '[:upper:]')"
+          ticker="$(printf '%s\n' "$titulo" | sed -n 's/^[Bb]iblioteca:[[:space:]]*\([A-Za-z0-9.]*\).*$/\1/p' | tr '[:lower:]' '[:upper:]')"
           if [ -z "$ticker" ]; then
             echo "Não consegui achar o ticker no título '$titulo' (esperado: 'Biblioteca: TICKER')." >&2
             exit 1
