@@ -384,7 +384,7 @@ function montar(root, d) {
     // do Yahoo do mesmo jeito - Pago só é fallback pra ticker SEM dados_fixos oficiais calculados.
     const temFixosOficiaisTopo = !!(d.dadosFixos && d.dadosFixos.status === 'ok');
     const divDeclaradoTopo = temFixosOficiaisTopo ? d.dadosFixos.dividendo12m : null;
-    const dividendoDyTopo = temFixosOficiaisTopo ? divDeclaradoTopo : d.dividendo;
+    const dividendoDyTopo = temFixosOficiaisTopo && !d.dadosFixos.dividendoForaDaFonte ? divDeclaradoTopo : d.dividendo;
     const dyTopo = tem(dividendoDyTopo) && d.preco ? dividendoDyTopo / d.preco * 100 : null;
     const itens = [
       tem(d.pl) ? `P/L <b>${f(d.pl)}</b>` : null,

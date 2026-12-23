@@ -1,0 +1,181 @@
+"""Robô dos dados fixos da B3 pelas tabelas ITR/DFP da CVM (23/12/2026)."""
+import datetime as dt
+import io
+import json
+import zipfile
+
+import pytest
+
+import utils.dados_fixos as df
+import utils.fixos_cvm as fx
+from utils.revisao_pr import revisar
+
+HOJE = dt.date(2026, 12, 23)
+SEM_SPLIT = {"acoes": 1e9, "desdobramentos": []}
+CNPJ = "11.111.111/0001-11"
+FINS = ["2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"]
+
+
+def _emp(**muda):
+    """Lucro: 4T25 = 400 - 300 = 100; 1T26 110; 2T26 120; 3T26 130 (milhões). 1 bi de ações, LPA 9m 0,36."""
+    M = 1e6
+    lucro = {("2025-01-01", "2025-09-30"): 300, ("2025-01-01", "2025-12-31"): 400, ("2026-01-01", "2026-03-31"): 110,
+             ("2026-04-01", "2026-06-30"): 120, ("2026-01-01", "2026-06-30"): 230, ("2026-07-01", "2026-09-30"): 130,
+             ("2026-01-01", "2026-09-30"): 360}
+    dre = {("lucro", *k): (1, v * M) for k, v in lucro.items()}
+    e = {"banco": False, "dre": {"con": dict(dre), "ind": dict(dre)},
+         "pl": {"con": {**{("total", f): (1, 2100 * M) for f in FINS}, **{("minoria", f): (1, 100 * M) for f in FINS}},
+                "ind": {("total", f): (1, 2000 * M) for f in FINS}},
+         "lpa": {("2026-01-01", "2026-09-30", "3.99.01.01"): (1, 0.36)}, "acoes": {"2026-09-30": (1, 1e9)},
+         "links": {f: (1, (f"https://www.rad.cvm.gov.br/x?d={f}", "2026-11-10")) for f in FINS}}
+    return {**e, **muda}
+
+
+def test_soma_4_trimestres_com_o_4o_por_diferenca():
+    r = fx.montar("AAAA3", _emp(), HOJE, yahoo=SEM_SPLIT)
+    assert [(q["tri"], q["lucro"] / 1e6) for q in r["trimestres"]] == [("4T25", 100), ("1T26", 110), ("2T26", 120), ("3T26", 130)]
+    assert (r["lucro_12m"], r["patrimonio_liquido"], r["acoes_total"]) == (460e6, 2000e6, 1e9)
+    assert r["dividendo_12m"] is None and r["dividendo_motivo"] and r["origem"] == fx.ORIGEM
+    assert all(q["url"].startswith("https://www.rad.cvm.gov.br/") for q in r["trimestres"]) and len(r["patrimonio_trimestres"]) == 4
+
+
+def test_linha_da_controladora_zerada_nao_e_lucro_zero():
+    """Casos reais: CXSE3 (2T26), SBSP3 (4T25 e 1T26) e AXIA3 (9M25) vêm com zero no consolidado."""
+    e = _emp()
+    for k in (("lucro", "2026-04-01", "2026-06-30"), ("lucro", "2025-01-01", "2025-09-30")):
+        e["dre"]["con"][k] = (1, 0.0)
+    assert fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)["lucro_12m"] == 460e6
+    e["dre"]["ind"] = {}                                         # sem o individual: não grava, nunca soma zero
+    with pytest.raises(fx.Fora):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+
+
+def test_trimestres_tem_que_somar_o_acumulado():
+    e = _emp()
+    e["dre"]["con"][("lucro", "2026-04-01", "2026-06-30")] = (1, 12e6)
+    with pytest.raises(fx.Fora, match="acumulado"):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+
+
+@pytest.mark.parametrize("informado,lpas,yahoo,esperado", [
+    (1e9, [0.36], None, 1e9),
+    (1e6, [0.36], None, 1e9),              # informado em milhares (ABEV3, VALE3, ITSA4...)
+    (1e6, [], 1.1e9, 1e9),                 # empresa que não preenche o LPA
+])
+def test_escala_das_acoes(informado, lpas, yahoo, esperado):
+    assert fx.escala_das_acoes(informado, 360e6, lpas, yahoo)[0] == esperado
+
+
+@pytest.mark.parametrize("informado,lpas,yahoo", [(1e9, [0.72], 1e9), (1e9, [], None), (0, [0.36], 1e9), (1e9, [], 50e9)])
+def test_escala_sem_prova_nao_grava(informado, lpas, yahoo):
+    with pytest.raises(fx.Fora):
+        fx.escala_das_acoes(informado, 360e6, lpas, yahoo)
+
+
+@pytest.mark.parametrize("muda,yahoo,motivo", [
+    ({"banco": True}, SEM_SPLIT, "banco"),
+    ({}, {}, "desdobramento"),
+    ({}, {"acoes": 1e9, "desdobramentos": ["2026-11-20"]}, "depois do balanço"),
+    ({"links": {}}, SEM_SPLIT, "link"),
+])
+def test_travas_que_deixam_fora(muda, yahoo, motivo):
+    with pytest.raises(fx.Fora, match=motivo):
+        fx.montar("AAAA3", _emp(**muda), HOJE, yahoo=yahoo)
+
+
+def test_descontinuada_patrimonio_divergente_e_contabil_diferente_ficam_fora():
+    e = _emp()
+    e["dre"]["con"][("desc", "2026-07-01", "2026-09-30")] = (1, 5e6)
+    with pytest.raises(fx.Fora, match="descontinuadas"):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+    e = _emp()
+    e["pl"]["ind"][("total", "2026-09-30")] = (1, 900e6)
+    with pytest.raises(fx.Fora, match="não batem"):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+    with pytest.raises(fx.Fora, match="contábil salvo"):
+        fx.montar("AAAA3", _emp(), HOJE, yahoo=SEM_SPLIT, contabil={"lucro_12m": 500e6, "acoes": 1e9})
+    assert fx.montar("AAAA3", _emp(), HOJE, yahoo=SEM_SPLIT, contabil={"lucro_12m": 460e6, "acoes": 1.02e9})["acoes_total"] == 1.02e9
+
+
+# ------------------------------------------------------------ leitura dos arquivos e robô
+def _zip(**csvs):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for nome, linhas in csvs.items():
+            z.writestr(nome + ".csv", "\n".join(";".join(map(str, x)) for x in linhas).encode("latin-1"))
+    return b.getvalue()
+
+
+def _baixar(url):
+    cab = ["CNPJ_CIA", "DT_REFER", "VERSAO", "DENOM_CIA", "ESCALA_MOEDA", "ORDEM_EXERC", "DT_INI_EXERC", "DT_FIM_EXERC", "CD_CONTA", "DS_CONTA", "VL_CONTA"]
+    def dre(ref, ini, fim, v, versao=1, ordem="ÚLTIMO"):
+        return [CNPJ, ref, versao, "AAAA", "MIL", ordem, ini, fim, "3.11.01", "Atribuído a Sócios da Empresa Controladora", v]
+    if "fca" in url and "2026" in url:
+        return _zip(fca_cia_aberta_valor_mobiliario_2026=[["CNPJ_Companhia", "Codigo_Negociacao"], [CNPJ, "AAAA3"]])
+    if "itr" in url and "2026" in url:
+        return _zip(
+            itr_cia_aberta_2026=[["CNPJ_CIA", "DT_REFER", "VERSAO", "LINK_DOC", "DT_RECEB"]]
+            + [[CNPJ, f, 1, "http://www.rad.cvm.gov.br/x", "2026-11-10"] for f in FINS[2:]],
+            itr_cia_aberta_composicao_capital_2026=[["CNPJ_CIA", "DT_REFER", "VERSAO", "QT_ACAO_TOTAL_CAP_INTEGR"], [CNPJ, FINS[4], 1, 1000000]],
+            itr_cia_aberta_DRE_con_2026=[cab, dre(FINS[2], "2026-01-01", FINS[2], 999999), dre(FINS[2], "2026-01-01", FINS[2], 110000, 2),
+                                         dre(FINS[3], "2026-04-01", FINS[3], 120000), dre(FINS[4], "2026-07-01", FINS[4], 130000),
+                                         dre(FINS[4], "2026-01-01", FINS[4], 360000), dre(FINS[4], "2025-01-01", FINS[0], 1, 1, "PENÚLTIMO"),
+                                         [CNPJ, FINS[4], 1, "AAAA", "MIL", "ÚLTIMO", "2026-01-01", FINS[4], "3.99.01.01", "ON", 0.36]],
+            itr_cia_aberta_BPP_con_2026=[cab, [CNPJ, FINS[4], 1, "AAAA", "MIL", "ÚLTIMO", "", FINS[4], "2.03", "Patrimônio Líquido Consolidado", 2100000],
+                                         [CNPJ, FINS[4], 1, "AAAA", "MIL", "ÚLTIMO", "", FINS[4], "2.03.09", "Participação dos Acionistas Não Controladores", 100000]])
+    if "itr" in url and "2025" in url:
+        return _zip(itr_cia_aberta_DRE_con_2025=[cab, dre(FINS[0], "2025-01-01", FINS[0], 300000)])
+    if "dfp" in url and "2025" in url:
+        return _zip(dfp_cia_aberta_2025=[["CNPJ_CIA", "DT_REFER", "VERSAO", "LINK_DOC", "DT_RECEB"], [CNPJ, FINS[1], 1, "http://www.rad.cvm.gov.br/y", "2026-02-20"]],
+                    dfp_cia_aberta_DRE_con_2025=[cab, dre(FINS[1], "2025-01-01", FINS[1], 400000)])
+    return None
+
+
+def _rodar(tabela, tickers=("AAAA3",)):
+    return fx.atualizar(list(tickers), HOJE, tabela, baixar=_baixar, yahoo=lambda t: SEM_SPLIT, contabeis={}, usd={})
+
+
+def test_le_os_arquivos_em_milhares_e_vale_a_ultima_versao():
+    nova, rel = _rodar({})
+    r = nova["AAAA3"]
+    assert rel["gravados"] == ["AAAA3"] and (r["lucro_12m"], r["acoes_total"], r["patrimonio_liquido"]) == (460e6, 1e9, 2000e6)
+    assert "AAAA3" in fx.relatorio(rel, nova) and revisar({}, nova, arquivo="dados_fixos.json")["passou"]
+    assert _rodar(nova)[1]["gravados"] == []                     # rodar de novo não muda nada
+
+
+def test_nao_mexe_no_que_foi_preenchido_por_outra_via_nem_grava_unit():
+    manual = {"AAAA3": {"lucro_12m": 1.0}}
+    nova, rel = _rodar(manual, ("AAAA3", "BBBB11", "CCCC34", "DDDD3"))
+    assert nova == manual and rel["gravados"] == [] and set(rel["fora"]) == {"BBBB11", "CCCC34", "DDDD3"}
+
+
+def test_trimestre_novo_nao_e_regressao_e_mesmo_balanco_continua_travado():
+    a = {"X": {"data_ultimo_balanco": "30/06/2026", "lucro_12m": 1.0, "url": "u"}}
+    assert revisar(a, {"X": {"data_ultimo_balanco": "30/09/2026", "lucro_12m": 2.0, "url": "u"}})["passou"]
+    assert not revisar(a, {"X": {"data_ultimo_balanco": "30/06/2026", "lucro_12m": 2.0, "url": "u"}})["passou"]
+
+
+# ------------------------------------------------------------ tela
+def test_tela_acha_o_ticker_com_sufixo_e_nao_le_pdf_na_hora(tmp_path, monkeypatch):
+    monkeypatch.setattr(df, "ARQ", tmp_path / "d.json")
+    df.ARQ.write_text(json.dumps({"AAAA3": {"lucro_12m": 1.0, "origem": fx.ORIGEM}, "BBAS3": {"data_ultimo_balanco": "30/06/2026"}}))
+    r = df.obter("AAAA3.SA", HOJE, None, buscar_br=df.sem_busca_na_tela, buscar_data_mais_recente=lambda: pytest.fail("não consulta"))
+    assert r["status"] == "ok" and r["lucro_12m"] == 1.0
+    assert df.obter("ZZZZ3.SA", HOJE, None, buscar_br=df.sem_busca_na_tela)["status"] == "nao_encontrado"
+    vistos = []
+    monkeypatch.setattr(df, "_data_mais_recente", lambda t, h: vistos.append(t) or "30/09/2026")
+    assert "Balanço novo" in df.obter("BBAS3.SA", HOJE, None)["avisoBalancoNovo"] and vistos == ["BBAS3"]
+
+
+def test_dy_continua_sobre_o_pago_so_para_o_registro_das_tabelas():
+    """Sem isto, as empresas preenchidas pelo robô perderiam o DY que já aparecia na tela."""
+    from tela.dados import dados_fixos_tela
+    from tela.montagem_js import js_da_tela
+    reg = fx.montar("AAAA3", _emp(), HOJE, yahoo=SEM_SPLIT)
+    d = dados_fixos_tela({"status": "ok", "ticker": "AAAA3", **reg}, 10.0)
+    assert d["dividendoForaDaFonte"] is True and d["payout"] is None and d["dy"] is None
+    assert (d["vpa"], d["pvp"], round(d["roe"], 2)) == (2.0, 5.0, 0.23)
+    outro = {k: v for k, v in reg.items() if k != "origem"}
+    assert dados_fixos_tela({"status": "ok", "ticker": "AAAA3", **outro}, 10.0)["dividendoForaDaFonte"] is False
+    for tela in ("detalhe", "detalhe_fundo"):
+        assert "!d.dadosFixos.dividendoForaDaFonte" in js_da_tela(tela)

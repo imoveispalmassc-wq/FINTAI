@@ -1,0 +1,68 @@
+name: Dados fixos da B3 (tabelas CVM)
+
+# Pedido do usuário em 23/12/2026: lucro, patrimônio e ações da B3 pelas tabelas oficiais ITR/DFP, sem ler PDF na tela.
+# NUNCA grava na main: abre ou atualiza um PR em rascunho. Regras: utils/fixos_cvm.py.
+on:
+  schedule:
+    - cron: "38 9 * * 2"   # terça, 06:38 em Brasília (a CVM atualiza as tabelas uma vez por semana)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: fixos-cvm
+  cancel-in-progress: false
+
+jobs:
+  gravar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: pip install -r requirements.txt -r requirements-guidance.txt pytest
+
+      - name: Ler as tabelas da CVM
+        timeout-minutes: 8
+        run: |
+          python -m utils.fixos_cvm --relatorio /tmp/fixos.md
+          cat /tmp/fixos.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Abrir ou atualizar o PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          arq="utils/dados_fixos.json"
+          if git diff --quiet -- "$arq"; then echo "Nada novo."; exit 0; fi
+          testes=$(python -m pytest -q 2>&1 | tail -1) || true
+          travas=$(python utils/revisao_pr.py --arquivo "$arq" --base origin/main 2>&1 | tail -20) || true
+          {
+            cat /tmp/fixos.md
+            echo
+            echo "**Relatório**"
+            echo "- Mudou: $arq"
+            echo "- Fonte: CVM, tabelas ITR/DFP (link de cada documento no JSON; tabela não tem página)"
+            echo "- Não mudou: nenhum outro arquivo"
+            echo "- Testes: $testes"
+            echo "- Travas: $travas"
+            echo
+            echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+          } > /tmp/corpo.md
+          ramo="dados-fixos/revisar"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$ramo"
+          git add "$arq"
+          git commit -qm "Dados fixos da B3 (tabelas CVM) - $(date -u +%d/%m/%Y) [revisar]"
+          git push --force origin "$ramo"
+          gh pr create --draft --base main --head "$ramo" --title "Dados fixos da B3: revisar ($(date -u +%d/%m/%Y))" \
+            --body-file /tmp/corpo.md || gh pr edit "$ramo" --body-file /tmp/corpo.md

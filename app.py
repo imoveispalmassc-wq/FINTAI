@@ -428,7 +428,7 @@ def dados_fixos_fonte(ticker: str) -> dict:
     if usd is not None:
         return usd
     try:
-        return utils.dados_fixos.obter(ticker, dt.date.today(), None)
+        return utils.dados_fixos.obter(ticker, dt.date.today(), None, buscar_br=utils.dados_fixos.sem_busca_na_tela)
     except Exception as e:
         return {"status": "nao_encontrado", "mensagem": utils.dados_fixos.MENSAGEM_NAO_ENCONTRADO, "motivo": str(e)}
 
