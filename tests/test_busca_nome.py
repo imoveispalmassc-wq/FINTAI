@@ -60,14 +60,19 @@ def test_resolver_nunca_escolhe_pela_pessoa_e_ticker_conhecido_nao_consulta():
     assert bn.resolver("mu", {"MU"}, nao)["ticker"] == "MU" and bn.resolver("PETR4", set(), nao)["ticker"] == "PETR4"
     r = bn.resolver("Petrobras", set(), lambda q: OP[:1])
     assert r["ticker"] is None and len(r["opcoes"]) == 1
-    r = bn.resolver("vale", set(), lambda q: OP)          # é ticker nos EUA e nome no Brasil
-    assert r["ticker"] == "VALE" and [o["ticker"] for o in r["opcoes"]] == ["VALE3"]
-    assert bn.resolver("weg", set(), lambda q: OP[:1])["ticker"] is None
+    # é ticker nos EUA e nome no Brasil, ou só o começo de outra palavra: mostra as duas, não abre sozinho
+    r = bn.resolver("vale", set(), lambda q: OP[::-1])
+    assert r["ticker"] is None and [o["ticker"] for o in r["opcoes"]] == ["VALE3", "VALE"]
+    assert bn.resolver("vale", {"VALE"}, nao)["ticker"] == "VALE"      # já escolhido nesta visita
+    r = bn.resolver("weg", set(), lambda q: OP[:1])       # a busca não trouxe um ticker "WEG": ainda dá para abrir assim
+    assert r["ticker"] is None and [(o["ticker"], bool(o["nome"])) for o in r["opcoes"]] == [("VALE3", True), ("WEG", False)]
 
 
 def test_busca_fora_do_ar_nao_impede_ticker():
-    assert bn.resolver("VALE", set(), lambda q: None) == {"ticker": "VALE", "opcoes": [], "falhou": False}
-    assert bn.resolver("ABCDE", set(), lambda q: [])["ticker"] == "ABCDE"
+    for resposta in (None, []):                                        # letras soltas: um toque abre como ticker
+        assert bn.resolver("val", set(), lambda q, r=resposta: r) == {
+            "ticker": None, "opcoes": [{"ticker": "VAL", "nome": "", "bolsa": ""}], "falhou": False}
+    assert bn.resolver("PETR4", set(), lambda q: None)["ticker"] == "PETR4"
     assert bn.resolver("Petrobras", set(), lambda q: None)["falhou"] is True
     assert bn.resolver("xyzxyz", set(), lambda q: []) == {"ticker": None, "opcoes": [], "falhou": False}
 

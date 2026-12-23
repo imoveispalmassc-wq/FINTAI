@@ -586,21 +586,26 @@ def buscar_nome(nome: str) -> list[dict] | None:
     """Opções para o nome digitado; None = busca fora do ar (não fica guardado como resposta)."""
     return utils.falha_passageira.com_pausa(("nome", nome), lambda: _buscar_nome_cache(nome), _falhas_recentes(), pausa=60)
 
+def tickers_do_texto(texto: str) -> set[str]:
+    return {t.strip().upper() for t in texto.split(",") if t.strip()}
+
 def escolher_ticker(texto: str, ticker: str):
+    st.session_state["_escolhidos"].add(ticker)
     st.session_state["tickers"] = utils.busca_nome.trocar(st.session_state["tickers"], texto, ticker)
 
 def mostrar_opcoes(texto: str, r: dict) -> None:
     if r["falhou"]:
         st.warning(f"A busca por nome está indisponível agora. Digite o ticker de {texto} (ex.: PETR4, AAPL).")
-    elif not r["opcoes"]:
-        if not r["ticker"]:
-            st.warning(f"Nenhuma ação encontrada para {texto}. Confira o nome ou digite o ticker (ex.: PETR4, AAPL).")
-    else:
-        st.caption(f"Procurava outra ação com o nome {texto}?" if r["ticker"] else f"Ações encontradas para {texto}. Toque para abrir:")
+    elif not r["opcoes"] and not r["ticker"]:
+        st.warning(f"Nenhuma ação encontrada para {texto}. Confira o nome ou digite o ticker (ex.: PETR4, AAPL).")
+    elif r["opcoes"]:
+        st.caption(f"Ações encontradas para {texto}. Toque para abrir:" if r["opcoes"][0]["nome"]
+                   else f"Nenhum nome encontrado para {texto}. Continue digitando ou abra como ticker:")
         with st.container(horizontal=True):
             for o in r["opcoes"]:
                 nome = o["nome"] if len(o["nome"]) <= 40 else o["nome"][:39] + "…"
-                st.button(f"{o['ticker']} · {nome} · {o['bolsa']}", key=f"nome_{texto}_{o['ticker']}",
+                rotulo = f"{o['ticker']} · {nome} · {o['bolsa']}" if nome else f"Abrir {o['ticker']} como ticker"
+                st.button(rotulo, key=f"nome_{texto}_{o['ticker']}",
                           on_click=escolher_ticker, args=(texto, o["ticker"]))
 
 def alternar_lista(ticker: str):
@@ -619,6 +624,7 @@ def alternar_lista(ticker: str):
     st.session_state["_cookie_pendente"] = valor   # "" = apagar o cookie
 
 def abrir_lista():
+    st.session_state["_escolhidos"] |= {curto(t) for t in st.session_state["lista"]}
     st.session_state["tickers"] = ", ".join(curto(t) for t in st.session_state["lista"])
 
 def endereco_do_app() -> str:
@@ -905,15 +911,21 @@ if "tickers" not in st.session_state:
     salvos_t = st.query_params.get("t", "")
     st.session_state["tickers"] = salvos_t or salvos_w or ""
 
+# o que já veio pronto (link compartilhado, lista salva) abre direto, sem pedir confirmação
+if "_escolhidos" not in st.session_state:
+    st.session_state["_escolhidos"] = tickers_do_texto(st.session_state["tickers"])
+
 # grava o cookie se o botão "Salvar na lista" marcou algo nesta execução
 gravar_cookie_pendente()
 
 entrada = st.text_input(
     "Ticker ou nome da empresa", key="tickers",
     help="Digite o ticker ou o nome da empresa (Petrobras) e escolha a ação. Separe por vírgula. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
-    placeholder="Ex: PETR4, AAPL ou Petrobras",
+    placeholder="Ex: PETR4, AAPL ou Petrobras", autocomplete="off",
+    live="0.8s",      # abre sozinho quando a pessoa para de digitar, sem precisar do Enter/seta do teclado
 )
-_conhecidos = utils.busca_nome.conhecidos() | {curto(t) for t in st.session_state["lista"]}
+_conhecidos = (utils.busca_nome.conhecidos() | st.session_state["_escolhidos"]
+               | {curto(t) for t in st.session_state["lista"]})
 tickers = []
 _nomes = st.empty()      # some na hora em que a pessoa escolhe, sem esperar a ação carregar
 _achados = {}
