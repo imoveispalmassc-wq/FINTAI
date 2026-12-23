@@ -120,6 +120,8 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 - O LPA da tela é SEMPRE o **contábil (GAAP) TTM**. Ajustado/recorrente só como linha extra
   `[Ajustado]`, cinza, nunca entra no P/L nem em conta nenhuma.
 - Com operações descontinuadas: usa operações CONTÍNUAS; o total fica só como nota.
+  Exceção (23/12/2026, caso HON): contínuas reapresentadas só em parte dos trimestres (soma não bate com o acumulado do
+  balanço, `base_acoes.continuas_misturadas`): lucro e LPA TOTAIS, os dois do mesmo tipo, com a nota.
 
 ### 2.5 Posição real nunca se move (réguas, barras e linhas de referência)
 

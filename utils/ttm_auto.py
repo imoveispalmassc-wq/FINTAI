@@ -226,7 +226,10 @@ class Fontes:
         sp=self._serie_ttm(cik, tp, "USD/shares", q4_rel); fins=[x["end"] for x in sp["q"]] if sp else None; sl=self._serie_ttm(cik, tl, "USD", fins=fins)
         cont_p=self._serie_ttm(cik, TAGS_LPA_CONTINUAS, "USD/shares", q4_rel) if "tags_lpa" not in cfg else None
         res=vazio("ATUALIZADO"); res.update(lucro_moeda="USD", lpa_moeda="USD", lpa_tipo=cfg.get("lpa_tipo", "diluido_gaap"))
-        if cont_p and sp and [x["end"] for x in cont_p["q"]]==[x["end"] for x in sp["q"]] and abs(cont_p["valor"]-sp["valor"])>=0.005:
+        separadas=bool(cont_p and sp and [x["end"] for x in cont_p["q"]]==[x["end"] for x in sp["q"]] and abs(cont_p["valor"]-sp["valor"])>=0.005)
+        if separadas and base_acoes.continuas_misturadas(base_acoes.lpa_na_base_atual(self._fatos_xbrl(cik, TAGS_LPA_CONTINUAS[0], "USD/shares"), self._acoes_xbrl(cik)), fins):
+            separadas=False; res["nota_continuas"]="Operações contínuas reapresentadas só em parte dos trimestres: lucro e LPA são os totais (GAAP)."
+        if separadas:
             res.update(tem_descontinuadas=True, lpa_total=round(sp["valor"], 4), lpa_tipo="diluido_operacoes_continuas"); cont_l=self._serie_ttm(cik, TAGS_LUCRO_CONTINUAS, "USD", fins=fins)
             if sl: res["lucro_total"]=round(sl["valor"], 2)
             sp, tp=cont_p, TAGS_LPA_CONTINUAS
@@ -417,7 +420,7 @@ def config_ativo(ticker: str) -> dict:
     if ticker in ATIVOS: return ATIVOS[ticker]
     if ticker[-1:].isdigit(): return {"mercado": "BR", "regra": "pendente", "yahoo": f"{ticker}.SA"}
     return {"mercado": "EUA", "regra": "xbrl"}
-CAMPOS_TTM=("lucro_ttm", "lucro_moeda", "lpa_ttm", "lpa_moeda", "lpa_tipo", "lpa_limpo", "receita_guidance", "trimestres", "derivados", "fonte", "link_oficial", "link_lucro", "status", "pendencias", "lpa_ajustado", "lucro_ajustado", "tem_descontinuadas", "lpa_total", "lucro_total", "q4_calculado", "q4_release", "q4_usado", "q4_fim", "ttm_regra", "soma_trimestres", "lucro_cvm", "divergencia_cvm", "regra_ttm", "last_updated", "updated_by", "source_date")
+CAMPOS_TTM=("lucro_ttm", "lucro_moeda", "lpa_ttm", "lpa_moeda", "lpa_tipo", "lpa_limpo", "receita_guidance", "trimestres", "derivados", "fonte", "link_oficial", "link_lucro", "status", "pendencias", "lpa_ajustado", "lucro_ajustado", "tem_descontinuadas", "lpa_total", "lucro_total", "q4_calculado", "q4_release", "q4_usado", "q4_fim", "ttm_regra", "soma_trimestres", "lucro_cvm", "divergencia_cvm", "nota_continuas", "regra_ttm", "last_updated", "updated_by", "source_date")
 CAMPOS_MARCACAO=("last_updated", "updated_by", "source_date"); CAMPOS_NUMERICOS_OFICIAIS=("lucro_ttm", "lpa_ttm", "lpa_limpo", "receita_guidance")
 def validar_registro(reg: dict) -> dict:
     descartados=[]; ri=tuple(config_ativo(reg["ticker"]).get("ri", ())) if reg.get("ticker") else (); link_principal_ok=link_oficial_valido(reg.get("link_oficial"), ri)
@@ -448,7 +451,7 @@ def calcular_pl(reg: dict, usd_brl: float | None) -> tuple[float | None, str | N
     return round(preco/lpa, 2), None
 def _data_br_iso(iso: str) -> str: return f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"
 # Mudou a conta do TTM pelo XBRL? Aumente: cada ticker é refeito uma vez na rodada seguinte, mesmo sem documento novo.
-REGRA_TTM=2   # 2 (23/12/2026): base de ações atual, só balanço periódico, lucro e LPA dos mesmos trimestres
+REGRA_TTM=3   # 2 (23/12/2026): base de ações atual, só balanço periódico, lucro e LPA dos mesmos trimestres; 3: contínuas misturadas (HON)
 def _precisa_recalcular(prev: dict | None, docs: list[dict]) -> bool:
     if docs or prev is None: return True
     if prev.get("ticker") and config_ativo(prev["ticker"])["regra"]=="xbrl" and prev.get("regra_ttm")!=REGRA_TTM: return True
