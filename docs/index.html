@@ -1838,8 +1838,7 @@ function montar(root, d) {
   /* ---------------- bloco de cada modo */
   function renderBloco() {
     const el = $('modo-bloco');
-    // Guidance trimestral (informativo, independente do modo de valuation) fica anexado no fim do
-    // bloco de cada modo, logo abaixo de "Lucro por ação"/"Crescimento"/"Movimento curto".
+    // Guidance trimestral (informativo) no fim do bloco do Conservador, logo abaixo de "Lucro por ação".
     const OT = d.outlookTrimestral;
     const cambioOT = OT && OT.moedaOriginal === 'EUR' && tem(OT.taxaCambio)
       ? ` Convertido de euro pelo câmbio EUR→USD de ${OT.taxaCambioData} (Yahoo Finance): ${f(OT.taxaCambio, 4)}.` : '';
@@ -2066,26 +2065,7 @@ function montar(root, d) {
           ${tem(bola) ? `<div class="marca-baixo so-valor num"><span style="${ancora(pos(bola))}">${rotBola}</span></div>` : ''}`;
       };
       const nomeClasse = { OPORTUNIDADE: 'Faixa inferior', NEUTRO: 'Neutro', CARO: 'Faixa superior' }[sm.classe] || '—';
-      const corClasse = { OPORTUNIDADE: 'var(--verde)', CARO: 'var(--vermelho)' }[sm.classe] || 'var(--texto)';
-      const tendTxt = !tem(sm.mm200Incl) ? '' : `Média 200d ${sm.mm200Incl > 1 ? 'subindo' : sm.mm200Incl < -1 ? 'caindo' : 'de lado'} (${sinal(sm.mm200Incl, 1)} em 3 meses); preço ${sinal(sm.distMM200, 1)} da média.`;
-      // 2. classificação na faixa de 52 semanas, com a MM200 marcada
-      // barra da classificação, só pela MM200: bem abaixo (< -10%), oportunidade (-10% a +5%), neutra (+5% a +15%), cara (+15%+)
-      const temFaixa = [sm.min52, sm.max52, sm.oportunidadeAte, sm.caraAcima].every(tem) && sm.max52 > sm.min52;
-      const bA = tem(sm.bemAbaixoAte) ? sm.bemAbaixoAte : null;
-      const ini2 = temFaixa ? Math.min(sm.min52, (bA || sm.oportunidadeAte) * 0.95, d.preco) : 0;
-      const fim2 = temFaixa ? Math.max(sm.max52, sm.caraAcima * 1.05, d.preco) : 1, amp2 = fim2 - ini2;
-      const limites2 = [bA, sm.oportunidadeAte, sm.caraAcima].filter(tem);
-      const marcas2 = [{ v: ini2, t: f(ini2), ponta: 1 }, ...limites2.map(v => ({ v, t: f(v) })), { v: fim2, t: f(fim2), ponta: 1 }]
-        .filter(m => !m.ponta || Math.min(...limites2.map(l => Math.abs(m.v - l))) / amp2 > 0.12);
-      const cartao2 = !temFaixa ? '<div class="nota">Sem faixa de 52 semanas.</div>' : barra({
-        ini: ini2, fim: fim2, bola: d.preco, rotBola: `Hoje ${f(d.preco)}`,
-        segs: [...(bA ? [{ ate: bA, cor: '#3b6fd8', corTxt: '#7aa2f7', nome: 'Bem abaixo' }] : []),
-          { ate: sm.oportunidadeAte, cor: 'var(--verde)', nome: 'Inferior' }, { ate: sm.caraAcima, cor: 'var(--ardosia)', corTxt: '#aab4c6', nome: 'Neutra' }, { ate: fim2, cor: 'var(--ambar)', nome: 'Superior' }],
-        marcas: marcas2,
-        // rótulo da MM200 embaixo; se ficar perto do "Hoje", desce uma linha para não sobrepor
-        extra: tem(sm.mm200) ? `<span class="traco mm" style="left:POS(${sm.mm200})%"></span><span class="mm-rot" style="left:POS(${sm.mm200})%;${Math.abs(sm.mm200 - d.preco) / amp2 < 0.25 ? 'top:38px' : ''}">MM200 ${f(sm.mm200)}</span>` : '' });
-      const mmPerto = tem(sm.mm200) && temFaixa && Math.abs(sm.mm200 - d.preco) / amp2 < 0.25;
-      // 3. dias de queda: régua de 0 a 10 com as etapas
+      // dias de queda: régua de 0 a 10 com as etapas
       const foraOp = sm.classe !== 'OPORTUNIDADE';
       const segsBase = sm.conservador
         ? [{ ate: 4, cor: 'var(--ardosia)', corTxt: '#aab4c6', nome: '0/3' }, { ate: 7, cor: '#2fbf8a66', corTxt: 'var(--verde)', nome: '1/3' }, { ate: 10, cor: '#2fbf8aaa', corTxt: 'var(--verde)', nome: '2/3' }]
@@ -2104,18 +2084,10 @@ function montar(root, d) {
           <span class="t">${h.vezes ? `<i class="s" style="width:${wS}%"></i><i class="c" style="width:${wC}%"></i>` : ''}</span>
           <span class="v num">${h.vezes ? `<b class="vs">${h.altas}</b> / <b class="vc">${caiu}</b>` : 'nenhum caso'}</span></div>`;
       }).join('');
-      // régua fixa: mesma barra, de 1 a 5+ dias
-      const RG = [[1, 51, 'Mínimo', 'var(--ardosia)', '#aab4c6'], [2, 54, 'Fraco', '#f2c94c66', 'var(--ambar)'], [3, 58, 'Pequeno', '#2fbf8a55', 'var(--verde)'], [4, 61, 'Médio', '#2fbf8a99', 'var(--verde)'], [5, 64, 'Maior', 'var(--verde)', 'var(--verde)']];
-      const cartaoRegua = barra({ ini: 0.5, fim: 5.5, segs: RG.map(([n, , nome, cor, corTxt]) => ({ ate: n + 0.5, cor, corTxt, nome })),
-        marcas: RG.map(([n, p]) => ({ v: n, t: `${n}${n === 5 ? '+' : ''}d · ${p}%` })), bola: sm.nivel ? Math.min(sm.nivel, 5) : null, rotBola: dias });
-      el.innerHTML = `<h2>Movimento curto <small>MM200 → faixa → dias</small></h2>
-        <div class="card"><span class="rot">1-2. Média de 200 dias e classificação</span>
-          <div class="duas" style="margin:8px 0 2px"><span class="esq">Classificação</span><span class="dir" style="color:${sm.subzona === 'Bem abaixo da MM200' ? '#7aa2f7' : corClasse}">${sm.subzona === 'Bem abaixo da MM200' ? 'Bem abaixo da MM200' : nomeClasse}${sm.conservador ? ' · conservador' : ''}</span></div>
-          ${cartao2}
-          <div class="nota" style="margin-top:${mmPerto ? 20 : 2}px">${tendTxt} Faixa de 52 semanas (30/70): Faixa inferior = zona verde (até ${din(sm.oportunidadeAte)}) e preço até +5% da MM200. Faixa superior = zona amarela (acima de ${din(sm.caraAcima)}) ou +15% ou mais acima da MM200. O resto é Neutro.${sm.conservador ? ' Conservador: abaixo da MM200 com a média caindo.' : ''}</div></div>
-        <div class="card" style="margin-top:8px"><span class="rot">3. Dias de queda (etapas)</span>
+      el.innerHTML = `<h2>Movimento curto <small>dias de queda</small></h2>
+        <div class="card"><span class="rot">Dias de queda (etapas)</span>
           <div class="duas" style="margin:8px 0 2px"><span class="esq">Etapa hoje</span><span class="dir">${sm.entrada}</span></div>
-          <div class="nota" style="margin:0 0 4px">${foraOp ? `Régua apagada: a classificação é ${nomeClasse}, então os dias de queda não contam etapa. A régua mostra como seria na Faixa inferior.` : `Etapa conforme os dias de queda${sm.conservador ? ' (modo conservador)' : ''}.`}</div>
+          <div class="nota" style="margin:0 0 4px">${foraOp ? `Régua apagada: a classificação é ${nomeClasse}, então os dias de queda não contam etapa. A régua mostra como seria na Faixa inferior${tem(sm.oportunidadeAte) ? ` (até ${din(sm.oportunidadeAte)} na faixa de 52 semanas e até 5% acima da média de 200 dias)` : ''}.` : `Etapa conforme os dias de queda${sm.conservador ? ' (modo conservador)' : ''}.`}</div>
           ${cartao3}
           <div class="nota" style="margin-top:2px">${sm.dias ? `Topo ${din(sm.topo)} em ${sm.topoData}${sm.altas ? `, ${sm.altas} ${sm.altas === 1 ? 'alta' : 'altas'} no meio` : ''}. ` : ''}${sm.entradaDetalhe}. ${sm.classe === 'OPORTUNIDADE' ? (sm.conservador ? 'A última etapa só conta com o preço acima da MM200 ou a média parando de cair.' : 'O 5º dia sozinho não completa as 3 etapas.') : ''}</div></div>
         <div class="card" style="margin-top:8px"><span class="rot">O que aconteceu no dia seguinte · desde ${sm.histDesde}</span>
@@ -2130,17 +2102,15 @@ function montar(root, d) {
           <div class="hist-l cab"><span class="n">Dias de queda</span><span class="t-cab"><i style="--c:var(--verde)">subiu</i><i style="--c:var(--vermelho)">caiu</i></span><span class="v">subiu / caiu</span></div>
           <div class="hist">${linhasHist}</div>
           <div class="nota" style="margin-top:6px">Cada linha: quantas vezes a ação chegou àquele número de dias de queda e, no pregão seguinte, quantas vezes subiu (verde) e caiu (vermelho). Barra maior = mais casos. Contorno azul = hoje. ★ MELHOR só aparece com 30+ casos, 8+ pontos acima da média geral e 5+ pontos acima da segunda melhor.</div></div>
-        <div class="card" style="margin-top:8px"><span class="rot">Régua fixa (igual para qualquer ação)</span>
-          ${cartaoRegua}</div>
         <div style="margin-top:10px"><span class="selo sem">${sm.selo}</span></div>
-        <p class="nota" style="margin:10px 2px 0">Os dias contam desde o maior fechamento dos últimos ${sm.pregoes} pregões, desde que o último pregão tenha sido de queda. Uma alta no meio não quebra a contagem enquanto o preço não passar do topo. O histórico usa a mesma regra nos últimos 5 anos da ação; cada queda conta uma vez em cada linha (a de 10 ou mais só no dia em que chega a 10). Com menos de 20 casos, a porcentagem é pouco confiável. A régua fixa é igual para qualquer ação e ainda não foi testada.</p>${outlookHtml}`;
+        <p class="nota" style="margin:10px 2px 0">Os dias contam desde o maior fechamento dos últimos ${sm.pregoes} pregões, desde que o último pregão tenha sido de queda. Uma alta no meio não quebra a contagem enquanto o preço não passar do topo. O histórico usa a mesma regra nos últimos 5 anos da ação; cada queda conta uma vez em cada linha (a de 10 ou mais só no dia em que chega a 10). Com menos de 20 casos, a porcentagem é pouco confiável.</p>`;
     }
     if (OT) { const oz = el.querySelector('#ot-fonte'); if (oz) { oz.textContent = OT.fonte; oz.href = OT.url || ''; } }
   }
 
   // fundamentos/indicadores/retorno saíram daqui (tela/detalhe_fundo.js, componente separado,
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
-  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch', 'simons'], minmax: ['graham', 'simons'] };
+  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch'], minmax: ['graham'] };
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });

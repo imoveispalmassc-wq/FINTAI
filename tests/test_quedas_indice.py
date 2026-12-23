@@ -65,3 +65,10 @@ def test_depois_compara_com_dia_qualquer_e_some_com_poucos_casos():
 
 def test_so_no_quantitativo():
     assert "if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }" in js_da_tela("detalhe")
+
+
+def test_quantitativo_nao_repete_blocos_das_outras_abas():
+    js = js_da_tela("detalhe")
+    assert "tendencia: ['graham', 'lynch'], minmax: ['graham'] };" in js
+    assert "régua fixa" not in js.lower() and "Média de 200 dias e classificação" not in js
+    assert "`Média 200d ${din(sm.mm200)}: preço" in js                 # continua no texto do topo

@@ -171,7 +171,7 @@ def test_crescimento_sem_card_de_guidance_e_bolinha_no_tile_2t():
     cresc = js[(i := js.index("const L = d.lynch, F = L.futuro;")):js.index("const sm = d.simons", i)]
     assert "outlookHtml" not in cresc
     assert "bolaAtualizacao(OT" not in cresc
-    assert js.count("${outlookHtml}") == 2      # Conservador e Quantitativo intactos
+    assert js.count("${outlookHtml}") == 1      # só no Conservador (Quantitativo sem ele desde 23/12/2026)
     assert "PEG usa só lucro já realizado" in js
 
 

@@ -509,7 +509,7 @@ function montar(root, d) {
 
   // fundamentos/indicadores/retorno saíram daqui (tela/detalhe_fundo.js, componente separado,
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
-  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch', 'simons'], minmax: ['graham', 'simons'] };
+  const SECOES = { faixa: ['graham', 'lynch'], tendencia: ['graham', 'lynch'], minmax: ['graham'] };
   function renderModo() {
     root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });

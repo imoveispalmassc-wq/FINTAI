@@ -249,7 +249,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    última parte só com preço acima da MM200 ou média parando de cair.
 
 4. Bloco "TICKER x ÍNDICE" (23/12/2026, pedido do usuário; só no Quantitativo, `tela.series.indice_nas_series`), no lugar
-   do gráfico de preço (que só volta sem índice); MM200, faixas e dias de queda ficam no "Movimento curto".
+   do gráfico de preço (que só volta sem índice); dias de queda ficam no "Movimento curto".
+   Limpeza (23/12/2026, pedido do usuário): MM200 e classificação só no texto do topo; "Tendência", "Mínima e máxima"
+   e a régua fixa não aparecem no Quantitativo.
    B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
    no 10D, também a tabela por dia com o fechamento dos dois (índice em pontos, só o do próprio dia) e tarja
    vermelha no fechamento mais baixo de cada um. A diferença sai dos números escritos na tela.
@@ -364,7 +366,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     4. P/L novo positivo, até 100, e entre 1/3 e 3× o P/L de 12 meses.
 
   Projeção de outro ano ou documento com mais de 120 dias também trava. Travou → PR separado (`guidance/revisar`) para decisão humana.
-- Guidance TRIMESTRAL (EUA) é só informativo, em card separado; nunca entra no P/L.
+- Guidance TRIMESTRAL (EUA) é só informativo, em card separado (só no Conservador); nunca entra no P/L.
 - Projeção do início do ano (`utils/guidance_inicial.json`) é gravada uma única vez e nunca sobrescrita.
 - Fila pública: ticker novo fora da lista abre Issue "Fila: TICKER"; o app nunca grava arquivo.
   Limite em 24 h (23/12/2026, `utils/fila_github.py`): 5 tickers novos por pessoa e 20 no total. Ticker já na fila não
