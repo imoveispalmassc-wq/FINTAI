@@ -39,6 +39,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
+| `utils/falha_passageira.py` | Falha momentânea da SEC/CVM não fica guardada por 24 h: a tela tenta de novo em 5 min |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
