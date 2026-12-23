@@ -102,13 +102,16 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice td.min { background: #f06a6a2e; box-shadow: inset -3px 0 0 var(--vermelho); }
 #grafico [hidden] { display: none; }
 .quedas-indice h4 { margin: 18px 0 0; font-size: 13px; }
-.quedas-indice .q-total { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
-.quedas-indice .q-total b { font-size: 24px; white-space: nowrap; }
-.quedas-indice .q-total span { color: var(--suave); font-size: 11.5px; line-height: 1.5; }
-.quedas-indice .q-anos { display: flex; gap: 6px; }
+.quedas-indice .q-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.quedas-indice .q-lados button { padding: 10px 12px; text-align: left; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 11px; font: inherit; cursor: pointer; }
+.quedas-indice .q-lados button[aria-pressed="true"] { border-color: var(--azul); background: #5b8def1a; }
+.quedas-indice .q-lados b { font-size: 20px; }
+.quedas-indice .q-lados span { display: block; margin-top: 4px; color: var(--suave); font-size: 12px; line-height: 1.5; }
+.quedas-indice .q-lados strong { color: var(--texto); }
+.quedas-indice .q-anos { display: flex; gap: 6px; margin-top: 10px; }
 .quedas-indice .q-anos div { flex: 1; padding: 7px 4px; text-align: center; border: 1px solid var(--borda); border-radius: 9px; }
 .quedas-indice .q-anos span { display: block; color: var(--suave); font-size: 11px; }
-.quedas-indice .q-anos b { font-size: 14px; }
+.quedas-indice .q-anos b { display: block; font-size: 14px; line-height: 1.4; }
 .quedas-indice .q-anos div:first-child { border-color: var(--azul); }
 .quedas-indice th:last-child, .quedas-indice td:last-child { padding-right: 0 !important; }
 .quedas-indice summary { padding: 10px 0; color: var(--azul); font-size: 12.5px; cursor: pointer; }
@@ -397,24 +400,6 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
    visível quando o preço está perto dela - posição sempre a real (mesma transformação da bolinha) */
 .regua .traco.ancora { height: 28px; top: -9px; }
 .regua .mm-rot { position: absolute; top: 18px; transform: translateX(-50%); color: #f2994a; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
-.hist { display: grid; gap: 6px; }
-.hist-l { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); }
-.hist-l .t { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: #26314755; }
-.hist-l .t i { display: block; height: 100%; } .hist-l .t i.s { background: var(--verde); } .hist-l .t i.c { background: var(--vermelho); opacity: .85; }
-.hist-l .v { text-align: right; white-space: nowrap; } .hist-l .vs { color: var(--verde); } .hist-l .vc { color: var(--vermelho); }
-.hist-l.atual, .hist-l.melhor { color: var(--texto); font-weight: 700; }
-.hist-l.atual .t { outline: 2px solid var(--azul); outline-offset: 2px; }
-.selo-melhor { font-style: normal; display: inline-block; margin-top: 2px; padding: 0 5px; border-radius: 999px; background: #f2c94c; color: #1a1406; font-size: 9px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; width: max-content; }
-.hist-l .n { display: flex; flex-direction: column; line-height: 1.15; }
-.tag-h { font-style: normal; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.tag-h.hoje { color: var(--azul); } .tag-h.top { color: var(--verde); }
-
-.hist-l.cab { font-size: 10.5px; letter-spacing: .03em; text-transform: uppercase; color: var(--suave); margin-bottom: 4px; }
-.hist-l.cab .n { white-space: normal; line-height: 1.15; }
-.hist-l .t-cab { display: flex; gap: 12px; text-transform: none; letter-spacing: 0; font-size: 11px; }
-.hist-l .t-cab i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; }
-.hist-l .t-cab i::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
-.hist-l.cab .v { text-transform: none; letter-spacing: 0; font-size: 11px; }
 .marca-baixo .aqui-rot { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .marca-baixo .aqui-rot b { font-size: 14px; letter-spacing: 0; }
 

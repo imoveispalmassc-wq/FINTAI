@@ -124,13 +124,16 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice td.min { background: #f06a6a2e; box-shadow: inset -3px 0 0 var(--vermelho); }
 #grafico [hidden] { display: none; }
 .quedas-indice h4 { margin: 18px 0 0; font-size: 13px; }
-.quedas-indice .q-total { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
-.quedas-indice .q-total b { font-size: 24px; white-space: nowrap; }
-.quedas-indice .q-total span { color: var(--suave); font-size: 11.5px; line-height: 1.5; }
-.quedas-indice .q-anos { display: flex; gap: 6px; }
+.quedas-indice .q-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.quedas-indice .q-lados button { padding: 10px 12px; text-align: left; color: var(--texto); background: transparent; border: 1px solid var(--borda); border-radius: 11px; font: inherit; cursor: pointer; }
+.quedas-indice .q-lados button[aria-pressed="true"] { border-color: var(--azul); background: #5b8def1a; }
+.quedas-indice .q-lados b { font-size: 20px; }
+.quedas-indice .q-lados span { display: block; margin-top: 4px; color: var(--suave); font-size: 12px; line-height: 1.5; }
+.quedas-indice .q-lados strong { color: var(--texto); }
+.quedas-indice .q-anos { display: flex; gap: 6px; margin-top: 10px; }
 .quedas-indice .q-anos div { flex: 1; padding: 7px 4px; text-align: center; border: 1px solid var(--borda); border-radius: 9px; }
 .quedas-indice .q-anos span { display: block; color: var(--suave); font-size: 11px; }
-.quedas-indice .q-anos b { font-size: 14px; }
+.quedas-indice .q-anos b { display: block; font-size: 14px; line-height: 1.4; }
 .quedas-indice .q-anos div:first-child { border-color: var(--azul); }
 .quedas-indice th:last-child, .quedas-indice td:last-child { padding-right: 0 !important; }
 .quedas-indice summary { padding: 10px 0; color: var(--azul); font-size: 12.5px; cursor: pointer; }
@@ -419,24 +422,6 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
    visível quando o preço está perto dela - posição sempre a real (mesma transformação da bolinha) */
 .regua .traco.ancora { height: 28px; top: -9px; }
 .regua .mm-rot { position: absolute; top: 18px; transform: translateX(-50%); color: #f2994a; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
-.hist { display: grid; gap: 6px; }
-.hist-l { display: grid; grid-template-columns: 52px 1fr 64px; align-items: center; gap: 8px; font-size: 12px; color: var(--suave); }
-.hist-l .t { display: flex; height: 12px; border-radius: 4px; overflow: hidden; background: #26314755; }
-.hist-l .t i { display: block; height: 100%; } .hist-l .t i.s { background: var(--verde); } .hist-l .t i.c { background: var(--vermelho); opacity: .85; }
-.hist-l .v { text-align: right; white-space: nowrap; } .hist-l .vs { color: var(--verde); } .hist-l .vc { color: var(--vermelho); }
-.hist-l.atual, .hist-l.melhor { color: var(--texto); font-weight: 700; }
-.hist-l.atual .t { outline: 2px solid var(--azul); outline-offset: 2px; }
-.selo-melhor { font-style: normal; display: inline-block; margin-top: 2px; padding: 0 5px; border-radius: 999px; background: #f2c94c; color: #1a1406; font-size: 9px; font-weight: 800; letter-spacing: .03em; white-space: nowrap; width: max-content; }
-.hist-l .n { display: flex; flex-direction: column; line-height: 1.15; }
-.tag-h { font-style: normal; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.tag-h.hoje { color: var(--azul); } .tag-h.top { color: var(--verde); }
-
-.hist-l.cab { font-size: 10.5px; letter-spacing: .03em; text-transform: uppercase; color: var(--suave); margin-bottom: 4px; }
-.hist-l.cab .n { white-space: normal; line-height: 1.15; }
-.hist-l .t-cab { display: flex; gap: 12px; text-transform: none; letter-spacing: 0; font-size: 11px; }
-.hist-l .t-cab i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; }
-.hist-l .t-cab i::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--c); }
-.hist-l.cab .v { text-transform: none; letter-spacing: 0; font-size: 11px; }
 .marca-baixo .aqui-rot { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .marca-baixo .aqui-rot b { font-size: 14px; letter-spacing: 0; }
 
@@ -1405,46 +1390,50 @@ function montar(root, d) {
         </svg>${linhas}</div>`;
     }
     const nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
-    // total do ano, média dos anteriores e um quadrinho por ano: igual nos dois blocos de queda
-    const totalDoAno = Q => `<div class="q-total num"><b>${nd(Q.porAno[0].dias)}</b><span>em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}${tem(Q.media) ? `<br>Média de ${Q.porAno.length > 2 ? `${Q.desde} a ${Q.ano - 1}` : Q.desde}: ${f(Q.media, 1)} por ano` : ''}</span></div>
-        ${Q.porAno.length > 1 ? `<div class="q-anos num">${Q.porAno.map(x => `<div><span>${x.ano}</span><b>${x.dias}</b></div>`).join('')}</div>` : ''}`;
-    // dias do ano nos dois blocos de queda: 5 mais novos à vista, os outros num toque
-    function listaDias(Q) {
+    // dois blocos do índice, cada um com queda e alta lado a lado; os cartões do topo escolhem de qual lado vêm os detalhes
+    const lados = { gquedas: 'queda', gqindice: 'queda' };
+    const periodo = B => `em ${B.ano}, ${B.inicio ? `de ${B.inicio} ` : ''}até ${B.ate}`;
+    const cartoes = (B, id, sub) => `<div class="q-lados num" role="group" aria-label="Quedas ou altas">${['queda', 'alta'].map(l => `<button data-lado="${l}" aria-pressed="${lados[id] === l}">
+          <b style="color:var(--${l === 'alta' ? 'verde' : 'vermelho'})">${B[l].porAno[0].dias} ${l}${B[l].porAno[0].dias === 1 ? '' : 's'}</b>${sub ? `<span>${sub(B[l].porAno[0])}</span>` : ''}</button>`).join('')}</div>
+        <p class="nota">${periodo(B).replace('em', 'Em')}. Toque em um dos dois para ver os dias.</p>
+        ${B.queda.porAno.length > 1 ? `<div class="q-anos num">${B.queda.porAno.map((x, k) => `<div><span>${x.ano}</span><b style="color:var(--vermelho)">${x.dias}</b><b style="color:var(--verde)">${B.alta.porAno[k].dias}</b></div>`).join('')}</div>
+        <p class="nota">Vermelho: quedas. Verde: altas. Média de ${B.queda.porAno.length > 2 ? `${B.desde} a ${B.ano - 1}` : B.desde}: ${f(B.queda.media, 1)} e ${f(B.alta.media, 1)} dias por ano.</p>` : ''}`;
+    // dias do ano nos dois blocos: 5 mais novos à vista, os outros num toque
+    function listaDias(B, Q) {
       const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${f(x.valorIndice)}<small>${sinal(x.indice)}</small></td><td><b style="color:${cor(x.dif)}">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
       const tabela = l => `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${d.indiceGrafico}</th><th>Diferença</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`;
-      return (Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${Q.ano}.</p>`)
+      return (Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${B.ano}.</p>`)
         + (Q.dias.length > 5 ? `<details><summary>Ver os outros ${nd(Q.dias.length - 5)}</summary>${tabela(Q.dias.slice(5))}</details>` : '');
     }
-    // dias em que o ÍNDICE caiu 1% ou mais e o que a ação fez neles (pedido do usuário, 23/12/2026)
-    function quedasDoIndice() {
-      const cx = $('gqindice'), Q = d.quedasDoIndice, nome = d.indiceGrafico;
-      if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const h = Q.porAno[0], lim = f(Q.limite, 0), dif = h.dias ? Math.round((h.acao - h.indice) * 100) / 100 : null;
-      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quando o ${nome} cai ${lim}% ou mais</h3>
-        <p class="nota">O que ${d.ticker} fez nesses dias</p>
-        ${totalDoAno(Q)}
-        ${h.dias ? `<div class="tres num"><div><span>${nome}, média</span><b>${sinal(h.indice)}</b></div><div><span>${d.ticker}, média</span><b>${sinal(h.acao)}</b></div><div><span>Diferença</span><b style="color:${cor(dif)}">${sinal(dif).replace('%', '')} pontos</b></div></div>
-        <p class="nota">Médias de ${Q.ano}. ${d.ticker} foi pior que o ${nome} em ${h.pior} de ${nd(h.dias)} e subiu em ${h.subiu}.</p>` : ''}
-        ${listaDias(Q)}
-        ${Q.porAno.length > 1 ? `<h4>Média de cada ano nesses dias</h4>
-        <table class="num"><thead><tr><th>Ano</th><th>${nome}</th><th>${d.ticker}</th></tr></thead><tbody>${
-          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
-        <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p></div>`;
+    function blocoIndice(id, B, miolo) {
+      const cx = $(id);
+      if (modo !== 'simons' || !B) { cx.innerHTML = ''; return; }
+      cx.innerHTML = `<div class="card comp-indice quedas-indice">${miolo(B, B[lados[id]], lados[id] === 'alta')}</div>`;
+      cx.querySelectorAll('[data-lado]').forEach(b => { b.onclick = () => { lados[id] = b.dataset.lado; blocoIndice(id, B, miolo); }; });
     }
-    // dias em que a ação foi 4 pontos ou mais pior que o índice (regra do usuário, 23/12/2026); não depende do período escolhido
-    function quedas() {
-      const cx = $('gquedas'), Q = d.quedasIndice, nome = d.indiceGrafico;
-      if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const lim = f(Q.limite, 0);
-      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas de ${lim}% contra o ${nome}</h3>
-        <p class="nota">Dias em que ${d.ticker} foi ${lim} pontos ou mais pior que o ${nome}</p>
-        ${totalDoAno(Q)}
-        ${listaDias(Q)}
-        ${Q.depois.length ? `<h4>O que veio depois, desde ${Q.desde}</h4>
-        <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a queda</th><th>Dia qualquer</th></tr></thead><tbody>${
+    // regras do usuário (23/12/2026); nenhum dos dois depende do período escolhido no comparativo
+    function blocosIndice() {
+      const nome = d.indiceGrafico;
+      blocoIndice('gquedas', d.contraIndice, (B, Q, alta) => `<h3>Quedas e altas de ${f(B.limite, 0)}% contra o ${nome}</h3>
+        <p class="nota">Dias em que ${d.ticker} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}</p>
+        ${cartoes(B, 'gquedas')}
+        <h4>${alta ? 'Altas' : 'Quedas'} de ${B.ano}</h4>
+        ${listaDias(B, Q)}
+        ${Q.depois.length ? `<h4>O que veio depois das ${alta ? 'altas' : 'quedas'}, desde ${B.desde}</h4>
+        <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a ${alta ? 'alta' : 'queda'}</th><th>Dia qualquer</th></tr></thead><tbody>${
           Q.depois.map(x => `<tr><td>${x.pregoes} pregões depois</td><td>${f(x.pct, 0)}%<small>${x.casos} casos</small></td><td>${f(x.geral, 0)}%</td></tr>`).join('')}</tbody></table>
         ${Q.depois.some(x => x.casos < 30) ? '<p class="nota">Menos de 30 casos: amostra pequena.</p>' : ''}` : ''}
-        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p></div>`;
+        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p>`);
+      blocoIndice('gqindice', d.diasDoIndice, (B, Q, alta) => { const h = Q.porAno[0]; return `<h3>Quando o ${nome} cai ou sobe ${f(B.limite, 0)}% ou mais</h3>
+        <p class="nota">O que ${d.ticker} fez nesses dias, em média</p>
+        ${cartoes(B, 'gqindice', x => (x.dias ? `${nome} ${sinal(x.indice)}<br>${d.ticker} <strong>${sinal(x.acao)}</strong>` : '-'))}
+        <h4>${nome} em ${alta ? 'alta' : 'queda'} em ${B.ano}</h4>
+        ${h.dias ? `<p class="nota">${d.ticker} foi ${alta ? 'melhor' : 'pior'} que o ${nome} em ${h.alem} de ${nd(h.dias)} e ${alta ? 'caiu' : 'subiu'} em ${h.contra}.</p>` : ''}
+        ${listaDias(B, Q)}
+        ${Q.porAno.length > 1 ? `<h4>Média de cada ano nos dias de ${alta ? 'alta' : 'queda'}</h4>
+        <table class="num"><thead><tr><th>Ano</th><th>${nome}</th><th>${d.ticker}</th></tr></thead><tbody>${
+          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+        <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p>`; });
     }
     function legenda() {
       const s = series[escala], v = (s.c[s.c.length - 1] / base(s) - 1) * 100;
@@ -1467,9 +1456,9 @@ function montar(root, d) {
     const ro = new ResizeObserver(() => { desenhar(); if (el.clientWidth !== larg) { larg = el.clientWidth; comparar(); } }); ro.observe(cv); ro.observe($('gindice'));
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
-    legenda(); comparar(); quedas(); quedasDoIndice(); desenhar();
+    legenda(); comparar(); blocosIndice(); desenhar();
     aoMudarModo = () => {
-      quedas(); quedasDoIndice();
+      blocosIndice();
       const b10 = el.querySelector('[data-e="10d"]');
       if (b10) b10.hidden = modo !== 'simons' || !series['10d'];
       if (modo === 'simons' && series['10d']) trocar('10d');
@@ -2098,36 +2087,14 @@ function montar(root, d) {
       const segsDias = foraOp ? segsBase.map(g => ({ ...g, cor: '#3a4558', corTxt: 'var(--fraco)' })) : segsBase;
       const marcasDias = [0, ...segsDias.slice(0, -1).map(g => g.ate), 10].map(v => ({ v, t: v === 10 ? '10+ dias' : v === 0 ? '0 dia' : `${v} dias` }));
       const cartao3 = barra({ ini: 0, fim: 10, segs: segsDias, marcas: marcasDias, bola: Math.min(sm.dias, 10), rotBola: sm.dias ? `Hoje: ${dias} de queda (${sinal(sm.queda)})` : 'Hoje: sem queda' });
-      // histórico: quantas vezes subiu e caiu no dia seguinte (sem porcentagem solta)
-      const maxV = Math.max(1, ...(sm.historico || []).map(h => h.vezes));
-      // "melhor" vem do cálculo: 30+ casos, 8+ pontos acima da média geral e 5+ acima da segunda melhor
-      const M = sm.melhor || {}, melhor = M.dias ? (sm.historico || []).find(h => h.dias === M.dias) : null;
-      const linhasHist = (sm.historico || []).map(h => {
-        const caiu = h.vezes - h.altas, wS = h.altas / maxV * 100, wC = caiu / maxV * 100, atual = h.dias === Math.min(sm.dias, mx), top = melhor && h.dias === melhor.dias;
-        return `<div class="hist-l${atual ? ' atual' : ''}${top ? ' melhor' : ''}"><span class="n">${h.dias}${h.dias === mx ? '+' : ''} ${h.dias === 1 ? 'dia' : 'dias'}${atual ? '<em class="tag-h hoje">hoje</em>' : ''}${top ? '<em class="selo-melhor">★ MELHOR</em>' : ''}</span>
-          <span class="t">${h.vezes ? `<i class="s" style="width:${wS}%"></i><i class="c" style="width:${wC}%"></i>` : ''}</span>
-          <span class="v num">${h.vezes ? `<b class="vs">${h.altas}</b> / <b class="vc">${caiu}</b>` : 'nenhum caso'}</span></div>`;
-      }).join('');
       el.innerHTML = `<h2>Movimento curto <small>dias de queda</small></h2>
         <div class="card"><span class="rot">Dias de queda (etapas)</span>
           <div class="duas" style="margin:8px 0 2px"><span class="esq">Etapa hoje</span><span class="dir">${sm.entrada}</span></div>
           <div class="nota" style="margin:0 0 4px">${foraOp ? `Régua apagada: a classificação é ${nomeClasse}, então os dias de queda não contam etapa. A régua mostra como seria na Faixa inferior${tem(sm.oportunidadeAte) ? ` (até ${din(sm.oportunidadeAte)} na faixa de 52 semanas e até 5% acima da média de 200 dias)` : ''}.` : `Etapa conforme os dias de queda${sm.conservador ? ' (modo conservador)' : ''}.`}</div>
           ${cartao3}
           <div class="nota" style="margin-top:2px">${sm.dias ? `Topo ${din(sm.topo)} em ${sm.topoData}${sm.altas ? `, ${sm.altas} ${sm.altas === 1 ? 'alta' : 'altas'} no meio` : ''}. ` : ''}${sm.entradaDetalhe}. ${sm.classe === 'OPORTUNIDADE' ? (sm.conservador ? 'A última etapa só conta com o preço acima da MM200 ou a média parando de cair.' : 'O 5º dia sozinho não completa as 3 etapas.') : ''}</div></div>
-        <div class="card" style="margin-top:8px"><span class="rot">O que aconteceu no dia seguinte · desde ${sm.histDesde}</span>
-          ${(() => { const h = (sm.historico || []).find(x => x.dias === Math.min(sm.dias, mx)); return h && h.vezes ? `<p class="destaque" style="margin:8px 0 10px;font-size:14px">Nos últimos 5 anos, a ${d.ticker} chegou a ${h.dias}${h.dias === mx ? ' ou mais' : ''} ${h.dias === 1 ? 'dia' : 'dias'} de queda <b>${h.vezes} vezes</b>. No pregão seguinte, <b style="color:var(--verde)">subiu em ${h.altas}</b> e <b style="color:var(--vermelho)">caiu em ${h.vezes - h.altas}</b>.</p>` : ''; })()}
-          ${melhor ? `<p class="nota" style="margin:-4px 0 10px"><b style="color:var(--texto)">★ Melhor resultado no período:</b> ${melhor.dias}${melhor.dias === mx ? ' ou mais' : ''} ${melhor.dias === 1 ? 'dia' : 'dias'} de queda. Subiu no dia seguinte em ${melhor.altas} de ${melhor.vezes} vezes (${f(M.pct, 0)}%, contra ${f(M.media, 0)}% na média de todas as linhas)${melhor.dias === Math.min(sm.dias, mx) ? '. É a situação de hoje' : ''}.</p>`
-            : M.motivo === 'ruido' ? (() => {
-                const dd = n => `${n}${n === mx ? '+' : ''} ${n === 1 ? 'dia' : 'dias'}`;
-                const porque = [M.falhaMedia ? `fica só ${f(M.topPct - M.media, 0)} pontos acima da média geral (${f(M.media, 0)}%; precisa de 8)` : '',
-                  M.falhaSegundo ? `fica só ${f(M.topPct - M.segundo, 0)} pontos acima do segundo, ${dd(M.segundoDias)} com ${f(M.segundo, 0)}% (precisa de 5)` : ''].filter(Boolean).join(' e ');
-                return `<p class="nota" style="margin:-4px 0 10px"><b style="color:var(--texto)">Nenhum padrão forte.</b> O maior resultado, ${dd(M.topDias)} com ${f(M.topPct, 0)}% de alta no dia seguinte, ${porque}. Diferença dentro do ruído.</p>`; })()
-            : `<p class="nota" style="margin:-4px 0 10px">Poucos casos para apontar um padrão.</p>`}
-          <div class="hist-l cab"><span class="n">Dias de queda</span><span class="t-cab"><i style="--c:var(--verde)">subiu</i><i style="--c:var(--vermelho)">caiu</i></span><span class="v">subiu / caiu</span></div>
-          <div class="hist">${linhasHist}</div>
-          <div class="nota" style="margin-top:6px">Cada linha: quantas vezes a ação chegou àquele número de dias de queda e, no pregão seguinte, quantas vezes subiu (verde) e caiu (vermelho). Barra maior = mais casos. Contorno azul = hoje. ★ MELHOR só aparece com 30+ casos, 8+ pontos acima da média geral e 5+ pontos acima da segunda melhor.</div></div>
         <div style="margin-top:10px"><span class="selo sem">${sm.selo}</span></div>
-        <p class="nota" style="margin:10px 2px 0">Os dias contam desde o maior fechamento dos últimos ${sm.pregoes} pregões, desde que o último pregão tenha sido de queda. Uma alta no meio não quebra a contagem enquanto o preço não passar do topo. O histórico usa a mesma regra nos últimos 5 anos da ação; cada queda conta uma vez em cada linha (a de 10 ou mais só no dia em que chega a 10). Com menos de 20 casos, a porcentagem é pouco confiável.</p>`;
+        <p class="nota" style="margin:10px 2px 0">Os dias contam desde o maior fechamento dos últimos ${sm.pregoes} pregões, desde que o último pregão tenha sido de queda. Uma alta no meio não quebra a contagem enquanto o preço não passar do topo.</p>`;
     }
     if (OT) { const oz = el.querySelector('#ot-fonte'); if (oz) { oz.textContent = OT.fonte; oz.href = OT.url || ''; } }
   }

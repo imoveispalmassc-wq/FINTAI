@@ -393,46 +393,50 @@
         </svg>${linhas}</div>`;
     }
     const nd = n => `${n} ${n === 1 ? 'dia' : 'dias'}`;
-    // total do ano, média dos anteriores e um quadrinho por ano: igual nos dois blocos de queda
-    const totalDoAno = Q => `<div class="q-total num"><b>${nd(Q.porAno[0].dias)}</b><span>em ${Q.ano}, ${Q.inicio ? `de ${Q.inicio} ` : ''}até ${Q.ate}${tem(Q.media) ? `<br>Média de ${Q.porAno.length > 2 ? `${Q.desde} a ${Q.ano - 1}` : Q.desde}: ${f(Q.media, 1)} por ano` : ''}</span></div>
-        ${Q.porAno.length > 1 ? `<div class="q-anos num">${Q.porAno.map(x => `<div><span>${x.ano}</span><b>${x.dias}</b></div>`).join('')}</div>` : ''}`;
-    // dias do ano nos dois blocos de queda: 5 mais novos à vista, os outros num toque
-    function listaDias(Q) {
+    // dois blocos do índice, cada um com queda e alta lado a lado; os cartões do topo escolhem de qual lado vêm os detalhes
+    const lados = { gquedas: 'queda', gqindice: 'queda' };
+    const periodo = B => `em ${B.ano}, ${B.inicio ? `de ${B.inicio} ` : ''}até ${B.ate}`;
+    const cartoes = (B, id, sub) => `<div class="q-lados num" role="group" aria-label="Quedas ou altas">${['queda', 'alta'].map(l => `<button data-lado="${l}" aria-pressed="${lados[id] === l}">
+          <b style="color:var(--${l === 'alta' ? 'verde' : 'vermelho'})">${B[l].porAno[0].dias} ${l}${B[l].porAno[0].dias === 1 ? '' : 's'}</b>${sub ? `<span>${sub(B[l].porAno[0])}</span>` : ''}</button>`).join('')}</div>
+        <p class="nota">${periodo(B).replace('em', 'Em')}. Toque em um dos dois para ver os dias.</p>
+        ${B.queda.porAno.length > 1 ? `<div class="q-anos num">${B.queda.porAno.map((x, k) => `<div><span>${x.ano}</span><b style="color:var(--vermelho)">${x.dias}</b><b style="color:var(--verde)">${B.alta.porAno[k].dias}</b></div>`).join('')}</div>
+        <p class="nota">Vermelho: quedas. Verde: altas. Média de ${B.queda.porAno.length > 2 ? `${B.desde} a ${B.ano - 1}` : B.desde}: ${f(B.queda.media, 1)} e ${f(B.alta.media, 1)} dias por ano.</p>` : ''}`;
+    // dias do ano nos dois blocos: 5 mais novos à vista, os outros num toque
+    function listaDias(B, Q) {
       const linha = x => `<tr><td>${x.data}</td><td>${f(x.preco)}<small>${sinal(x.acao)}</small></td><td>${f(x.valorIndice)}<small>${sinal(x.indice)}</small></td><td><b style="color:${cor(x.dif)}">${sinal(x.dif).replace('%', '')}</b></td></tr>`;
       const tabela = l => `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${d.indiceGrafico}</th><th>Diferença</th></tr></thead><tbody>${l.map(linha).join('')}</tbody></table>`;
-      return (Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${Q.ano}.</p>`)
+      return (Q.dias.length ? tabela(Q.dias.slice(0, 5)) : `<p class="nota">Nenhum dia assim em ${B.ano}.</p>`)
         + (Q.dias.length > 5 ? `<details><summary>Ver os outros ${nd(Q.dias.length - 5)}</summary>${tabela(Q.dias.slice(5))}</details>` : '');
     }
-    // dias em que o ÍNDICE caiu 1% ou mais e o que a ação fez neles (pedido do usuário, 23/12/2026)
-    function quedasDoIndice() {
-      const cx = $('gqindice'), Q = d.quedasDoIndice, nome = d.indiceGrafico;
-      if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const h = Q.porAno[0], lim = f(Q.limite, 0), dif = h.dias ? Math.round((h.acao - h.indice) * 100) / 100 : null;
-      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quando o ${nome} cai ${lim}% ou mais</h3>
-        <p class="nota">O que ${d.ticker} fez nesses dias</p>
-        ${totalDoAno(Q)}
-        ${h.dias ? `<div class="tres num"><div><span>${nome}, média</span><b>${sinal(h.indice)}</b></div><div><span>${d.ticker}, média</span><b>${sinal(h.acao)}</b></div><div><span>Diferença</span><b style="color:${cor(dif)}">${sinal(dif).replace('%', '')} pontos</b></div></div>
-        <p class="nota">Médias de ${Q.ano}. ${d.ticker} foi pior que o ${nome} em ${h.pior} de ${nd(h.dias)} e subiu em ${h.subiu}.</p>` : ''}
-        ${listaDias(Q)}
-        ${Q.porAno.length > 1 ? `<h4>Média de cada ano nesses dias</h4>
-        <table class="num"><thead><tr><th>Ano</th><th>${nome}</th><th>${d.ticker}</th></tr></thead><tbody>${
-          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
-        <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p></div>`;
+    function blocoIndice(id, B, miolo) {
+      const cx = $(id);
+      if (modo !== 'simons' || !B) { cx.innerHTML = ''; return; }
+      cx.innerHTML = `<div class="card comp-indice quedas-indice">${miolo(B, B[lados[id]], lados[id] === 'alta')}</div>`;
+      cx.querySelectorAll('[data-lado]').forEach(b => { b.onclick = () => { lados[id] = b.dataset.lado; blocoIndice(id, B, miolo); }; });
     }
-    // dias em que a ação foi 4 pontos ou mais pior que o índice (regra do usuário, 23/12/2026); não depende do período escolhido
-    function quedas() {
-      const cx = $('gquedas'), Q = d.quedasIndice, nome = d.indiceGrafico;
-      if (modo !== 'simons' || !Q) { cx.innerHTML = ''; return; }
-      const lim = f(Q.limite, 0);
-      cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas de ${lim}% contra o ${nome}</h3>
-        <p class="nota">Dias em que ${d.ticker} foi ${lim} pontos ou mais pior que o ${nome}</p>
-        ${totalDoAno(Q)}
-        ${listaDias(Q)}
-        ${Q.depois.length ? `<h4>O que veio depois, desde ${Q.desde}</h4>
-        <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a queda</th><th>Dia qualquer</th></tr></thead><tbody>${
+    // regras do usuário (23/12/2026); nenhum dos dois depende do período escolhido no comparativo
+    function blocosIndice() {
+      const nome = d.indiceGrafico;
+      blocoIndice('gquedas', d.contraIndice, (B, Q, alta) => `<h3>Quedas e altas de ${f(B.limite, 0)}% contra o ${nome}</h3>
+        <p class="nota">Dias em que ${d.ticker} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}</p>
+        ${cartoes(B, 'gquedas')}
+        <h4>${alta ? 'Altas' : 'Quedas'} de ${B.ano}</h4>
+        ${listaDias(B, Q)}
+        ${Q.depois.length ? `<h4>O que veio depois das ${alta ? 'altas' : 'quedas'}, desde ${B.desde}</h4>
+        <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a ${alta ? 'alta' : 'queda'}</th><th>Dia qualquer</th></tr></thead><tbody>${
           Q.depois.map(x => `<tr><td>${x.pregoes} pregões depois</td><td>${f(x.pct, 0)}%<small>${x.casos} casos</small></td><td>${f(x.geral, 0)}%</td></tr>`).join('')}</tbody></table>
         ${Q.depois.some(x => x.casos < 30) ? '<p class="nota">Menos de 30 casos: amostra pequena.</p>' : ''}` : ''}
-        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p></div>`;
+        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p>`);
+      blocoIndice('gqindice', d.diasDoIndice, (B, Q, alta) => { const h = Q.porAno[0]; return `<h3>Quando o ${nome} cai ou sobe ${f(B.limite, 0)}% ou mais</h3>
+        <p class="nota">O que ${d.ticker} fez nesses dias, em média</p>
+        ${cartoes(B, 'gqindice', x => (x.dias ? `${nome} ${sinal(x.indice)}<br>${d.ticker} <strong>${sinal(x.acao)}</strong>` : '-'))}
+        <h4>${nome} em ${alta ? 'alta' : 'queda'} em ${B.ano}</h4>
+        ${h.dias ? `<p class="nota">${d.ticker} foi ${alta ? 'melhor' : 'pior'} que o ${nome} em ${h.alem} de ${nd(h.dias)} e ${alta ? 'caiu' : 'subiu'} em ${h.contra}.</p>` : ''}
+        ${listaDias(B, Q)}
+        ${Q.porAno.length > 1 ? `<h4>Média de cada ano nos dias de ${alta ? 'alta' : 'queda'}</h4>
+        <table class="num"><thead><tr><th>Ano</th><th>${nome}</th><th>${d.ticker}</th></tr></thead><tbody>${
+          Q.porAno.map(x => `<tr><td>${x.ano}</td><td>${tem(x.indice) ? sinal(x.indice) : '-'}</td><td>${tem(x.acao) ? sinal(x.acao) : '-'}</td></tr>`).join('')}</tbody></table>` : ''}
+        <p class="nota">Média simples dos dias. Mesmos critérios do bloco acima: só pregões fechados, provento do dia somado de volta. Fonte: Yahoo Finance.</p>`; });
     }
     function legenda() {
       const s = series[escala], v = (s.c[s.c.length - 1] / base(s) - 1) * 100;
@@ -455,9 +459,9 @@
     const ro = new ResizeObserver(() => { desenhar(); if (el.clientWidth !== larg) { larg = el.clientWidth; comparar(); } }); ro.observe(cv); ro.observe($('gindice'));
     limpar.push(() => { ro.disconnect(); cancelAnimationFrame(raf); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(desenhar);
-    legenda(); comparar(); quedas(); quedasDoIndice(); desenhar();
+    legenda(); comparar(); blocosIndice(); desenhar();
     aoMudarModo = () => {
-      quedas(); quedasDoIndice();
+      blocosIndice();
       const b10 = el.querySelector('[data-e="10d"]');
       if (b10) b10.hidden = modo !== 'simons' || !series['10d'];
       if (modo === 'simons' && series['10d']) trocar('10d');

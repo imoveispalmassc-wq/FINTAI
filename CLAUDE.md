@@ -256,14 +256,15 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    no 10D, também a tabela por dia com o fechamento dos dois (índice em pontos, só o do próprio dia) e tarja
    vermelha no fechamento mais baixo de cada um. A diferença sai dos números escritos na tela.
 
-5. Bloco "Quedas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`), abaixo do comparativo:
-   pregões FECHADOS em que a ação foi 4 pontos ou mais pior que o índice no mesmo dia (provento do dia somado de volta),
-   por ano (atual + 4; ano que a ação não pegou desde o começo fica fora), com as datas do ano e o fechamento dos dois (índice em pontos). "O que veio depois"
-   (5 e 20 pregões) sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
-
-6. Bloco "Quando o ÍNDICE cai 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias do ano, média
-   simples do índice e da ação nesses dias, em quantos a ação foi pior e em quantos subiu, datas do ano, contagem por ano (atual + 4) e médias de cada ano.
-   Ordem da aba: preço e classificação, comparativo, item 5, item 6, "Movimento curto".
+5. Bloco "Quedas e altas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`), abaixo do comparativo:
+   pregões FECHADOS em que a ação foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do
+   dia somado de volta), por ano (atual + 4; ano que a ação não pegou desde o começo fica fora). Os dois lados à vista; tocar
+   num deles mostra as datas do ano, com o fechamento dos dois (índice em pontos), e "O que veio depois" (5 e 20 pregões)
+   sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
+6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias por
+   ano, média simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado, datas e
+   médias de cada ano. Ordem da aba: preço e classificação, comparativo, item 5, item 6, "Movimento curto" (só os dias de
+   queda; o quadro do dia seguinte saiu em 23/12/2026, a pedido do usuário).
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".

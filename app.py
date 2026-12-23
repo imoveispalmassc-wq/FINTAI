@@ -352,11 +352,9 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     except Exception:
         return dados
     fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
-    quedas = tentar(tela.quedas_indice.quedas_contra_indice, d["hist"], diario,
-                    lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora))
-    do_indice = tentar(tela.quedas_indice.dias_de_queda_do_indice, d["hist"], diario,
-                       lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora))
-    return {**dados, "series": series, "indiceGrafico": nome, "quedasIndice": quedas, "quedasDoIndice": do_indice}
+    blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario,
+                    lambda dia: utils.fechamentos.dia_fechado(dia, fuso, agora)) or {}
+    return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice")}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}
