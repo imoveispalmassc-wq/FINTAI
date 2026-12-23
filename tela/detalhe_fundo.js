@@ -179,6 +179,12 @@ function montar(root, d) {
     // base contábil que o resto da tela (achado do usuário com INBR32, 05/12/2026).
     const lpaConfirmadoCvm = d.lpaSec && d.lpaSec.status === 'ok';
     const avisoFonteLpa = !lpaConfirmadoCvm && d.lpaFonte ? `Fonte: ${d.lpaFonte} - não é o TTM contábil` : '';
+    // período do lucro à vista; se o LPA já tem um trimestre mais novo que o lucro, diz isso (caso MU, 23/12/2026)
+    const lucroAte = temDF ? DF.lucroAte : null;
+    const triLpa = lpaConfirmadoCvm && (d.lpaSec.trimestres || []).slice(-1)[0];
+    const diaNum = s => (/^\d{2}\/\d{2}\/\d{4}$/.test(s || '') ? +s.split('/').reverse().join('') : null);
+    const lpaMaisNovo = triLpa && diaNum(lucroAte) && diaNum(triLpa.fim) > diaNum(lucroAte) ? triLpa.fim : null;
+    const subLucro = `declarado na ${orgao}${lucroAte ? ` · até ${lucroAte}` : ''}${lpaMaisNovo ? ` (o LPA já vai até ${lpaMaisNovo})` : ''}`;
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
       c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
@@ -186,7 +192,7 @@ function montar(root, d) {
       c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'contábil, últimos 12 meses', `Lucro por ação. Cada ação ganhou ${din(d.lpa)} em 12 meses.${q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
-      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, `declarado na ${orgao}`, `Lucro líquido total da empresa nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
+      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, subLucro, `Lucro líquido total da empresa nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
     ];
     const cartoesExtra = [
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',

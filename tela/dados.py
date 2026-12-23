@@ -289,6 +289,8 @@ def dados_fixos_tela(fixos: dict | None, cotacao: float | None, moeda_cotacao: s
         "patrimonioLiquido": _n(fixos.get("patrimonio_liquido"), 2),
         "patrimonioMotivo": fixos.get("patrimonio_motivo") or "",
         "avisoBalancoNovo": fixos.get("avisoBalancoNovo"),
+        # fim do último trimestre somado no lucro (nunca `data_ultimo_balanco`: em registro antigo é a data da coleta)
+        "lucroAte": ((fixos.get("trimestres") or [{}])[-1]).get("fim"),
     }
     if cotacao is None:
         return base

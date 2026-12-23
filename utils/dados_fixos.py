@@ -660,7 +660,7 @@ def buscar_fixos_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, bus
         "data_ultimo_balanco": lucro["data_fim"], "lucro_12m": lucro["valor_12m"],
         "dividendo_12m": dividendo["valor_12m"] if dividendo["status"] == "ok" else None,
         "dividendo_motivo": None if dividendo["status"] == "ok" else f"CommonStockDividendsPerShareDeclared: {dividendo['motivo']}",
-        "trimestres": lucro["trimestres"],
+        "trimestres": lucro["trimestres"], "link": f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{empresa[0]}.json",
     }
 
 
@@ -759,6 +759,20 @@ def _data_mais_recente(ticker: str, hoje: dt.date) -> str | None:
     return _data_mais_recente_br(ticker, hoje) if eh_br(ticker) else _data_mais_recente_eua(ticker, hoje)
 
 
+def _refazer_eua(ch: str, hoje: dt.date, recente: dt.date, buscar_eua) -> dict | None:
+    """EUA com balanço novo na SEC: refaz tudo no período novo. Sem isto, a tela mostrava LPA de um trimestre e lucro do
+    anterior (MU, 23/12/2026). Falhou ou não veio o período novo: None (fica o salvo, com o aviso)."""
+    try:
+        novo = buscar_eua(ch, hoje)
+    except Exception as e:  # noqa: BLE001
+        log.info("%s: balanço novo na SEC, mas não consegui ler (%s)", ch, e.__class__.__name__)
+        return None
+    fim = _data(novo.get("data_ultimo_balanco"))
+    if novo.get("status") != "ok" or not fim or fim < recente:
+        return None
+    return {k: v for k, v in novo.items() if k != "status"}
+
+
 def sem_busca_na_tela(ticker: str, hoje: dt.date) -> dict:
     """B3 sem dado salvo: a tela não lê PDF na hora (2 min). Quem preenche é o robô `utils/fixos_cvm.py`."""
     return {"status": "nao_encontrado", "motivo": "ainda sem dados oficiais salvos (robô das tabelas ITR/DFP da CVM)"}
@@ -794,7 +808,11 @@ def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimest
             recente = None
         data_recente, data_salva = _data(recente), _data(salvo.get("data_ultimo_balanco"))
         if data_recente and data_salva and data_recente > data_salva:
-            aviso = f"Balanço novo detectado, atualizar dados fixos de {ch}?"
+            novo = None if eh_br(ticker) else _refazer_eua(ch, hoje, data_recente, buscar_eua)
+            if novo:
+                salvo = novo                 # só na tela; o arquivo versionado muda por PR (utils/fixos_cvm.py)
+            else:
+                aviso = f"Balanço novo detectado, atualizar dados fixos de {ch}?"
     if cotacao is None:
         return {"status": "ok", "ticker": ch, **salvo, "avisoBalancoNovo": aviso}
     ind = calcular_indicadores(salvo, cotacao, cotacoes_trimestrais=cotacoes_trimestrais)

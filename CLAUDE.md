@@ -276,6 +276,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   descontinuada, desdobramento depois do balanço. Linha zerada da controladora = não preenchida (vale o individual),
   nunca lucro zero. Escala das ações sempre conferida. Dividendo por ação fica vazio (não consta das
   tabelas) e o DY desses tickers segue sobre o Pago (`dividendoForaDaFonte`), sem Payout.
+- EUA (23/12/2026): saiu trimestre novo na SEC, a tela refaz lucro, ações e dividendo no período novo (só na tela; o
+  arquivo muda por PR, no mesmo robô). O card do lucro mostra até quando ele vai e avisa se o LPA já é mais novo.
 - Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria.
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;
