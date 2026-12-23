@@ -415,6 +415,47 @@ def teto_valuation_conservador(media_1a: float | None, media_3a: float | None,
 
 
 
+def _barra_que_faltou(hist: pd.DataFrame, info: dict, intraday: pd.DataFrame | None) -> pd.DataFrame:
+    """B3 à noite: o Yahoo manda o último dia zerado (PETR4) ou nem manda (VALE3, ITUB4), mas a cotação e o gráfico de
+    5 min já são dele (caso real, 22/12/2026: PETR4 41,57 na tela em vez de 40,80). Monta a barra com o preço regular
+    + abertura, mínima, máxima e volume dos 5 min, só se os dois forem do mesmo dia e baterem em até 2%. O último
+    preço dos 5 min não serve de fechamento: não traz o leilão final (40,64 x 40,80)."""
+    if intraday is None or not {"High", "Low", "Close"} <= set(intraday.columns) or hist.index.tz is None:
+        return hist
+    try:
+        preco = float(info["regularMarketPrice"])
+        dia = pd.Timestamp(info["regularMarketTime"], unit="s", tz="UTC").tz_convert(hist.index.tz).date()
+    except (KeyError, TypeError, ValueError):
+        return hist
+    ultima, fim = hist.iloc[-1], hist.index[-1].date()
+    if dia < fim or (dia == fim and not (ultima["High"] == 0 and ultima["Low"] == 0)):
+        return hist
+    barras = intraday[(intraday["High"] > 0) & (intraday["Low"] > 0)]
+    if barras.empty or {i.date() for i in barras.index.tz_convert(hist.index.tz)} != {dia}:
+        return hist
+    alta, baixa = float(barras["High"].max()), float(barras["Low"].min())
+    if not baixa * 0.98 <= preco <= alta * 1.02:
+        return hist
+    if dia > fim:         # faltando mais de um pregão, a variação do dia sairia contra o dia errado
+        anterior = pd.to_numeric(info.get("regularMarketPreviousClose"), errors="coerce")
+        if fim != (pd.Timestamp(dia) - pd.offsets.BDay(1)).date() and not (
+                pd.notna(ultima["Close"]) and abs(anterior / ultima["Close"] - 1) <= 0.001):
+            return hist
+    # o leilão final pode sair da faixa dos 5 min: a mínima e a máxima incluem o fechamento
+    novos = {"Open": float(barras["Open"].iloc[0]) if "Open" in barras else preco, "High": max(alta, preco),
+             "Low": min(baixa, preco), "Close": preco, "Adj Close": preco,
+             "Volume": float(barras["Volume"].sum()) if "Volume" in barras else 0.0}
+    if dia == fim:                                          # dividendo e desdobramento do dia ficam como vieram
+        hist = hist.copy()
+        for coluna in novos.keys() & set(hist.columns):
+            hist[coluna] = hist[coluna].astype(float)
+            hist.iloc[-1, hist.columns.get_loc(coluna)] = novos[coluna]
+        return hist
+    nova = pd.DataFrame([[novos.get(k, 0.0) for k in hist.columns]], columns=hist.columns,
+                        index=pd.DatetimeIndex([pd.Timestamp(dia)]).tz_localize(hist.index.tz))
+    return pd.concat([hist, nova])
+
+
 def completar_ultimo_pregao(hist: pd.DataFrame, info: dict | None, intraday: pd.DataFrame | None = None) -> pd.DataFrame:
     """Depois do fechamento o Yahoo manda a barra do dia com Close vazio (Open/High/Low/Volume vêm certos):
     sem isto a barra era descartada e a tela mostrava o preço do pregão ANTERIOR (caso real MU, 22/12/2026:
@@ -423,6 +464,7 @@ def completar_ultimo_pregao(hist: pd.DataFrame, info: dict | None, intraday: pd.
     barra e preço dentro da mínima/máxima dela. Sem confirmação, devolve `hist` igual (nada é estimado)."""
     if hist is None or hist.empty or not {"High", "Low", "Close"} <= set(hist.columns):
         return hist
+    hist = _barra_que_faltou(hist, info or {}, intraday)
     ultima = hist.iloc[-1]
     if pd.notna(ultima["Close"]) or pd.isna(ultima["High"]) or pd.isna(ultima["Low"]):
         return hist

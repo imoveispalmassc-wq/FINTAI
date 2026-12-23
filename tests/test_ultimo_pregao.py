@@ -85,3 +85,67 @@ def test_comparativo_nao_volta_para_o_pregao_anterior():
     assert f(p, {"preco": 800.0, "data": dt.date(2026, 12, 21), "erro": False}) == 773.915
     assert f(p, {"preco": 775.0, "data": dt.date(2026, 12, 22), "erro": False}) == 775.0
     assert f(p, {"preco": None, "data": None, "erro": True}) == 773.915
+
+
+SP = "America/Sao_Paulo"
+
+
+def _b3(ultimo_dia, zerada):
+    """Histórico da PETR4 até `ultimo_dia`; `zerada` = barra de 22/12 com 0 e sem Close."""
+    idx = pd.bdate_range("2025-06-02", ultimo_dia, tz=SP)
+    c = pd.Series(np.linspace(30, 41.57, len(idx)), idx)
+    h = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Adj Close": c,
+                      "Volume": 1000, "Dividends": 0.0, "Stock Splits": 0.0})
+    if zerada:
+        z = pd.DataFrame([[0, 0, 0, np.nan, np.nan, 0, 1.187328, 0]], columns=h.columns,
+                         index=pd.DatetimeIndex(["2026-12-22"]).tz_localize(SP))
+        h = pd.concat([h, z])
+    return h
+
+
+def _cotacao(preco=40.8, quando="2026-12-22 18:05", anterior=41.57):
+    return {"regularMarketPrice": preco, "regularMarketTime": int(pd.Timestamp(quando, tz=SP).timestamp()),
+            "regularMarketPreviousClose": anterior, "exchangeTimezoneName": SP}
+
+
+def _grafico(dia="2026-12-22"):
+    return pd.DataFrame({"Open": [40.75, 40.7], "High": [41.11, 40.8], "Low": [40.51, 40.6], "Close": [40.7, 40.64],
+                         "Volume": [10, 20]}, index=pd.DatetimeIndex([f"{dia} 10:00", f"{dia} 16:55"], tz=SP))
+
+
+@pytest.mark.parametrize("zerada", [True, False])
+def test_b3_dia_zerado_ou_faltando_usa_o_fechamento_do_dia(zerada):
+    h = _b3("2026-12-21", zerada)
+    antes = h.copy()
+    r = completar_ultimo_pregao(h, _cotacao(), _grafico())
+    b = r.iloc[-1]
+    assert (b["Open"], b["High"], b["Low"], b["Close"], b["Volume"]) == (40.75, 41.11, 40.51, 40.8, 30)
+    assert b["Dividends"] == (1.187328 if zerada else 0)
+    c = calcular(r, None)
+    assert c.preco_atual == 40.8 and c.data_ultimo.date() == dt.date(2026, 12, 22)
+    assert c.variacao_dia == pytest.approx(-1.85, abs=0.01)
+    pd.testing.assert_frame_equal(h, antes)
+
+
+def test_b3_leilao_final_fora_da_faixa_dos_5_minutos_entra_na_maxima():
+    b = completar_ultimo_pregao(_b3("2026-12-21", False), _cotacao(41.3), _grafico()).iloc[-1]
+    assert b["High"] == b["Close"] == 41.3
+
+
+@pytest.mark.parametrize("info,intra", [
+    ({}, _grafico()),                                             # os 5 min sozinhos não têm o leilão final
+    (_cotacao(), None),                                           # cotação sozinha não traz mínima e máxima
+    (_cotacao(), _grafico("2026-12-21")),                         # dias diferentes
+    (_cotacao(60.0), _grafico()),                                 # preços que não batem
+])
+def test_b3_sem_as_duas_provas_fica_o_pregao_anterior(info, intra):
+    for zerada in (True, False):
+        r = completar_ultimo_pregao(_b3("2026-12-21", zerada), info, intra)
+        assert r["Close"].dropna().iloc[-1] == pytest.approx(41.57)
+
+
+def test_b3_buraco_de_varios_pregoes_nao_recebe_o_dia_de_hoje():
+    h = _b3("2026-12-17", False)                                  # caso real BOVA11: faltam 18 e 21
+    assert len(completar_ultimo_pregao(h, _cotacao(anterior=45.0), _grafico())) == len(h)
+    # feriado no meio: o fechamento anterior informado pelo Yahoo é o do último dia salvo
+    assert len(completar_ultimo_pregao(h, _cotacao(anterior=41.57), _grafico())) == len(h) + 1
