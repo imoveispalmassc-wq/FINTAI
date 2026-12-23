@@ -303,6 +303,41 @@ def baixar_indice(simbolos: tuple[str, ...]):
             return df["Close"].tz_localize(None), s
     return None, None
 
+@st.cache_data(ttl=900, show_spinner=False)
+def _indice_diario(simbolo: str) -> pd.DataFrame:
+    h = yf.Ticker(simbolo).history(period="max", interval="1d", auto_adjust=False)
+    if h is None or h.empty:
+        raise ValueError(f"sem histórico de {simbolo}")      # vazio não fica guardado
+    return h[["Close"]]
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _indice_intraday(simbolo: str, periodo: str, intervalo: str) -> pd.DataFrame:
+    return yf.Ticker(simbolo).history(period=periodo, interval=intervalo, auto_adjust=False)[["Close"]]
+
+@st.cache_data(ttl=30, show_spinner=False)
+def _indice_hoje(simbolo: str) -> pd.DataFrame:
+    return yf.Ticker(simbolo).history(period="1d", interval="5m", auto_adjust=False)[["Close"]]
+
+def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
+    """Linha do índice da bolsa do ticker no gráfico do Quantitativo (pedido do usuário, 23/12/2026). O mesmo índice serve
+    a todos os tickers daquela bolsa, então são poucas consultas a mais. Sem o índice, a linha some; o resto segue igual."""
+    indice = tela.series.indice_da_bolsa(ticker, d["info"])
+    if not indice:
+        return dados
+    def tentar(funcao, *args):
+        try:
+            return funcao(*args)
+        except Exception:
+            return None
+    simbolo, nome = indice
+    intraday = {"hoje": tentar(_indice_hoje, simbolo), "1s": tentar(_indice_intraday, simbolo, "5d", "30m"),
+                "1m": tentar(_indice_intraday, simbolo, "1mo", "60m")}
+    try:
+        series = tela.series.indice_nas_series(dados["series"], d["hist"], tentar(_indice_diario, simbolo), intraday)
+    except Exception:
+        return dados
+    return {**dados, "series": series, "indiceGrafico": nome}
+
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}
     if bruto is None or bruto.empty:
@@ -555,6 +590,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
                     tela.dados.card_futuro(dados["outlookTrimestral"], dados.get("lpaSec"),
                                            dados.get("preco"), dados.get("pl"), dados.get("lpaFonte")), curto(ticker))}
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados), "soBiblioteca": bool(d.get("so_biblioteca"))}
+    dados = com_indice_no_grafico(ticker, d, dados)
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}
     # Bloco "Alerta + Cards" (utils/banco_biblioteca.py): independente do Bloco Banco acima (lê só
