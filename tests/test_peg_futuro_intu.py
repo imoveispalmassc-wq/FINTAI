@@ -2,13 +2,16 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from tela import dados as td
 
-UTILS = Path(__file__).resolve().parent.parent / "utils"
+CONGELADO = Path(__file__).resolve().parent / "congelado"      # cópia fixa: ver tests/conftest.py
+pytestmark = pytest.mark.usefixtures("congelado")
 
 
 def test_intu_ttm_soma_dos_4_trimestres_com_4o_tri_do_release():
-    c = json.loads((UTILS / "contabil_sec.json").read_text(encoding="utf-8"))["INTU"]
+    c = json.loads((CONGELADO / "contabil_sec.json").read_text(encoding="utf-8"))["INTU"]
     assert c["base"] == "GAAP" and c["status"] == "ok"
     assert round(sum(t["lpa"] for t in c["trimestres"]), 2) == c["lpa_12m"] == 17.50
     assert (c["q4_calculado"], c["q4_release"], c["q4_usado"]) == (1.41, 1.34, 1.34)
@@ -26,5 +29,5 @@ def test_intu_peg_futuro_usa_guidance_gaap_contra_mesmo_trimestre_do_ano_anterio
 
 
 def test_intu_ttm_diario_sem_pl_com_cotacao_pendente():
-    r = [x for x in json.loads((UTILS / "ttm_diario.json").read_text(encoding="utf-8")) if x["ticker"] == "INTU"][-1]
+    r = [x for x in json.loads((CONGELADO / "ttm_diario.json").read_text(encoding="utf-8")) if x["ticker"] == "INTU"][-1]
     assert r["lpa_ttm"] == 17.50 and r["pl"] is None and r["pl_status"] == "cotação pendente"

@@ -16,6 +16,7 @@ from tela.montagem_js import js_da_tela
 HOJE = dt.date(2026, 12, 19)      # data fixa: as datas de teste não podem virar "passadas" com o tempo
 FONTE = "Yahoo Finance (calendário de resultados), coletado em 19/12/2026"
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.usefixtures("congelado")      # números da MU de 22/12/2026: ver tests/conftest.py
 PRECO_REF = 806.37      # cotação de referência do pedido do usuário
 
 

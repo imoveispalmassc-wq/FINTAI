@@ -34,7 +34,7 @@ jobs:
           python-version: "3.12"
 
       - name: Dependências
-        run: pip install -r requirements.txt pytest || pip install requests numpy pandas yfinance pytest
+        run: pip install -r requirements.txt -r requirements-guidance.txt pytest   # as mesmas do testes.yml
 
       - name: Testes (python -m pytest)
         run: python -m pytest -q

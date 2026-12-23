@@ -12,6 +12,7 @@ from tela.modos import _data_br, _ttm_ano_antes, card_futuro
 
 CONTABIL = json.loads((Path(__file__).resolve().parent.parent / "utils" / "contabil_sec.json").read_text(encoding="utf-8"))
 COM_ANT = sorted(t for t, v in CONTABIL.items() if isinstance(v, dict) and v.get("trimestres_anteriores"))
+CONGELADO = json.loads((Path(__file__).resolve().parent / "congelado" / "contabil_sec.json").read_text(encoding="utf-8"))
 FONTE = "SEC 10-Q/10-K, lucro por ação diluído (GAAP)"
 
 
@@ -39,8 +40,18 @@ def test_robo_nao_completa_trimestre_que_falta():
 
 
 # ------------------------------------------------------------ dados gravados
-def test_dados_gravados_para_os_tickers_sem_guidance_gaap():
-    assert len(COM_ANT) >= 15 and "MU" not in COM_ANT          # MU tem guidance GAAP: regra 1, não mexida
+def test_dados_gravados():
+    assert len(COM_ANT) >= 15
+
+
+@pytest.mark.usefixtures("congelado")
+def test_mu_com_trimestres_anteriores_continua_na_regra_1():
+    """O robô grava os 4 anteriores para qualquer empresa da SEC, a MU inclusive: guidance GAAP válido ganha."""
+    from tela.dados import outlook_trimestral_eua
+    rec = {**CONGELADO["MU"], "trimestres_anteriores": CONGELADO["AAPL"]["trimestres_anteriores"]}
+    sem = card_futuro(outlook_trimestral_eua("MU"), CONGELADO["MU"], 803.21, 803.21 / 110.8, FONTE)
+    com = card_futuro(outlook_trimestral_eua("MU"), rec, 803.21, 803.21 / 110.8, FONTE)
+    assert com["regra"] == 1 and com == sem
 
 
 @pytest.mark.parametrize("t", COM_ANT)
@@ -58,7 +69,7 @@ def test_8_trimestres_consecutivos_oficiais_e_coerentes(t):
 
 # ------------------------------------------------------------ tickers reais na regra 2
 def _card(t):
-    rec = CONTABIL[t]
+    rec = CONGELADO[t]
     return card_futuro(None, rec, 100.0, 100.0 / rec["lpa_12m"], FONTE)
 
 

@@ -4,18 +4,21 @@ O PEG futuro do MU fica de fora pela trava de crescimento > 100% (base muito bai
 import json
 from pathlib import Path
 
+import pytest
+
 from tela import dados as td
 
-UTILS = Path(__file__).resolve().parent.parent / "utils"
+CONGELADO = Path(__file__).resolve().parent / "congelado"      # cópia fixa: ver tests/conftest.py
+pytestmark = pytest.mark.usefixtures("congelado")
 
 
 def test_mu_ttm_soma_dos_4_trimestres_e_bate_com_ttm_diario():
-    c = json.loads((UTILS / "contabil_sec.json").read_text(encoding="utf-8"))["MU"]
+    c = json.loads((CONGELADO / "contabil_sec.json").read_text(encoding="utf-8"))["MU"]
     assert c["base"] == "GAAP" and c["status"] == "ok"
     assert [t["fim"] for t in c["trimestres"]] == ["26/02/2026", "28/05/2026", "03/09/2026", "03/12/2026"]
     assert round(sum(t["lpa"] for t in c["trimestres"]), 2) == c["lpa_12m"] == 110.80
     assert all(t["url"].startswith("https://www.sec.gov/") for t in c["trimestres"])
-    diario = [r for r in json.loads((UTILS / "ttm_diario.json").read_text(encoding="utf-8")) if r["ticker"] == "MU"]
+    diario = [r for r in json.loads((CONGELADO / "ttm_diario.json").read_text(encoding="utf-8")) if r["ticker"] == "MU"]
     assert diario[-1]["lpa_ttm"] == c["lpa_12m"]
 
 

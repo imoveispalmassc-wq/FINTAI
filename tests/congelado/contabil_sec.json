@@ -1,0 +1,879 @@
+{
+ "AAPL": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": 8.98,
+  "trimestres": [
+   {
+    "fim": "27/12/2025",
+    "lpa": 2.84,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "03/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "28/03/2026",
+    "lpa": 2.01,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "03/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "27/06/2026",
+    "lpa": 2.02,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "03/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "26/09/2026",
+    "lpa": 2.1,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP)",
+    "data": "03/11/2026",
+    "url": ""
+   }
+  ],
+  "trimestres_gaap": 4,
+  "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+  "data": "03/11/2026",
+  "atualizado": "18/12/2026",
+  "soma_trimestres": 8.97,
+  "ttm_regra": "ano fiscal completo: LPA anual oficial do 10-K",
+  "nota_ttm": "Soma dos 4 trimestres = 8.97; LPA anual oficial do 10-K = 8.98 (diferença 0.01). Ano fiscal completo: vale o anual oficial, não a soma.",
+  "q4_calculado": 2.1,
+  "q4_release": null,
+  "q4_usado": 2.1,
+  "q4_fonte": null,
+  "q4_url": null,
+  "q4_fim": "26/09/2026",
+  "trimestre_ano_antes": {
+   "fim": "27/09/2025",
+   "lpa": 1.84,
+   "tipo": "GAAP",
+   "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/",
+   "data": "03/11/2026"
+  },
+  "receita_trimestres": [
+   {
+    "fim": "27/09/2025",
+    "valor": 102466000000.0,
+    "form": "10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/",
+    "data": "03/11/2026",
+    "q4": "10-K - 9 meses"
+   },
+   {
+    "fim": "27/12/2025",
+    "valor": 143756000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000006/",
+    "data": "30/01/2026"
+   },
+   {
+    "fim": "28/03/2026",
+    "valor": 111184000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000013/",
+    "data": "01/05/2026"
+   },
+   {
+    "fim": "27/06/2026",
+    "valor": 109417000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/",
+    "data": "31/07/2026"
+   },
+   {
+    "fim": "26/09/2026",
+    "valor": 114477000000.0,
+    "form": "10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/",
+    "data": "03/11/2026",
+    "q4": "10-K - 9 meses"
+   }
+  ],
+  "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
+  "atualizado_em": "18/12 13:55",
+  "trimestre_ref": "3T26",
+  "trimestre_data": "set/26",
+  "trimestres_anteriores": [
+   {
+    "fim": "28/12/2024",
+    "lpa": 2.4,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000006/",
+    "accn": "0000320193-26-000006",
+    "data": "30/01/2026"
+   },
+   {
+    "fim": "29/03/2025",
+    "lpa": 1.65,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000013/",
+    "accn": "0000320193-26-000013",
+    "data": "01/05/2026"
+   },
+   {
+    "fim": "28/06/2025",
+    "lpa": 1.57,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/",
+    "accn": "0000320193-26-000020",
+    "data": "31/07/2026"
+   },
+   {
+    "fim": "27/09/2025",
+    "lpa": 1.84,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/",
+    "accn": "0000320193-26-000026",
+    "data": "03/11/2026"
+   }
+  ]
+ },
+ "ACM": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": 2.84,
+  "trimestres": [
+   {
+    "fim": "31/12/2025",
+    "lpa": 1.06,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "18/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "31/03/2026",
+    "lpa": 1.42,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "18/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "30/06/2026",
+    "lpa": -0.65,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "18/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "30/09/2026",
+    "lpa": 0.99,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP)",
+    "data": "18/11/2026",
+    "url": ""
+   }
+  ],
+  "trimestres_gaap": 4,
+  "fonte": "SEC 10-Q/10-K, lucro por ação diluído de operações contínuas (GAAP)",
+  "data": "18/11/2026",
+  "atualizado": "18/12/2026",
+  "tem_descontinuadas": true,
+  "lpa_12m_total": 2.26,
+  "nota": "Tem operações descontinuadas: LPA total (GAAP) 2.26 só como nota.",
+  "soma_trimestres": 2.82,
+  "ttm_regra": "ano fiscal completo: LPA anual oficial do 10-K",
+  "nota_ttm": "Soma dos 4 trimestres = 2.82; LPA anual oficial do 10-K = 2.84 (diferença 0.02). Ano fiscal completo: vale o anual oficial, não a soma.",
+  "q4_calculado": 0.99,
+  "q4_release": null,
+  "q4_usado": 0.99,
+  "q4_fonte": null,
+  "q4_url": null,
+  "q4_fim": "30/09/2026",
+  "trimestre_ano_antes": {
+   "fim": "30/09/2025",
+   "lpa": 0.99,
+   "tipo": "GAAP",
+   "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+   "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/",
+   "data": "18/11/2026"
+  },
+  "receita_trimestres": [
+   {
+    "fim": "30/09/2025",
+    "valor": 4175417000.0,
+    "form": "10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/",
+    "data": "18/11/2026",
+    "q4": "10-K - 9 meses"
+   },
+   {
+    "fim": "31/12/2025",
+    "valor": 3830834000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000011/",
+    "data": "10/02/2026"
+   },
+   {
+    "fim": "31/03/2026",
+    "valor": 3801143000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000014/",
+    "data": "12/05/2026"
+   },
+   {
+    "fim": "30/06/2026",
+    "valor": 3586067000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000021/",
+    "data": "11/08/2026"
+   },
+   {
+    "fim": "30/09/2026",
+    "valor": 3878326000.0,
+    "form": "10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/",
+    "data": "18/11/2026",
+    "q4": "10-K - 9 meses"
+   }
+  ],
+  "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
+  "atualizado_em": "18/12 13:55",
+  "trimestre_ref": "3T26",
+  "trimestre_data": "set/26",
+  "trimestres_anteriores": [
+   {
+    "fim": "31/12/2024",
+    "lpa": 1.33,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000011/",
+    "accn": "0000868857-26-000011",
+    "data": "10/02/2026"
+   },
+   {
+    "fim": "31/03/2025",
+    "lpa": 1.16,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000014/",
+    "accn": "0000868857-26-000014",
+    "data": "12/05/2026"
+   },
+   {
+    "fim": "30/06/2025",
+    "lpa": 1.31,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000021/",
+    "accn": "0000868857-26-000021",
+    "data": "11/08/2026"
+   },
+   {
+    "fim": "30/09/2025",
+    "lpa": 0.99,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/",
+    "accn": "0000868857-26-000026",
+    "data": "18/11/2026"
+   }
+  ]
+ },
+ "ADM": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": 5.13,
+  "trimestres": [
+   {
+    "fim": "31/12/2025",
+    "lpa": 0.94,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP)",
+    "data": "03/11/2026",
+    "url": "",
+    "lpa_ajustado": 0.87,
+    "fonte_ajustado": "SEC Form 8-K Exhibit 99.1 de 03/02/2026, LPA Ajustado",
+    "url_ajustado": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000005/adm-ex991_20251231xq4.htm"
+   },
+   {
+    "fim": "31/03/2026",
+    "lpa": 0.62,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "03/11/2026",
+    "url": "",
+    "lpa_ajustado": 0.71,
+    "fonte_ajustado": "SEC Form 8-K Exhibit 99.1 de 05/05/2026, LPA Ajustado",
+    "url_ajustado": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000021/adm-ex991_20260331xq1.htm"
+   },
+   {
+    "fim": "30/06/2026",
+    "lpa": 1.87,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "03/11/2026",
+    "url": "",
+    "lpa_ajustado": 1.84,
+    "fonte_ajustado": "SEC Form 8-K Exhibit 99.1 de 04/08/2026, LPA Ajustado",
+    "url_ajustado": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000040/adm-ex991_20260630xq2.htm"
+   },
+   {
+    "fim": "30/09/2026",
+    "lpa": 1.7,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "03/11/2026",
+    "url": "",
+    "lpa_ajustado": 1.77,
+    "fonte_ajustado": "SEC Form 8-K Exhibit 99.1 de 03/11/2026, LPA Ajustado",
+    "url_ajustado": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000054/adm-ex991_20260930xq3.htm"
+   }
+  ],
+  "trimestres_gaap": 4,
+  "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+  "data": "03/11/2026",
+  "atualizado": "18/12/2026",
+  "q4_calculado": 0.94,
+  "q4_release": null,
+  "q4_usado": 0.94,
+  "q4_fonte": null,
+  "q4_url": null,
+  "q4_fim": "31/12/2025",
+  "lpa_ajustado": 5.19,
+  "nota_ajustado": "LPA ajustado (8-K Exhibit 99.1) só como nota; a tela usa o GAAP. Ajustado 12m: 5.19.",
+  "trimestre_ano_antes": {
+   "fim": "30/09/2025",
+   "lpa": 0.22,
+   "tipo": "GAAP",
+   "fonte": "SEC 10-Q (GAAP)",
+   "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/",
+   "data": "03/11/2026"
+  },
+  "receita_trimestres": [
+   {
+    "fim": "30/09/2025",
+    "valor": 6416000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/",
+    "data": "03/11/2026"
+   },
+   {
+    "fim": "31/12/2025",
+    "valor": 6052000000.0,
+    "form": "10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000011/",
+    "data": "17/02/2026",
+    "q4": "10-K - 9 meses"
+   },
+   {
+    "fim": "31/03/2026",
+    "valor": 6139000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000023/",
+    "data": "05/05/2026"
+   },
+   {
+    "fim": "30/06/2026",
+    "valor": 6386000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000042/",
+    "data": "04/08/2026"
+   },
+   {
+    "fim": "30/09/2026",
+    "valor": 6628000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/",
+    "data": "03/11/2026"
+   }
+  ],
+  "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
+  "atualizado_em": "18/12 13:55",
+  "trimestre_ref": "3T26",
+  "trimestre_data": "set/26",
+  "trimestres_anteriores": [
+   {
+    "fim": "31/12/2024",
+    "lpa": 1.17,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000011/",
+    "accn": "0000007084-26-000011",
+    "data": "17/02/2026"
+   },
+   {
+    "fim": "31/03/2025",
+    "lpa": 0.61,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000023/",
+    "accn": "0000007084-26-000023",
+    "data": "05/05/2026"
+   },
+   {
+    "fim": "30/06/2025",
+    "lpa": 0.45,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000042/",
+    "accn": "0000007084-26-000042",
+    "data": "04/08/2026"
+   },
+   {
+    "fim": "30/09/2025",
+    "lpa": 0.22,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/",
+    "accn": "0000007084-26-000057",
+    "data": "03/11/2026"
+   }
+  ]
+ },
+ "CRWV": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": -4.7,
+  "trimestres": [
+   {
+    "fim": "31/12/2025",
+    "lpa": -0.89,
+    "tipo": "GAAP",
+    "fonte": "CoreWeave, release do 4T 2025 (26/02/2026): \"Net loss per share attributable to common stockholders, diluted $(0.89)\" (três meses até 31/12/2025) - REGRA 3 (10-K - 9 meses daria -0.94)",
+    "data": "12/11/2026",
+    "url": "https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx"
+   },
+   {
+    "fim": "31/03/2026",
+    "lpa": -1.4,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "12/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "30/06/2026",
+    "lpa": -1.14,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "12/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "30/09/2026",
+    "lpa": -1.27,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "12/11/2026",
+    "url": ""
+   }
+  ],
+  "trimestres_gaap": 4,
+  "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+  "data": "12/11/2026",
+  "atualizado": "16/12/2026",
+  "q4_calculado": -0.94,
+  "q4_release": -0.89,
+  "q4_usado": -0.89,
+  "q4_fonte": "CoreWeave, release do 4T 2025 (26/02/2026): \"Net loss per share attributable to common stockholders, diluted $(0.89)\" (três meses até 31/12/2025)",
+  "q4_url": "https://investors.coreweave.com/news/news-details/2026/CoreWeave-Reports-Strong-Fourth-Quarter-and-Fiscal-Year-2025-Results/default.aspx",
+  "q4_fim": "31/12/2025",
+  "atualizado_em": "16/12 02:10",
+  "trimestre_ref": "3T26",
+  "trimestre_data": "set/26",
+  "last_updated": "16/12/2026 às 11:00",
+  "updated_by": "claude-chat (revisão PR #216)",
+  "source_date": "12/11/2026",
+  "trimestres_anteriores": [
+   {
+    "fim": "31/12/2024",
+    "lpa": -0.24,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+    "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000104/",
+    "accn": "0001769628-26-000104",
+    "data": "02/03/2026"
+   },
+   {
+    "fim": "31/03/2025",
+    "lpa": -1.49,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000222/",
+    "accn": "0001769628-26-000222",
+    "data": "08/05/2026"
+   },
+   {
+    "fim": "30/06/2025",
+    "lpa": -0.6,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000366/",
+    "accn": "0001769628-26-000366",
+    "data": "12/08/2026"
+   },
+   {
+    "fim": "30/09/2025",
+    "lpa": -0.22,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1769628/000176962826000465/",
+    "accn": "0001769628-26-000465",
+    "data": "12/11/2026"
+   }
+  ]
+ },
+ "INTU": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": 17.5,
+  "trimestres": [
+   {
+    "fim": "31/01/2026",
+    "lpa": 2.48,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 2T FY2026 (GAAP)",
+    "data": "26/02/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000012/fy26q2earningspressrelease.htm"
+   },
+   {
+    "fim": "30/04/2026",
+    "lpa": 11.09,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 3T FY2026 (GAAP)",
+    "data": "20/05/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000024/fy26q3earningspressrelease.htm"
+   },
+   {
+    "fim": "31/07/2026",
+    "lpa": 1.34,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026 (GAAP) - REGRA 3: 4º tri do release",
+    "data": "25/08/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm"
+   },
+   {
+    "fim": "31/10/2026",
+    "lpa": 2.59,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027 (GAAP)",
+    "data": "19/11/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm"
+   }
+  ],
+  "trimestres_gaap": 4,
+  "soma_trimestres": 17.5,
+  "fonte": "SEC 8-K Exhibit 99.1 (releases da Intuit), lucro por ação diluído (GAAP)",
+  "data": "19/11/2026",
+  "atualizado": "18/12/2026",
+  "tem_descontinuadas": false,
+  "q4_calculado": 1.41,
+  "q4_release": 1.34,
+  "q4_usado": 1.34,
+  "q4_fonte": "Intuit, release do 4T FY2026 (25/08/2026): coluna \"Three Months Ended July 31, 2026\", GAAP diluted net income per share $1.34 (10-K - 9 meses daria 16,46 - 15,05 = 1,41)",
+  "q4_url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm",
+  "q4_fim": "31/07/2026",
+  "nota_ttm": "TTM = 2,48 + 11,09 + 1,34 + 2,59 = 17,50 (lucro 693 + 3.064 + 363 + 695 = US$ 4.815 mi). Sem operações descontinuadas (Mailchimp, em venda, segue nas operações).",
+  "trimestre_ano_antes": {
+   "fim": "31/10/2025",
+   "lpa": 1.59,
+   "tipo": "GAAP",
+   "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027, coluna 1T FY2026 (GAAP)",
+   "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+   "data": "19/11/2026"
+  },
+  "receita_trimestres": [
+   {
+    "fim": "31/10/2025",
+    "valor": 3885000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+    "data": "19/11/2026"
+   },
+   {
+    "fim": "31/01/2026",
+    "valor": 4651000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000012/fy26q2earningspressrelease.htm",
+    "data": "26/02/2026"
+   },
+   {
+    "fim": "30/04/2026",
+    "valor": 8558000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000024/fy26q3earningspressrelease.htm",
+    "data": "20/05/2026"
+   },
+   {
+    "fim": "31/07/2026",
+    "valor": 4354000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000896878/000089687826000029/fy26q4earningspressrelease.htm",
+    "data": "25/08/2026"
+   },
+   {
+    "fim": "31/10/2026",
+    "valor": 4354000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+    "data": "19/11/2026"
+   }
+  ],
+  "receita_fonte": "SEC 8-K Exhibit 99.1 (releases da Intuit), receita líquida total",
+  "trimestre_ref": "1T27",
+  "trimestre_data": "out/26",
+  "atualizado_em": "18/12 17:45",
+  "last_updated": "18/12/2026 às 17:45",
+  "updated_by": "claude-chat (pedido do usuário 18/12)",
+  "source_date": "19/11/2026"
+ },
+ "MU": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": 110.8,
+  "trimestres": [
+   {
+    "fim": "26/02/2026",
+    "lpa": 12.07,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 2T FY2026 (GAAP)",
+    "data": "18/03/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm"
+   },
+   {
+    "fim": "28/05/2026",
+    "lpa": 24.67,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026, coluna 3T (GAAP)",
+    "data": "30/09/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm"
+   },
+   {
+    "fim": "03/09/2026",
+    "lpa": 32.87,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026 (GAAP)",
+    "data": "30/09/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm"
+   },
+   {
+    "fim": "03/12/2026",
+    "lpa": 41.19,
+    "tipo": "GAAP",
+    "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027 (GAAP); conferido no 10-Q",
+    "data": "17/12/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm"
+   }
+  ],
+  "trimestres_gaap": 4,
+  "soma_trimestres": 110.8,
+  "fonte": "SEC 8-K Exhibit 99.1 (releases da Micron), lucro por ação diluído (GAAP)",
+  "data": "17/12/2026",
+  "atualizado": "18/12/2026",
+  "tem_descontinuadas": false,
+  "q4_calculado": null,
+  "q4_release": 32.87,
+  "q4_usado": 32.87,
+  "q4_fonte": "Micron, release do 4T FY2026 (30/09/2026): coluna \"4th Qtr.\" (três meses até 03/09/2026) GAAP diluted EPS $32.87",
+  "q4_url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+  "q4_fim": "03/09/2026",
+  "nota_ttm": "TTM = soma dos 4 trimestres (FQ2-26 a FQ1-27) = 110,80; mesmo valor do ttm_diario.json de 18/12/2026. Pelo anual (74,33 - 4,60 + 41,19) daria 110,92 (diferença por número de ações), não usado.",
+  "trimestre_ano_antes": {
+   "fim": "27/11/2025",
+   "lpa": 4.6,
+   "tipo": "GAAP",
+   "fonte": "SEC 8-K Ex. 99.1, release 1T FY2027, coluna 1T FY2026 (GAAP)",
+   "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
+   "data": "17/12/2026"
+  },
+  "receita_trimestres": [
+   {
+    "fim": "27/11/2025",
+    "valor": 13643000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
+    "data": "17/12/2026"
+   },
+   {
+    "fim": "26/02/2026",
+    "valor": 23860000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000004/a2026q2ex991-pressrelease.htm",
+    "data": "18/03/2026"
+   },
+   {
+    "fim": "28/05/2026",
+    "valor": 41456000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+    "data": "30/09/2026"
+   },
+   {
+    "fim": "03/09/2026",
+    "valor": 54229000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000018/a2026q4ex991-pressrelease.htm",
+    "data": "30/09/2026"
+   },
+   {
+    "fim": "03/12/2026",
+    "valor": 63613000000.0,
+    "form": "8-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm",
+    "data": "17/12/2026"
+   }
+  ],
+  "receita_fonte": "SEC 8-K Exhibit 99.1 (releases da Micron), receita total",
+  "trimestre_ref": "1T27",
+  "trimestre_data": "dez/26",
+  "atualizado_em": "18/12 17:30",
+  "last_updated": "18/12/2026 às 17:30",
+  "updated_by": "claude-chat (pedido do usuário 18/12)",
+  "source_date": "17/12/2026"
+ },
+ "NVDA": {
+  "status": "ok",
+  "base": "GAAP",
+  "lpa_12m": 9.31,
+  "trimestres": [
+   {
+    "fim": "25/01/2026",
+    "lpa": 1.76,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP)",
+    "data": "17/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "26/04/2026",
+    "lpa": 2.39,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "17/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "26/07/2026",
+    "lpa": 2.46,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "data": "17/11/2026",
+    "url": ""
+   },
+   {
+    "fim": "25/10/2026",
+    "lpa": 2.7,
+    "tipo": "GAAP",
+    "fonte": "NVIDIA CORP press release de resultados (GAAP), Form 8-K Exhibit 99.1 de 17/11/2026",
+    "data": "17/11/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm"
+   }
+  ],
+  "trimestres_gaap": 4,
+  "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+  "data": "17/11/2026",
+  "atualizado": "18/12/2026",
+  "q4_calculado": 1.76,
+  "q4_release": null,
+  "q4_usado": 1.76,
+  "q4_fonte": null,
+  "q4_url": null,
+  "q4_fim": "25/01/2026",
+  "trimestre_ano_antes": {
+   "fim": "26/10/2025",
+   "lpa": 1.3,
+   "tipo": "GAAP",
+   "fonte": "SEC 10-Q (GAAP)",
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/",
+   "data": "09/12/2026"
+  },
+  "receita_trimestres": [
+   {
+    "fim": "26/10/2025",
+    "valor": 57006000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/",
+    "data": "09/12/2026"
+   },
+   {
+    "fim": "25/01/2026",
+    "valor": 68127000000.0,
+    "form": "10-K",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/",
+    "data": "25/02/2026",
+    "q4": "10-K - 9 meses"
+   },
+   {
+    "fim": "26/04/2026",
+    "valor": 81615000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/",
+    "data": "20/05/2026"
+   },
+   {
+    "fim": "26/07/2026",
+    "valor": 96221000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/",
+    "data": "26/08/2026"
+   },
+   {
+    "fim": "25/10/2026",
+    "valor": 115844000000.0,
+    "form": "10-Q",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/",
+    "data": "09/12/2026"
+   }
+  ],
+  "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
+  "atualizado_em": "18/12 13:55",
+  "trimestre_ref": "4T26",
+  "trimestre_data": "out/26",
+  "last_updated": "15/12/2026 às 22:34",
+  "updated_by": "claude-chat (correção regressão PR #174)",
+  "source_date": "17/11/2026",
+  "trimestres_anteriores": [
+   {
+    "fim": "26/01/2025",
+    "lpa": 0.9,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000021/",
+    "accn": "0001045810-26-000021",
+    "data": "25/02/2026"
+   },
+   {
+    "fim": "27/04/2025",
+    "lpa": 0.76,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000052/",
+    "accn": "0001045810-26-000052",
+    "data": "20/05/2026"
+   },
+   {
+    "fim": "27/07/2025",
+    "lpa": 1.08,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000075/",
+    "accn": "0001045810-26-000075",
+    "data": "26/08/2026"
+   },
+   {
+    "fim": "26/10/2025",
+    "lpa": 1.3,
+    "tipo": "GAAP",
+    "fonte": "SEC 10-Q (GAAP)",
+    "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/",
+    "accn": "0001045810-26-000101",
+    "data": "09/12/2026"
+   }
+  ]
+ }
+}
