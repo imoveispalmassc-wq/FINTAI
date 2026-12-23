@@ -50,6 +50,11 @@ def ler(ticker: str, periodo: str, arq: Path | None = None) -> dict | None:
     return e if isinstance(e, dict) and e.get("data") else None
 
 
+def todas(ticker: str | None, arq: Path | None = None) -> list[dict]:
+    """Todas as entradas gravadas do ticker, de qualquer trimestre. Só lê o arquivo."""
+    return [e for e in (_ler_tudo(arq).get((ticker or "").upper()) or {}).values() if isinstance(e, dict)]
+
+
 def para_tela(ticker: str, periodo: str, arq: Path | None = None) -> dict | None:
     """{"data": "DD/MM/AAAA", "oficial": bool} para a tela, ou None (a linha some)."""
     e = ler(ticker, periodo, arq)

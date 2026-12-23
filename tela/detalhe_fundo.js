@@ -44,9 +44,10 @@ function montar(root, d) {
   const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
-    const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
+    const bola = { verde: '🟢 ', amarela: '🟡 ', vermelha: '🔴 ' }[A.bola] || '';
+    const aviso = { amarela: 'Um balanço novo pode já ter saído', vermelha: 'Balanço novo ainda não entrou na conta' }[A.bola];
     const [dia, hora] = A.em.split(' ');
-    return `<div class="atualiz" title="Verde: atualizado há menos de 2h. Amarelo: menos de 24h. Vermelho: 24h ou mais sem atualizar.">${bola} Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${extra}</div>`;
+    return `<div class="atualiz" title="Verde: o último balanço divulgado já está na conta. Amarelo: um balanço novo pode já ter saído. Vermelho: balanço novo ainda não entrou na conta.">${bola}Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${aviso ? `<br><span class="i">${aviso}</span>` : ''}${extra}</div>`;
   };
   const limpar = [];
   const FOLHAS = {};

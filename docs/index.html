@@ -578,12 +578,13 @@ function montar(root, d) {
   // em R$). Um ponto/card vindo de biblioteca.json pode informar sua PRÓPRIA moeda (ex. BDR com
   // dado da matriz em US$) - aí usa essa, nunca mistura "R$ 1,09 bi" onde o valor real é em US$.
   const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
-  // bolinha de atualização (verde <2h, amarelo <24h, vermelho 24h+) a partir de {em, iso, tri, triData}
+  // bolinha de atualização: a cor vem pronta em A.bola (tela/dados.py, situacao_balanco), não da idade da gravação
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
-    const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
+    const bola = { verde: '🟢 ', amarela: '🟡 ', vermelha: '🔴 ' }[A.bola] || '';
+    const aviso = { amarela: 'Um balanço novo pode já ter saído', vermelha: 'Balanço novo ainda não entrou na conta' }[A.bola];
     const [dia, hora] = A.em.split(' ');
-    return `<div class="atualiz" title="Verde: atualizado há menos de 2h. Amarelo: menos de 24h. Vermelho: 24h ou mais sem atualizar.">${bola} Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${extra}</div>`;
+    return `<div class="atualiz" title="Verde: o último balanço divulgado já está na conta. Amarelo: um balanço novo pode já ter saído. Vermelho: balanço novo ainda não entrou na conta.">${bola}Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${aviso ? `<br><span class="i">${aviso}</span>` : ''}${extra}</div>`;
   };
   const limpar = [];
   const ex = chave => (d.exemplos && d.exemplos[chave] ? ' <span class="tag-proto">EXEMPLO</span>' : '');
@@ -2116,9 +2117,10 @@ function montar(root, d) {
   const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
-    const h = (Date.now() - Date.parse(A.iso)) / 36e5, bola = h < 2 ? '🟢' : h < 24 ? '🟡' : '🔴';
+    const bola = { verde: '🟢 ', amarela: '🟡 ', vermelha: '🔴 ' }[A.bola] || '';
+    const aviso = { amarela: 'Um balanço novo pode já ter saído', vermelha: 'Balanço novo ainda não entrou na conta' }[A.bola];
     const [dia, hora] = A.em.split(' ');
-    return `<div class="atualiz" title="Verde: atualizado há menos de 2h. Amarelo: menos de 24h. Vermelho: 24h ou mais sem atualizar.">${bola} Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${extra}</div>`;
+    return `<div class="atualiz" title="Verde: o último balanço divulgado já está na conta. Amarelo: um balanço novo pode já ter saído. Vermelho: balanço novo ainda não entrou na conta.">${bola}Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${aviso ? `<br><span class="i">${aviso}</span>` : ''}${extra}</div>`;
   };
   const limpar = [];
   const FOLHAS = {};

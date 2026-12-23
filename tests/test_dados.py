@@ -270,7 +270,8 @@ def test_indicador_de_atualizacao_do_contabil_b3():
     br = dt.timezone(dt.timedelta(hours=-3))
     c = {"status": "ok", "atualizado_em": "17/11 18:32", "trimestre_ref": "3T26", "trimestre_data": "set/26"}
     a = atualizacao_contabil(c, dt.datetime(2026, 11, 17, 19, 0, tzinfo=br))
-    assert a == {"em": "17/11 18:32", "iso": "2026-11-17T18:32:00-03:00", "tri": "3T26", "triData": "set/26"}
+    assert a == {"em": "17/11 18:32", "iso": "2026-11-17T18:32:00-03:00", "tri": "3T26", "triData": "set/26",
+                 "bola": None}                      # sem data do balanço: não afirma cor nenhuma
     # gravado em dezembro e lido em janeiro: ano anterior
     c2 = {**c, "atualizado_em": "31/12 08:05"}
     assert atualizacao_contabil(c2, dt.datetime(2027, 1, 1, 9, 0, tzinfo=br))["iso"].startswith("2026-12-31")

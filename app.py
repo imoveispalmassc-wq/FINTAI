@@ -484,7 +484,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "fonte": ao_vivo.get("fonte") or "", "data": ao_vivo.get("data") or "", "url": ao_vivo.get("url") or "",
                 "moedaOriginal": ao_vivo.get("moeda_original") or "", "taxaCambio": ao_vivo.get("taxa_cambio"),
                 "taxaCambioData": ao_vivo.get("taxa_cambio_data") or "",
-                "atualizacao": tela.dados.atualizacao_contabil(ao_vivo),
+                "atualizacao": tela.dados.atualizacao_contabil(ao_vivo, ticker=ticker),
                 "lpaBase": ao_vivo.get("lpa_base")}}
             # PEG futuro do trimestre depende do guidance trimestral: refaz com o que chegou ao vivo
             dados["lynch"] = {**dados["lynch"], "pegFuturoTri": tela.dados._peg_tri_tela(

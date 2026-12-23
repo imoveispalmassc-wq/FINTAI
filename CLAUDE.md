@@ -198,7 +198,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "anualizado" nos dois rótulos (conta nossa, não projeção anual da empresa); não muda a regra 1 nem o
   P/L guidance pro-forma; depois PEG realizado e crescimento. Valores lidos de `card_futuro` (fórmula não se repete no JS).
   Datas na grade (19/12/2026, pedido do usuário): a bolinha "Atualizado em" fica SÓ no tile "LPA 12 meses" (data do
-  TTM gravado, `d.atualizacao`; sem data, sem bolinha); o tile "LPA c/ guidance" leva "Próximo resultado: DD/MM/AAAA
+  TTM gravado, `d.atualizacao`; sem data, sem bolinha). A cor (23/12/2026, `situacao_balanco`) diz se o último balanço
+  divulgado já está na conta, nunca a idade da gravação: verde = sim; amarela = um novo pode já ter saído; vermelha =
+  saiu (data oficial ou comunicado já lido) ou o prazo legal acabou, e ainda não entrou. O tile "LPA c/ guidance" leva "Próximo resultado: DD/MM/AAAA
   (previsto)" (sem "(previsto)" quando oficial). Essa data sai SÓ da biblioteca gravada `utils/proximo_resultado.json`
   (`utils/proximo_resultado.py`): a tela nunca busca o Yahoo ao vivo; sem entrada, a linha some. Entrada de
   ticker+trimestre gravada nunca é sobrescrita por nova estimativa do Yahoo (o robô só consulta o Yahoo se não há
