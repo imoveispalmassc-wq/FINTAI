@@ -172,6 +172,9 @@ tela_detalhe_fundo = st.components.v2.component(
     js=_js_com_marca_de_build(_PASTA / "detalhe_fundo.js"),
 )
 
+tela_cotacao = st.components.v2.component("fintai_cotacao", html="<i hidden></i>",
+                                         js=(_PASTA / "cotacao.js").read_text(encoding="utf-8"))
+
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
 
@@ -945,7 +948,20 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
     st.caption(f"{porque}Retorno passado não garante retorno futuro.")
     st.caption(f"Fonte: Yahoo Finance - Dados até {dados.get('data', '')}.")
 
+# o que a cotação viva troca na tela: preço, variação, pré/after e a zona do preço (tela/detalhe.js, "fintai-cotacao")
+CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "decisao", "faixas", "conservadorFaixa", "simons")
+
 @st.fragment(run_every=60)
+def cotacao_viva(ticker: str, aberto_em: str, da_biblioteca: bool):
+    """Só este pedaço roda a cada 60 s. Pregão novo (ou o Yahoo voltou): aí sim a tela inteira é refeita, uma vez."""
+    dados = pacote(ticker, VERSAO_CALCULO)
+    if not dados.get("soBiblioteca"):       # Yahoo fora do ar: fica a última cotação que chegou
+        if da_biblioteca or dados["data"] != aberto_em:
+            st.rerun()
+        dados = com_fora_do_pregao(ticker, dados)
+        tela_cotacao(data={"cotacao": {k: dados.get(k) for k in CAMPOS_COTACAO}}, key=f"tela_cotacao_{ticker}")
+
+@st.fragment
 def painel(ticker: str):
     # o clique em "Salvar na lista" só reroda este fragmento: grava o cookie aqui também
     gravar_cookie_pendente()
@@ -967,6 +983,7 @@ def painel(ticker: str):
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
     with st.container(key=f"retorno_bloco_{curto(ticker)}"):
         _retorno_bloco(dados, ticker)
+    cotacao_viva(ticker, dados["data"], bool(dados.get("soBiblioteca")))
 
 def _zona_comparativo(p: dict) -> tuple:
     """Zona/limites do quadro Comparativo, na MESMA fonte de verdade do card individual (modo

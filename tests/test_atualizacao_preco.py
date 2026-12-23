@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 import utils.falha_passageira
+from tela.montagem_js import js_da_tela
 
 FONTE = Path(__file__).parents[1].joinpath("app.py").read_text(encoding="utf-8")
 
@@ -16,7 +17,7 @@ def _guarda(funcao):
 
 
 def test_preco_guardado_por_menos_tempo_que_a_volta_do_painel():
-    volta = int(re.search(r"@st\.fragment\(run_every=(\d+)\)\ndef painel", FONTE).group(1))
+    volta = int(re.search(r"@st\.fragment\(run_every=(\d+)\)\ndef cotacao_viva", FONTE).group(1))
     assert all(_guarda(f) <= volta / 2 for f in ("baixar", "pacote", "cotacao_fora_do_pregao"))
     assert _guarda("_dados_lentos") > volta
 
@@ -67,3 +68,18 @@ def test_tudo_vazio_nao_fica_guardado():
 def test_baixar_junta_preco_e_dados_lentos():
     corpo = FONTE[FONTE.index("def baixar("):FONTE.index("def baixar_indice(")]
     assert "dados_lentos(ticker)" in corpo and "income_stmt" not in corpo
+
+
+def test_so_a_cotacao_roda_de_tempo_em_tempo():
+    """Pedido do usuário, 23/12/2026: a volta de 60 s refazia o painel inteiro (a tela esmaecia e voltava ao topo)."""
+    assert FONTE.count("run_every=") == 1 and "@st.fragment\ndef painel(" in FONTE
+    corpo = FONTE[FONTE.index("def cotacao_viva("):FONTE.index("def painel(")]
+    assert "tela_detalhe" not in corpo and "st.spinner" not in corpo
+
+
+def test_cotacao_viva_troca_so_o_preco_e_a_zona():
+    js = js_da_tela("detalhe")
+    vivo = js[js.index("const aoCotar = e =>"):js.index("document.addEventListener('fintai-cotacao'")]
+    assert "e.detail.ticker !== d.ticker" in vivo and "renderModo" not in vivo and "montar(" not in vivo
+    campos = re.search(r"CAMPOS_COTACAO = \(([^)]*)\)", FONTE).group(1)
+    assert '"pl"' not in campos and '"series"' not in campos      # o resto da tela fica com o preço de quando abriu

@@ -154,13 +154,17 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Preço do dia (22/12/2026): depois do fechamento o Yahoo manda a barra do dia sem `Close` (EUA e Europa).
   `calculos.completar_ultimo_pregao` preenche só essa barra, com o preço regular do próprio Yahoo do MESMO dia e
   dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. O Comparativo usa o mesmo preço do card.
-- Atualização (23/12/2026): o painel roda a cada 60 s; preço e gráfico do dia ficam guardados 30 s (menos que a volta, senão o
+- Só a cotação se renova sozinha (23/12/2026, pedido do usuário): a cada 60 s roda `cotacao_viva` (`tela/cotacao.js`), que troca
+  preço, variação, pré/after e a zona do preço (card, cabeçalho, linha de preço do gráfico). O resto da tela (P/L, DY, quadros, séries)
+  fica com o preço de quando abriu. O painel inteiro nunca roda por tempo: a tela esmaecia e voltava ao topo. Só o pregão novo, ou
+  o Yahoo voltando depois de fora do ar, refaz a tela uma vez.
+- Guarda dos dados (23/12/2026): preço e gráfico do dia ficam guardados 30 s (menos que a volta, senão o
   preço só muda a cada 2 min); balanços, estimativas e gráficos de 1S/1M, 5 min (`dados_lentos`), para não exceder o Yahoo.
 - Ficha ou cotação recusada pelo Yahoo ("Invalid Crumb", 23/12/2026): preço oficial e pré/after vêm dos metadados do gráfico
   (`calculos.cotacao_do_grafico`, `fora_do_pregao_do_grafico`), nunca do último preço de 5 min se houver o oficial.
 - Pré-mercado e after (23/12/2026, `tela.dados.fora_do_pregao`): só EUA (o Yahoo não traz os da B3), só informativos, nunca
   em conta nenhuma. After só do mesmo dia do preço da tela; pré só até o pregão abrir; madrugada (22h às 6h de Brasília, consulta própria
-  em `cotacao_fora_do_pregao`): vale a cotação mais recente das três, renovada a cada volta de 60 s do painel. A variação tem que
+  em `cotacao_fora_do_pregao`): vale a cotação mais recente das três, renovada a cada volta de 60 s da cotação. A variação tem que
   bater com o preço da tela. Aparece no card, no cabeçalho rolado e na coluna "Fora do pregão" do Comparativo (horário de Brasília).
   B3 (23/12/2026): à noite o dia vem zerado ou nem vem. A barra é montada com o preço regular (com o leilão final) + mínima
   e máxima do gráfico de 5 min, só com os dois do mesmo dia; o último preço dos 5 min nunca vira fechamento da B3.
