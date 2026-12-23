@@ -71,7 +71,7 @@ def outlook_trimestral_eua(ticker: str) -> dict | None:
             "margemBruta": _n(c.get("margem_bruta"), 2), "lpaMin": _n(c.get("lpa_min"), 4), "lpaMax": _n(c.get("lpa_max"), 4),
             "fonte": c.get("fonte") or "", "data": c.get("data") or "", "url": c.get("url") or "",
             "moedaOriginal": c.get("moeda_original") or "", "taxaCambio": _n(c.get("taxa_cambio"), 4),
-            "taxaCambioData": c.get("taxa_cambio_data") or "", "atualizacao": atualizacao_contabil(c),
+            "taxaCambioData": c.get("taxa_cambio_data") or "", "atualizacao": atualizacao_contabil(c, ticker=ticker),
             # base do LPA guiado: gravada pelo robô (lpa_base) ou lida do trecho guardado do documento
             "lpaBase": c.get("lpa_base") or base_lpa_outlook(c.get("trecho"))}
 
@@ -98,10 +98,55 @@ def _contabil_b3(curto: str, lpa_yahoo: float | None, tabela_br: dict | None) ->
     return float(c["lpa_12m"]), c.get("fonte") or "Divulgação de Resultados", c
 
 
-def atualizacao_contabil(c: dict | None, agora=None) -> dict | None:
+def _dia(txt):
+    import datetime as dt
+
+    try:
+        return dt.datetime.strptime(txt or "", "%d/%m/%Y").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def situacao_balanco(ticker: str | None, c: dict, hoje) -> str | None:
+    """Cor da bolinha (23/12/2026): o último balanço divulgado já está na conta? Não depende da hora da gravação.
+
+    "verde": sim. "amarela": um balanço novo pode já ter saído (sem confirmação). "vermelha": já saiu, ou o prazo legal
+    acabou, e ele ainda não entrou. None: sem data para saber (sem bolinha). Só usa datas já gravadas, sem rede.
+    Trimestre de ~91 dias; prazo máximo de entrega à SEC/CVM: 90 dias (balanço anual)."""
+    import datetime as dt
+
+    from utils import proximo_resultado as _pr
+
+    dias = lambda n: dt.timedelta(days=n)  # noqa: E731
+    tri = c.get("trimestres") or []
+    doc = _dia(c.get("data"))
+    if tri:
+        fim = _dia(tri[-1].get("fim"))
+        if not fim:
+            return None
+        fim_novo = fim + dias(91)
+        prazo, saida = fim_novo + dias(90), fim_novo + dias(12)      # os primeiros balanços saem ~2 semanas após o fim
+        lido = _dia((_ler(ARQ_OUTLOOK_TRI).get((ticker or "").upper()) or {}).get("data"))
+        if lido and lido >= fim_novo and lido > (doc or fim):        # o robô já leu o comunicado do trimestre seguinte
+            return "vermelha"
+    elif doc:                                                        # guidance: conta a partir do comunicado
+        fim_novo = doc + dias(45)
+        prazo, saida = doc + dias(120), doc + dias(80)
+    else:
+        return None
+    datas = [(q, bool(e.get("oficial"))) for e in _pr.todas(ticker) if (q := _dia(e.get("data"))) and q >= fim_novo]
+    if datas:
+        saida, oficial = min(datas)
+        if oficial and hoje > saida + dias(1):                       # 1 dia de folga: o robô roda 1 vez por dia
+            return "vermelha"
+        saida += dias(1)
+    return "vermelha" if hoje > prazo else "amarela" if hoje >= saida else "verde"
+
+
+def atualizacao_contabil(c: dict | None, agora=None, ticker: str | None = None) -> dict | None:
     """Indicador de atualização do contábil gravado pelo robô ("17/11 18:32", Brasília).
 
-    Devolve o texto e a hora em ISO (com o ano) para a tela calcular a idade e a cor da bolinha."""
+    Devolve o texto e a hora em ISO (com o ano) e a cor da bolinha (`situacao_balanco`)."""
     import datetime as dt
 
     if not c or not c.get("atualizado_em"):
@@ -115,7 +160,8 @@ def atualizacao_contabil(c: dict | None, agora=None) -> dict | None:
     if quando > agora + dt.timedelta(days=1):           # gravado em dezembro, lido em janeiro
         quando = quando.replace(year=agora.year - 1)
     return {"em": c["atualizado_em"], "iso": quando.isoformat(),
-            "tri": c.get("trimestre_ref"), "triData": c.get("trimestre_data")}
+            "tri": c.get("trimestre_ref"), "triData": c.get("trimestre_data"),
+            "bola": situacao_balanco(ticker, c, agora.date())}
 
 
 def contabil_12m(ticker: str | None, lpa_yahoo: float | None, tabela: dict | None = None,
@@ -474,7 +520,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "pl": _n(f["pl"], 4), "plMedio12": _n(f["pl_medio"], 4), "precoMedio12": _n(f["preco_medio"], 4), "mediaDesde": f["media_desde"], "mediaMeses": f["media_meses"], "plMetodo": f["metodo"],
         "lpa": _n(f["lpa"], 4), "lpaAgora": _n(f["lpa_agora"], 4), "lpa12Atras": _n(f["lpa_antes"], 4),
         "baseLpa": f["base_lpa"], "balanco": f["balanco"], "lpaFonte": f["lpa_fonte"], "lpaSec": f["lpa_sec"],
-        "atualizacao": atualizacao_contabil(f["lpa_sec"]),
+        "atualizacao": atualizacao_contabil(f["lpa_sec"], ticker=ticker),
         "receita": _n(f["receita"], 0), "receitaMedia": _n(f["receita_media"], 0),
         "receitaPrev": _n(f["receita_prev"], 0), "analistasReceitaAno": f["analistas_rec"],
         "dividendo": _n(f["div"], 4), "dividendo12Atras": _n(f["div_antes"], 4),
