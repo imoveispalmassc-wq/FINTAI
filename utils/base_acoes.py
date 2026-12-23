@@ -1,0 +1,95 @@
+"""Lucro por ação da SEC sempre na quantidade de ações ATUAL (desdobramento e grupamento).
+
+Caso real (23/12/2026, KLAC, 10:1 em junho/2026): o ano veio no 10-K já na base nova (3,66) e os 9 meses só
+existiam na base antiga (26,26). A conta "ano - 9 meses" dava 4º trimestre de -22,60 e LPA de 12 meses negativo,
+com a empresa lucrando US$ 5,3 bilhões.
+
+O fator sai dos próprios documentos: o MESMO período aparece num filing antigo e num novo com outra quantidade
+média de ações (KLAC 132 mi -> 1.320 mi). A quantidade é exata; o LPA vem arredondado em centavos (CRWD -0,14 ->
+-0,03 parece 5:1, mas foi 4:1), então ele só serve para confirmar que o lucro por ação mudou junto. Sem rede.
+"""
+from __future__ import annotations
+
+TAGS_ACOES = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
+# só relatório periódico: DEF 14A repete o lucro do ano em milhões (ANET, 3.511 em vez de 3.511.400.000)
+FORMS_PERIODICOS = ("10-Q", "10-K", "20-F", "40-F", "6-K")
+FATOR_MAXIMO = 50          # acima disso é troca de unidade (mil x unidade), não desdobramento
+
+
+def periodico(fato: dict) -> bool:
+    """Fato sem `form` (CVM) passa; da SEC, só o que veio em balanço."""
+    return not fato.get("form") or str(fato["form"]).startswith(FORMS_PERIODICOS)
+
+
+def _versoes(fatos: list[dict]) -> dict[tuple[str, str], list[tuple[str, float]]]:
+    saida: dict[tuple[str, str], list[tuple[str, float]]] = {}
+    for f in fatos or []:
+        if f.get("start") and f.get("end") and f.get("filed") and f.get("val") and periodico(f):
+            saida.setdefault((f["start"][:10], f["end"][:10]), []).append((f["filed"][:10], float(f["val"])))
+    return {k: sorted(v) for k, v in saida.items()}
+
+
+def _fator(antes: float, depois: float) -> float | None:
+    """n (desdobramento n:1) ou 1/n (grupamento 1:n). Recompra e correção pequena não são múltiplo exato: None."""
+    if antes <= 0 or depois <= 0:
+        return None
+    for r, inverso in ((depois / antes, False), (antes / depois, True)):
+        for n in (round(r), 1.5):
+            if 1.5 <= n <= FATOR_MAXIMO and abs(r / n - 1) <= 0.01:
+                return 1 / n if inverso else float(n)
+    return None
+
+
+def _confirma(lpa: dict, filed: str, fator: float) -> bool:
+    """Algum período teve o LPA dividido pelo mesmo fator no mesmo filing (tolerância do centavo arredondado)."""
+    for vs in lpa.values():
+        antes, depois = [v for f, v in vs if f < filed], [v for f, v in vs if f >= filed]
+        if antes and depois and abs(antes[-1] - depois[0] * fator) <= fator * 0.005 + 0.005:
+            return True
+    return False
+
+
+def desdobramentos(lpa: list[dict], acoes: list[dict]) -> list[tuple[str, float]]:
+    """[(data do 1º filing já na base nova, fator)], do mais antigo para o mais novo."""
+    achados: dict[float, list[str]] = {}
+    for vs in _versoes(acoes).values():
+        for (_fa, a), (fb, b) in zip(vs, vs[1:]):
+            fator = _fator(a, b)
+            if fator:
+                achados.setdefault(fator, []).append(fb)
+    por_periodo, eventos = _versoes(lpa), []
+    for fator, datas in achados.items():
+        ultimo = None
+        for fb in sorted(datas):
+            # o mesmo desdobramento reaparece por cerca de 1 ano, a cada comparativo reapresentado
+            if ultimo and (int(fb[:4]) * 12 + int(fb[5:7])) - (int(ultimo[:4]) * 12 + int(ultimo[5:7])) <= 13:
+                continue
+            ultimo = fb
+            if _confirma(por_periodo, fb, fator):
+                eventos.append((fb, fator))
+    return sorted(eventos)
+
+
+def lpa_na_base_atual(lpa: list[dict], acoes: list[dict]) -> list[dict]:
+    """Cópia dos fatos de LPA com o valor de cada filing anterior ao desdobramento dividido pelo fator."""
+    eventos = desdobramentos(lpa, acoes)
+    if not eventos:
+        return lpa
+    saida = []
+    for f in lpa:
+        fator = 1.0
+        for data, x in eventos:
+            if str(f.get("filed", ""))[:10] < data:
+                fator *= x
+        saida.append(f if fator == 1 or f.get("val") is None else {**f, "val": round(float(f["val"]) / fator, 6)})
+    return saida
+
+
+def versao_da_epoca(versoes: list[dict], filed: str) -> dict | None:
+    """Dos 9 meses, a versão que valia quando o balanço do ano saiu. Se a empresa corrigiu os 9 meses depois, subtrair
+    a versão nova de um ano antigo mistura dois critérios (CRWD: 4º tri de 38,7 mi em vez de 59,4 mi)."""
+    if not versoes:
+        return None
+    ordem = sorted(versoes, key=lambda f: str(f.get("filed", "")))
+    antes = [f for f in ordem if str(f.get("filed", "")) <= str(filed)]
+    return antes[-1] if antes else ordem[-1]
