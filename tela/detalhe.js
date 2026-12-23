@@ -310,6 +310,9 @@ function montar(root, d) {
   $('t-var').textContent = tem(d.varDia) ? `${seta(d.varDia)} ${sinal(d.varDia)}` : '';
   $('t-var').style.color = tem(d.varDia) ? cor(d.varDia) : '';
   $('t-ticker').textContent = d.ticker;
+  if (d.after) {   // 2 linhas curtas à direita do cabeçalho rolado: cabe no celular sem empurrar a cotação
+    $('t-after').innerHTML = `<span>${d.after.tipo === 'pre' ? 'Pré' : 'After'} ${f(d.after.preco)}</span><span style="color:${cor(d.after.variacao)}">${seta(d.after.variacao)} ${sinal(d.after.variacao)}</span>`;
+  }
   const topoEl = root.querySelector('.topo');
   const sentinela = $('t-sentinela-topo');
   if (topoEl && sentinela && typeof IntersectionObserver === 'function') {
@@ -455,7 +458,7 @@ function montar(root, d) {
       <div class="meta">Último pregão ${d.data} · ${d.codMoeda}</div>
       <div class="linha"><span class="preco num">${din(d.preco)}</span>
         ${tem(d.varDia) ? `<span class="var num" style="color:${cor(d.varDia)}">${seta(d.varDia)} ${sinal(d.varDia)} no dia</span>` : ''}</div>
-      ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">After Market: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora}` : ''}</div>` : ''}
+      ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">${d.after.rotulo}: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora} (Brasília)` : ''}</div>` : ''}
       <div><span class="badge ${classe}" id="d-rotulo"></span></div>
       <div class="ponto" id="d-texto"></div>
       ${resumoTopo()}

@@ -41,6 +41,8 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--azul); ou
    duplicados com o preço/variação que já aparecem no cartão de decisão logo abaixo. */
 .topo .preco-topo { display: none; font-family: var(--display); font-size: 17px; font-weight: 700; flex: none; margin-left: 4px; }
 .topo .var-topo { display: none; font-size: 13px; font-weight: 700; flex: none; }
+.topo .after-topo { display: none; flex-direction: column; margin-left: auto; font-size: 11px; line-height: 1.35; text-align: right; white-space: nowrap; color: var(--suave); }
+.topo.rolou .after-topo:not(:empty) { display: flex; }
 /* Ao rolar (.rolou): esconde nome completo/bolsa, mostra só o ticker + cotação + variação do dia. */
 .topo .ticker-topo { display: none; font-family: var(--display); font-size: 19px; font-weight: 700; }
 .topo.rolou .meio { display: none; }

@@ -153,7 +153,7 @@ def pacote() -> dict:
         "ticker": "MU", "nome": "Micron", "razao": "Micron Technology, Inc.", "bolsa": "NASDAQ",
         "moeda": "US$", "codMoeda": "USD", "fonte": "Yahoo Finance",
         "data": "13/11/2026", "atualizado": "13/11/2026 às 19:13",
-        "preco": PRECO, "varDia": -2.52, "after": {"preco": 751.14, "variacao": -3.49, "hora": "19:13"},
+        "preco": PRECO, "varDia": -2.52, "after": {"tipo": "after", "rotulo": "After Market", "preco": 751.14, "variacao": -3.49, "hora": "19:13"},
         "min52": MIN52, "max52": MAX52, "min30": MIN30, "max30": MAX30,
         "mm200": MM200, "tendencia": direcao, "forca": 42,
         "lpaAnos": [{"ano": a, "lpa": v} for a, v in lpa_anos],

@@ -151,8 +151,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - Preço do dia (22/12/2026): depois do fechamento o Yahoo manda a barra do dia sem `Close` (EUA e Europa).
   `calculos.completar_ultimo_pregao` preenche só essa barra, com o preço regular do próprio Yahoo do MESMO dia e
-  dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. After market de pregão mais
-  novo que o preço da tela não aparece. O Comparativo usa o mesmo preço do card.
+  dentro da mínima/máxima; sem confirmação, fica o pregão anterior com a data dele. O Comparativo usa o mesmo preço do card.
+- Pré-mercado e after (23/12/2026, `tela.dados.fora_do_pregao`): só EUA (o Yahoo não traz os da B3), só informativos, nunca
+  em conta nenhuma. After só do mesmo dia do preço da tela; pré só até o pregão abrir, e ganha do after. A variação tem que
+  bater com o preço da tela. Aparece no card, no cabeçalho rolado e na coluna "Fora do pregão" do Comparativo (horário de Brasília).
   B3 (23/12/2026): à noite o dia vem zerado ou nem vem. A barra é montada com o preço regular (com o leilão final) + mínima
   e máxima do gráfico de 5 min, só com os dois do mesmo dia; o último preço dos 5 min nunca vira fechamento da B3.
 
@@ -396,6 +398,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Usa EXATAMENTE a mesma regra de Faixa da tela de detalhe: `conservadorFaixa` (âncora de 1 ano)
   quando existe; senão, Faixa de 52 semanas. Mesmos limites nas colunas de limite e na Zona.
 - Colunas: Ticker, Preço, Zona, Faixa inferior até, Faixa superior acima de, P/L, DY %, Ret. 1a/3a/5a %.
+  "Fora do pregão" (depois de Preço) só existe quando algum ticker tem pré-mercado ou after.
   Nunca usar "Oportunidade até" / "Cara acima de" como nome de coluna.
   Não existe coluna "Estado".
 - Erro num ticker aparece na coluna Zona ("Erro: ..."), sem derrubar os outros.

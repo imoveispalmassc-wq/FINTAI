@@ -397,6 +397,25 @@ def _peg_tri_tela(ot, lpa_sec, pl, lpa_fonte) -> dict:
     return {k: (_n(v, casas[k]) if k in casas else v) for k, v in r.items()}
 
 
+def fora_do_pregao(info: dict, preco_tela: float | None, data_tela) -> dict | None:
+    """Pré-mercado ou after market do Yahoo (só EUA; a B3 vem vazia), só informativo: nunca entra em conta nenhuma.
+    A variação é sobre o último pregão regular, então só aparece se esse pregão for o do preço da tela:
+    after do MESMO dia do pregão da tela; pré de dia posterior a ele (some quando o pregão do dia começa). O pré ganha do after."""
+    for tipo, rotulo, campo in (("pre", "Pré-mercado", "preMarket"), ("after", "After Market", "postMarket")):
+        preco, variacao, hora = (info.get(campo + c) for c in ("Price", "ChangePercent", "Time"))
+        if not preco or variacao is None or not hora or not preco_tela:
+            continue
+        try:
+            quando = pd.Timestamp(hora, unit="s", tz="UTC").tz_convert(info.get("exchangeTimezoneName") or "America/New_York")
+        except Exception:
+            continue
+        no_dia = quando.date() > data_tela if tipo == "pre" else quando.date() == data_tela
+        if no_dia and abs((preco / preco_tela - 1) * 100 - variacao) <= 0.2:
+            return {"tipo": tipo, "rotulo": rotulo, "preco": _n(preco, 4), "variacao": _n(variacao, 2),
+                    "hora": f"{quando.tz_convert('America/Sao_Paulo'):%H:%M}"}
+    return None
+
+
 def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, dados_fixos: dict | None = None,
           renda_fixa: dict | None = None) -> dict:
     """Pacote completo da tela para um ticker."""
@@ -475,19 +494,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
                 "bases": g.get("bases", [])}
     guidance_inicial = _inicial(curto, guia, lpa_anos, r, f["acoes"])
 
-    after = None
-    if info.get("postMarketPrice") and info.get("postMarketChangePercent") is not None:
-        hora, quando = "", None
-        try:
-            fuso = info.get("exchangeTimezoneName") or "America/New_York"
-            quando = pd.Timestamp(info["postMarketTime"], unit="s", tz="UTC").tz_convert(fuso)
-            hora = f"{quando:%H:%M}"
-        except Exception:
-            pass
-        # after market de um pregão mais novo que o preço da tela não pode aparecer ao lado dele (a % seria de outro preço)
-        if quando is None or quando.date() <= r.data_ultimo.date():
-            after = {"preco": _n(info["postMarketPrice"], 4), "variacao": _n(info["postMarketChangePercent"], 2),
-                     "hora": hora}
+    after = fora_do_pregao(info, r.preco_atual, r.data_ultimo.date())
 
     series = series_do_grafico(hist, d.get("intraday") or {})
     um_ano = series["1a"]
