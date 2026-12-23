@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      # o que o robô publicou sozinho na semana + o que ficou travado (lido de utils/guidance_log.json)
+      # o que passou nas 4 travas e foi aprovado na semana + o que ficou travado (lido de utils/guidance_log.json)
       - name: Montar resumo da semana
         run: python -m utils.fetch_guidance resumo --dias 7 --saida resumo.md
 

@@ -2241,8 +2241,8 @@ def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max
                                "motivo": "já registrado em utils/guidance_tickers.json", "validado": True,
                                "banco": banco_info})
             fechar(item["numero"], token,
-                  f"✅ **{ticker}** já está cadastrado em `utils/guidance_tickers.json` e sendo acompanhado "
-                  "pelo robô diário." + comentario_banco)
+                  f"✅ **{ticker}** já está em `utils/guidance_tickers.json` (ou no PR dela, esperando "
+                  "aprovação) e é acompanhado pelo robô diário." + comentario_banco)
             continue
         # ticker em `nao_validados` (inclusive): tenta de novo - o documento oficial pode ter mudado
         # desde a última tentativa (ex.: guidance publicado depois), e uma Issue nova pedindo de novo
@@ -2266,8 +2266,8 @@ def processar_fila(hoje: dt.date | None = None, *, token: str | None = None, max
                 nao_validados_mudou = True
             fechar(item["numero"], token,
                   "✅ Validado: a fonte é o documento oficial e o número aparece confirmado nele. "
-                  f"**{ticker}** foi adicionado a `utils/guidance_tickers.json` — o robô diário passa a "
-                  "acompanhar. O guidance em si ainda precisa da sua aprovação no pull request (mesma regra "
+                  f"**{ticker}** entra em `utils/guidance_tickers.json` quando o PR da lista for aprovado, e aí "
+                  "o robô diário passa a acompanhar. O guidance em si ainda precisa da sua aprovação no pull request (mesma regra "
                   "de qualquer ticker novo: a primeira leitura nunca publica sozinha)." + comentario_banco)
         else:
             nao_validados[ticker] = {"motivo": motivo or "guidance não encontrado com segurança", "data": data_txt}
@@ -2497,7 +2497,7 @@ def ja_avisado(registro: list[dict], item: dict) -> bool:
 
 
 def registrar(plano: list[dict], hoje: dt.date) -> list[dict]:
-    """Acrescenta em guidance_log.json o que foi publicado sozinho e o que travou (sem repetir travados)."""
+    """Acrescenta em guidance_log.json o que passou nas 4 travas e o que travou (sem repetir travados)."""
     registro = _ler_json(ARQ_LOG, [])
     novos = []
     for i in plano:
@@ -2520,7 +2520,7 @@ def _linhas_travas(i: dict) -> list[str]:
 
 
 def aviso_publicado(itens: list[dict]) -> str:
-    linhas = ["O robô publicou sozinho no app (passou nas 4 travas do AUTOMÁTICO COM PROTEÇÃO).", ""]
+    linhas = ["Passou nas 4 travas de guidance. Só vale no app depois do merge.", ""]
     for i in itens:
         n, ref = i["novo"], i.get("anterior") or {}
         linhas += [f"## {i['ticker']}: {_faixa_txt(n)}", "",
@@ -2537,7 +2537,7 @@ def resumo_semana(registro: list[dict], hoje: dt.date, dias: int = 7) -> str:
     pub = [r for r in semana if r["decisao"] == "publicado"]
     trav = [r for r in semana if r["decisao"] == "travado"]
     linhas = [f"Semana de {inicio:%d/%m/%Y} a {hoje:%d/%m/%Y}.", "",
-              f"## Publicado sozinho ({len(pub)})", ""]
+              f"## Passou nas 4 travas e foi aprovado ({len(pub)})", ""]
     linhas += [f"- **{r['ticker']}** ({_data_br(r['data'])}): {r['faixa']}. [{r['fonte']}]({r['url']})" for r in pub] or ["- Nada."]
     linhas += ["", f"## Travado para você decidir ({len(trav)})", ""]
     for r in trav:

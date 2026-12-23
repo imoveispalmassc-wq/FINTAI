@@ -47,6 +47,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
 | `utils/divergencia.py`, `utils/revisao_pr.py` | Issues de divergência e as 5 travas dos PRs automáticos (CLI: `--arquivo`/`--base`) |
+| `utils/pr_robo.py` | PR dos robôs de guidance, fila e lista da biblioteca: junta o que espera no PR aberto com o que a rodada achou |
 | `utils/pendente.py` + `pendente/*.json` (não versionado, ver 6.2) | Rascunho de ticker novo/atualizado aguardando revisão - "entrada única" |
 | `utils/data_oficial_resultado.py` + `utils/ri_dominios.json` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
 | `utils/proximo_resultado.py` + `.json` | Biblioteca gravada da data do próximo resultado (ticker+trimestre, estimada/oficial); única fonte da tela para essa data |
@@ -315,13 +316,13 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Todo ticker de `OVERRIDE` também precisa estar em `utils/guidance_tickers.json` (teste em
   `tests/test_override.py`).
 - LPA projetado = (lucro_min + lucro_max) / 2 / ações; dividendo projetado = LPA × payout.
-- Guidance automático publica sozinho só se passar nas **4 travas** (`avaliar_travas`):
+- Guidance automático vai para o PR `guidance/publicar` só se passar nas **4 travas** (`avaliar_travas`):
     1. Fonte oficial (CVM ou 8-K/6-K na SEC).
     2. A mesma faixa aparece 2+ vezes no documento.
     3. LPA projetado muda no máximo 20% contra o anterior (sem anterior = trava).
     4. P/L novo positivo, até 100, e entre 1/3 e 3× o P/L de 12 meses.
 
-  Projeção de outro ano ou documento com mais de 120 dias também trava. Travou → PR para decisão humana.
+  Projeção de outro ano ou documento com mais de 120 dias também trava. Travou → PR separado (`guidance/revisar`) para decisão humana.
 - Guidance TRIMESTRAL (EUA) é só informativo, em card separado; nunca entra no P/L.
 - Projeção do início do ano (`utils/guidance_inicial.json`) é gravada uma única vez e nunca sobrescrita.
 - Fila pública: ticker novo fora da lista abre Issue "Fila: TICKER"; o app nunca grava arquivo.
@@ -430,9 +431,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 ## 6. Robôs automáticos e travas de publicação
 
-- Nenhum robô grava número direto na `main`. Exceções: listas de acompanhamento
-  (`guidance_tickers.json`, `biblioteca_tickers.json`, `queue_nao_validado.json`) e guidance
-  aprovado pelas 4 travas.
+- Nenhum robô grava direto na `main`, sem exceção (23/12/2026, pedido do usuário). Guidance que passou nas 4
+  travas + outlook trimestral: `guidance/publicar`; o que travou: `guidance/revisar`; listas de tickers:
+  `fila/revisar` e `biblioteca/lista`. `utils/pr_robo.py` soma ao PR aberto o que cada rodada achar (nada que espera
+  aprovação se perde); PR fechado sem merge = recusado. Teste: `tests/test_pr_robo.py`.
 - TTM e contábil vão por PR: `ttm/revisar`, `ttm/contabil-revisar`. Biblioteca: `biblioteca/revisar`.
   Divergência: `divergencia/revisar-N`. Banco automático da fila (seção 4): `banco/<ticker>-auto-<data>`.
 - Antes de mergear qualquer PR automático, rodar as 5 travas de `utils/revisao_pr.py`
@@ -534,9 +536,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   existia (troca de link oficial por campo vazio = não mergeia). Não cumpriu A nem B: fica aberto
   esperando o usuário, com o motivo comentado no relatório da rotina. Banco e TTM entram nesta
   regra; nunca push direto na `main` (sempre via PR).
-- **Exceção que continua igual** (seção 6/4): guidance que passa nas 4 travas de guidance
-  (seção 4) e as listas de acompanhamento (`guidance_tickers.json`, `biblioteca_tickers.json`,
-  `queue_nao_validado.json`) continuam indo direto pra `main`, sem PR.
+- **Sem exceção** (23/12/2026): guidance que passa nas 4 travas (seção 4) e listas de acompanhamento também vão por
+  PR (seção 6) e seguem as condições A/B acima.
 - **`.github/workflows/review.yml`**: roda em todo PR (`pull_request`) e marca o status check
   vermelho (não mergeia nada, só reprova o check) se:
     1. `python -m pytest` não passar 100%.

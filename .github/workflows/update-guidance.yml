@@ -8,7 +8,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  issues: write            # aviso "Guidance publicado" depois de publicar sozinho
 
 concurrency:
   group: update-guidance
@@ -19,11 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     # Uma fonte travada nunca cancela a rodada (19 e 20/12/2026: a CVM fora do ar segurou a BBAS3 até o limite do
     # job e as datas foram puladas). Cada passo tem o seu limite, e a soma deles cabe neste (tests/test_isolamento.py).
-    timeout-minutes: 70
+    timeout-minutes: 72
     env:
       FINTAI_FALHAS: /tmp/falhas_rodada.jsonl     # cada robô anota aqui; o último passo monta o relatório
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0      # utils/pr_robo.py compara o PR aberto com o ponto em que ele saiu da main
 
       - uses: actions/setup-python@v5
         with:
@@ -41,6 +42,17 @@ jobs:
           path: .guidance_cache
           key: guidance-vistos-${{ github.run_id }}
           restore-keys: guidance-vistos-
+
+      # O PR do guidance pode estar esperando desde outro dia: o robô parte do que já está nele, senão se perderia.
+      - name: Trazer o guidance que espera aprovação
+        id: pendentes
+        timeout-minutes: 2
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python -m utils.pr_robo trazer --ramo guidance/publicar
+          utils/guidance_auto.json utils/guidance_inicial.json utils/guidance_log.json utils/guidance_trimestral_eua.json
 
       # Guidance TRIMESTRAL (receita, margem, LPA do próximo trimestre) - só informativo, não passa
       # pelas 4 travas (não é a projeção anual que vira "Previsão atual"/P/L)
@@ -106,39 +118,30 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # e-mail de contato exigido pela SEC no User-Agent; só no Secret, nunca no código
           SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
-        run: python -m utils.fetch_guidance planejar --saida plano.json
+        run: |
+          rm -rf /tmp/vistos_antes && { cp -r .guidance_cache /tmp/vistos_antes 2>/dev/null || true; }
+          python -m utils.fetch_guidance planejar --saida plano.json
 
-      # AUTOMÁTICO COM PROTEÇÃO: só publica sozinho o que passou nas 4 travas, e avisa depois
-      - name: Publicar o que passou nas 4 travas
+      # O que passou nas 4 travas (e o outlook trimestral) vai para um PR próprio: nada entra direto na main
+      # (23/12/2026, pedido do usuário). Se o passo "pendentes" falhou, não mexe no PR (sobrescreveria o que espera nele)
+      # e esquece os documentos lidos hoje: a próxima rodada lê de novo. O TTM segue normalmente.
+      - name: Abrir/atualizar pull request do que passou nas 4 travas
         id: publicar
         timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
+          arquivos: utils/guidance_auto.json utils/guidance_inicial.json utils/guidance_log.json utils/guidance_trimestral_eua.json
         run: |
-          [ -f plano.json ] || echo "[]" > plano.json     # guidance não deixou plano: ainda publica o outlook trimestral
+          [ -f plano.json ] || echo "[]" > plano.json     # guidance não deixou plano: ainda leva o outlook trimestral
           python -m utils.fetch_guidance aplicar plano.json --tipo commit --aviso publicado.md
-          # contabil_sec.json / contabil_br.json (TTM) NÃO entram aqui: REGRA 6 - TTM automático vai por PR (passo final).
-          # Mas o script acima pode deixá-los modificados no working tree - sem guardar (stash) antes,
-          # o git rebase abaixo falha com "cannot rebase: you have unstaged changes" e trava o job inteiro,
-          # inclusive o passo final que abriria o PR do TTM.
-          git stash push --include-untracked -- utils/contabil_sec.json utils/contabil_br.json || true
-          arquivos="utils/guidance_auto.json utils/guidance_inicial.json utils/guidance_log.json utils/guidance_trimestral_eua.json"
-          if ! git diff --quiet -- $arquivos; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add $arquivos
-            git commit -m "Guidance oficial atualizado automaticamente (CVM/SEC)"
-            # o job pode levar minutos; busca o que entrou no main nesse tempo antes de empurrar
-            git fetch origin main
-            git rebase origin/main
-            git push origin HEAD:main
+          if [ "${{ steps.pendentes.outcome }}" = "success" ]; then
+            python -m utils.pr_robo abrir --ramo guidance/publicar --titulo "Guidance oficial (CVM/SEC)" \
+              --extra publicado.md $arquivos
           else
-            echo "Nada passou nas 4 travas hoje."
+            echo "::warning::Não consegui ler o PR que espera aprovação: guidance de hoje fica para a próxima rodada."
+            rm -rf .guidance_cache && { cp -r /tmp/vistos_antes .guidance_cache 2>/dev/null || true; }
           fi
-          git stash pop || true
-          if [ -f publicado.md ]; then
-            gh issue create --title "Guidance publicado sozinho ($(date -u +%d/%m/%Y))" --body-file publicado.md
-          fi
+          git checkout -- $arquivos      # o PR do que travou (passo seguinte) parte da main, sem estes valores
 
       # travou em alguma trava (ou ficou dúvida): não grava no app, abre PR explicando e espera sua decisão
       - name: Abrir pull request com o que travou
@@ -202,6 +205,7 @@ jobs:
         timeout-minutes: 1
         run: |
           python -m utils.isolamento \
+            --passo "Trazer o guidance pendente=${{ steps.pendentes.outcome }}" \
             --passo "Outlook trimestral=${{ steps.outlook.outcome }}" \
             --passo "Datas do próximo resultado=${{ steps.datas.outcome }}" \
             --passo "PR das datas=${{ steps.pr_datas.outcome }}" \

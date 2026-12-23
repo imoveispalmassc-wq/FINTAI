@@ -120,9 +120,9 @@ def test_workflow_persiste_o_proximo_resultado_json_por_pr():
     assert 'ramo="proximo-resultado/revisar"' in run and 'git push --force origin "$ramo"' in run
     assert "gh pr create" in run and "--base main" in run
     # roda depois do robô que grava e antes de qualquer passo que reescreve o working tree
-    assert nomes.index("Buscar outlook trimestral (EUA)") < i < nomes.index("Publicar o que passou nas 4 travas")
+    assert nomes.index("Buscar outlook trimestral (EUA)") < i < nomes.index("Abrir/atualizar pull request do que passou nas 4 travas")
     # nunca vai direto para a main
     todos = "\n".join(p.get("run", "") for p in passos)
-    assert "proximo_resultado.json" not in passos[nomes.index("Publicar o que passou nas 4 travas")]["run"]
+    assert "proximo_resultado.json" not in passos[nomes.index("Abrir/atualizar pull request do que passou nas 4 travas")]["run"]
     assert "HEAD:main" not in run
     del todos
