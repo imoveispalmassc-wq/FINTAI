@@ -20,7 +20,8 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
 - Tela inicial abre VAZIA (nenhum ticker fixo). Com 2+ tickers aparece o **Comparativo**.
 - A caixa aceita ticker ou nome da empresa (23/12/2026, `utils/busca_nome.py`): "Petrobras" mostra as opções (B3 primeiro) e a
-  pessoa escolhe; o app nunca escolhe por ela. Busca do Yahoo só para achar o ticker. Fora do ar: ticker direto continua abrindo.
+  pessoa escolhe; o app nunca escolhe por ela. Abre sozinho 0,8 s depois da última letra (`live`), sem Enter: por isso letras
+  soltas fora das listas conhecidas viram opção para tocar, nunca abrem sozinhas (um pedaço de palavra viraria pedido na fila). Busca do Yahoo só para achar o ticker. Fora do ar: PETR4, MU e demais conhecidos continuam abrindo.
 - Cada pessoa pode salvar a sua lista de tickers (cookie no aparelho, ver seção 5.3).
 
 ### Mapa de arquivos

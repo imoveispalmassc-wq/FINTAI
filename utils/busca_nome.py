@@ -40,7 +40,7 @@ def conhecidos() -> set[str]:
 
 
 def tipo(texto: str, sabidos: set[str]) -> str:
-    """"ticker": abre direto. "nome": só pode ser nome. "duvida": letras que servem para os dois (VALE, WEG)."""
+    """"ticker": abre direto. "nome": só pode ser nome. "duvida": letras que servem para os dois (VALE, WEG) ou o começo de um deles."""
     t = texto.strip().upper()
     if t in sabidos or re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}[A-Z]?", t):
         return "ticker"
@@ -86,17 +86,19 @@ def buscar(texto: str, consultar) -> list[dict]:
 
 
 def resolver(texto: str, sabidos: set[str], procurar) -> dict:
-    """{"ticker": abre este ou None, "opcoes": [...], "falhou": bool}. `procurar(texto)` = `buscar` com memória, ou None
+    """`sabidos`: tickers da lista do app, da lista da pessoa e os já escolhidos nesta visita.
+    {"ticker": abre este ou None, "opcoes": [...], "falhou": bool}. `procurar(texto)` = `buscar` com memória, ou None
     quando a busca está fora do ar."""
     t, qual = texto.strip().upper(), tipo(texto, sabidos)
     if qual == "ticker":
         return {"ticker": t, "opcoes": [], "falhou": False}
     achadas = procurar(simplificar(texto))
     if qual == "duvida":
-        if not achadas:                                   # sem busca ou sem resultado: vale como ticker, como sempre foi
-            return {"ticker": t, "opcoes": [], "falhou": False}
-        if any(o["ticker"] == t for o in achadas):        # VALE é ticker nos EUA: abre, e mostra também a da B3
-            return {"ticker": t, "opcoes": [o for o in achadas if o["bolsa"].startswith("B3")][:MAX_OPCOES], "falhou": False}
+        # a caixa abre enquanto a pessoa digita: "VAL" pode ser a Valaris ou o começo de "VALE3". Letras soltas fora da
+        # lista conhecida nunca abrem sozinhas (abrir também faz pedido na fila pública): viram opção para tocar
+        achadas = sorted(achadas or [], key=lambda o: 0 if o["bolsa"].startswith("B3") else 1 if o["ticker"] == t else 2)
+        if not any(o["ticker"] == t for o in achadas):    # a busca nem sempre traz o próprio ticker: dá para abrir assim mesmo
+            achadas = [*achadas[:MAX_OPCOES - 1], {"ticker": t, "nome": "", "bolsa": ""}]
     return {"ticker": None, "opcoes": (achadas or [])[:MAX_OPCOES], "falhou": achadas is None}
 
 
