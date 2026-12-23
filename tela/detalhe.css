@@ -97,6 +97,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
 .comp-indice th { color: var(--suave); font-weight: 500; font-size: 11px; }
 .comp-indice th, .comp-indice td { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--borda); }
+.comp-indice td small { display: block; margin-top: 1px; color: var(--suave); font-size: 11px; }
 .comp-indice th:first-child, .comp-indice td:first-child { text-align: left; }
 
 /* seções */

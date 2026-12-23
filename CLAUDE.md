@@ -249,7 +249,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 4. Bloco "TICKER x ÍNDICE" (23/12/2026, pedido do usuário; só no Quantitativo, `tela.series.indice_nas_series`), logo abaixo
    do gráfico de preço, que não desenha mais o índice. B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou
    sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
-   no 10D, também a tabela por dia com o fechamento. A diferença sai dos números escritos na tela.
+   no 10D, também a tabela por dia com o fechamento dos dois (índice em pontos, só o do próprio dia). A diferença sai dos números escritos na tela.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".

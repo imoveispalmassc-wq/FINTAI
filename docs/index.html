@@ -119,6 +119,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
 .comp-indice th { color: var(--suave); font-weight: 500; font-size: 11px; }
 .comp-indice th, .comp-indice td { padding: 6px 0; text-align: right; border-bottom: 1px solid var(--borda); }
+.comp-indice td small { display: block; margin-top: 1px; color: var(--suave); font-size: 11px; }
 .comp-indice th:first-child, .comp-indice td:first-child { text-align: left; }
 
 /* seções */
@@ -1365,10 +1366,11 @@ function montar(root, d) {
       const eixo = escala === '10d' ? [0, 5, 10].filter(i => i < n).map(i => [i, i === n - 1 ? 'Hoje' : String(i - (n - 1))])
         : [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
       const dia = (a, i) => (tem(a[i]) && tem(a[i - 1]) ? ((1 + a[i] / 100) / (1 + a[i - 1] / 100) - 1) * 100 : null);
-      const linhas = escala !== '10d' ? '' : `<table class="num"><thead><tr><th>Dia</th><th>Fechamento</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${
+      const cel = (v, p) => `<td>${tem(v) ? f(v) : '-'}<small>${tem(p) ? sinal(p, 2) : '-'}</small></td>`;   // fechamento em cima, variação do dia embaixo
+      const linhas = escala !== '10d' ? '' : `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${
         s.c.map((c, i) => i).slice(1).reverse().map(i => { const a = dia(acao, i), b = dia(idx, i), dif = tem(a) && tem(b) ? Math.round(a * 100) / 100 - Math.round(b * 100) / 100 : null;
-          return `<tr><td>${i === n - 1 ? 'Hoje' : i - (n - 1)}</td><td>${f(s.c[i])}</td><td>${tem(a) ? sinal(a, 2) : '-'}</td><td>${tem(b) ? sinal(b, 2) : '-'}</td><td>${tem(dif) ? `<b style="color:${cor(dif)}">${sinal(dif, 2).replace('%', '')}</b>` : '-'}</td></tr>`; }).join('')}</tbody></table>
-        <p class="nota">Cada linha é a variação do dia. Diferença em pontos: ${d.ticker} menos ${nome}.</p>`;
+          return `<tr><td>${i === n - 1 ? 'Hoje' : i - (n - 1)}</td>${cel(s.c[i], a)}${cel((s.indicePontos || [])[i], b)}<td>${tem(dif) ? `<b style="color:${cor(dif)}">${sinal(dif, 2).replace('%', '')}</b>` : '-'}</td></tr>`; }).join('')}</tbody></table>
+        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Hoje: último preço. Diferença: % de ${d.ticker} menos % do ${nome}.</p>`;
       cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, só preço</p>
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b></div>

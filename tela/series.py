@@ -115,7 +115,8 @@ def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: 
         p = v.iloc[0] if partida is None else partida()
         if p is None or pd.isna(p) or p <= 0:
             return s
-        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v]}
+        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v],
+                **({"indicePontos": [_n(x, 2) for x in v]} if chave == "10d" else {})}
 
     def base_5a():
         antes = datas[datas <= datas[-1] - pd.DateOffset(years=5)]
@@ -126,8 +127,9 @@ def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: 
         antes = datas[datas < d0]
         return ate(dia, antes[-1], "7D") if len(antes) else None
 
+    # 10d: o fechamento do índice vai escrito na tabela, então só vale o do próprio dia
     return {**series,
-            "10d": com("10d", dia, "7D"), "1a": com("1a", dia, "7D"),
+            "10d": com("10d", dia, "0D"), "1a": com("1a", dia, "7D"),
             "hoje": com("hoje", hoje, "30min", base_hoje),
             "1s": com("1s", intra.get("1s"), "2h"), "1m": com("1m", intra.get("1m"), "3h"),
             "5a": com("5a", dia.resample("W-FRI").last().dropna(), "7D", base_5a),

@@ -52,6 +52,14 @@ def test_hoje_compara_com_o_fechamento_anterior():
     assert s["10d"]["indice"][-1] == 3.0             # o último dia usa o índice de agora
 
 
+def test_10d_leva_o_fechamento_do_indice_do_proprio_dia():
+    acao, ind = _df(_dias(30, 100, 1)), _df(_dias(30, 1000, 10))
+    r = indice_nas_series(series_do_grafico(acao, {}), acao, ind, {})
+    assert r["10d"]["indicePontos"] == [round(x, 2) for x in ind["Close"].iloc[-11:]] and "indicePontos" not in r["1a"]
+    falta = indice_nas_series(series_do_grafico(acao, {}), acao, ind.drop(index=ind.index[-3]), {})["10d"]
+    assert falta["indicePontos"][-3] is None and falta["indice"][-3] is None     # nunca repete o da véspera
+
+
 def test_sem_indice_a_linha_some():
     acao = _df(_dias(300, 50, 0.1))
     antes = series_do_grafico(acao, {})
