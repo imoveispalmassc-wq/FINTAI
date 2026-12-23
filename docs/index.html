@@ -1004,6 +1004,9 @@ function montar(root, d) {
     const cv = $('gcanvas'), ctx = cv.getContext('2d');
     const css = n => getComputedStyle(app).getPropertyValue(n).trim();
     const base = s => (tem(s.base) ? s.base : s.c[0]);
+    // índice da bolsa do ticker (só no Quantitativo): variação % desde o mesmo começo do preço, na escala do preço
+    const COR_INDICE = '#c084fc';
+    const indiceDe = s => (modo === 'simons' && s.indice ? s.indice.map(p => (tem(p) ? base(s) * (1 + p / 100) : null)) : null);
 
     function desenhar() {
       const s = series[escala], n = s.c.length, dpr = window.devicePixelRatio || 1;
@@ -1020,7 +1023,8 @@ function montar(root, d) {
       const CgR = (modo === 'graham' || modo === 'lynch') && d.conservadorFaixa;
       const refsS = modo === 'simons' ? [d.simons.mm200, d.simons.oportunidadeAte, d.simons.caraAcima, d.simons.bemAbaixoAte].filter(tem)
         : CgR && escala !== '5a' && escala !== 'max' ? [CgR.mm200, CgR.oportunidadeAte, CgR.caroAcima, CgR.limite3a, CgR.limite5a].filter(tem) : [];
-      const vmin = Math.min(...lo, ...refsS), vmax0 = Math.max(...hi, ...refsS);
+      const ind = indiceDe(s), indV = (ind || []).filter(tem);
+      const vmin = Math.min(...lo, ...refsS, ...indV), vmax0 = Math.max(...hi, ...refsS, ...indV);
       // SIMONS 10D: espaço livre em cima para o % de cada dia de queda
       const vmax = modo === 'simons' && escala === '10d' ? vmax0 + (vmax0 - vmin) * 0.16 : vmax0, folga = (vmax - vmin) * 0.05 || 1;
       const Y = v => yPlot - (v - (vmin - folga)) / (vmax - vmin + 2 * folga) * (yPlot - yTop);
@@ -1057,6 +1061,11 @@ function montar(root, d) {
         ctx.lineTo(x1, yPlot); ctx.lineTo(x0, yPlot); ctx.closePath();
         const g = ctx.createLinearGradient(0, yTop, 0, yPlot); g.addColorStop(0, '#5b8def55'); g.addColorStop(1, '#5b8def00');
         ctx.fillStyle = g; ctx.fill();
+      }
+      if (ind) {
+        ctx.beginPath(); let solto = true;    // ponto sem dado do índice: a linha para e recomeça, nunca inventa o trecho
+        ind.forEach((v, i) => { if (!tem(v)) { solto = true; return; } if (solto) ctx.moveTo(X(i), Y(v)); else ctx.lineTo(X(i), Y(v)); solto = false; });
+        ctx.strokeStyle = COR_INDICE; ctx.lineWidth = 1.6; ctx.lineJoin = 'round'; ctx.stroke();
       }
       ctx.restore();
 
@@ -1259,7 +1268,12 @@ function montar(root, d) {
         const legL = modo === 'simons' ? [] : [['Inferior', '#2fbf8a'],
           ...(temMMLeg ? [['Média 200d', '#f2994a']] : []),
           ['Neutra', '#8c99b0'], ['Superior', '#f06a6a']];
-        elLeg.innerHTML = legL.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('');
+        if (ind) {
+          const ult = s.indice[s.indice.length - 1];
+          legL.push([d.ticker, css('--azul')], [`${d.indiceGrafico}${tem(ult) ? ` <b style="color:${cor(ult)}">${sinal(ult, s.casas ?? 2)}</b>` : ''}`, COR_INDICE]);
+        }
+        elLeg.innerHTML = legL.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')
+          + (ind ? '<span>O índice sai do mesmo ponto do preço, em %.</span>' : '');
       }
 
       // modo Simons, passos 1 e 2: MM200 e limites da faixa, iguais ao painel; valores no eixo da direita
@@ -1316,7 +1330,8 @@ function montar(root, d) {
         ctx.strokeStyle = '#8c99b099'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, yTop - 6); ctx.lineTo(x, yBase); ctx.stroke();
         ctx.fillStyle = css('--texto'); ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
         ctx.strokeStyle = css('--azul'); ctx.lineWidth = 2; ctx.stroke();
-        const v = (s.c[i] / base(s) - 1) * 100, txt = sinal(v, s.casas ?? 2) + (s.soPreco && i === n - 1 ? ' só preço' : '');
+        const v = (s.c[i] / base(s) - 1) * 100, txt = sinal(v, s.casas ?? 2) + (s.soPreco && i === n - 1 ? ' só preço' : '')
+          + (ind && tem(s.indice[i]) ? ` · ${d.indiceGrafico} ${sinal(s.indice[i], s.casas ?? 2)}` : '');
         ctx.font = '700 12px Inter, system-ui, sans-serif';
         const bw2 = ctx.measureText(txt).width + 18, bx = Math.max(x0, Math.min(x1 - bw2, x - bw2 / 2)), by = Math.max(yTop - 4, y - 34);
         ctx.fillStyle = v >= 0 ? '#1f9d6b' : '#d64545'; ctx.beginPath(); ctx.roundRect(bx, by, bw2, 22, 11); ctx.fill();

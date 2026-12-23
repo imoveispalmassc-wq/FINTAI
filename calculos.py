@@ -420,6 +420,8 @@ def cotacao_do_grafico(meta: dict | None) -> dict:
     meta = meta or {}
     saida = {k: meta[k] for k in ("regularMarketPrice", "exchangeTimezoneName", "currency", "shortName", "longName",
                                   "fullExchangeName") if meta.get(k)}
+    if meta.get("exchangeName"):                # código da bolsa (NMS, NYQ...): na ficha chama `exchange`
+        saida["exchange"] = meta["exchangeName"]
     hora = meta.get("regularMarketTime")
     if hora is not None:
         saida["regularMarketTime"] = int(hora.timestamp()) if hasattr(hora, "timestamp") else int(hora)

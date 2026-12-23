@@ -70,6 +70,70 @@ def series_do_grafico(hist: pd.DataFrame, intraday: dict) -> dict:
     }
 
 
+# Índice da bolsa em que o ticker está listado (códigos `exchange` do Yahoo). Outra bolsa: sem linha.
+INDICE_EUA = {**dict.fromkeys(("NMS", "NGM", "NCM"), ("^IXIC", "Nasdaq")),
+              **dict.fromkeys(("NYQ", "ASE", "PCX", "BTS"), ("^GSPC", "S&P 500"))}
+
+
+def indice_da_bolsa(ticker: str, info: dict) -> tuple[str, str] | None:
+    """(símbolo, nome) do índice que acompanha o ticker no gráfico do Quantitativo."""
+    if ticker.startswith("^"):
+        return None
+    if ticker.endswith(".SA"):
+        return "^BVSP", "Ibovespa"
+    return INDICE_EUA.get((info or {}).get("exchange"))
+
+
+def _fechamentos(df) -> pd.Series:
+    if df is None or getattr(df, "empty", True):
+        return pd.Series(dtype=float, index=pd.DatetimeIndex([]))
+    return _sem_fuso(df)["Close"].dropna()
+
+
+def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: dict) -> dict:
+    """Junta a cada período `indice`: variação % do índice desde o MESMO começo da variação do ticker.
+
+    Só preço nos dois lados. Cada ponto usa o último fechamento do índice até aquele instante, com limite de
+    idade: sem índice recente o ponto fica None. Sem o ponto de partida, o período inteiro fica sem a linha."""
+    dia, intra = _fechamentos(ind_hist), {k: _fechamentos(v) for k, v in (ind_intraday or {}).items()}
+    dia.index = dia.index.normalize()
+    dia = dia[~dia.index.duplicated(keep="last")]
+    hoje = intra.get("hoje")
+    if hoje is not None and len(hoje) and (dia.empty or hoje.index[-1].normalize() >= dia.index[-1]):
+        dia.loc[hoje.index[-1].normalize()] = hoje.iloc[-1]      # o diário pode estar minutos atrás do intraday
+    datas = _sem_fuso(hist).dropna(subset=["Close"]).index.normalize()
+
+    def ate(serie, quando, idade):
+        antes = serie[serie.index <= quando]
+        return float(antes.iloc[-1]) if len(antes) and quando - antes.index[-1] <= pd.Timedelta(idade) else None
+
+    def com(chave, serie, idade, partida=None):
+        s = series.get(chave)
+        if not s or serie is None or serie.empty:
+            return s
+        v = serie.reindex(pd.to_datetime(s["t"], unit="ms"), method="ffill", tolerance=pd.Timedelta(idade))
+        p = v.iloc[0] if partida is None else partida()
+        if p is None or pd.isna(p) or p <= 0:
+            return s
+        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v]}
+
+    def base_5a():
+        antes = datas[datas <= datas[-1] - pd.DateOffset(years=5)]
+        return ate(dia, antes[-1] if len(antes) else datas[0], "7D")
+
+    def base_hoje():
+        d0 = pd.Timestamp(series["hoje"]["t"][-1], unit="ms").normalize()
+        antes = datas[datas < d0]
+        return ate(dia, antes[-1], "7D") if len(antes) else None
+
+    return {**series,
+            "10d": com("10d", dia, "7D"), "1a": com("1a", dia, "7D"),
+            "hoje": com("hoje", hoje, "30min", base_hoje),
+            "1s": com("1s", intra.get("1s"), "2h"), "1m": com("1m", intra.get("1m"), "3h"),
+            "5a": com("5a", dia.resample("W-FRI").last().dropna(), "7D", base_5a),
+            "max": com("max", dia.resample("MS").last().dropna(), "0D")}
+
+
 def ultimo_balanco(lpa_tri) -> dict | None:
     """Data do último balanço divulgado (datas de resultado do Yahoo com lucro informado)."""
     if lpa_tri is None or not len(lpa_tri.dropna()):
