@@ -36,8 +36,9 @@ def test_parte_do_mesmo_dia_que_o_ticker():
     acao, ind = _df(_dias(1600, 50, 0.1)), _df(_dias(1700, 1000, 1))
     s = indice_nas_series(series_do_grafico(acao, {}), acao, ind, {})
     c = ind["Close"]
-    assert s["10d"]["indice"][0] == 0 and len(s["10d"]["indice"]) == len(s["10d"]["c"]) == 11
-    assert s["10d"]["indice"][-1] == pytest.approx((c.iloc[-1] / c.iloc[-11] - 1) * 100, abs=1e-3)
+    um = c[c.index <= c.index[-1] - pd.DateOffset(years=1)].iloc[-1]
+    assert s["1a"]["indice"][0] == 0 and len(s["1a"]["indice"]) == len(s["1a"]["c"])
+    assert s["1a"]["indice"][-1] == pytest.approx((c.iloc[-1] / um - 1) * 100, abs=1e-3)
     # 5 anos: mesma data-base da variação do ticker, não a primeira semana desenhada
     base = c[c.index <= c.index[-1] - pd.DateOffset(years=5)].iloc[-1]
     assert s["5a"]["indice"][-1] == pytest.approx((c.iloc[-1] / base - 1) * 100, abs=1e-3)
@@ -49,15 +50,7 @@ def test_hoje_compara_com_o_fechamento_anterior():
     hoje = lambda v: _df(v, fim="2026-12-22 11:00", freq="5min")
     s = indice_nas_series(series_do_grafico(acao, {"hoje": hoje([101, 102, 103])}), acao, ind, {"hoje": hoje([1010, 1020, 1030])})
     assert s["hoje"]["indice"] == [1.0, 2.0, 3.0]
-    assert s["10d"]["indice"][-1] == 3.0             # o último dia usa o índice de agora
-
-
-def test_10d_leva_o_fechamento_do_indice_do_proprio_dia():
-    acao, ind = _df(_dias(30, 100, 1)), _df(_dias(30, 1000, 10))
-    r = indice_nas_series(series_do_grafico(acao, {}), acao, ind, {})
-    assert r["10d"]["indicePontos"] == [round(x, 2) for x in ind["Close"].iloc[-11:]] and "indicePontos" not in r["1a"]
-    falta = indice_nas_series(series_do_grafico(acao, {}), acao, ind.drop(index=ind.index[-3]), {})["10d"]
-    assert falta["indicePontos"][-3] is None and falta["indice"][-3] is None     # nunca repete o da véspera
+    assert s["1a"]["indice"][-1] == 3.0              # o último dia usa o índice de agora
 
 
 def test_sem_indice_a_linha_some():
@@ -65,7 +58,7 @@ def test_sem_indice_a_linha_some():
     antes = series_do_grafico(acao, {})
     assert indice_nas_series(antes, acao, None, {}) == antes
     velho = _df(_dias(300, 1000, 1), fim="2026-06-30")
-    assert "indice" not in indice_nas_series(antes, acao, velho, {})["10d"]
+    assert indice_nas_series(antes, acao, velho, {})["max"]["indice"][-1] is None      # índice velho nunca chega ao fim: a tela não desenha
     novo = _df(_dias(20, 1000, 1))                    # índice começa depois do período: não desenha pela metade
     assert "indice" not in indice_nas_series(antes, acao, novo, {})["1a"]
 
@@ -76,8 +69,11 @@ def test_indice_fica_no_bloco_proprio_e_so_no_quantitativo():
     assert "['gbox', 'gvela', 'gvar', 'glegenda'].forEach(id => { $(id).hidden = mostra; });" in js   # sem índice, o de preço continua
 
 
-def test_tabela_por_dia_so_no_10d():
-    assert "escala !== '10d' ? '' : `<table" in js_da_tela("detalhe")
+def test_sem_aba_de_10_dias_e_abre_nas_minimas():
+    """Pedido do usuário (24/12/2026)."""
+    js = js_da_tela("detalhe")
+    assert "10D" not in js and "10d" not in series_do_grafico(_df(_dias(300, 50, 0.1)), {})
+    assert "trocar(d.minimas && series['1a'] ? 'min' : series['1m'] ? '1m' : escala)" in js
 
 
 def test_pregao_encerrado_usa_o_fechamento_oficial_dos_dois():
@@ -87,6 +83,6 @@ def test_pregao_encerrado_usa_o_fechamento_oficial_dos_dois():
     ser = series_do_grafico(acao, cinco([101, 102, 103]))
     assert all(ser[k]["c"][-1] == 104 and ser[k]["h"][-1] == 104 for k in ("hoje", "1s", "1m"))
     s = indice_nas_series(ser, acao, ind, cinco([1010, 1020, 1030]), lambda dia: True)
-    assert s["hoje"]["indice"][-1] == 5.0 and s["10d"]["indicePontos"][-1] == 1050
+    assert s["hoje"]["indice"][-1] == 5.0 and s["1a"]["indice"][-1] == 5.0
     aberto = indice_nas_series(ser, acao, ind, cinco([1010, 1020, 1030]), lambda dia: False)
-    assert aberto["10d"]["indicePontos"][-1] == 1030            # pregão aberto: o de 5 min é o mais novo
+    assert aberto["1a"]["indice"][-1] == 3.0            # pregão aberto: o de 5 min é o mais novo

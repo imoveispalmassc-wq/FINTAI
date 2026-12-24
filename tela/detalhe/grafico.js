@@ -1,8 +1,8 @@
   /* ---------------- gráfico */
   (function StockChart(el) {
-    const ESCALAS = [['10d', '10D'], ['hoje', 'Hoje'], ['1s', '1S'], ['1m', '1M'], ['1a', '1A'], ['5a', '5A'], ['max', 'Máx.']];
+    const ESCALAS = [['hoje', 'Hoje'], ['1s', '1S'], ['1m', '1M'], ['1a', '1A'], ['5a', '5A'], ['max', 'Máx.']];
     const series = d.series;
-    let escala = series['1a'] ? '1a' : (ESCALAS.find(([k]) => k !== '10d' && series[k]) || [null])[0];
+    let escala = series['1a'] ? '1a' : (ESCALAS.find(([k]) => series[k]) || [null])[0];
     if (!escala) { el.innerHTML = `<div class="aviso">${INDISP}</div>`; return; }
     let velas = false, prog = 1, toque = null, toqueY = 0, raf = 0, abaExtra = '';
 
@@ -41,9 +41,8 @@
       const CgR = (modo === 'graham' || modo === 'lynch') && d.conservadorFaixa;
       const refsS = modo === 'simons' ? [d.simons.mm200, d.simons.oportunidadeAte, d.simons.caraAcima, d.simons.bemAbaixoAte].filter(tem)
         : CgR && escala !== '5a' && escala !== 'max' ? [CgR.mm200, CgR.oportunidadeAte, CgR.caroAcima, CgR.limite3a, CgR.limite5a].filter(tem) : [];
-      const vmin = Math.min(...lo, ...refsS), vmax0 = Math.max(...hi, ...refsS);
-      // SIMONS 10D: espaço livre em cima para o % de cada dia de queda
-      const vmax = modo === 'simons' && escala === '10d' ? vmax0 + (vmax0 - vmin) * 0.16 : vmax0, folga = (vmax - vmin) * 0.05 || 1;
+      const vmin = Math.min(...lo, ...refsS);
+      const vmax = Math.max(...hi, ...refsS), folga = (vmax - vmin) * 0.05 || 1;
       const Y = v => yPlot - (v - (vmin - folga)) / (vmax - vmin + 2 * folga) * (yPlot - yTop);
       const X = i => x0 + (x1 - x0) * (n === 1 ? 0 : i / (n - 1));
       ctx.font = '11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
@@ -263,10 +262,7 @@
       // eixo X: 4 rótulos curtos, sem sobrepor
       ctx.font = '10.5px Inter, system-ui, sans-serif'; ctx.fillStyle = css('--suave'); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
       let ultimo = '';
-      if (escala === '10d') {
-        ctx.font = '9.5px Inter, system-ui, sans-serif';
-        for (let i = 0; i < n; i++) ctx.fillText(i === n - 1 ? 'Hoje' : String(i - (n - 1)), Math.max(x0 + 10, Math.min(X(i), x1 - 10)), H - 5);
-      } else [0.06, 0.31, 0.56, 0.81].forEach(fr => {
+      [0.06, 0.31, 0.56, 0.81].forEach(fr => {
         const i = Math.round((n - 1) * fr), txt = ROTULO_X[s.rot](new Date(s.t[i]));
         if (txt !== ultimo) ctx.fillText(txt, X(i), H - 5);
         ultimo = txt;
@@ -300,38 +296,6 @@
         ctx.font = '600 10.5px Inter, system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         rots.forEach(r => { const w = ctx.measureText(r.t).width + 8; ctx.fillStyle = '#0e1420d9'; ctx.beginPath(); ctx.roundRect(x0 + 2, r.y - 7, w, 14, 4); ctx.fill(); ctx.fillStyle = r.c; ctx.fillText(r.t, x0 + 6, r.y + 0.5); });
         ctx.font = '11px Inter, system-ui, sans-serif';
-      }
-
-      // modo Simons, passo 3: dias de queda marcados, contador e termômetro
-      if (modo === 'simons' && escala === '10d') {
-        const sm = d.simons;
-        for (let i = 0; i < n; i++) {   // um ponto por pregão; vermelho na sequência atual de queda
-          const naQueda = i > n - 1 - sm.dias;
-          ctx.fillStyle = naQueda ? css('--vermelho') : css('--azul');
-          ctx.beginPath(); ctx.arc(X(i), Y(s.c[i]), naQueda ? 4 : 2.6, 0, 7); ctx.fill();
-        }
-        // % de cada dia da sequência em cima do ponto; alturas alternadas para os vizinhos não se encostarem
-        ctx.font = '600 9.5px Inter, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const postos = [];
-        for (let i = Math.max(1, n - sm.dias), k = 0; i < n; i++, k++) {
-          const v = (s.c[i] / s.c[i - 1] - 1) * 100, t = sinal(v, 2), tw = ctx.measureText(t).width + 8;
-          const x = Math.max(x0 + tw / 2, Math.min(x1 + 6, X(i))); let y = Y(s.c[i]) - ((n - 1 - i) % 2 ? 26 : 12);
-          while (postos.some(q => Math.abs(q.x - x) < (q.tw + tw) / 2 && Math.abs(q.y - y) < 14)) y -= 3;   // só o texto sobe; o ponto fica no valor real
-          postos.push({ x, y, tw });
-          ctx.strokeStyle = '#f06a6a55'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(i), Y(s.c[i]) - 4); ctx.lineTo(X(i), y + 6); ctx.stroke();
-          ctx.fillStyle = '#0e1420e6'; ctx.beginPath(); ctx.roundRect(x - tw / 2, y - 7, tw, 14, 4); ctx.fill();
-          ctx.fillStyle = v < 0 ? css('--vermelho') : css('--verde'); ctx.fillText(t, x, y + 0.5);
-        }
-        ctx.textAlign = 'left';
-        ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.font = '600 11px Inter, system-ui, sans-serif';
-        const rot = `${sm.dias} ${sm.dias === 1 ? 'dia' : 'dias'} de queda`, lw = ctx.measureText(rot).width, mx = sm.maximo || 5;
-        ctx.fillStyle = '#0e1420cc'; ctx.beginPath(); ctx.roundRect(x0 + 44, 8, lw + 30 + mx * 11, 26, 8); ctx.fill();
-        ctx.fillStyle = css('--texto'); ctx.fillText(rot, x0 + 52, 21);
-        for (let k = 0; k < mx; k++) {
-          ctx.beginPath(); ctx.arc(x0 + 64 + lw + k * 11, 21, 3.6, 0, 7);
-          if (k < sm.nivel) { ctx.fillStyle = css('--azul'); ctx.fill(); }
-          ctx.strokeStyle = css('--azul'); ctx.lineWidth = 1.5; ctx.stroke();
-        }
       }
 
       // toque: cursor e balão com a variação
@@ -374,15 +338,7 @@
       if (falta > 0) { const m = falta / 2 * (fimA >= fimI ? 1 : -1); ya -= m; yi += m; }
       const vaza = Math.max(0, Math.max(ya, yi) - (H - pe)) - Math.max(0, 6 - Math.min(ya, yi)); ya -= vaza; yi -= vaza;
       const fim = (v, y, c) => `<path d="M${X(n - 1)} ${Y(v)}L${W - dir + 9} ${y}" stroke="${c}" stroke-opacity=".6" fill="none"/><circle cx="${X(n - 1)}" cy="${Y(v)}" r="3" fill="${c}"/><text x="${W - dir + 12}" y="${y + 4}" fill="${c}" font-weight="700" font-size="11.5">${sinal(v, cs)}</text>`;
-      const eixo = escala === '10d' ? [0, 5, 10].filter(i => i < n).map(i => [i, i === n - 1 ? 'Hoje' : String(i - (n - 1))])
-        : [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
-      const dia = (a, i) => (tem(a[i]) && tem(a[i - 1]) ? ((1 + a[i] / 100) / (1 + a[i - 1] / 100) - 1) * 100 : null);
-      const minimo = a => Math.min(...(a || []).slice(1).filter(tem)), minA = minimo(s.c), minI = minimo(s.indicePontos);
-      const cel = (v, p, m) => `<td${tem(v) && v === m ? ' class="min"' : ''}>${tem(v) ? f(v) : '-'}<small>${tem(p) ? sinal(p, 2) : '-'}</small></td>`;   // fechamento em cima, variação do dia embaixo
-      const linhas = escala !== '10d' ? '' : `<table class="num"><thead><tr><th>Dia</th><th>${d.ticker}</th><th>${nome}</th><th>Diferença</th></tr></thead><tbody>${
-        s.c.map((c, i) => i).slice(1).reverse().map(i => { const a = dia(acao, i), b = dia(idx, i), dif = tem(a) && tem(b) ? Math.round(a * 100) / 100 - Math.round(b * 100) / 100 : null;
-          return `<tr><td>${i === n - 1 ? 'Hoje' : i - (n - 1)}</td>${cel(s.c[i], a, minA)}${cel((s.indicePontos || [])[i], b, minI)}<td>${tem(dif) ? `<b style="color:${cor(dif)}">${sinal(dif, 2).replace('%', '')}</b>` : '-'}</td></tr>`; }).join('')}</tbody></table>
-        <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Hoje: último preço. Tarja vermelha: o fechamento mais baixo desses dias. Diferença: % de ${d.ticker} menos % do ${nome}.</p>`;
+      const eixo = [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
       cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, só preço</p>
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b></div>
@@ -393,7 +349,7 @@
           <text x="0" y="${Y(0) + 3.5}" fill="#8c99b0" font-size="10">0%</text>
           ${fim(fimI, yi, COR_INDICE)}${fim(fimA, ya, 'var(--azul)')}
           ${eixo.map(([i, r], k) => `<text x="${X(i)}" y="${H - 4}" fill="#8c99b0" font-size="10" text-anchor="${k ? i === n - 1 ? 'end' : 'middle' : 'start'}">${r}</text>`).join('')}
-        </svg>${linhas}</div>`;
+        </svg></div>`;
     }
     // bloco único das quedas e altas (pedido do usuário, 24/12/2026); os dois cartões escolhem o lado mostrado
     let lado = 'queda';
@@ -485,11 +441,10 @@
     aoCotarGrafico = desenhar;      // cotação viva: só a linha e a etiqueta do preço atual mudam
     aoMudarModo = () => {
       blocosIndice();
-      const b10 = el.querySelector('[data-e="10d"]');
-      if (b10) b10.hidden = modo !== 'simons' || !series['10d'];
       [['min', d.minimas], ['alta', d.maximas]].forEach(([k, M]) => { el.querySelector(`[data-e="${k}"]`).hidden = modo !== 'simons' || !M || !series['1a']; });
-      if (modo === 'simons' && series['10d']) trocar('10d');
-      else if (escala === '10d' || abaExtra) trocar('1a');
+      // o Quantitativo abre nas mínimas (pedido do usuário, 24/12/2026); sem os 12 meses, no 1M
+      if (modo === 'simons') trocar(d.minimas && series['1a'] ? 'min' : series['1m'] ? '1m' : escala);
+      else if (abaExtra) trocar('1a');
       else { comparar(); desenhar(); }
     };
   })($('grafico'));
