@@ -5,6 +5,8 @@ devolve None: a tela mostra "Dados indisponíveis" e nunca um número inventado.
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 import pandas as pd
 
 # Códigos das séries no SGS/BCB
@@ -75,9 +77,13 @@ def retornos_brasil(fim: pd.Timestamp, anos=(1, 3, 5)) -> dict[str, list[float |
     Em "periodos" vai o intervalo usado em cada conta, para conferir com outras fontes."""
     saida, periodos, falhas = {}, {}, []
     inicio_busca = fim - pd.DateOffset(years=max(anos)) - pd.Timedelta(days=40)
-    for nome, (codigo, tipo) in SGS.items():
+    # as 6 séries são pedidas juntas: uma por vez, o Banco Central levava de 5 a 18 s
+    with ThreadPoolExecutor(max_workers=len(SGS) + len(TAXA_ANO)) as fila:
+        series = {nome: fila.submit(buscar_sgs, codigo, inicio_busca, fim) for nome, (codigo, _) in SGS.items()}
+        hoje = {nome: fila.submit(buscar_sgs, codigo, fim - pd.Timedelta(days=20), fim) for nome, codigo in TAXA_ANO.items()}
+    for nome, (_, tipo) in SGS.items():
         try:
-            serie = buscar_sgs(codigo, inicio_busca, fim)
+            serie = series[nome].result()
             if tipo == "aniversario":
                 serie = mensal_de_aniversario(serie)
             if tipo == "diaria":
@@ -106,9 +112,9 @@ def retornos_brasil(fim: pd.Timestamp, anos=(1, 3, 5)) -> dict[str, list[float |
     saida["periodos"] = periodos
     saida["falhas"] = falhas
     taxas = {}
-    for nome, codigo in TAXA_ANO.items():
+    for nome in TAXA_ANO:
         try:
-            serie = buscar_sgs(codigo, fim - pd.Timedelta(days=20), fim)
+            serie = hoje[nome].result()
             taxas[nome] = float(serie.sort_index().iloc[-1]) if len(serie) else None
         except Exception:
             taxas[nome] = None
