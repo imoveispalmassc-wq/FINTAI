@@ -522,16 +522,8 @@
   "ADBE": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": 17.91,
+    "lpa_12m": 18.27,
     "trimestres": [
-      {
-        "fim": "28/11/2025",
-        "lpa": 4.44,
-        "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
-        "data": "15/01/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000003/"
-      },
       {
         "fim": "27/02/2026",
         "lpa": 4.6,
@@ -555,36 +547,35 @@
         "fonte": "SEC 10-Q (GAAP)",
         "data": "22/09/2026",
         "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000156/"
+      },
+      {
+        "fim": "27/11/2026",
+        "lpa": 4.8,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026, p. 5 (GAAP)",
+        "data": "09/12/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm"
       }
     ],
     "trimestres_gaap": 4,
-    "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
-    "data": "22/09/2026",
+    "fonte": "SEC 10-Q e 8-K Exhibit 99.1 (release do 4T FY2026), lucro por ação diluído (GAAP)",
+    "data": "09/12/2026",
     "atualizado": "24/12/2026",
-    "q4_calculado": 4.44,
-    "q4_release": null,
-    "q4_usado": 4.44,
-    "q4_fonte": null,
-    "q4_url": null,
-    "q4_fim": "28/11/2025",
+    "q4_calculado": 4.8,
+    "q4_release": 4.8,
+    "q4_usado": 4.8,
+    "q4_fonte": "Adobe, release do 4T FY2026 (09/12/2026), p. 5: três meses até 27/11/2026, diluted net income per share $4.80",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+    "q4_fim": "27/11/2026",
     "trimestre_ano_antes": {
-      "fim": "29/08/2025",
-      "lpa": 4.18,
+      "fim": "28/11/2025",
+      "lpa": 4.45,
       "tipo": "GAAP",
-      "fonte": "SEC 10-Q (GAAP)",
-      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000156/",
-      "data": "22/09/2026"
+      "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026, coluna 4T FY2025, p. 5 (GAAP)",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+      "data": "09/12/2026"
     },
     "trimestres_anteriores": [
-      {
-        "fim": "29/11/2024",
-        "lpa": 3.78,
-        "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP), 4º tri = 10-K - 9 meses",
-        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000003/",
-        "accn": "0000796343-26-000003",
-        "data": "15/01/2026"
-      },
       {
         "fim": "28/02/2025",
         "lpa": 4.14,
@@ -611,16 +602,18 @@
         "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000156/",
         "accn": "0000796343-26-000156",
         "data": "22/09/2026"
+      },
+      {
+        "fim": "28/11/2025",
+        "lpa": 4.45,
+        "tipo": "GAAP",
+        "fonte": "SEC 8-K Ex. 99.1, release 4T FY2026, coluna 4T FY2025, p. 5 (GAAP)",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+        "data": "09/12/2026",
+        "accn": "0000796343-26-000177"
       }
     ],
     "receita_trimestres": [
-      {
-        "fim": "29/08/2025",
-        "valor": 5988000000.0,
-        "form": "10-Q",
-        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000156/",
-        "data": "22/09/2026"
-      },
       {
         "fim": "28/11/2025",
         "valor": 6194000000.0,
@@ -649,12 +642,25 @@
         "form": "10-Q",
         "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000156/",
         "data": "22/09/2026"
+      },
+      {
+        "fim": "27/11/2026",
+        "valor": 6866000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+        "data": "09/12/2026"
       }
     ],
-    "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
-    "atualizado_em": "23/12 23:19",
-    "trimestre_ref": "3T26",
-    "trimestre_data": "ago/26"
+    "receita_fonte": "SEC 10-Q/10-K (Revenues) e 8-K Exhibit 99.1 (4T FY2026), receita total",
+    "atualizado_em": "24/12 11:47",
+    "trimestre_ref": "4T26",
+    "trimestre_data": "nov/26",
+    "soma_trimestres": 18.27,
+    "tem_descontinuadas": false,
+    "nota_ttm": "TTM = ano fiscal 2026 completo: LPA diluído GAAP de 18,27 no release (p. 5), igual à soma dos 4 trimestres. 10-K ainda não entregue.",
+    "last_updated": "24/12/2026 às 11:47",
+    "updated_by": "claude-chat (pedido do usuário 24/12)",
+    "source_date": "09/12/2026"
   },
   "ADI": {
     "status": "ok",
