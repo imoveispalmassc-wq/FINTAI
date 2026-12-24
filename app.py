@@ -1044,7 +1044,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 56, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
-LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Conservador": 87, "Crescimento": 88, "Quantitativo": 90}
+LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Crescimento": 88, "Conservador": 87, "Quantitativo": 90}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1139,12 +1139,12 @@ def mostrar_comparativo(linhas: list[dict]):
 
 
 def _tabela_estudo(linhas: list[dict]):
-    """Tabela da aba Estudo: ✓ passa, ✕ não passa, ? sem dado."""
+    """Tabela da aba Estudo: ✓ passa, ✕ não passa, ? sem dado, – não avaliado (parou antes)."""
     df = pd.DataFrame(linhas)
     alerta = df.pop("_alerta")
     df.index = df["Ticker"]
     df = df.rename_axis(None)
-    marcas, cores = {1: "✓", 0: "✕", -1: "?"}, {1: "color: #34d399; font-weight: 700", 0: "color: #8c99b0", -1: "color: #8c99b0"}
+    marcas, cores = {1: "✓", 0: "✕", -1: "?", -2: "–"}, {1: "color: #34d399; font-weight: 700", **dict.fromkeys((0, -1, -2), "color: #8c99b0")}
     modulos = list(tela.estudo.MODULOS)
     tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"]).format("{} de 3", subset=["Passa em"])
               .format(marcas.get, subset=modulos).map(cores.get, subset=modulos))
@@ -1155,28 +1155,29 @@ def _tabela_estudo(linhas: list[dict]):
 
 @st.fragment
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
-    """Aba Estudo: em quantos dos 3 módulos cada ação da lista passa (tela/estudo.py). Só fatos; nunca sinal."""
+    """Aba Estudo: até que etapa do funil cada ação da lista chega (tela/estudo.py). Só fatos; nunca sinal."""
     if not estudos:
         st.caption("Dados indisponíveis")
         return
     estudos = tela.estudo.ordenar(estudos)
     nos_tres = sum(a["passa"] == 3 for _, a in estudos)
-    st.markdown(f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nos três módulos")
+    st.markdown(f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nas três etapas")
+    st.caption("1º Crescimento → 2º Conservador → 3º Quantitativo. Quem não passa numa etapa para nela.")
     tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
     colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
     _tabela_que_abre(tabela, colunas, "estudo")
-    st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou)"
+    st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
                + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
-        st.markdown("- **Conservador:** preço na Faixa inferior.\n"
-                    "- **Crescimento:** PEG abaixo de 1 ou, sem PEG, lucro e receita do trimestre maiores que um ano antes.\n"
-                    "- **Quantitativo:** queda desde o topo igual ou maior que a típica da ação e 1 mês igual ou melhor que o índice.")
+        st.markdown("1. **Crescimento:** PEG abaixo de 1 ou, sem PEG, lucro e receita do trimestre maiores que um ano antes.\n"
+                    "2. **Conservador:** preço na Faixa inferior.\n"
+                    "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.")
     st.markdown("**Motivo por ação**")
     for titulo, texto in tela.estudo.motivos(estudos):
         with st.expander(titulo):
             st.markdown(texto)
-    st.caption("Filtro para escolher o que estudar. Passar nos três não indica que o preço vai subir.")
+    st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
 
 def resumo(tickers: list[str]):

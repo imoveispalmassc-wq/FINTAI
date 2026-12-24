@@ -1,4 +1,7 @@
-"""Estudo dos 3 módulos (24/12/2026, pedido do usuário): em quantos dos 3 critérios cada ação passa, e por quê.
+"""Estudo dos 3 módulos (24/12/2026, pedido do usuário): até que etapa cada ação chega, e por quê.
+
+É um funil, nesta ordem: Crescimento (o lucro), Conservador (o preço) e Quantitativo (a queda). Quem não passa numa etapa para nela, e
+as seguintes nem são avaliadas: queda nunca é olhada antes do lucro.
 
 Só lê o pacote que a tela já tem (nenhuma busca, nenhuma conta de lucro nova). Filtro de estudo, nunca sinal: cada critério é
 True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA conta como passou.
@@ -10,7 +13,7 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   pregão fechado."""
 from __future__ import annotations
 
-MODULOS = ("Conservador", "Crescimento", "Quantitativo")
+MODULOS = ("Crescimento", "Conservador", "Quantitativo")
 
 
 def _f(v: float, casas: int = 2, sinal: bool = False) -> str:
@@ -62,23 +65,28 @@ def quantitativo(p: dict) -> tuple[bool | None, str]:
 
 
 def avaliar(p: dict) -> dict:
-    """{"passa": n, "criterios": [{"modulo", "passa", "motivo"}], "alerta": título do selo de fundamentos ou None}."""
-    criterios = [{"modulo": m, "passa": r[0], "motivo": r[1]}
-                 for m, r in zip(MODULOS, (conservador(p), crescimento(p), quantitativo(p)))]
+    """{"passa": etapas passadas em sequência, "criterios": [{"modulo", "avaliado", "passa", "motivo"}], "alerta": título do selo de
+    fundamentos ou None}. Sem dado também para o funil."""
+    criterios, parou = [], None
+    for modulo, regra in zip(MODULOS, (crescimento, conservador, quantitativo)):
+        passa, motivo = regra(p) if parou is None else (None, f"parou no {parou}")
+        criterios.append({"modulo": modulo, "avaliado": parou is None, "passa": passa, "motivo": motivo})
+        if parou is None and passa is not True:
+            parou = modulo
     selo = p.get("seloFundamentos") or {}
     alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
     return {"passa": sum(c["passa"] is True for c in criterios), "criterios": criterios, "alerta": alerta}
 
 
 def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
-    """Das que passam em mais módulos para as que passam em menos."""
-    return sorted(avaliados, key=lambda x: -x[1]["passa"])
+    """Das que chegam mais longe para as que param antes; na mesma etapa, "sem dado" por último."""
+    return sorted(avaliados, key=lambda x: (-x[1]["passa"], any(c["avaliado"] and c["passa"] is None for c in x[1]["criterios"])))
 
 
 def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
-    """1 = passa, 0 = não passa, -1 = sem dado (números, para a coluna ordenar; a tela troca por ✓, ✕ e ?)."""
+    """1 = passa, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
     return [{"Ticker": t, "Passa em": a["passa"], "_alerta": bool(a["alerta"]),
-             **{c["modulo"]: -1 if c["passa"] is None else int(c["passa"]) for c in a["criterios"]}} for t, a in avaliados]
+             **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else int(c["passa"]) for c in a["criterios"]}} for t, a in avaliados]
 
 
 def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
@@ -86,7 +94,7 @@ def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
     marca = {True: ":material/check_circle: **Passa**", False: ":material/cancel: Não passa", None: ":material/help: Sem dado"}
     saida = []
     for ticker, a in avaliados:
-        linhas = [f"- {marca[c['passa']]} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
+        linhas = [f"- {marca[c['passa']] if c['avaliado'] else ':material/remove: Não avaliado'} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
         titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
         saida.append((titulo, "\n".join(linhas).replace("$", "\\$")))
     return saida

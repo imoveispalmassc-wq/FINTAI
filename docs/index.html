@@ -488,8 +488,8 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
   <div class="modo-linha">
     <h2 class="visao-t">Visão geral</h2>
     <div class="modos" role="group" aria-label="Modo de análise">
-      <button data-modo="graham" aria-pressed="true">CONSERVADOR</button>
-      <button data-modo="lynch" aria-pressed="false">CRESCIMENTO</button>
+      <button data-modo="lynch" aria-pressed="true">CRESCIMENTO</button>
+      <button data-modo="graham" aria-pressed="false">CONSERVADOR</button>
       <button data-modo="simons" aria-pressed="false">QUANTITATIVO</button>
     </div>
     <div class="nota modo-aviso" id="modo-aviso" hidden></div>
@@ -903,9 +903,9 @@ function montar(root, d) {
     io.observe(sentinela);
     limpar.push(() => io.disconnect());
   }
-  let modo = 'graham';
-  try { modo = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
-  if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'graham';
+  let modo = 'lynch';     // ordem do usuário (24/12/2026): Crescimento, Conservador, Quantitativo
+  try { modo = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
+  if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'lynch';
   /* Aba Crescimento (24/12/2026, pedido do usuário, caso SNDK): abre também sem PEG, com o motivo dentro da aba. Só fica
      desabilitada sem P/L e sem LPA (ex.: ETF). Modo salvo "lynch" cai no Conservador SÓ nesta tela - não grava.
      A 2ª metade (tela/detalhe_fundo.js) aplica a mesma regra com o mesmo dado. */
@@ -2446,9 +2446,9 @@ function montar(root, d) {
     // Indicadores: sem os cards que a grade do Crescimento já mostra (P/L atual e LPA 12 meses)
     root.querySelectorAll('[data-dup-crescimento]').forEach(c => { c.style.display = modo === 'lynch' ? 'none' : ''; });
   }
-  let modoInicial = 'graham';
-  try { modoInicial = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
-  if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'graham';
+  let modoInicial = 'lynch';
+  try { modoInicial = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
+  if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'lynch';
   // mesma regra da 1ª metade (tela/detalhe.js): a aba Crescimento só fecha sem P/L e sem LPA
   const temNum = x => x !== null && x !== undefined;
   if (modoInicial === 'lynch' && !temNum(d.pl) && !temNum(d.lpa)) modoInicial = 'graham';
