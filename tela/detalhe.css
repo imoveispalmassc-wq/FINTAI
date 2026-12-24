@@ -100,13 +100,13 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice td small { display: block; margin-top: 1px; color: var(--suave); font-size: 11px; }
 .comp-indice th:nth-child(2), .comp-indice td:nth-child(2), .comp-indice th:nth-child(3), .comp-indice td:nth-child(3) { padding-right: 10px; }
 .comp-indice td.min { background: #f06a6a2e; box-shadow: inset -3px 0 0 var(--vermelho); }
-.comp-indice .tarja { margin: 10px 0 0; padding: 8px 12px; border-radius: 6px; background: #f06a6a2e; box-shadow: inset 3px 0 0 var(--vermelho); font-size: 12px; line-height: 1.5; }
-.comp-indice .tarja b { display: block; }
 .tarjas { margin-top: 12px; font-size: 13px; }
 .tarjas small { color: var(--suave); font-size: 11.5px; }
-.tarjas div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 6px; }
-.tarjas span { padding: 7px 10px; border: 1px solid var(--borda); border-radius: 6px; color: var(--suave); font-size: 11.5px; }
-.tarjas .acesa { color: var(--texto); background: #f06a6a2e; border-color: transparent; box-shadow: inset 3px 0 0 var(--vermelho); }
+.tarjas ul { list-style: none; margin: 8px 0 6px; padding: 0; display: grid; gap: 8px; }
+.tarjas li { display: flex; gap: 10px; }
+.tarjas li b, .tarjas li small { display: block; }
+.tarjas .sim { color: var(--verde); font-weight: 700; }
+.tarjas .nao { color: var(--suave); font-weight: 700; }
 #grafico [hidden] { display: none; }
 .quedas-indice h4 { margin: 18px 0 0; font-size: 13px; }
 .quedas-indice .q-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
@@ -116,12 +116,8 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .quedas-indice .q-lados b { font-size: 20px; }
 .quedas-indice .q-lados span { display: block; margin-top: 4px; color: var(--suave); font-size: 12px; line-height: 1.5; }
 .quedas-indice .q-lados strong { color: var(--texto); }
-.quedas-indice .q-anos { display: flex; gap: 6px; margin-top: 10px; }
-.quedas-indice .q-anos button { flex: 1; padding: 7px 4px; text-align: center; border: 1px solid var(--borda); border-radius: 9px; }
-.quedas-indice .q-anos span { display: block; color: var(--suave); font-size: 11px; }
-.quedas-indice .q-anos b { display: block; font-size: 14px; line-height: 1.4; }
-.quedas-indice .q-anos button[aria-pressed="true"] { border-color: var(--azul); background: #5b8def1a; }
 .quedas-indice th:last-child, .quedas-indice td:last-child { padding-right: 0 !important; }
+.quedas-indice td.min, .quedas-indice td.min:last-child { padding-right: 10px !important; }
 .quedas-indice summary { padding: 10px 0; color: var(--azul); font-size: 12.5px; cursor: pointer; }
 .quedas-indice details table { margin-top: 0; }
 .comp-indice th:first-child, .comp-indice td:first-child { text-align: left; }

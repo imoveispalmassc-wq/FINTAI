@@ -270,24 +270,24 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    O último ponto de Hoje/1S/1M é o preço do card; pregão encerrado usa o fechamento OFICIAL do índice, nunca o último de 5 min
    (sem o leilão: Ibovespa de 23/12/2026 saía 166.430 em vez de 166.987).
 
-5. Bloco "Quedas e altas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`), abaixo do comparativo:
-   pregões FECHADOS em que a ação foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do
-   dia somado de volta), por ano (atual + 4; ano que a ação não pegou desde o começo fica fora). Os dois lados à vista; tocar
-   num deles ou num ano mostra as datas daquele ano (fechadas por padrão, itens 5 e 6), com o fechamento dos dois (índice em pontos), e "O que veio depois" (5 e 20 pregões)
-   sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
-6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmo módulo e critérios do item 5): dias por
-   ano, média simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado, datas e
-   médias de cada ano. Ordem da aba: preço e classificação, comparativo, item 5, item 6, item 7 (o quadro do dia seguinte e o
-   "Movimento curto" saíram em 23/12/2026, a pedido do usuário).
-7. Bloco "Queda desde o topo" (23/12/2026, pedido do usuário, mesmo módulo): distância de hoje até o maior FECHAMENTO de 52
-   semanas, ação e índice, e a maior queda do topo ao fundo dentro de cada ano (atual + 4), com as datas e os pregões que a
-   ação levou do fundo até fechar de novo naquele topo ("Ainda não" se não voltou). Só preço, sem somar proventos.
-8. Tarjas (24/12/2026, pedido do usuário, `tela.quedas_indice.tarjas`), todas do último pregão FECHADO, acesas em vermelho no bloco
-   delas e resumidas no topo ("Tarjas: N de 4"): (a) fechamento na mínima de 10 pregões; (b) queda desde o topo de 52 semanas ≥
-   mediana da maior queda dos últimos 4 anos fechados (menos de 3 anos: 30%) E 20 pontos ou mais pior que a do índice; (c) 4 pontos ou
-   mais pior que o índice no dia; (d) índice caindo 1% ou mais. (a) e (b) são o critério do Quantitativo no Estudo; (c) e (d) só
-   informam. Sem 1 ano de pregões: sem tarjas. Teste em 187 ações, 2009-2026: 58% venceram o índice em 12 meses (dia qualquer: 52%), diferença
-   dentro da margem de erro: é filtro de estudo, nunca sinal.
+   **Só os últimos 12 meses** (24/12/2026, pedido do usuário): itens 5 a 8 usam o mês atual + os 11 anteriores; nada de anos antigos.
+
+5. Bloco "Quedas e altas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`): pregões FECHADOS em que a ação
+   foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do dia somado de volta). Os dois lados à vista;
+   tocar num deles mostra as datas (fechadas por padrão, itens 5 e 6), com o fechamento dos dois (índice em pontos), e "O que veio
+   depois" (5 e 20 pregões) sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
+6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmos critérios do item 5): número de dias, média
+   simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado. Ordem da aba: preço e
+   classificação, comparativo, item 5 (com o item 8 dentro), item 6, item 7.
+7. Bloco "Queda desde o topo" (23/12/2026, pedido do usuário): distância de hoje até o maior FECHAMENTO de 52 semanas, ação e índice.
+8. Quadro "Média das mínimas de 12 meses" (24/12/2026, regra do usuário, `media_das_minimas`; substitui as 4 tarjas; fica dentro do bloco das quedas de 4%): em cada mês, o menor
+   fechamento da ação entre os dias 4 pontos ou mais piores que o índice (mês sem nenhum: 3, depois 2, depois 1; sem nenhum, o menor
+   fechamento do mês) e o do índice entre os dias de queda de 1% ou mais (sem nenhum, o menor do mês). Sempre 12 números; a média é
+   simples. Tarja em cada mínima, na tabela; o gráfico
+   (0% = a média de cada um, um ponto por mínima) fica na aba "Mín." do gráfico do topo, só no Quantitativo. Critério do Quantitativo no Estudo: ação E índice
+   abaixo da própria média no último pregão fechado. Menos de 12 meses de pregões: sem o bloco. Teste em 188 ações, 2023-2026, só com o
+   que se sabia em cada dia: venceu o índice em 61% (3 meses), 55% (6) e 56% (12), contra 49%, 48% e 46% de um dia qualquer; poucos
+   períodos de queda na amostra. É filtro de estudo, nunca sinal.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".
@@ -475,8 +475,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (só com 2+ tickers; não é um 4º modo da ação): tabela com ✓/✕/? por
   módulo, das que passam em mais para menos, e o motivo por ação embaixo. Diz em quantos dos 3 critérios
   cada ação passa e o motivo. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
-  maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = as duas
-  primeiras tarjas do item 8 da seção 3.4. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
+  maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
+  índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via

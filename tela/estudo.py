@@ -6,9 +6,8 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
 - Conservador: preço na Faixa inferior (até 0,70 × âncora de 1 ano).
 - Crescimento: com PEG oficial, PEG < 1. Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
-- Quantitativo: as duas tarjas que contam, no último pregão fechado (`tela.quedas_indice.tarjas`): fechamento na mínima de 10 pregões E
-  queda desde o topo de 52 semanas igual ou maior que a mediana da maior queda dos últimos 4 anos fechados (com menos de 3 anos: 30%)
-  e pelo menos 20 pontos pior que a do índice."""
+- Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_das_minimas`), no último
+  pregão fechado."""
 from __future__ import annotations
 
 MODULOS = ("Conservador", "Crescimento", "Quantitativo")
@@ -53,15 +52,13 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
 
 
 def quantitativo(p: dict) -> tuple[bool | None, str]:
-    t, nome = p.get("tarjas"), p.get("indiceGrafico") or "índice"
-    if not t:
-        return None, "sem 1 ano de pregões ou sem o índice para comparar"
-    q, m = t["topo"], t["minima"]
-    pedida = f"queda típica {_f(q['limite'], 1)}%" if q["tipica"] else f"ação nova: mínimo {_f(q['limite'], 1)}%"
-    lado = "pior" if q["dif"] < 0 else "melhor"
-    return (q["acesa"] and m["acesa"],
-            f"no fechamento de {t['data']}, {'' if m['acesa'] else 'fora d'}{'na' if m['acesa'] else 'a'} mínima de 10 pregões; "
-            f"{_f(q['acao'], 1)}% desde o topo ({pedida}), {_f(abs(q['dif']), 1)} pontos {lado} que o {nome} (mínimo 20 pior)")
+    m, nome = p.get("minimas"), p.get("indiceGrafico") or "índice"
+    if not m:
+        return None, "sem 12 meses de pregões ou sem o índice para comparar"
+    def lado(x):
+        return f"{_f(abs(x['dist']), 1)}% {'abaixo' if x['abaixo'] else 'acima'} ({_f(x['hoje'])} x {_f(x['media'])})"
+    return m["fecha"], (f"média das mínimas de 12 meses, no fechamento de {m['data']}: ação {lado(m['acao'])}; "
+                        f"{nome} {lado(m['indice'])}; precisa dos dois abaixo")
 
 
 def avaliar(p: dict) -> dict:
