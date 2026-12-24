@@ -125,7 +125,8 @@ def lucro_12m_cvm(fixos: dict | None, hist, hoje) -> dict | None:
 def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None = None) -> list[dict]:
     """Valor extraordinário que a empresa informa dentro do lucro oficial (24/12/2026, UGPA3): só avisa, não muda número nenhum.
     `utils/avisos_lucro.json`, conferido à mão, com fonte, link oficial e página; faltou um, não aparece. Sai sozinho quando o
-    trimestre deixa os 4 do lucro de 12 meses."""
+    trimestre deixa os 4 do lucro de 12 meses. Valor somado de vários trimestres: `trimestre` é o mais antigo da soma; a
+    parte que sobra fica em outro aviso com `depois_de` = esse mesmo trimestre, que só aparece quando ele sai."""
     if tabela is None:
         try:
             tabela = json.loads((Path(__file__).parent.parent / "utils" / "avisos_lucro.json").read_text(encoding="utf-8"))
@@ -134,7 +135,7 @@ def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None =
     fins = {t.get("fim") for t in (lpa_sec or {}).get("trimestres") or []}
     oficial = ("https://www.rad.cvm.gov.br/", "https://www.sec.gov/")
     return [{k: a[k] for k in ("texto", "fonte", "link", "pagina")} for a in tabela.get((ticker or "").upper().removesuffix(".SA"), [])
-            if a.get("trimestre") in fins and a.get("texto") and a.get("fonte") and a.get("pagina") and (a.get("link") or "").startswith(oficial)]
+            if a.get("trimestre") in fins and a.get("depois_de") not in fins and a.get("texto") and a.get("fonte") and a.get("pagina") and (a.get("link") or "").startswith(oficial)]
 
 
 def _dia(txt):
