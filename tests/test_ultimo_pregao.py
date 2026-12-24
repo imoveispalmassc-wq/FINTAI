@@ -175,6 +175,19 @@ def test_comparativo_crescimento_ao_ano_e_o_mesmo_do_modo_crescimento():
     assert "Lucro a.a. %" not in tab([linha("VALE3.SA", None), linha("PETR4.SA", None)]).data
 
 
+def test_comparativo_numero_de_acoes_e_o_mesmo_dos_indicadores():
+    f, q = _carregar_funcao("_acoes_comparativo"), _carregar_funcao("_quantidade")
+    assert f({"acoes": 100, "dadosFixos": {"status": "ok", "acoesTotal": 200}}) == 100
+    assert f({"acoes": None, "dadosFixos": {"status": "ok", "acoesTotal": 200}}) == 200
+    assert f({"acoes": None, "dadosFixos": {"status": "nao_encontrado"}}) is None and f({}) is None
+    assert [q(v) for v in (1.2e12, 5.57e9, 148.5e6, 950000)] == ["1,20 tri", "5,57 bi", "148,50 mi", "950.000"]
+    tab = _carregar_funcao("_tabela_comparativo")
+    tab.__globals__.update(pd=pd, _quantidade=q)
+    t = tab([{"Ticker": "MU", "Nº de ações": 1.12e9}, {"Ticker": "X", "Nº de ações": None}])
+    assert t.data["Nº de ações"].iloc[0] == 1.12e9 and "1,12 bi" in t.to_html()      # número por baixo: ordena certo
+    assert "Nº de ações" not in tab([{"Ticker": "X", "Nº de ações": None}]).data
+
+
 def test_toque_no_ticker_do_comparativo():
     f = _carregar_funcao("_ticker_tocado")
     tickers = ["NVDA", "PETR4.SA"]

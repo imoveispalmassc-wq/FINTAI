@@ -1027,9 +1027,28 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
     return f"{'Pré' if a['tipo'] == 'pre' else 'After'} {numero(a['preco'])} ({numero(a['variacao'], '+')}%)"
 
 
+# largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
+LARGURA_COLUNA = {"Preço": 62, "Faixa inferior até": 78, "Faixa superior acima de": 82, "P/L": 56, "Lucro a.a. %": 86, "Nº de ações": 88,
+                  "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
+
+
 def _crescimento_comparativo(p: dict) -> float | None:
     """O mesmo "Crescimento ao ano" do lucro por ação do modo Crescimento (LPA anual oficial), nunca recalculado."""
     return ((p.get("lynch") or {}).get("pegRealizado") or {}).get("crescimento")
+
+
+def _acoes_comparativo(p: dict) -> float | None:
+    """O mesmo número do card "Ações em circulação" dos Indicadores: o do LPA contábil ou, sem ele, o da fonte oficial."""
+    fixos = p.get("dadosFixos") or {}
+    return p["acoes"] if p.get("acoes") is not None else fixos.get("acoesTotal") if fixos.get("status") == "ok" else None
+
+
+def _quantidade(v: float) -> str:
+    """5570000000 -> "5,57 bi", como o `qtd()` da tela."""
+    for limite, sufixo in ((1e12, " tri"), (1e9, " bi"), (1e6, " mi")):
+        if abs(v) >= limite:
+            return f"{v / limite:.2f}".replace(".", ",") + sufixo
+    return f"{v:,.0f}".replace(",", ".")
 
 
 def _tabela_comparativo(linhas: list[dict]):
@@ -1044,11 +1063,17 @@ def _tabela_comparativo(linhas: list[dict]):
         else:
             df = df.drop(columns=coluna)   # só B3 na lista: a coluna não aparece vazia
     if "Lucro a.a. %" in df and df["Lucro a.a. %"].isna().all():
-        df = df.drop(columns="Lucro a.a. %")   # nenhuma ação com histórico anual oficial (ex.: só B3)
+        df = df.drop(columns="Lucro a.a. %")   # nenhuma ação da lista com histórico anual oficial
+    if "Nº de ações" in df:
+        df["Nº de ações"] = pd.to_numeric(df["Nº de ações"])
+        if df["Nº de ações"].isna().all():
+            df = df.drop(columns="Nº de ações")
     df = df.drop(columns="_variacao_fora", errors="ignore").rename_axis(None)
     df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
     tabela = df.style.format(precision=2, na_rep="—")
     tabela = tabela.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
+    if "Nº de ações" in df:
+        tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
     return tabela
@@ -1073,10 +1098,14 @@ def mostrar_comparativo(linhas: list[dict]):
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
     # título comprido deixava a coluna com o dobro da largura do valor: aqui ele é curto e o nome inteiro fica na ajuda
     for coluna, titulo in (("Faixa inferior até", "Inferior até"), ("Faixa superior acima de", "Superior de")):
-        colunas[coluna] = st.column_config.Column(titulo, help=coluna, alignment="center")
+        colunas[coluna] = st.column_config.Column(titulo, help=coluna, width=LARGURA_COLUNA[coluna], alignment="center")
     colunas["Lucro a.a. %"] = st.column_config.Column(
-        help="Crescimento ao ano do lucro por ação, nos anos fiscais oficiais (SEC): o mesmo do modo Crescimento. "
-             "Período e avisos ficam lá.", alignment="center")
+        help="Crescimento ao ano do lucro por ação, nos anos fiscais oficiais (SEC ou CVM): o mesmo do modo Crescimento. "
+             "Período e avisos ficam lá.", width=LARGURA_COLUNA["Lucro a.a. %"], alignment="center")
+    colunas["Nº de ações"] = st.column_config.Column(
+        help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
+    for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
+        colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
     tickers = list(tabela.data.index)
 
     def tocou():
@@ -1105,7 +1134,8 @@ def resumo(tickers: list[str]):
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"), "Zona": decisao["zona"],
                 "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
-                "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
+                "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
+                "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
         except Exception as e:

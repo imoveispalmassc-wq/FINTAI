@@ -437,15 +437,16 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 5.2 Comparativo (`resumo()` em `app.py`)
 - Usa EXATAMENTE a mesma regra de Faixa da tela de detalhe: `conservadorFaixa` (âncora de 1 ano)
   quando existe; senão, Faixa de 52 semanas. Mesmos limites nas colunas de limite e na Zona.
-- Colunas: Ticker, Preço, Zona, Faixa inferior até, Faixa superior acima de, P/L, Lucro a.a. %, DY %, Ret. 1a/3a/5a %.
+- Colunas: Ticker, Preço, Zona, Faixa inferior até, Faixa superior acima de, P/L, Lucro a.a. %, Nº de ações, DY %, Ret. 1a/3a/5a %.
   "Lucro a.a. %" = o "Crescimento ao ano" do modo Crescimento (`pegRealizado`, LPA anual oficial), nunca recalculado; some se ninguém tem.
+  "Nº de ações" = o mesmo de "Ações em circulação" dos Indicadores.
   "Fora do pregão" (depois de Preço) só existe quando algum ticker tem pré-mercado ou after.
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
   Menus e botões do Streamlit (só em inglês) são traduzidos em `tela/menu_portugues.js`.
   O menu da coluna mostra só as 2 ordenações (CSS em `app.py`).
-  Colunas na largura do conteúdo: na tela, as duas de Faixa têm título curto ("Inferior até" / "Superior de", nome
+  Colunas na largura do conteúdo (numéricas com px fixo em `LARGURA_COLUNA`): na tela, as duas de Faixa têm título curto ("Inferior até" / "Superior de", nome
   inteiro na ajuda) e o ticker da B3 aparece sem ".SA".
   Nunca usar "Oportunidade até" / "Cara acima de" como nome de coluna.
   Não existe coluna "Estado".
