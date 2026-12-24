@@ -194,7 +194,32 @@ def contabil_12m(ticker: str | None, lpa_yahoo: float | None, tabela: dict | Non
     return float(c["lpa_12m"]), c.get("fonte") or "SEC 10-Q/10-K, lucro por ação diluído (GAAP)", c
 
 
-def acoes_oficiais(info: dict, lpa_sec: dict | None, ticker: str | None = None) -> tuple[float | None, str]:
+def _acoes_eua(info: dict, lpa_sec: dict | None, fixos: dict | None) -> tuple[float | None, str]:
+    """EUA: total de TODAS as classes. O `sharesOutstanding` do Yahoo traz só a classe do ticker (24/12/2026: DELL 305,58 mi
+    de ~630 mi; também GOOGL, META, NKE, V...); o total dele é o `impliedSharesOutstanding` (valor de mercado ÷ preço).
+
+    1. SEC (dados fixos), se bater com o total do Yahoo em até 10%; 2. sem o Yahoo, SEC se for coerente com o próprio
+    lucro (lucro total ÷ LPA); 3. total do Yahoo."""
+    sec = (fixos or {}).get("acoes_total") if (fixos or {}).get("status") == "ok" else None
+    total = info.get("impliedSharesOutstanding") or info.get("sharesOutstanding")
+    if sec and total:
+        return (float(sec), "SEC") if abs(sec / total - 1) <= 0.10 else (total, "Yahoo")
+    if sec:
+        lucro, lpa = fixos.get("lucro_12m"), (lpa_sec or {}).get("lpa_12m") if (lpa_sec or {}).get("status") == "ok" else None
+        coerente = not lucro or not lpa or 0.6 <= sec / (lucro / lpa) <= 1.6
+        return (float(sec), "SEC") if coerente else (None, "SEC: quantidade de ações incoerente com o lucro")
+    return total, "Yahoo"
+
+
+def _sem_acoes_reprovadas(ticker: str, fixos: dict | None, usadas: float | None) -> dict | None:
+    """EUA: se a quantidade da SEC foi reprovada em `_acoes_eua`, ela também não serve para o P/VP e o LPA do card."""
+    if ticker.upper().endswith(".SA") or not (fixos or {}).get("acoes_total") or fixos["acoes_total"] == usadas:
+        return fixos
+    return {**fixos, "acoes_total": None}
+
+
+def acoes_oficiais(info: dict, lpa_sec: dict | None, ticker: str | None = None,
+                   fixos: dict | None = None) -> tuple[float | None, str]:
     """Número de ações para lucro total = LPA × ações. O contábil do robô traz o número usado no próprio LPA
     (ex.: PETR4 ON+PN oficial do 6-K/ITR, 12,89 bi) - esse ganha do Yahoo, que para a PETR4 devolve só a PN
     (5,45 bi) e deixava o lucro total 2,4x menor que o oficial (issue #25).
@@ -205,10 +230,12 @@ def acoes_oficiais(info: dict, lpa_sec: dict | None, ticker: str | None = None) 
         return float(lpa_sec["acoes"]), lpa_sec.get("fonte_acoes") or "mesmo número de ações do LPA contábil"
     if ticker and _df.tem_usd(ticker):
         return None, "LPA em US$, cotação em R$ - sem conversão cambial"
+    if ticker and not ticker.upper().endswith(".SA"):
+        return _acoes_eua(info, lpa_sec, fixos)
     return info.get("sharesOutstanding") or info.get("impliedSharesOutstanding"), "Yahoo"
 
 
-def fundamentos(d: dict, r: Resultado, ticker: str | None = None) -> dict:
+def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: dict | None = None) -> dict:
     """Indicadores fundamentalistas, calculados uma única vez."""
     info, hist, lpa_tri = d["info"], _sem_fuso(d["hist"]), d["lpa_tri"]
     preco, fim = r.preco_atual, r.data_ultimo
@@ -217,7 +244,7 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None) -> dict:
         lpa_sec = base_acoes.na_base_de_hoje(lpa_sec, lpa_sec.get("data"), base_acoes.desdobramentos_do_preco(hist))
         lpa, lpa_fonte = float(lpa_sec["lpa_12m"]), lpa_sec.get("fonte") or lpa_fonte
     pl = preco / lpa if lpa and lpa > 0 else None       # sempre preço ÷ LPA, para as contas baterem
-    acoes, acoes_fonte = acoes_oficiais(info, lpa_sec, ticker)
+    acoes, acoes_fonte = acoes_oficiais(info, lpa_sec, ticker, dados_fixos)
     splits = hist["Stock Splits"] if "Stock Splits" in hist else None
     pl_medio, metodo = pl_medio_12m(r.fechamentos_1a, lpa_tri, lpa, splits)
     preco_medio = float(r.fechamentos_1a.mean()) if len(r.fechamentos_1a) else None
@@ -431,9 +458,10 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     cod = info.get("currency") or ("BRL" if ticker.endswith(".SA") else "USD")
     moeda = SIMBOLO.get(cod, cod)
     curto = ticker[:-3] if ticker.endswith(".SA") else ticker
-    f = fundamentos(d, r, ticker)
     if not ticker.upper().endswith(".SA"):
         dados_fixos = base_acoes.fixos_na_base_de_hoje(dados_fixos, base_acoes.desdobramentos_do_preco(hist))
+    f = fundamentos(d, r, ticker, dados_fixos)
+    dados_fixos = _sem_acoes_reprovadas(ticker, dados_fixos, f["acoes"])
 
     bt5, btmax = _backtest(hist, 5, curto), _backtest(hist, None, curto)
     quebrou, motivo = fundamento_quebrou(f["lucros"], f["dl_ebitda"])

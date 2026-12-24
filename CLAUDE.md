@@ -339,7 +339,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   classe do ticker, na quantidade ATUAL de ações. Desdobramento só com duas provas (dois documentos seguidos + evento do
   Yahoo); documentos que se contradizem tiram o ano e os anteriores; o último ano precisa bater com o ITR seguinte.
   Unit/BDR não entram. Desdobramento depois de gravado: a tela esconde a série até o robô regravar.
-- Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria.
+- Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria. EUA (24/12/2026, caso DELL): total de TODAS as classes,
+  da SEC; o `sharesOutstanding` do Yahoo é só a classe do ticker, nunca usar sozinho (`tela.dados._acoes_eua`).
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;
   `VPA = patrimonio / acoes`; `P/VP = cotação / VPA`; `ROE = lucro_12m / patrimonio`;
