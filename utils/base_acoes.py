@@ -194,3 +194,43 @@ def fixos_na_base_de_hoje(fixos: dict | None, splits: list[tuple[dt.date, float]
     if fator_div != 1 and fixos.get("dividendo_12m") is not None:
         novo["dividendo_12m"] = round(fixos["dividendo_12m"] / fator_div, 6)
     return novo
+
+
+# ------------------------------------------------------------ calendário e empresa sucessora na SEC (auditoria, 24/12/2026)
+# Costco e PepsiCo têm 3 trimestres de 12 semanas e um de 16 (17 no ano de 53 semanas): os 9 meses somam ~251 dias e o fim do
+# 4º tri fica ~112 dias depois do 3º. Um trimestre faltando daria mais de 160 dias, então a folga não esconde buraco.
+NOVE_MESES = (245, 285)
+ENTRE_TRIMESTRES = (80, 125)
+
+# Empresa que passou a entregar balanço por outro cadastro na SEC: {CIK atual: CIK anterior}. Só com a sucessão declarada em 8-K12B.
+# ExxonMobil Holdings Corp (2115436) sucedeu a Exxon Mobil Corp (34088): 8-K12B de 01/07/2026, accession 0001193125-26-291990.
+CIK_ANTERIOR = {"0002115436": "0000034088"}
+
+
+def consecutivos(fins: list[dt.date]) -> bool:
+    return all(ENTRE_TRIMESTRES[0] <= (b - a).days <= ENTRE_TRIMESTRES[1] for a, b in zip(fins, fins[1:]))
+
+
+def cik_do_documento(cik: str, accn: str) -> str:
+    """Cadastro em que o documento está guardado: o anterior, quando foi ele que entregou (início do número do documento)."""
+    antigo = CIK_ANTERIOR.get(f"{int(cik):010d}")
+    return antigo if antigo and str(accn).replace("-", "")[:10] == antigo else cik
+
+
+def juntar_fatos(atual: dict, anterior: dict) -> dict:
+    """Fatos (companyfacts) da empresa atual somados aos do cadastro anterior; nenhum valor é alterado."""
+    junto = {**atual, "facts": {}}
+    for origem in (anterior, atual):
+        for grupo, tags in (origem.get("facts") or {}).items():
+            for tag, corpo in tags.items():
+                destino = junto["facts"].setdefault(grupo, {}).setdefault(tag, {**corpo, "units": {}})
+                for unidade, lista in (corpo.get("units") or {}).items():
+                    destino["units"][unidade] = destino["units"].get(unidade, []) + list(lista)
+    return junto
+
+
+def fatos_da_empresa(cik: str, buscar) -> dict:
+    """`buscar(cik)` devolve o companyfacts. Com cadastro anterior, junta os dois; se o anterior falhar, o erro sobe (a rodada mantém o
+    que já estava gravado) em vez de calcular com histórico pela metade."""
+    antigo = CIK_ANTERIOR.get(f"{int(cik):010d}")
+    return juntar_fatos(buscar(cik), buscar(antigo)) if antigo else buscar(cik)

@@ -11,6 +11,7 @@ import pandas as pd
 
 from calculos import Resultado
 from tela.series import _n, _sem_fuso
+from utils import base_acoes
 from utils.lynch import PEG_CRESC_MAX, crescimento_anual, peg_realizado, peg_trimestre, veredito
 from utils.percentile import percentil_na_faixa, zonas
 from utils.signals import backtest_percentil, decidir_estado, selo_backtest
@@ -167,7 +168,7 @@ def _ttm_ano_antes(lpa_sec: dict) -> tuple[dict | None, str]:
     if any((t.get("tipo") or "GAAP") != "GAAP" or t.get("lpa") is None for t in ant + tri[-4:]):
         return None, "Sem 8 trimestres GAAP da SEC"
     fins = [_data_br(t.get("fim")) for t in ant + tri[-4:]]
-    if any(f is None for f in fins) or not all(80 <= (b - a).days <= 100 for a, b in zip(fins, fins[1:])):
+    if any(f is None for f in fins) or not base_acoes.consecutivos(fins):
         return None, "Trimestres da SEC sem datas consecutivas"
     antes = lpa_sec.get("trimestre_ano_antes") or {}
     if antes.get("fim") and (antes["fim"] != ant[-1].get("fim") or antes.get("lpa") != ant[-1].get("lpa")):

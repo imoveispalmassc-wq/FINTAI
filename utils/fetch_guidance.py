@@ -1419,14 +1419,14 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
         if 80 <= dias <= 100:
             tri[fim] = (float(e["val"]), e.get("filed", ""), e.get("form", ""), e.get("accn", ""))
             inicio[fim] = ini
-        elif 255 <= dias <= 285 or 350 <= dias <= 380:
+        elif base_acoes.NOVE_MESES[0] <= dias <= base_acoes.NOVE_MESES[1] or 350 <= dias <= 380:
             longos.append((ini, fim, dias, float(e["val"]), e.get("filed", ""), e.get("form", ""), e.get("accn", "")))
     anuais = {(ini, fim): val for ini, fim, dias, val, _f, _fo, _ac in longos if dias >= 350}
     # 4º trimestre: ano fiscal menos os 9 meses do mesmo ano fiscal (exceção: release explícito)
     for ini, fim, dias, val, filed, form, accn in longos:
         if dias < 350 or fim in tri:
             continue
-        nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
+        nove = next((l for l in longos if l[0] == ini and base_acoes.NOVE_MESES[0] <= l[2] <= base_acoes.NOVE_MESES[1]), None)
         if nove:
             calc = round(val - _nove_meses(eps, nove[0], nove[1], filed), 4)
             rel = q4_rel.get(f"{fim:%d/%m/%Y}")
@@ -1452,7 +1452,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
     if len(fins) < 4:
         return {"status": "incompleto", "motivo": f"só {len(fins)} trimestre(s) na SEC"}
     ultimos = fins[-4:]
-    if any(not 80 <= (b - a).days <= 100 for a, b in zip(ultimos, ultimos[1:])):
+    if not base_acoes.consecutivos(ultimos):
         return {"status": "incompleto", "motivo": "trimestres da SEC não são consecutivos"}
     if (hoje - ultimos[-1]).days > CONTABIL_IDADE_MAX:
         return {"status": "incompleto", "motivo": f"último trimestre na SEC termina em {ultimos[-1]:%d/%m/%Y}"}
@@ -1497,7 +1497,7 @@ def _link_filing_sec(cik: str | None, accn: str | None) -> str:
     """Pasta do filing na SEC EDGAR (fonte rastreável de cada número do XBRL)."""
     if not cik or not accn:
         return ""
-    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{accn.replace('-', '')}/"
+    return f"https://www.sec.gov/Archives/edgar/data/{int(base_acoes.cik_do_documento(cik, accn))}/{accn.replace('-', '')}/"
 
 
 def _com_link_do_filing(gaap: dict, cik: str | None) -> dict:
@@ -1530,12 +1530,12 @@ def trimestrais_sec(fatos: dict, tag: str, unidade: str, q4_rel: dict | None = N
         reg = {"val": float(e["val"]), "filed": e.get("filed", ""), "form": e.get("form", ""), "accn": e.get("accn", "")}
         if 80 <= dias <= 100:
             tri[fim] = reg
-        elif 255 <= dias <= 285 or 350 <= dias <= 380:
+        elif base_acoes.NOVE_MESES[0] <= dias <= base_acoes.NOVE_MESES[1] or 350 <= dias <= 380:
             longos.append((ini, fim, dias, reg))
     for ini, fim, dias, reg in longos:
         if dias < 350 or fim in tri:
             continue
-        nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
+        nove = next((l for l in longos if l[0] == ini and base_acoes.NOVE_MESES[0] <= l[2] <= base_acoes.NOVE_MESES[1]), None)
         if nove:
             rel = (q4_rel or {}).get(f"{fim:%d/%m/%Y}")
             val = float(rel["lpa"]) if rel and rel.get("lpa") is not None else reg["val"] - _nove_meses(eps, nove[0], nove[1], reg["filed"])
@@ -1559,7 +1559,7 @@ def trimestres_anteriores_sec(lpa: dict, gaap: dict, cik: str | None) -> list[di
     if len(fins_ttm) < 4 or not all(fins_ttm):
         return []
     fins = sorted(f for f in lpa if f < fins_ttm[-4])[-4:]
-    if len(fins) < 4 or not all(80 <= (b - a).days <= 100 for a, b in zip(fins + [fins_ttm[-4]], fins[1:] + [fins_ttm[-4]])):
+    if len(fins) < 4 or not base_acoes.consecutivos(fins + [fins_ttm[-4]]):
         return []
     return [{"fim": f"{f:%d/%m/%Y}", "lpa": round(lpa[f]["val"], 4), "tipo": "GAAP",
              "fonte": f"SEC {lpa[f]['form']} (GAAP)" + (f", 4º tri = {lpa[f]['q4']}" if lpa[f].get("q4") else ""),
@@ -1595,7 +1595,7 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
         if fim_ultimo not in rec:
             continue
         fins = sorted(f for f in rec if f <= fim_ultimo)[-5:]
-        if len(fins) == 5 and all(80 <= (b - a).days <= 100 for a, b in zip(fins, fins[1:])) \
+        if len(fins) == 5 and base_acoes.consecutivos(fins) \
                 and 350 <= (fim_ultimo - fins[0]).days <= 380:
             melhor = (tag_r, rec, fins)
             break
@@ -1678,7 +1678,7 @@ def _trimestre_pendente_gaap(cik: str, cab: dict, apos: dt.date, *, nome: str | 
             continue
         link, texto = lido
         fim = extrair_fim_trimestre(texto)
-        if not fim or not 80 <= (fim - apos).days <= 100:
+        if not fim or not base_acoes.consecutivos([apos, fim]):
             continue
         lpa = extrair_eps_gaap_trimestre(texto)
         if lpa is None:
@@ -1790,7 +1790,7 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
     if not empresa:
         return {"status": "incompleto", "motivo": "ticker não encontrado na SEC"}
     cik, nome = empresa
-    fatos = _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{cik}.json", cab).json()
+    fatos = base_acoes.fatos_da_empresa(cik, lambda c: _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{c}.json", cab).json())
     gaap = lpa_ttm_sec(fatos, hoje, ticker)
     gaap = _sem_retrocesso_de_janela(gaap, anterior, fatos, hoje, ticker, cik, nome, cab,
                                      buscar_pendente=buscar_pendente)

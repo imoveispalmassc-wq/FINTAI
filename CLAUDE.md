@@ -328,6 +328,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Desdobramento DEPOIS do último documento da SEC (24/12/2026, caso SNDK 8:1): a tela divide os valores por ação pelo fator
   do histórico de preço e diz isso na fonte (`utils/base_acoes`: LPA 12m, anual, guidance trimestral, nº de ações e dividendo dos dados fixos). O
   arquivo gravado fica como a empresa publicou. Só EUA.
+- Calendário de 12/12/12/16 semanas (COST, PEP; 24/12/2026): 9 meses = 245-285 dias e até 125 dias entre fins de trimestre
+  (`base_acoes.NOVE_MESES`/`ENTRE_TRIMESTRES`, nos dois robôs). Trimestre faltando (> 160 dias) continua recusado.
+- Empresa sucessora na SEC (XOM; 24/12/2026, `base_acoes.CIK_ANTERIOR`): soma o histórico do cadastro anterior; só entra CIK com a
+  sucessão declarada em 8-K12B. O link de cada trimestre aponta para o cadastro que entregou o documento.
 - Sem cotação verificada, sem P/L (`pl_status = "cotação pendente"`).
 - Fonte, nesta ordem: release no RI > 8-K/6-K na SEC > CVM/ITR.
 - B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil). Sem linha configurada
