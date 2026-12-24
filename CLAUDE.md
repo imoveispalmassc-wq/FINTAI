@@ -41,6 +41,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/fetch_guidance.py` | Robô de guidance (CVM/SEC), contábil TTM, guidance trimestral (orquestra e grava; reexporta os módulos abaixo) |
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
+| `utils/lucro_do_comunicado.py` | LPA do trimestre lido no comunicado (8-K), provado pela coluna do ano anterior |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
@@ -356,6 +357,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Sem `trimestre_ano_antes`, a tela usa o último de `trimestres_anteriores` se terminar ~1 ano antes (24/12/2026, ORCL/UNH). O ano
   anterior sai sempre da mesma linha do XBRL do TTM (ABNB) e é completado mesmo com o TTM mantido pelo comunicado (CTAS/NKE).
   `utils/lucro_eua.py` relê todo dia o registro sem comparação anual e grava só o campo que falta.
+- Lucro pelo comunicado (24/12/2026, `utils/lucro_do_comunicado.py`, só EUA): resultado já divulgado no 8-K e ainda sem 10-Q/10-K entra no
+  TTM. O número só vale com PROVA na própria linha: a coluna do ano anterior (ou do trimestre anterior) tem de ser igual à do balanço oficial.
+  Linha ajustada, valores que discordam, operações descontinuadas ou data não encontrada: não grava, espera o balanço. Registro leva
+  `do_comunicado`; quando o 10-Q/10-K sai, é ele que vale.
 - `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
   XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
   entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.

@@ -36,6 +36,7 @@ import utils.balanco_cvm
 import utils.banco
 import utils.base_acoes
 import utils.lpa_por_classe
+import utils.lucro_do_comunicado
 import utils.biblioteca
 import utils.contabil_br_leitura
 import utils.banco_biblioteca
@@ -64,7 +65,7 @@ import utils.simons
 for _modulo in (utils.isolamento, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
-                utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
+                utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
