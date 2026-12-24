@@ -453,13 +453,13 @@ function montar(root, d) {
       const porque = sm.classe === 'CARO' && sm.zona52 !== 'Faixa superior' ? ' Classificado na faixa superior por estar 15% ou mais acima da média.'
         : sm.classe === 'NEUTRO' && sm.zona52 === 'Faixa inferior' ? ' Classificado como neutro por estar mais de 5% acima da média.' : '';
       texto = `${mmTxt} ${zona}${porque}`;
-      // resumo das tarjas dos blocos (pedido do usuário, 24/12/2026, tela.quedas_indice.tarjas)
-      const T = d.tarjas;
-      if (T) {
-        const chip = (k, t) => `<span class="${T[k].acesa ? 'acesa' : ''}">${t}</span>`;
-        extra = `<div class="tarjas"><b>Tarjas: ${T.acesas} de 4</b> <small>fechamento de ${T.data}</small>
-          <div>${chip('minima', 'Mínima de 10 pregões')}${chip('topo', 'Queda desde o topo')}${chip('contra', `4 pontos pior que o ${d.indiceGrafico}`)}${chip('indice', `${d.indiceGrafico} caiu 1%`)}</div>
-          <small>Em vermelho, as que aconteceram. No Estudo contam as duas primeiras.</small></div>`;
+      // regra das mínimas (pedido do usuário, 24/12/2026, tela.quedas_indice.media_das_minimas): as duas respostas e se fechou
+      const M = d.minimas;
+      if (M) {
+        const linha = (q, x, v) => `<li><span class="${x.abaixo ? 'sim' : 'nao'}">${x.abaixo ? '✓' : '✕'}</span><span><b>${q} abaixo da média? ${x.abaixo ? 'Sim' : 'Não'}</b><small>${v(x.hoje)}, média ${v(x.media)} (${sinal(x.dist, 1)})</small></span></li>`;
+        extra = `<div class="tarjas"><b>Média das mínimas de 12 meses</b> <small>fechamento de ${M.data}</small>
+          <ul class="num">${linha(d.ticker, M.acao, din)}${linha(d.indiceGrafico, M.indice, v => f(v))}</ul>
+          <small>${M.fecha ? 'Os dois abaixo: critério do Quantitativo atendido.' : 'Critério do Quantitativo: os dois abaixo. Ainda não atendido.'}</small></div>`;
       }
     }
     const nome = document.createElement('div'); nome.className = 'razao'; nome.textContent = `${d.razao} · ${d.ticker}`;

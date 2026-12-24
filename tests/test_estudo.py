@@ -5,8 +5,8 @@ from tela.estudo import avaliar, conservador, crescimento, linhas_da_tabela, mot
 def _p(**k):
     return {"preco": 69.0, "pl": 10.0, "conservadorFaixa": {"ancora1a": 100.0, "oportunidadeAte": 70.0},
             "lynch": {"pegRealizado": {"peg": 0.8, "avisos": []}}, "indiceGrafico": "Nasdaq",
-            "tarjas": {"data": "15/12", "acesas": 2, "minima": {"acesa": True}, "contra": {"acesa": False}, "indice": {"acesa": False},
-                       "topo": {"acesa": True, "acao": -35.0, "indice": -10.0, "dif": -25.0, "limite": -30.0, "tipica": True}}, **k}
+            "minimas": {"data": "20/11", "fecha": True, "acao": {"hoje": 69.0, "media": 80.0, "dist": -13.75, "abaixo": True},
+                        "indice": {"hoje": 900.0, "media": 1000.0, "dist": -10.0, "abaixo": True}}, **k}
 
 
 def test_passa_nos_tres_e_limites():
@@ -28,15 +28,13 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     assert crescimento(_p(pl=-3.0, lynch=sobe))[0] is False
 
 
-def test_quantitativo_exige_as_duas_tarjas_que_contam():
+def test_quantitativo_exige_acao_e_indice_abaixo_da_media():
     ok, texto = quantitativo(_p())
-    assert ok is True and "queda típica -30,0%" in texto and "na mínima de 10 pregões" in texto and "25,0 pontos pior que o Nasdaq" in texto
-    t = _p()["tarjas"]
-    for apagada in ("minima", "topo"):
-        assert quantitativo(_p(tarjas={**t, apagada: {**t[apagada], "acesa": False}}))[0] is False
-    assert "fora da mínima" in quantitativo(_p(tarjas={**t, "minima": {"acesa": False}}))[1]
-    assert "ação nova" in quantitativo(_p(tarjas={**t, "topo": {**t["topo"], "tipica": False}}))[1]
-    assert quantitativo(_p(tarjas=None))[0] is None
+    assert ok is True and "ação 13,8% abaixo (69,00 x 80,00)" in texto and "Nasdaq 10,0% abaixo" in texto
+    m = _p()["minimas"]
+    ok, texto = quantitativo(_p(minimas={**m, "fecha": False, "indice": {**m["indice"], "dist": 4.4, "abaixo": False}}))
+    assert ok is False and "Nasdaq 4,4% acima" in texto
+    assert quantitativo(_p(minimas=None))[0] is None
 
 
 def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
