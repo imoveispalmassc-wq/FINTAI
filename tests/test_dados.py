@@ -425,6 +425,24 @@ def test_outlook_trimestral_eua_b3_e_ticker_sem_dado_devolvem_none(tmp_path, mon
     assert outlook_trimestral_eua("ZZZZ") is None
 
 
+def test_acoes_eua_total_de_todas_as_classes():
+    from tela.dados import acoes_oficiais
+    dell = {"sharesOutstanding": 305.58e6, "impliedSharesOutstanding": 623.5e6}
+    sec, lpa = {"status": "ok", "acoes_total": 631e6, "lucro_12m": 15e9}, {"status": "ok", "lpa_12m": 23.74}
+    assert acoes_oficiais(dell, lpa, "DELL", sec) == (631e6, "SEC")
+    assert acoes_oficiais({}, lpa, "DELL", sec) == (631e6, "SEC")            # Yahoo fora: o mesmo número
+    assert acoes_oficiais(dell, lpa, "DELL", None) == (623.5e6, "Yahoo")     # sem SEC: total, nunca só a classe
+    uma_classe = {**sec, "acoes_total": 305.58e6}
+    assert acoes_oficiais(dell, lpa, "DELL", uma_classe) == (623.5e6, "Yahoo")
+    assert acoes_oficiais({}, lpa, "DELL", uma_classe)[0] is None            # não bate com o lucro: não mostra
+    assert acoes_oficiais({"sharesOutstanding": 5e9}, None, "PETR4.SA", sec) == (5e9, "Yahoo")
+    from tela.dados import _sem_acoes_reprovadas as f
+    from tela.dados import dados_fixos_tela
+    assert f("DELL", sec, 631e6) is sec and f("PETR4.SA", sec, 5e9) is sec
+    tela = dados_fixos_tela(f("DELL", {**uma_classe, "moeda_resultado": "USD", "patrimonio_liquido": 1e9}, None), 360.0, "USD")
+    assert tela["acoesTotal"] is None and tela["pvp"] is None
+
+
 def test_issue25_petr4_lucro_total_usa_acoes_oficiais_e_nao_as_do_yahoo():
     """PETR4: LPA contábil 10,89 × 12,89 bi (ON+PN oficial) = R$ 140,4 bi; nunca × 5,45 bi (só PN, Yahoo) = 59,3 bi."""
     from tela.dados import acoes_oficiais
