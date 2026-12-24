@@ -240,3 +240,56 @@ def test_periodo_que_falta_no_consolidado_vem_do_individual_so_se_forem_iguais()
     e["dre"]["ind"][("lucro", "2026-07-01", "2026-09-30")] = (1, 150e6)
     with pytest.raises(fx.Fora, match="4 trimestres"):
         fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+
+
+# ------------------------------------------------------------ operações que continuam (24/12/2026)
+def _com_descontinuada(anual=40e6, nove=30e6, nove_2026=9e6):
+    """4T25: 40 - 30 (9 meses reapresentados) = 10; 1T26 a 3T26: 2, 3 e 4."""
+    e, a = _emp(), "2025-01-01"
+    for base in ("con", "ind"):
+        e["dre"][base].update({("desc", a, "2025-12-31"): (1, anual), ("desc", "2026-01-01", "2026-03-31"): (1, 2e6),
+                               ("desc", "2026-04-01", "2026-06-30"): (1, 3e6), ("desc", "2026-07-01", "2026-09-30"): (1, 4e6),
+                               ("desc", "2026-01-01", "2026-09-30"): (1, nove_2026)})
+    e["desc_antes"] = {b: {(a, "2025-09-30"): (1, nove)} for b in ("con", "ind")} if nove is not None else {"con": {}, "ind": {}}
+    return e
+
+
+def test_lucro_so_das_operacoes_que_continuam(monkeypatch):
+    monkeypatch.setitem(fx.CONTINUAS, "AAAA3", (2025, "aeroportos"))
+    cheio, r = fx.montar("AAAA3", _emp(), HOJE, yahoo=SEM_SPLIT), fx.montar("AAAA3", _com_descontinuada(), HOJE, yahoo=SEM_SPLIT)
+    assert (r["lucro_12m"], r["descontinuado_12m"], r["descontinuado_o_que"]) == (cheio["lucro_12m"] - 19e6, 19e6, "aeroportos")
+    assert [a["lucro"] - b["lucro"] for a, b in zip(cheio["trimestres"], r["trimestres"])] == [10e6, 2e6, 3e6, 4e6]
+    assert "descontinuado_12m" not in cheio
+
+
+def test_empresa_sem_conferencia_das_notas_continua_fora():
+    with pytest.raises(fx.Fora, match="descontinuadas"):
+        fx.montar("AAAA3", _com_descontinuada(), HOJE, yahoo=SEM_SPLIT)
+
+
+@pytest.mark.parametrize("muda,motivo", [({"nove": None}, "4º trimestre"), ({"anual": 0.0}, "4º trimestre"), ({"nove_2026": 90e6}, "não somam")])
+def test_separacao_incompleta_nao_grava(monkeypatch, muda, motivo):
+    """RADL3 e ENEV3: o anual de 2025 não separa o negócio que só foi posto à venda em 2026."""
+    monkeypatch.setitem(fx.CONTINUAS, "AAAA3", (2025, "aeroportos"))
+    with pytest.raises(fx.Fora, match=motivo):
+        fx.montar("AAAA3", _com_descontinuada(**muda), HOJE, yahoo=SEM_SPLIT)
+
+
+def test_outro_ano_ou_parte_da_controladora_sem_prova(monkeypatch):
+    monkeypatch.setitem(fx.CONTINUAS, "AAAA3", (2024, "aeroportos"))
+    with pytest.raises(fx.Fora, match="descontinuadas"):
+        fx.montar("AAAA3", _com_descontinuada(), HOJE, yahoo=SEM_SPLIT)
+    monkeypatch.setitem(fx.CONTINUAS, "AAAA3", (2025, "aeroportos"))
+    e = _com_descontinuada()
+    e["dre"]["con"][("desc", "2026-07-01", "2026-09-30")] = e["dre"]["con"][("desc", "2026-01-01", "2026-09-30")] = (1, 50e6)
+    e["dre"]["con"][("desc", "2026-01-01", "2026-09-30")] = (1, 55e6)
+    e["dre"]["ind"][("desc", "2026-07-01", "2026-09-30")] = (1, 0.0)
+    e["dre"]["ind"][("desc", "2026-01-01", "2026-09-30")] = (1, 5e6)
+    with pytest.raises(fx.Fora, match="controladora"):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+
+
+def test_sinal_trocado_no_consolidado_vale_o_individual():
+    k = ("lucro", "2026-01-01", "2026-03-31")
+    assert fx._completar_com_individual({k: 329.0}, {k: -329.0}) == {k: -329.0}
+    assert fx._completar_com_individual({k: 329.0}, {k: -100.0})[k] == 329.0
