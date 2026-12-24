@@ -176,6 +176,8 @@ tela_cotacao = st.components.v2.component("fintai_cotacao", html="<i hidden></i>
                                          js=(_PASTA / "cotacao.js").read_text(encoding="utf-8"))
 abrir_aba = st.components.v2.component("fintai_abrir_aba", html="<i hidden></i>",
                                        js=(_PASTA / "abrir_aba.js").read_text(encoding="utf-8"))
+menu_portugues = st.components.v2.component("fintai_menu_portugues", html="<i hidden></i>",
+                                            js=(_PASTA / "menu_portugues.js").read_text(encoding="utf-8"))
 
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
@@ -1198,5 +1200,6 @@ for aba, t in zip(abas, tickers):
         except Exception as e:
             st.error(f"{t}: {e}")
 
+menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."
             f"<br><small>Versão: {VERSAO_DEPLOY}</small></div>", unsafe_allow_html=True)

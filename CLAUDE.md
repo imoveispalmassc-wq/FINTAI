@@ -442,6 +442,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
+  Menus e botões do Streamlit (só em inglês) são traduzidos em `tela/menu_portugues.js`.
   Nunca usar "Oportunidade até" / "Cara acima de" como nome de coluna.
   Não existe coluna "Estado".
 - Erro num ticker aparece na coluna Zona ("Erro: ..."), sem derrubar os outros.
