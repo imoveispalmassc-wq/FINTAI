@@ -134,7 +134,12 @@ def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None =
             return []
     fins = {t.get("fim") for t in (lpa_sec or {}).get("trimestres") or []}
     oficial = ("https://www.rad.cvm.gov.br/", "https://www.sec.gov/")
-    return [{k: a[k] for k in ("texto", "fonte", "link", "pagina")} for a in tabela.get((ticker or "").upper().removesuffix(".SA"), [])
+    ultimo = ((lpa_sec or {}).get("trimestres") or [{}])[-1].get("fim")
+    # variacao_sem_ganho: % do lucro do trimestre em um ano sem os ganhos pontuais, dito pela empresa. Só vale para o último
+    # trimestre, o mesmo que a etapa Crescimento do Estudo compara
+    return [{**{k: a[k] for k in ("texto", "fonte", "link", "pagina")},
+             **({"variacaoSemGanho": a["variacao_sem_ganho"]} if a.get("variacao_sem_ganho") is not None and a["trimestre"] == ultimo else {})}
+            for a in tabela.get((ticker or "").upper().removesuffix(".SA"), [])
             if a.get("trimestre") in fins and a.get("depois_de") not in fins and a.get("texto") and a.get("fonte") and a.get("pagina") and (a.get("link") or "").startswith(oficial)]
 
 

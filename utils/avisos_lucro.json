@@ -246,7 +246,8 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "variacao_sem_ganho": -14
     },
     {
       "trimestre": "31/03/2026",

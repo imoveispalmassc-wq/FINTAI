@@ -40,7 +40,22 @@ def _peg_que_decide(lynch: dict) -> float | None:
     return None if real.get("oscilou") else real.get("peg")
 
 
+def queda_sem_ganho(p: dict) -> float | None:
+    """Queda (%) do lucro do trimestre em um ano sem os ganhos pontuais, dita pela própria empresa (24/12/2026, PSSA3), ou None."""
+    v = next((a["variacaoSemGanho"] for a in p.get("avisosLucro") or [] if a.get("variacaoSemGanho") is not None), None)
+    return -v if v is not None and v <= -0.05 else None
+
+
 def crescimento(p: dict) -> tuple[bool | None, str]:
+    """A regra usa o lucro oficial; quem só passa com ganho pontual continua passando, com a ressalva no motivo e a marca na tabela."""
+    passa, motivo = _crescimento(p)
+    queda = queda_sem_ganho(p)
+    if passa and queda is not None:
+        motivo += f". Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
+    return passa, motivo
+
+
+def _crescimento(p: dict) -> tuple[bool | None, str]:
     # pelo LPA, nunca pelo P/L: com prejuízo o P/L vem vazio (a HAPV3 passava por isso, 24/12/2026)
     if p.get("lpa") is not None and p["lpa"] <= 0:
         return False, f"prejuízo nos últimos 12 meses (lucro por ação {_f(p['lpa'])})"
@@ -139,7 +154,7 @@ def avaliar(p: dict) -> dict:
             parou, resta = modulo, falta(p, modulo, passa)
     selo = p.get("seloFundamentos") or {}
     alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
-    return {"passa": sum(c["passa"] is True for c in criterios), "falta": resta, "criterios": criterios, "alerta": alerta}
+    return {"passa": sum(c["passa"] is True for c in criterios), "ganhoPontual": criterios[0]["passa"] is True and queda_sem_ganho(p) is not None, "falta": resta, "criterios": criterios, "alerta": alerta}
 
 
 def etapas(p: dict) -> dict:
@@ -166,9 +181,10 @@ def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
 
 
 def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
-    """1 = passa, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
+    """1 = passa, 0,5 = passa só com ganho pontual, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
     return [{"Ticker": t, "Passa em": a["passa"], "Falta": a["falta"] or "nada", "_alerta": bool(a["alerta"]),
-             **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else int(c["passa"]) for c in a["criterios"]}} for t, a in avaliados]
+             **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else 0.5 if a.get("ganhoPontual") and c["modulo"] == "Crescimento" else int(c["passa"])
+                for c in a["criterios"]}} for t, a in avaliados]
 
 
 def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:

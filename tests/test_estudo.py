@@ -129,3 +129,15 @@ def test_o_que_conta_como_lucro_oscilante():
     assert peg_realizado(10.0, [(2023, 2.0), (2024, 1.61), (2025, 3.0)])["oscilou"] == ""   # caiu 19,5%
     rapido = peg_realizado(10.0, [(2023, 1.0), (2024, 1.6), (2025, 2.5)])                    # só cresceu rápido: o PEG continua decidindo
     assert rapido["ciclica"] and rapido["oscilou"] == "" and crescimento(_p(lynch={"pegRealizado": rapido}))[0] is True
+
+
+def test_marca_quem_so_passa_com_ganho_pontual():
+    """PSSA3, 24/12/2026: lucro oficial +0,8%, mas 14% menor sem os ganhos pontuais. Continua passando, só que marcada."""
+    com = {"avisosLucro": [{"texto": "x"}, {"variacaoSemGanho": -14}]}
+    a = avaliar(_p(**com))
+    assert a["passa"] == 3 and a["ganhoPontual"] and "14% menor" in a["criterios"][0]["motivo"]
+    assert linhas_da_tabela([("AAAA3.SA", a)])[0]["Crescimento"] == 0.5
+    assert not avaliar(_p())["ganhoPontual"] and linhas_da_tabela([("A", avaliar(_p()))])[0]["Crescimento"] == 1
+    assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ganhoPontual"]
+    ja_nao_passa = avaliar(_p(lpa=-1.0, **com))
+    assert not ja_nao_passa["ganhoPontual"] and "pontuais" not in ja_nao_passa["criterios"][0]["motivo"]
