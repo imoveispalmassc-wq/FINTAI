@@ -46663,5 +46663,59 @@
     "pl_status": "LPA GAAP indisponível",
     "dias_catchup": 3,
     "gerado_em": "2026-12-23T02:29:07+00:00"
+  },
+  {
+    "data": "2026-12-24",
+    "ticker": "ADBE",
+    "mercado": "EUA",
+    "lucro_ttm": 7293000000.0,
+    "lucro_moeda": "USD",
+    "lpa_ttm": 18.27,
+    "lpa_moeda": "USD",
+    "lpa_tipo": "diluido_gaap",
+    "lpa_limpo": null,
+    "receita_guidance": null,
+    "trimestres": [
+      "2026-02-27",
+      "2026-05-29",
+      "2026-08-28",
+      "2026-11-27"
+    ],
+    "derivados": [],
+    "fonte": "Adobe release Q4/FY2026 (RI, 09/12/2026), demonstração de resultado p.5: LPA diluído GAAP do ano fiscal encerrado em 27/11/2026",
+    "link_oficial": "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/90216202/ay5t34tarergf.pdf",
+    "link_lucro": "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/90216202/ay5t34tarergf.pdf",
+    "pagina": "5",
+    "ttm_regra": "ano fiscal completo: LPA anual oficial do release (10-K esperado em jan/2027)",
+    "nota_ttm": "4 trimestres = ano fiscal 2026 (27/11/2026). LPA anual GAAP 18,27; soma 4,60+4,25+4,62+4,80 = 18,27. Ajustado (non-GAAP) 24,52 só como nota.",
+    "q4_calculado": 4.8,
+    "q4_release": 4.8,
+    "q4_usado": 4.8,
+    "q4_fim": "2026-11-27",
+    "lpa_ajustado": 24.52,
+    "nota_ajustado": "LPA non-GAAP FY2026 do release; nunca entra no P/L",
+    "tem_descontinuadas": false,
+    "status": "ATUALIZADO",
+    "pendencias": [
+      "10-K do FY2026 ainda não arquivado na SEC (esperado jan/2027)"
+    ],
+    "origem_ttm": "RECALCULADO_ROBO_CLAUDE_10H",
+    "documentos_novos": [
+      "https://www.adobe.com/cc-shared/assets/investor-relations/pdfs/90216202/ay5t34tarergf.pdf"
+    ],
+    "preco": null,
+    "preco_data": null,
+    "preco_moeda": "USD",
+    "preco_fonte": null,
+    "usd_brl": null,
+    "usd_brl_data": null,
+    "usd_brl_fonte": null,
+    "pl": null,
+    "dias_catchup": 0,
+    "gerado_em": "2026-12-24T13:20:00+00:00",
+    "last_updated": "24/12/2026 às 10:20",
+    "updated_by": "robo-claude-10h",
+    "source_date": "09/12/2026",
+    "pl_status": "cotação pendente"
   }
 ]
