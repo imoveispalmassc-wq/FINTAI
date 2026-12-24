@@ -547,6 +547,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Ganho pontual (24/12/2026, pedido do usuário, `queda_sem_ganho`): a etapa Crescimento usa sempre o lucro oficial. Quem passa nela, mas cuja
   empresa informa lucro do último trimestre menor em um ano sem os ganhos pontuais (`variacao_sem_ganho` em `utils/avisos_lucro.json`, só com o número
   dito no balanço, nunca conta nossa), continua passando, com "✓*" âmbar na tabela e a ressalva no motivo.
+  Mesma marca quando o balanço traz prejuízo da operação no trimestre e o lucro só existe pelo ganho do aviso (`operacao_prejuizo`, IONQ).
 
 - Números com vírgula decimal. Lucro por ação de 12 meses negativo: a coluna P/L mostra "prejuízo" (24/12/2026); sem o dado, "—".
 
