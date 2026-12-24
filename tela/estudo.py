@@ -29,14 +29,15 @@ def conservador(p: dict) -> tuple[bool | None, str]:
 
 
 def crescimento(p: dict) -> tuple[bool | None, str]:
+    # pelo LPA, nunca pelo P/L: com prejuízo o P/L vem vazio (a HAPV3 passava por isso, 24/12/2026)
+    if p.get("lpa") is not None and p["lpa"] <= 0:
+        return False, f"prejuízo nos últimos 12 meses (lucro por ação {_f(p['lpa'])})"
     lynch = p.get("lynch") or {}
     real = lynch.get("pegRealizado") or {}
     if real.get("peg") is not None:
         aviso = "; atenção: " + real["avisos"][0][:1].lower() + real["avisos"][0][1:] if real.get("avisos") else ""
         return real["peg"] < 1, f"PEG {_f(real['peg'])} (limite 1,00){aviso}"
     lucro, receita, pl = lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre"), p.get("pl")
-    if pl is not None and pl <= 0:
-        return False, "sem PEG; prejuízo nos últimos 12 meses"
     if lynch.get("trimestrePrejuizo"):
         return False, "sem PEG; prejuízo no último trimestre"
     if lucro is None or receita is None:
@@ -51,6 +52,8 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
         marca = "" if card.get("plFuturo") is not None else " sem o ajuste" if ajustado.get("descontado") else " [Ajustado]"
         texto += f"; P/L guidance{marca} {_f(guia)} x P/L {_f(pl)}"
         passa = passa and guia < pl
+    if passa and p.get("lpa") is None:      # sem o lucro de 12 meses não dá para saber se ela tem prejuízo (HAPV3 com o Yahoo fora do ar)
+        return None, texto + "; falta o lucro de 12 meses"
     return passa, texto
 
 

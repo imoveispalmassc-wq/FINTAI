@@ -88,7 +88,7 @@ def test_fora_quando_ha_duvida():
 def test_estudo_na_b3_usa_o_lucro_total_e_explica_o_que_falta():
     def estudo(atual, antes):
         r = t.montar(_um(atual, antes), HOJE)
-        return crescimento({"pl": 10.0, "lynch": {"pegRealizado": {"peg": None}, **t.para_tela("AAAA3", HOJE, {"AAAA3": r})}})
+        return crescimento({"pl": 10.0, "lpa": 1.0, "lynch": {"pegRealizado": {"peg": None}, **t.para_tela("AAAA3", HOJE, {"AAAA3": r})}})
     ok, texto = estudo(_c(120.0, 1100.0), _c(100.0, 1000.0))
     assert ok is True and "no trimestre, lucro +20,0% e receita +10,0%" in texto
     assert estudo(_c(90.0, 1100.0), _c(100.0, 1000.0))[0] is False

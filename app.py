@@ -860,8 +860,10 @@ def _pontos_lpa_grafico(dados: dict) -> list[dict]:
         pontos.append({"ano": f"{ano_proj}\nInicial", "valor": lpa_ini})
     if ano_proj and lpa_ttm is not None:
         pontos.append({"ano": f"{ano_proj}\nAtual", "valor": lpa_ttm})
-    proj = ((dados.get("lynch") or {}).get("futuro") or {}).get("lpaEsteAno")
-    if ano_proj and proj is not None:
+    futuro = (dados.get("lynch") or {}).get("futuro") or {}
+    proj = futuro.get("lpaEsteAno")
+    # estimativa de 1 ou 2 analistas não vira barra ao lado do lucro real (PETR4, 24/12/2026); o texto do card continua, com o aviso
+    if ano_proj and proj is not None and (guia or (futuro.get("analistas") or 0) >= 3):
         pontos.append({"ano": f"{ano_proj}E\n{'Guidance' if guia else 'Projeção'}", "valor": proj})
     return pontos
 

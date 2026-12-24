@@ -323,7 +323,8 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
     return saida
 
 
-def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance: dict | None = None) -> dict:
+def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance: dict | None = None,
+               moeda: str | None = None) -> dict:
     """Passado (demonstrativos anuais), futuro (estimativas de analistas no Yahoo, só informativo) e
     PEG realizado (só dado oficial: P/L contábil ÷ crescimento do LPA anual da SEC/CVM)."""
     info = d["info"]
@@ -341,9 +342,15 @@ def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance:
     est = d.get("est_lucro")
     if est is not None and not getattr(est, "empty", True) and "avg" in est.columns and "0y" in est.index:
         linha = est.loc["0y"]
-        lpa_este_ano = _n(linha.get("avg"), 4)
-        baixa, alta = _n(linha.get("low"), 4), _n(linha.get("high"), 4)
         analistas = _n(linha.get("numberOfAnalysts"), 0)
+        # o consenso vem na moeda do balanço (XP em reais, BABA em yuan, EMBJ3 em dólar): outra moeda ou nenhum analista, fica fora
+        do_consenso = linha.get("currency")
+        outra = isinstance(do_consenso, str) and do_consenso and moeda and do_consenso != moeda
+        if outra or analistas == 0:
+            analistas = None
+        else:
+            lpa_este_ano = _n(linha.get("avg"), 4)
+            baixa, alta = _n(linha.get("low"), 4), _n(linha.get("high"), 4)
     analistas_rec = None
     er = d.get("est_receita")
     if er is not None and not getattr(er, "empty", True) and "+1y" in er.index and "numberOfAnalysts" in er.columns:

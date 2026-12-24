@@ -111,6 +111,20 @@
     "updated_by": "utils/trimestre_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161996"
   },
+  "AZUL3": {
+    "fim": "30/09/2026",
+    "fim_antes": "30/09/2025",
+    "fonte": "CVM, ITR de 30/09/2026",
+    "last_updated": "2026-12-24",
+    "lucro": -538049000.0,
+    "lucro_antes": -1366462000.0,
+    "periodo": "30/09/2026",
+    "receita": 5635662000.0,
+    "receita_antes": 5737045000.0,
+    "source_date": "2026-11-12",
+    "updated_by": "utils/trimestre_cvm.py",
+    "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162371"
+  },
   "AZUL4": {
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
@@ -544,6 +558,20 @@
     "source_date": "2026-11-09",
     "updated_by": "utils/trimestre_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162166"
+  },
+  "JBSS32": {
+    "fim": "30/09/2026",
+    "fim_antes": "30/09/2025",
+    "fonte": "CVM, ITR de 30/09/2026",
+    "last_updated": "2026-12-24",
+    "lucro": 844724000.0,
+    "lucro_antes": 3164449000.0,
+    "periodo": "30/09/2026",
+    "receita": 116810537000.0,
+    "receita_antes": 123099514000.0,
+    "source_date": "2026-11-09",
+    "updated_by": "utils/trimestre_cvm.py",
+    "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162165"
   },
   "JHSF3": {
     "fim": "30/09/2026",

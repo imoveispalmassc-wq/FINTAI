@@ -112,7 +112,7 @@ function montar(root, d) {
       return d.lpaFonte ? `Fonte: ${d.lpaFonte}` : ''; })();
     const contexto = [
       lpaIni ? `Início do ano ${din(lpaIni)}${GI.ano ? ` (${GI.ano})` : ''}` : null,
-      tem(lpaPrev) ? `Previsão atual${anoPrev ? ` (${anoPrev})` : ''} ${din(lpaPrev)}${lpaGuia ? ' · guidance' : lpaCons ? ' · consenso' : ''}` : null,
+      tem(lpaPrev) ? `Previsão atual${anoPrev ? ` (${anoPrev})` : ''} ${din(lpaPrev)}${lpaGuia ? ' · guidance' : lpaCons ? ` · consenso${tem(Fp.analistas) ? ` de ${Fp.analistas} analista${Fp.analistas === 1 ? '' : 's'}${Fp.analistas < 3 ? ', pouco confiável' : ', costuma ser do lucro ajustado'}` : ''}` : ''}` : null,
     ].filter(Boolean);
     const linhasMedias = [
       tem(d.lpaMedio3a) ? `3 anos ${din(d.lpaMedio3a)}` : null,

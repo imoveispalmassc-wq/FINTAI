@@ -686,7 +686,7 @@
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
-    "AZUL4": {
+    "AZUL3": {
       "codigo_cvm": "024112",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
@@ -722,7 +722,7 @@
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
-    "ELET3": {
+    "AXIA3": {
       "codigo_cvm": "002437",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
@@ -740,7 +740,7 @@
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
-    "CPLE6": {
+    "CPLE3": {
       "codigo_cvm": "014311",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
@@ -809,10 +809,10 @@
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
-    "JBSS3": {
-      "codigo_cvm": "020575",
+    "JBSS32": {
+      "codigo_cvm": "080233",
       "desde": "15/12/2026",
-      "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
+      "link": "https://dados.cvm.gov.br/dados/CIA_ESTRANG/CAD/DADOS/cad_cia_estrang.csv",
       "conferido": false
     },
     "VBBR3": {

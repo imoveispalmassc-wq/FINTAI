@@ -242,6 +242,8 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: d
     info, hist, lpa_tri = d["info"], _sem_fuso(d["hist"]), d["lpa_tri"]
     preco, fim = r.preco_atual, r.data_ultimo
     lpa, lpa_fonte, lpa_sec = contabil_12m(ticker, info.get("trailingEps") or info.get("epsTrailingTwelveMonths"))
+    if lpa is not None and str(lpa_fonte).startswith("Yahoo") and r.preco_atual and abs(lpa) > 50 * r.preco_atual:
+        lpa = None      # lucro por ação 50x maior que o preço é erro do Yahoo (AZUL3 após o grupamento: R$ 1,58 milhão por ação)
     if lpa_sec and lpa_sec.get("status") == "ok" and ticker and not ticker.upper().endswith(".SA"):
         lpa_sec = base_acoes.na_base_de_hoje(lpa_sec, lpa_sec.get("data"), base_acoes.desdobramentos_do_preco(hist))
         lpa, lpa_fonte = float(lpa_sec["lpa_12m"]), lpa_sec.get("fonte") or lpa_fonte
@@ -511,7 +513,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
 
     # guidance oficial da empresa (OVERRIDE) ganha do consenso do Yahoo no LPA projetado
     g = guidance_oficial(curto, acoes_padrao=f["acoes"])
-    lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"], guidance=g)
+    lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"], guidance=g, moeda=cod)
     # quadrinhos do trimestre: só dado oficial gravado pelos robôs (SEC; na B3, tabelas da CVM), nunca o Yahoo
     lynch.update({**trimestre_oficial(f["lpa_sec"]), **trimestre_cvm.para_tela(curto)})
     pl_ = preco_lynch(r.preco_atual, r.mm200, moeda)
