@@ -14,6 +14,10 @@ def _ok(lpa, fim):
     return {"status": "ok", "lpa_12m": lpa, "trimestres": [{"fim": fim, "lpa": lpa}]}
 
 
+COMPARA = {"trimestre_ano_antes": {"fim": "30/11/2025", "lpa": 2.1}, "trimestres_anteriores": [{"fim": "30/11/2025", "lpa": 2.1}],
+           "receita_trimestres": [{"fim": "30/11/2025", "valor": 1}], "receita_fonte": "SEC"}
+
+
 @pytest.fixture
 def arquivos(tmp_path, monkeypatch):
     def gravar(guidance, lista, tabela):
@@ -32,8 +36,24 @@ def test_so_eua_e_sem_repetir(arquivos):
 
 
 def test_ordem_sem_registro_bom_e_depois_a_velha():
-    tab = {"EM_DIA": _ok(1, "30/09/2026"), "VELHA": _ok(1, "30/06/2026"), "FALTA": {"status": "incompleto"}}
-    assert le.na_ordem(["EM_DIA", "FALTA", "NOVA", "VELHA"], tab, HOJE) == ["FALTA", "NOVA", "VELHA"]
+    tab = {"EM_DIA": {**_ok(1, "30/09/2026"), **COMPARA}, "VELHA": _ok(1, "30/06/2026"), "FALTA": {"status": "incompleto"},
+           "ANO_ANTES": _ok(1, "30/09/2026")}
+    assert le.na_ordem(["ANO_ANTES", "EM_DIA", "FALTA", "NOVA", "VELHA"], tab, HOJE) == ["FALTA", "NOVA", "VELHA", "ANO_ANTES"]
+
+
+@pytest.mark.parametrize("lido, entra", [
+    (lambda: {**_ok(5.86, "30/11/2026"), **COMPARA, "fonte": "nova"}, True),
+    (lambda: {"status": "mantido_ttm_anterior", "completar": COMPARA}, True),
+    (lambda: {**_ok(5.99, "30/11/2026"), **COMPARA}, False),                  # outro LPA: não mistura
+    (lambda: {**_ok(5.86, "31/08/2026"), **COMPARA}, False),                  # outra janela
+    (lambda: {"status": "incompleto", "motivo": "x"}, False)])
+def test_completa_so_a_comparacao_que_falta(arquivos, lido, entra):
+    """ORCL e UNH (24/12/2026): gravadas em 16/12 sem o ano anterior, nunca mais eram lidas."""
+    salvo = {**_ok(5.86, "30/11/2026"), "fonte": "conferida", "last_updated": "16/12/2026", "trimestres_anteriores": [{"fim": "salvo"}]}
+    ler = arquivos(["ORCL"], [], {"ORCL": salvo})
+    le.atualizar(HOJE, buscar=lambda *a, **k: lido(), prazo=Prazo(0))
+    novo = {k: v for k, v in COMPARA.items() if k != "trimestres_anteriores"} if entra else {}
+    assert ler()["ORCL"] == {**salvo, **novo}                                 # o que já estava gravado fica igual
 
 
 def test_grava_so_novidade_e_falha_de_rede_nao_grava(arquivos):

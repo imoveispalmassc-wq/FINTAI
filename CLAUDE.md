@@ -353,6 +353,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (4º tri = DFP − 9 meses). Banco vem em IFRS (o `contabil_br.json` segue outra norma): serve só para esta comparação, nunca entra
   em LPA, P/L ou TTM. Empresa sem o ticker certo no cadastro FCA (CSNA3, BPAC11...): CNPJ em `EMPRESAS_SEM_CODIGO`, com o nome
   conferido no ITR. Ano anterior com prejuízo, sem receita ou com operação descontinuada: sem %, com o motivo.
+  Sem `trimestre_ano_antes`, a tela usa o último de `trimestres_anteriores` se terminar ~1 ano antes (24/12/2026, ORCL/UNH). O ano
+  anterior sai sempre da mesma linha do XBRL do TTM (ABNB) e é completado mesmo com o TTM mantido pelo comunicado (CTAS/NKE).
+  `utils/lucro_eua.py` relê todo dia o registro sem comparação anual e grava só o campo que falta.
 - `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
   XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
   entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.
