@@ -11,20 +11,32 @@ import re
 
 # LPA ajustado do trimestre no press release (8-K Exhibit 99.1): "Third quarter adjusted EPS of $1.77"
 RE_EPS_AJUSTADO_TRI = re.compile(
-    r"adjusted\s+(?:net\s+)?(?:diluted\s+)?(?:earnings\s+per\s+(?:diluted\s+)?share|eps)\b[^$.]{0,60}?\$\s?(-?\d{1,3}\.\d{2})", re.I)
+    r"adjusted(?:\s?\(\d\))?\s+(?:net\s+)?(?:diluted\s+)?(?:earnings\s+per\s+(?:diluted\s+)?share|eps)(?:\b|(?=\d))[^$.]{0,60}?(\(?\s?\$\s?\(?\s?-?)(\d{1,3}\.\d{2})", re.I)
+# O valor é do ano anterior ("compared to adjusted EPS of $0.42 in the prior year", CSX) ou é faixa de previsão ("$0.95 to $1.01", VRT)
+RE_COMPARACAO_ANTES = re.compile(r"(?:compared\s+(?:to|with)|versus|vs\.?|from|up\s+from|down\s+from)\s+(?:an?\s+)?$", re.I)
+RE_OUTRO_PERIODO_DEPOIS = re.compile(r"^\)?\d?,?\s*(?:(?:to|-|–|—|\+/-|±)\s*\$?\s?\(?\d|(?:per\s+share\s+)?,?\s*(?:in|for)\s+(?:the\s+)?"
+                                     r"(?:prior|previous|same|year[- ]ago|full[- ]year|fiscal\s+year|(?:first|second|third|fourth)\s+quarter\s+(?:of\s+)?last))", re.I)
 
 
 RE_NAO_TRIMESTRE = re.compile(r"full[- ]year|year[- ]to[- ]date|\bytd\b|nine months|six months|annual|outlook|guidance|"
                               r"expects?|forecast|\b20\d{2}\s+adjusted", re.I)
 
 
+def _secao_do_ano(antes: str) -> bool:
+    """O último período citado antes do valor é o ano inteiro ("Full-Year 2025 Highlights ... adjusted EPS $16.46", LIN)."""
+    citados = re.findall(r"full[- ]year|quarter", antes, re.I)
+    return bool(citados) and citados[-1].lower().startswith("full")
+
+
 def extrair_eps_ajustado_trimestre(texto: str) -> float | None:
     """Primeiro LPA ajustado do comunicado que é do trimestre (não do ano, do acumulado nem da projeção)."""
     for m in RE_EPS_AJUSTADO_TRI.finditer(texto):
         antes = texto[max(0, m.start() - 90): m.start()] + m.group(0)
-        if RE_NAO_TRIMESTRE.search(antes):
+        if RE_NAO_TRIMESTRE.search(antes) or _secao_do_ano(texto[max(0, m.start() - 400): m.start()]) or RE_COMPARACAO_ANTES.search(texto[max(0, m.start() - 40): m.start()]) \
+                or RE_OUTRO_PERIODO_DEPOIS.search(texto[m.end(): m.end() + 60]):
             continue
-        return float(m.group(1))
+        # prejuízo entre parênteses, antes ou depois do cifrão: "($0.34)" e "$(0.34)" (IONQ, 24/12/2026: saía como lucro)
+        return -float(m.group(2)) if "(" in m.group(1) or "-" in m.group(1) else float(m.group(2))
     return None
 
 

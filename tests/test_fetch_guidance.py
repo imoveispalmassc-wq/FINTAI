@@ -411,6 +411,22 @@ def test_regra1_tela_usa_gaap_5_12_e_ajustado_5_19_so_como_nota():
     assert fg.extrair_eps_ajustado_trimestre(q3) == 1.77 and fg.extrair_eps_ajustado_trimestre(q4) == 0.87
 
 
+@pytest.mark.parametrize("texto, valor", [
+    # trechos dos comunicados na SEC que saíam errados (24/12/2026)
+    ("Adjusted EBITDA loss was ($96.8) million and Adjusted EPS was ($0.34) for the first quarter.", -0.34),           # IONQ: perdia o sinal
+    ("EPS was $0.39, compared to adjusted EPS of $0.42 in the prior year.", None),                                     # CSX: ano anterior
+    ("Adjusted(1) diluted earnings per share for the fourth quarter of fiscal 2025 were $2.72, compared with adjusted "
+     "diluted earnings per share of $3.13 in the same period of fiscal 2024.", 2.72),                                  # HD: ano anterior
+    ("Full-Year 2025 Highlights: sales $34.0 billion, up 3% YoY; operating profit $8.9 billion; adjusted operating profit $10.1 billion; "
+     "EPS $14.61; adjusted EPS $16.46, up 6% YoY. Fourth-Quarter Highlights: EPS $3.26; adjusted EPS $4.20, up 6% YoY", 4.20),   # LIN: ano inteiro
+    ("First Quarter 2026 Net sales $2,500M - $2,700M Adjusted diluted EPS (1) $0.95 - $1.01", None),                    # VRT: faixa de previsão
+    ("Diluted EPS grew 91% to $1.95 and adjusted diluted EPS(1) grew 78% to $2.21 compared to third quarter 2025.", 2.21),
+    ("EPS2 of $1.70, with adjusted EPS1,2 of $1.77", 1.77),
+])
+def test_lucro_ajustado_e_do_proprio_trimestre_e_com_sinal(texto, valor):
+    assert fg.extrair_eps_ajustado_trimestre(texto) == valor
+
+
 def test_falta_ajustado_em_um_trimestre_nao_cria_lpa_ajustado_e_tela_segue_gaap():
     from tela.dados import contabil_12m
     gaap = fg.lpa_ttm_sec(_fatos_adm(), dt.date(2026, 11, 17))
