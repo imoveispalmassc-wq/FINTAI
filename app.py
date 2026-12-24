@@ -1240,7 +1240,7 @@ def _tabela_estudo(linhas: list[dict]):
     alerta = df.pop("_alerta")
     df.index = df["Ticker"]
     df = df.rename_axis(None)
-    marcas, cores = {1: "✓", 0: "✕", -1: "?", -2: "–"}, {1: "color: #34d399; font-weight: 700", **dict.fromkeys((0, -1, -2), "color: #8c99b0")}
+    marcas, cores = {1: "✓", 0.5: "✓*", 0: "✕", -1: "?", -2: "–"}, {1: "color: #34d399; font-weight: 700", 0.5: "color: #fbbf24; font-weight: 700", **dict.fromkeys((0, -1, -2), "color: #8c99b0")}
     modulos = list(tela.estudo.MODULOS)
     tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"]).format("{} de 3", subset=["Passa em"])
               .format(marcas.get, subset=modulos).map(cores.get, subset=modulos))
@@ -1268,6 +1268,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
         colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
     st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado · **Falta:** cair = queda que falta até o limite; caiu = o que reprovou, em um ano"
+               + (" · **✓*** passa só com ganho pontual no lucro, veja no motivo" if any(a["ganhoPontual"] for _, a in estudos) else "")
                + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
         st.markdown("1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"

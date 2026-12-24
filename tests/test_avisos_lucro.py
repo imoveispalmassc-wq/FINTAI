@@ -39,3 +39,10 @@ def test_arquivo_gravado_esta_completo_e_em_linguagem_neutra():
 
 def test_tela_mostra_no_topo():
     assert "d.avisosLucro" in js_da_tela("detalhe")
+
+
+def test_variacao_sem_ganho_so_vale_no_ultimo_trimestre():
+    tabela = {"AAAA3": [{**AVISO, "variacao_sem_ganho": -14}]}
+    assert avisos_lucro("AAAA3", NA_CONTA, tabela)[0]["variacaoSemGanho"] == -14
+    depois = {"trimestres": [{"fim": "30/09/2026"}, {"fim": "31/12/2026"}]}
+    assert "variacaoSemGanho" not in avisos_lucro("AAAA3", depois, tabela)[0]
