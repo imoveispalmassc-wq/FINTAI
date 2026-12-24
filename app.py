@@ -405,7 +405,7 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
 
 VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
-    utils.percentile, utils.formato, utils.banco, utils.fechamentos, utils.lucro_anual_cvm)) + open(__file__, "rb").read()).hexdigest()[:10]
+    utils.percentile, utils.formato, utils.banco, utils.fechamentos, utils.lucro_anual_cvm, utils.base_acoes)) + open(__file__, "rb").read()).hexdigest()[:10]
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def brasil(dia: str, versao: str = "") -> dict:
@@ -585,6 +585,10 @@ def pacote(ticker: str, versao: str = "") -> dict:
         convertido = any(x.get("taxa_cambio") for x in sec_anual)
         fonte = ("SEC 20-F, lucro por ação diluído (GAAP)" + (" - convertido de euro pelo câmbio da data do anúncio de cada ano, Yahoo Finance" if convertido else ""))\
             if is_20f else "SEC 10-K, lucro por ação diluído (GAAP)"
+        # todos os anos estão na base do último 10-K/20-F: desdobramento depois dele ainda não aparece na SEC
+        anual = utils.base_acoes.na_base_de_hoje({"anos": sec_anual, "fonte": fonte}, sec_anual[-1].get("anuncio"),
+                                                 utils.base_acoes.desdobramentos_do_preco(d["hist"]))
+        sec_anual, fonte = anual["anos"], anual["fonte"]
         d = {**d, "lpa_anual": pd.Series({pd.to_datetime(x["fim"], format="%d/%m/%Y"): x["lpa"] for x in sec_anual}),
             "lpa_anual_fonte": fonte}
     elif not ticker.endswith(".SA"):
@@ -602,6 +606,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = montar(ticker, d, r, comps, padrao, dados_fixos=fixos, renda_fixa=renda_fixa)
     if not dados.get("outlookTrimestral"):
         ao_vivo = outlook_trimestral_eua(ticker)
+        ao_vivo = utils.base_acoes.na_base_de_hoje(ao_vivo, (ao_vivo or {}).get("data"), utils.base_acoes.desdobramentos_do_preco(hist))
         if ao_vivo:
             dados = {**dados, "outlookTrimestral": {
                 "periodo": ao_vivo.get("periodo"), "receitaMin": ao_vivo.get("receita_min"), "receitaMax": ao_vivo.get("receita_max"),

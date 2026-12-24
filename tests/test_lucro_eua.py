@@ -31,9 +31,9 @@ def test_so_eua_e_sem_repetir(arquivos):
     assert le.acompanhados() == ["AMD", "QCOM", "SNDK"]
 
 
-def test_ordem_nunca_lida_depois_velha_depois_incompleta():
+def test_ordem_sem_registro_bom_e_depois_a_velha():
     tab = {"EM_DIA": _ok(1, "30/09/2026"), "VELHA": _ok(1, "30/06/2026"), "FALTA": {"status": "incompleto"}}
-    assert le.na_ordem(["EM_DIA", "FALTA", "NOVA", "VELHA"], tab, HOJE) == ["NOVA", "VELHA", "FALTA"]
+    assert le.na_ordem(["EM_DIA", "FALTA", "NOVA", "VELHA"], tab, HOJE) == ["FALTA", "NOVA", "VELHA"]
 
 
 def test_grava_so_novidade_e_falha_de_rede_nao_grava(arquivos):
@@ -54,9 +54,44 @@ def test_incompleto_nunca_apaga_o_valor_bom(arquivos):
     assert ler()["VELHA"] == _ok(5, "30/06/2026")
 
 
+def test_incompleta_ou_atrasada_nao_entra(arquivos):
+    ler = arquivos(["ASML", "CEG"], [], {})
+    le.atualizar(HOJE, buscar=lambda t, *a, **k: _ok(10.26, "30/06/2026") if t == "CEG" else {"status": "incompleto", "motivo": "x"},
+                 prazo=Prazo(0))
+    assert ler() == {}
+
+
 def test_sem_tempo_nao_comeca(arquivos):
     arquivos(["QCOM"], [], {})
     class Fim(Prazo):
         def esgotado(self):
             return True
     assert le.atualizar(HOJE, buscar=lambda *a, **k: 1 / 0, prazo=Fim(0)) == {}
+
+
+# ---------------------------------------------------- desdobramento depois do último documento (SNDK)
+def _hist(splits):
+    import pandas as pd
+    dias = pd.to_datetime(["2026-10-01", "2026-11-20", "2026-12-23"]).tz_localize("America/New_York")
+    return pd.DataFrame({"Close": [80.0, 90.0, 87.31], "Stock Splits": splits}, index=dias)
+
+
+def test_desdobramento_depois_do_documento_divide_so_o_que_e_por_acao():
+    from utils import base_acoes as b
+    s = b.desdobramentos_do_preco(_hist([0.0, 8.0, 0.0]))
+    reg = {"status": "ok", "lpa_12m": 125.12, "fonte": "SEC", "q4_usado": 44.34, "trimestres_gaap": 4, "lpaBase": "GAAP",
+           "trimestres": [{"fim": "02/10/2026", "lpa": 52.6}], "receita_trimestres": [{"valor": 11031000000.0}]}
+    novo = b.na_base_de_hoje(reg, "30/10/2026", s)
+    assert novo["lpa_12m"] == 15.64 and novo["trimestres"][0]["lpa"] == 6.575 and novo["q4_usado"] == 5.5425
+    assert novo["receita_trimestres"] == reg["receita_trimestres"] and novo["trimestres_gaap"] == 4 and novo["lpaBase"] == "GAAP"
+    assert novo["fonte"] == "SEC, ajustado ao desdobramento de 8 para 1 em 20/11/2026"
+    assert reg["lpa_12m"] == 125.12                                   # o gravado não muda
+    assert b.na_base_de_hoje(reg, "05/02/2027", s) is reg             # documento novo já vem na base nova
+    assert b.na_base_de_hoje(None, None, s) is None
+
+
+def test_grupamento_e_cisao():
+    from utils import base_acoes as b
+    g = b.na_base_de_hoje({"lpa_12m": 1.0, "fonte": "SEC"}, "30/10/2026", b.desdobramentos_do_preco(_hist([0.0, 0.1, 0.0])))
+    assert g["lpa_12m"] == 10 and "grupamento de 10 para 1" in g["fonte"]
+    assert b.desdobramentos_do_preco(_hist([0.0, 0.9535, 0.0])) == [] == b.desdobramentos_do_preco(None)     # cisão não muda as ações

@@ -307,6 +307,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `REGRA_TTM` em `utils/ttm_auto.py`, que refaz cada ticker uma vez.
 - A janela de 4 trimestres NUNCA retrocede: se a fonte só tem trimestres mais antigos que o já
   salvo, tenta o press release do trimestre novo; sem achar, mantém o anterior.
+- Desdobramento DEPOIS do último documento da SEC (24/12/2026, caso SNDK 8:1): a tela divide os valores por ação pelo fator
+  do histórico de preço e diz isso na fonte (`utils/base_acoes.na_base_de_hoje`: LPA 12m, anual e guidance trimestral). O
+  arquivo gravado fica como a empresa publicou. Só EUA.
 - Sem cotação verificada, sem P/L (`pl_status = "cotação pendente"`).
 - Fonte, nesta ordem: release no RI > 8-K/6-K na SEC > CVM/ITR.
 - B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil).

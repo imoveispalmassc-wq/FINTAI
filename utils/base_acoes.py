@@ -124,3 +124,48 @@ def continuas_misturadas(fatos: list[dict], fins: list[str]) -> bool:
                 if k != (ini, fim) and k[0] >= ini and k[1] <= fim and epoca and w[-1][0] > v[-1][0] and _difere(epoca[-1], w[-1][1]):
                     return True
     return False
+
+
+# ---------------------------------------------------- desdobramento DEPOIS do último documento
+_POR_ACAO = {"q4_calculado", "q4_release", "q4_usado", "soma_trimestres"}
+
+
+def desdobramentos_do_preco(hist) -> list[tuple[dt.date, float]]:
+    """[(dia, fator)] da coluna "Stock Splits" do histórico de preço (Yahoo ou biblioteca de fechamentos). Fator entre
+    0,67 e 1,5 fica de fora: é ajuste de cisão (HON 0,9535, CMCSA 1,067), que não muda a quantidade de ações."""
+    if hist is None or "Stock Splits" not in hist:
+        return []
+    s = hist["Stock Splits"].dropna()
+    return [(i.date(), float(v)) for i, v in s[s > 0].items() if v >= 1.5 or v <= 0.67]
+
+
+def na_base_de_hoje(registro: dict | None, documento: str | None, splits: list[tuple[dt.date, float]]) -> dict | None:
+    """Valores por ação do registro divididos pelos desdobramentos posteriores ao `documento` (DD/MM/AAAA).
+
+    Caso real (24/12/2026, SNDK): 8:1 em 20/11, último 10-Q de 30/10. O preço já vinha dividido e o lucro oficial não:
+    125,12 por ação para um preço de 87,31. O próximo documento da empresa já traz tudo na base nova, e aí nada muda."""
+    try:
+        dia = dt.datetime.strptime(documento or "", "%d/%m/%Y").date()
+    except ValueError:
+        return registro
+    fator, textos = 1.0, []
+    for quando, f in splits:
+        if quando > dia:
+            fator *= f
+            textos.append(f"ajustado ao desdobramento de {f:g} para 1 em {quando:%d/%m/%Y}" if f > 1
+                          else f"ajustado ao grupamento de {1 / f:g} para 1 em {quando:%d/%m/%Y}")
+    if not registro or not textos:
+        return registro
+
+    def dividir(o):
+        if isinstance(o, list):
+            return [dividir(x) for x in o]
+        if not isinstance(o, dict):
+            return o
+        return {k: round(v / fator, 4) if isinstance(v, (int, float)) and not isinstance(v, bool)
+                and (k.startswith("lpa") or k in _POR_ACAO) else dividir(v) for k, v in o.items()}
+
+    novo = dividir(registro)
+    if novo.get("fonte"):
+        novo["fonte"] = ", ".join([novo["fonte"], *textos])
+    return novo

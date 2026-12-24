@@ -5,8 +5,8 @@ do robô de guidance, que na lista ampliada pega quem divulgou nos últimos dias
 Aqui a leitura é só do índice gratuito da SEC (mesmo cálculo: `fetch_guidance.contabil_eua`), sem chamada paga.
 
 Quem entra: ações dos EUA de `guidance_tickers.json` + `lucro_eua_tickers.json` (só lucro, sem guidance). Ordem:
-1. nunca lidas; 2. último trimestre velho o bastante para já existir outro (`DIAS_TRIMESTRE_NOVO`);
-3. leitura incompleta de outro dia (rodízio). Registro bom só muda quando aparece trimestre mais novo.
+1. sem registro bom; 2. último trimestre velho o bastante para já existir outro (`DIAS_TRIMESTRE_NOVO`).
+Só entra leitura completa e em dia (`DIAS_VENCIDO`); registro bom só muda quando aparece trimestre mais novo.
 Grava em `contabil_sec.json` da pasta de trabalho; quem publica é o PR do TTM (nunca direto na main).
 """
 from __future__ import annotations
@@ -17,13 +17,13 @@ import re
 
 from utils import fetch_guidance as fg
 from utils import isolamento
-from utils.lotes import Prazo, lote_do_dia
+from utils.lotes import Prazo
 
 log = logging.getLogger("lucro_eua")
 
 ARQ_LISTA = fg.RAIZ / "utils" / "lucro_eua_tickers.json"
 DIAS_TRIMESTRE_NOVO = 110      # fim do último trimestre + 1 trimestre + ~20 dias até o próximo balanço
-LOTE_INCOMPLETOS = 10
+DIAS_VENCIDO = 140             # depois disso o 10-Q seguinte já saiu: a leitura está atrasada, não entra (CEG, 24/12/2026)
 PRAZO_MIN = 9                  # o passo do workflow tem 12
 
 
@@ -40,15 +40,14 @@ def _fim(registro: dict | None) -> dt.date | None:
 def na_ordem(tickers: list[str], tabela: dict, hoje: dt.date) -> list[str]:
     bom = {t for t in tickers if (tabela.get(t) or {}).get("status") == "ok"}
     velhos = [t for t in tickers if t in bom and (_fim(tabela[t]) is None or (hoje - _fim(tabela[t])).days > DIAS_TRIMESTRE_NOVO)]
-    incompletos = [t for t in tickers if t in tabela and t not in bom]
-    return [t for t in tickers if t not in tabela] + velhos + lote_do_dia(incompletos, hoje, LOTE_INCOMPLETOS)
+    return [t for t in tickers if t not in bom] + velhos
 
 
-def _novidade(atual: dict | None, novo: dict) -> bool:
-    if (atual or {}).get("status") != "ok":
-        return True
-    fim, antes = _fim(novo), _fim(atual)
-    return novo.get("status") == "ok" and fim is not None and (antes is None or fim > antes)
+def _novidade(atual: dict | None, novo: dict, hoje: dt.date) -> bool:
+    fim = _fim(novo)
+    if novo.get("status") != "ok" or fim is None or (hoje - fim).days > DIAS_VENCIDO:
+        return False
+    return (atual or {}).get("status") != "ok" or _fim(atual) is None or fim > _fim(atual)
 
 
 def atualizar(hoje: dt.date | None = None, *, buscar=None, prazo: Prazo | None = None) -> dict[str, dict]:
@@ -70,9 +69,10 @@ def atualizar(hoje: dt.date | None = None, *, buscar=None, prazo: Prazo | None =
         except Exception as e:  # noqa: BLE001
             isolamento.falha(t, "lucro 12 meses", "SEC", e)
             continue
-        log.info("  %s: %s", t, c.get("lpa_12m") if c.get("status") == "ok" else c.get("motivo"))
+        ultimo = (c.get("trimestres") or [{}])[-1].get("fim")
+        log.info("  %s: %s", t, f"{c.get('lpa_12m')} (até {ultimo})" if c.get("status") == "ok" else c.get("motivo"))
         lidos[t] = c
-        if _novidade(tabela.get(t), c):
+        if _novidade(tabela.get(t), c, hoje):
             fg.aplicar_contabil([{"ticker": t, "contabil": c}])      # uma a uma: o que já leu sobrevive a um corte
     log.info("lucro EUA: %d lida(s), %d completa(s)", len(lidos), sum(c.get("status") == "ok" for c in lidos.values()))
     return lidos
