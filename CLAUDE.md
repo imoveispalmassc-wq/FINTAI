@@ -332,6 +332,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (`base_acoes.NOVE_MESES`/`ENTRE_TRIMESTRES`, nos dois robôs). Trimestre faltando (> 160 dias) continua recusado.
 - Empresa sucessora na SEC (XOM; 24/12/2026, `base_acoes.CIK_ANTERIOR`): soma o histórico do cadastro anterior; só entra CIK com a
   sucessão declarada em 8-K12B. O link de cada trimestre aponta para o cadastro que entregou o documento.
+- Mais de uma classe de ação (V, BRK-B; 24/12/2026, `utils/lpa_por_classe.py`): LPA publicado para a classe do ticker, lido no arquivo de
+  dados de cada 10-Q/10-K. Berkshire não publica diluído: vale o "por ação equivalente classe B". Nunca pelo texto do comunicado.
 - Sem cotação verificada, sem P/L (`pl_status = "cotação pendente"`).
 - Fonte, nesta ordem: release no RI > 8-K/6-K na SEC > CVM/ITR.
 - B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil). Sem linha configurada

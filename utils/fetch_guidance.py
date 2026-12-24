@@ -57,7 +57,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from utils import base_acoes, isolamento
+from utils import base_acoes, isolamento, lpa_por_classe
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_AUTO = RAIZ / "utils" / "guidance_auto.json"
@@ -1779,6 +1779,12 @@ def ajustados_sec(cik: str, cab: dict, fins: list[str], *, buscar_docs=None, ler
     return saida
 
 
+def fatos_sec(ticker: str, cik: str, cab: dict, *, anual: bool = False) -> dict:
+    """companyfacts da empresa, com o cadastro anterior (Exxon) e o lucro da classe do ticker (Visa, Berkshire) quando for o caso."""
+    fatos = base_acoes.fatos_da_empresa(cik, lambda c: _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{c}.json", cab).json())
+    return lpa_por_classe.com_a_classe(ticker, cik, fatos, lambda: submissions_sec(cik, cab), lambda url: _get_sec(url, cab).content.decode("utf-8"), anual=anual)
+
+
 def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_cik=cik_do_ticker,
                  anterior: dict | None = None, buscar_pendente=None) -> dict:
     """`anterior` (issue #54): o registro já salvo para o ticker em contabil_sec.json, só para a trava
@@ -1790,8 +1796,13 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
     if not empresa:
         return {"status": "incompleto", "motivo": "ticker não encontrado na SEC"}
     cik, nome = empresa
-    fatos = base_acoes.fatos_da_empresa(cik, lambda c: _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{c}.json", cab).json())
+    fatos = fatos_sec(ticker, cik, cab)
     gaap = lpa_ttm_sec(fatos, hoje, ticker)
+    classe = lpa_por_classe.CLASSES.get(ticker.upper())
+    if classe:              # o comunicado traz o lucro de várias classes: trimestre novo só pelo balanço, nunca pelo texto
+        buscar_pendente = buscar_pendente or (lambda *a, **k: None)
+        if gaap.get("status") == "ok":
+            gaap["fonte"] = f"SEC 10-Q/10-K, {classe['nome']} (GAAP)"
     gaap = _sem_retrocesso_de_janela(gaap, anterior, fatos, hoje, ticker, cik, nome, cab,
                                      buscar_pendente=buscar_pendente)
     if gaap.get("status") != "ok":
