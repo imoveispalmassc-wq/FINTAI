@@ -14,9 +14,9 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
   VALE3...), EUA (MU, AAPL...) e demais bolsas.
 - É ferramenta de estudo, nunca recomendação de investimento. O app mostra POSIÇÃO de preço e
   FATOS dos fundamentos, nunca "compre", "venda" ou "espere".
-- 3 modos na tela de detalhe:
-    - **Conservador** (padrão): Faixa de preço por valuation (preço médio de 1 ano).
-    - **Crescimento** (Lynch): mesma Faixa de preço do Conservador + crescimento/PEG.
+- 3 modos na tela de detalhe, nesta ordem (24/12/2026, pedido do usuário: lucro, preço e só depois a queda):
+    - **Crescimento** (Lynch; o que abre primeiro, sem P/L e LPA abre o Conservador): Faixa de preço do Conservador + crescimento/PEG.
+    - **Conservador**: Faixa de preço por valuation (preço médio de 1 ano).
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
 - Tela inicial abre VAZIA (nenhum ticker fixo). Com 2+ tickers aparece o **Comparativo**.
 - A caixa aceita ticker ou nome da empresa (23/12/2026, `utils/busca_nome.py`): "Petrobras" mostra as opções (B3 primeiro) e a
@@ -287,7 +287,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    média de cada um, um ponto por mês) nas abas "Mín.", a primeira, e "Alta", a última, só no Quantitativo. Critério do Quantitativo no Estudo: ação E índice
    abaixo da própria média no último pregão fechado. Menos de 12 meses de pregões: sem o bloco. Teste em 188 ações, 2023-2026, só com o
    que se sabia em cada dia: venceu o índice em 61% (3 meses), 55% (6) e 56% (12), contra 49%, 48% e 46% de um dia qualquer; poucos
-   períodos de queda na amostra. É filtro de estudo, nunca sinal.
+   períodos de queda na amostra. No histórico longo a vantagem encolhe: 12 meses depois, 56% x 54% (2007-2016) e 52% x 49%
+   (2017-2025), só com ações que existem hoje; 13 fórmulas alternativas não foram claramente melhores. É filtro de estudo, nunca sinal.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".
@@ -473,8 +474,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Erro num ticker aparece escrito logo abaixo da tabela, sem derrubar os outros.
 
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (só com 2+ tickers; não é um 4º modo da ação): tabela com ✓/✕/? por
-  módulo, das que passam em mais para menos, e o motivo por ação embaixo. Diz em quantos dos 3 critérios
-  cada ação passa e o motivo. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
+  módulo e o motivo por ação embaixo. É um FUNIL (24/12/2026, pedido do usuário): 1º Crescimento, 2º Conservador, 3º Quantitativo; quem
+  não passa numa etapa (ou está sem dado nela) para ali e as seguintes ficam "–", não avaliadas. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
   maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
   índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
 

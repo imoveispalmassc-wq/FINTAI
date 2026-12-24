@@ -370,9 +370,9 @@ function montar(root, d) {
     io.observe(sentinela);
     limpar.push(() => io.disconnect());
   }
-  let modo = 'graham';
-  try { modo = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
-  if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'graham';
+  let modo = 'lynch';     // ordem do usuário (24/12/2026): Crescimento, Conservador, Quantitativo
+  try { modo = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
+  if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'lynch';
   /* Aba Crescimento (24/12/2026, pedido do usuário, caso SNDK): abre também sem PEG, com o motivo dentro da aba. Só fica
      desabilitada sem P/L e sem LPA (ex.: ETF). Modo salvo "lynch" cai no Conservador SÓ nesta tela - não grava.
      A 2ª metade (tela/detalhe_fundo.js) aplica a mesma regra com o mesmo dado. */

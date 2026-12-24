@@ -326,9 +326,9 @@ function montar(root, d) {
     // Indicadores: sem os cards que a grade do Crescimento já mostra (P/L atual e LPA 12 meses)
     root.querySelectorAll('[data-dup-crescimento]').forEach(c => { c.style.display = modo === 'lynch' ? 'none' : ''; });
   }
-  let modoInicial = 'graham';
-  try { modoInicial = sessionStorage.getItem('fintai-modo') || 'graham'; } catch (e) { /* sem armazenamento */ }
-  if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'graham';
+  let modoInicial = 'lynch';
+  try { modoInicial = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
+  if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'lynch';
   // mesma regra da 1ª metade (tela/detalhe.js): a aba Crescimento só fecha sem P/L e sem LPA
   const temNum = x => x !== null && x !== undefined;
   if (modoInicial === 'lynch' && !temNum(d.pl) && !temNum(d.lpa)) modoInicial = 'graham';

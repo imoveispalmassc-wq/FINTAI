@@ -1,5 +1,6 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import avaliar, conservador, crescimento, linhas_da_tabela, motivos, ordenar, quantitativo
+from tela.estudo import MODULOS, avaliar, conservador, crescimento, linhas_da_tabela, motivos, ordenar, quantitativo
+from tela.montagem_js import js_da_tela
 
 
 def _p(**k):
@@ -39,11 +40,27 @@ def test_quantitativo_exige_acao_e_indice_abaixo_da_media():
 
 def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
     a = avaliar({"preco": 10.0, "seloFundamentos": {"nivel": 2, "titulo": "Fundamentos em alerta"}})
-    assert a["passa"] == 0 and all(c["passa"] is None for c in a["criterios"])
+    assert a["passa"] == 0 and [c["avaliado"] for c in a["criterios"]] == [True, False, False]
     lista = ordenar([("AAA.SA", a), ("BBB", avaliar(_p()))])
     blocos = motivos(lista)
     assert blocos[0][0] == "BBB · 3 de 3" and blocos[1][0] == "AAA · 0 de 3 · Fundamentos em alerta"
     tab = linhas_da_tabela(lista)
-    assert tab[0]["Conservador"] == 1 and tab[1]["Quantitativo"] == -1 and tab[1]["_alerta"] and not tab[0]["_alerta"]
+    assert tab[0]["Conservador"] == 1 and tab[1]["Crescimento"] == -1 and tab[1]["Quantitativo"] == -2 and tab[1]["_alerta"] and not tab[0]["_alerta"]
     junto = " ".join(t + x for t, x in blocos).lower()
     assert not any(x in junto for x in ("compr", "vend", "oportunidade", "barat"))
+
+
+def test_funil_crescimento_primeiro_e_queda_por_ultimo():
+    """Pedido do usuário (24/12/2026): a queda nunca é avaliada antes do lucro e do preço."""
+    assert MODULOS == ("Crescimento", "Conservador", "Quantitativo")
+    cara = avaliar(_p(lynch={"pegRealizado": {"peg": 1.5}}))
+    assert cara["passa"] == 0 and [c["avaliado"] for c in cara["criterios"]] == [True, False, False]     # preço e queda bons não salvam
+    preco = avaliar(_p(preco=90.0))
+    assert preco["passa"] == 1 and preco["criterios"][2]["motivo"] == "parou no Conservador"
+    assert [t for t, _ in ordenar([("semdado", avaliar(_p(lynch={}))), ("cara", cara), ("preco", preco)])] == ["preco", "cara", "semdado"]
+
+
+def test_tela_abre_no_crescimento_e_os_botoes_seguem_a_ordem():
+    html = open("tela/detalhe.html", encoding="utf-8").read()
+    assert html.index('data-modo="lynch"') < html.index('data-modo="graham"') < html.index('data-modo="simons"')
+    assert all("getItem('fintai-modo') || 'lynch'" in js_da_tela(t) for t in ("detalhe", "detalhe_fundo"))
