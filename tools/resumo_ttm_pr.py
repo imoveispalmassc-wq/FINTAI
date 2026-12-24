@@ -12,9 +12,13 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+
+from utils import trava_acoes  # noqa: E402
 ARQUIVOS = ("utils/contabil_sec.json", "utils/contabil_br.json", "utils/ttm_diario.json")
 
 
@@ -83,6 +87,10 @@ def resumo(base: str = "origin/main") -> str:
         nome = caminho.split("/")[-1]
         for t in sorted(depois):
             a, d = (antes or {}).get(t) or {}, depois[t] or {}
+            aviso = str(d.get("ultima_tentativa") or d.get("motivo") or "")
+            if aviso.startswith(trava_acoes.INICIO) and aviso != str(a.get("ultima_tentativa") or a.get("motivo") or ""):
+                topo.append(f"**{t}** ({nome}): {aviso}. O LPA salvo continua o anterior até alguém conferir e atualizar "
+                            "`acoes`, `acoes_em` e `fonte_acoes` em utils/contabil_br_config.json")
             chaves = (campo, "lucro_ttm", "lucro_12m", "pl", "status", "fonte")
             if all(a.get(k) == d.get(k) for k in chaves) and a.get("trimestres") == d.get("trimestres"):
                 continue

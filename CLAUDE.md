@@ -48,6 +48,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
 | `utils/falha_passageira.py` | Falha momentânea da SEC/CVM não fica guardada por 24 h: a tela tenta de novo em 5 min |
+| `utils/trava_acoes.py` | Trava do número de ações fixo quando chega balanço novo |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
@@ -384,6 +385,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria. EUA (24/12/2026, caso DELL): total de TODAS as classes,
   da SEC; o `sharesOutstanding` do Yahoo é só a classe do ticker, nunca usar sozinho (`tela.dados._acoes_eua`).
 - Para ticker configurado em `contabil_br_config.json`, reusa ações e lucro de `contabil_br.json`.
+- Número de ações FIXO (24/12/2026, `utils/trava_acoes.py`): `acoes` em `contabil_br_config.json` leva `acoes_em` (data do
+  balanço de que ele é). Trimestre mais novo só usa o número fixo se o capital informado à CVM (ITR/DFP) não mudou mais de
+  0,1% entre as duas datas; mudou, faltou ou não deu para ler: não calcula, mantém o LPA anterior e avisa no PR do TTM.
+  `acoes_sem_tesouraria` (ITUB4, BPAC11) confere também sem tesouraria; `acoes_derivadas` (BRSR6) revisa a cada balanço.
 - Fórmulas fixas: `LPA = lucro_12m / acoes`; `P/L = cotação / LPA`; `DY = dividendo_12m / cotação`;
   `VPA = patrimonio / acoes`; `P/VP = cotação / VPA`; `ROE = lucro_12m / patrimonio`;
   `Payout = dividendo_12m (por ação) / LPA`; `Margem líquida = lucro_12m / receita dos MESMOS 4 trimestres`;
