@@ -680,7 +680,7 @@
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
-    "EMBR3": {
+    "EMBJ3": {
       "codigo_cvm": "020087",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
@@ -844,7 +844,7 @@
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
       "conferido": false
     },
-    "MRFG3": {
+    "MBRF3": {
       "codigo_cvm": "020788",
       "desde": "15/12/2026",
       "link": "https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv",
