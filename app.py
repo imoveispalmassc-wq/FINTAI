@@ -174,6 +174,8 @@ tela_detalhe_fundo = st.components.v2.component(
 
 tela_cotacao = st.components.v2.component("fintai_cotacao", html="<i hidden></i>",
                                          js=(_PASTA / "cotacao.js").read_text(encoding="utf-8"))
+abrir_aba = st.components.v2.component("fintai_abrir_aba", html="<i hidden></i>",
+                                       js=(_PASTA / "abrir_aba.js").read_text(encoding="utf-8"))
 
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
@@ -1021,6 +1023,54 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
     return f"{'Pré' if a['tipo'] == 'pre' else 'After'} {numero(a['preco'])} ({numero(a['variacao'], '+')}%)"
 
 
+def _tabela_comparativo(linhas: list[dict]):
+    """Tabela do Comparativo. "Fora do pregão" guarda a variação em % e MOSTRA o texto do card, linha a linha:
+    tocar no título da coluna ordena pela alta/queda (guardada como texto, a ordem saía por letra)."""
+    df = pd.DataFrame(linhas).set_index("Ticker")
+    coluna, textos = "Fora do pregão", {}
+    if coluna in df:
+        textos = df[coluna].dropna().to_dict()
+        if textos:
+            df[coluna] = pd.to_numeric(df["_variacao_fora"])
+        else:
+            df = df.drop(columns=coluna)   # só B3 na lista: a coluna não aparece vazia
+    df = df.drop(columns="_variacao_fora", errors="ignore").rename_axis(None)
+    df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
+    tabela = df.style.format(precision=2, na_rep="—")
+    for ticker, texto in textos.items():
+        tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
+    return tabela
+
+
+def _ticker_tocado(selecao: dict, tickers: list[str]) -> str | None:
+    """Ticker da célula tocada, só quando o toque foi na coluna Ticker (a linha vem na ordem original, não na da tela)."""
+    celulas = selecao.get("cells") or []
+    if not celulas:
+        return None
+    linha, coluna = celulas[0]
+    return tickers[linha] if coluna == "Ticker" and linha < len(tickers) else None
+
+
+@st.fragment
+def mostrar_comparativo(linhas: list[dict]):
+    """Só a tabela reage ao toque: a página não é refeita."""
+    tabela = _tabela_comparativo(linhas)
+    colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
+    colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True)
+    colunas["Fora do pregão"] = st.column_config.Column(
+        "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
+    tickers = list(tabela.data.index)
+
+    def tocou():
+        ticker = _ticker_tocado(st.session_state["comparativo"]["selection"], tickers)
+        if ticker:
+            st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
+
+    st.dataframe(tabela, width="stretch", column_config=colunas, placeholder="—", hide_index=True,
+                 key="comparativo", on_select=tocou, selection_mode="single-cell")
+    abrir_aba(data=st.session_state.get("_aba_tocada", {}), key="abrir_aba")
+
+
 def resumo(tickers: list[str]):
     if not tickers:
         return
@@ -1028,12 +1078,14 @@ def resumo(tickers: list[str]):
     def calcular_linha(t: str) -> dict:
         try:
             p = pacote(t, VERSAO_CALCULO)
+            fora = com_fora_do_pregao(t, p)
             cot = cotacoes.get(t, {})
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             decisao, oport_ate, cara_acima = _zona_comparativo(p)
             return {
-                "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(com_fora_do_pregao(t, p)), "Zona": decisao["zona"],
+                "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
+                "_variacao_fora": (fora.get("after") or {}).get("variacao"), "Zona": decisao["zona"],
                 "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
                 "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
@@ -1043,13 +1095,7 @@ def resumo(tickers: list[str]):
     with st.spinner("Calculando o comparativo..."):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
-    df = pd.DataFrame(linhas).set_index("Ticker")
-    if "Fora do pregão" in df:
-        if df["Fora do pregão"].isna().all():
-            df = df.drop(columns="Fora do pregão")   # só B3 na lista: a coluna não aparece vazia
-        else:
-            df["Fora do pregão"] = df["Fora do pregão"].fillna("—")   # sem isso a tabela escreve "None"
-    st.dataframe(df.style.format(precision=2, na_rep="—"), width="stretch")
+    mostrar_comparativo(linhas)
 
 st.markdown(CSS, unsafe_allow_html=True)
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
