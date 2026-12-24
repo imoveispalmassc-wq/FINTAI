@@ -42,6 +42,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/lucro_do_comunicado.py` | LPA do trimestre lido no comunicado (8-K), provado pela coluna do ano anterior |
+| `utils/registro_estudo.py` + ramo `dados-estudo` | Registro diário do Estudo (robô `registro-estudo.yml`): etapa do funil de cada ação no fechamento, um CSV por mês, só acrescenta; a tela não lê |
 | `tools/teste_do_funil.py` | Teste do funil do Estudo nos últimos 10 anos (EUA), só com balanço já entregue no dia; roda só no botão (`teste-do-funil.yml`) |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
@@ -604,6 +605,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Lucro dos EUA (24/12/2026, `utils/lucro_eua.py`, passo da `update-guidance`)**: lê na SEC, sem chamada paga, o LPA de
   12 meses de quem ainda não tem registro bom ou já deveria ter trimestre novo; sai no PR `ttm/contabil-revisar`. Botão
   "Run workflow" com `so_lucro_eua` roda só ele. Sem LPA trimestral na SEC (ex.: quem só entrega 20-F): segue no Yahoo.
+- **Registro do Estudo (24/12/2026, `utils/registro_estudo.py`)**: grava só no ramo `dados-estudo` (nunca na `main`), à noite, com as
+  funções do próprio app. Só pregão encerrado e leitura inteira; linha gravada nunca é trocada nem apagada.
 - **Horários (24/12/2026)**: o GitHub atrasa a agenda de 4 a 9 horas; os robôs diários são marcados de madrugada (UTC 3h23 TTM, 4h11
   guidance, 5h37 biblioteca), em minuto quebrado, para chegarem antes do pregão. Nunca agenda a cada poucos minutos. O TTM relê o dia da
   última rodada, para não perder balanço entregue depois dela.

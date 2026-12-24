@@ -1,0 +1,67 @@
+name: Registro diário do Estudo
+
+# Auditoria, item 15 (24/12/2026): guarda em que etapa do funil cada ação estava no fechamento, para testar o filtro com o que a tela
+# mostrou em cada dia. Grava SÓ no ramo "dados-estudo" (nunca na main) e só acrescenta. Regras: utils/registro_estudo.py.
+on:
+  schedule:
+    - cron: "34 23 * * 1-5"   # 20:34 em Brasília: B3 e EUA já fechados; mesmo com o atraso do GitHub (até 9 h), chega antes da abertura
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: registro-estudo
+  cancel-in-progress: false
+
+jobs:
+  gravar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: pip install -r requirements.txt
+
+      - name: Abrir o ramo de dados
+        run: |
+          if git ls-remote --exit-code --heads origin dados-estudo >/dev/null; then
+            git fetch --depth 1 origin dados-estudo:dados-estudo
+            git worktree add ../dados dados-estudo
+          else
+            git worktree add --orphan -b dados-estudo ../dados
+          fi
+
+      # O app lê o e-mail da SEC do secrets.toml (fora do git; some com a máquina da rodada).
+      - name: Ler o Estudo de cada ação
+        id: ler
+        timeout-minutes: 20
+        continue-on-error: true
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: |
+          mkdir -p .streamlit
+          printf 'SEC_CONTACT_EMAIL = "%s"\n' "$SEC_CONTACT_EMAIL" > .streamlit/secrets.toml
+          python -m utils.registro_estudo --pasta ../dados/estudo --relatorio "$GITHUB_STEP_SUMMARY"
+
+      - name: Gravar no ramo de dados
+        working-directory: ${{ github.workspace }}/../dados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! ls estudo/*.csv >/dev/null 2>&1; then echo "Nada lido."; exit 0; fi
+          git add estudo/*.csv
+          if git diff --cached --quiet; then echo "Nenhuma linha nova."; exit 0; fi
+          git commit -qm "Estudo - $(TZ=America/Sao_Paulo date +'%d/%m/%Y %H:%M')"
+          git push origin dados-estudo
+
+      - name: Avisar se a leitura falhou
+        if: steps.ler.outcome == 'failure'
+        run: |
+          echo "::error::Mais da metade das ações não foi lida. Veja o resumo desta rodada."
+          exit 1
