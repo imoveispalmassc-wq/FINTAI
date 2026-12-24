@@ -41,6 +41,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
+| `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
 | `utils/falha_passageira.py` | Falha momentânea da SEC/CVM não fica guardada por 24 h: a tela tenta de novo em 5 min |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
@@ -532,6 +533,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (`FINTAI_TETO_PAGO`); passado o prazo (`FINTAI_PRAZO_MIN`), nenhum novo começa e o robô grava o
   que fez. Novo adiado não fica como "visto"; erro de ticker novo no TTM nunca trava os atuais.
 
+- **Lucro dos EUA (24/12/2026, `utils/lucro_eua.py`, passo da `update-guidance`)**: lê na SEC, sem chamada paga, o LPA de
+  12 meses de quem ainda não tem registro bom ou já deveria ter trimestre novo; sai no PR `ttm/contabil-revisar`. Botão
+  "Run workflow" com `so_lucro_eua` roda só ele. Sem LPA trimestral na SEC (ex.: quem só entrega 20-F): segue no Yahoo.
 - **Isolamento (22/12/2026, `utils/isolamento.py`, rodada `update-guidance`)**: fonte travada nunca cancela a rodada.
   Cada etapa de cada ticker tem limite próprio (`isolamento.rodar`; constantes `LIMITE_*`), host sem resposta 3 vezes
   seguidas é pulado no resto do passo, e cada passo do workflow tem `timeout-minutes` (a soma cabe no do job). Toda

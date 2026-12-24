@@ -3,7 +3,12 @@ name: Atualizar guidance oficial
 on:
   schedule:
     - cron: "0 11 * * *"   # todo dia às 8h de Brasília (11h UTC; Brasília não tem horário de verão)
-  workflow_dispatch: {}    # botão "Run workflow" para rodar na hora
+  workflow_dispatch:       # botão "Run workflow" para rodar na hora
+    inputs:
+      so_lucro_eua:
+        description: "Só o lucro das ações dos EUA (gratuito): pula guidance, outlook e datas"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -18,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     # Uma fonte travada nunca cancela a rodada (19 e 20/12/2026: a CVM fora do ar segurou a BBAS3 até o limite do
     # job e as datas foram puladas). Cada passo tem o seu limite, e a soma deles cabe neste (tests/test_isolamento.py).
-    timeout-minutes: 72
+    timeout-minutes: 85
     env:
       FINTAI_FALHAS: /tmp/falhas_rodada.jsonl     # cada robô anota aqui; o último passo monta o relatório
     steps:
@@ -46,6 +51,7 @@ jobs:
       # O PR do guidance pode estar esperando desde outro dia: o robô parte do que já está nele, senão se perderia.
       - name: Trazer o guidance que espera aprovação
         id: pendentes
+        if: ${{ !inputs.so_lucro_eua }}
         timeout-minutes: 2
         continue-on-error: true
         env:
@@ -59,6 +65,7 @@ jobs:
       # Este passo e os das datas vêm ANTES do guidance (o mais demorado) e não dependem dele.
       - name: Buscar outlook trimestral (EUA)
         id: outlook
+        if: ${{ !inputs.so_lucro_eua }}
         timeout-minutes: 8
         continue-on-error: true
         env:
@@ -68,7 +75,7 @@ jobs:
       # roda SEMPRE, mesmo que outro passo tenha falhado
       - name: Próximo resultado (datas oficiais, RI e SEC)
         id: datas
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.so_lucro_eua }}
         timeout-minutes: 8
         continue-on-error: true
         env:
@@ -80,7 +87,7 @@ jobs:
       # Usa um worktree separado para não mexer no working tree dos passos seguintes (rebase / TTM).
       - name: Abrir/atualizar pull request das datas do próximo resultado
         id: pr_datas
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && !inputs.so_lucro_eua }}
         timeout-minutes: 3
         continue-on-error: true
         env:
@@ -112,6 +119,7 @@ jobs:
       # seguintes usam o que já ficou pronto.
       - name: Buscar guidance (CVM e SEC)
         id: guidance
+        if: ${{ !inputs.so_lucro_eua }}
         timeout-minutes: 22
         continue-on-error: true
         env:
@@ -127,6 +135,7 @@ jobs:
       # e esquece os documentos lidos hoje: a próxima rodada lê de novo. O TTM segue normalmente.
       - name: Abrir/atualizar pull request do que passou nas 4 travas
         id: publicar
+        if: ${{ !inputs.so_lucro_eua }}
         timeout-minutes: 4
         env:
           GH_TOKEN: ${{ github.token }}
@@ -146,6 +155,7 @@ jobs:
       # travou em alguma trava (ou ficou dúvida): não grava no app, abre PR explicando e espera sua decisão
       - name: Abrir pull request com o que travou
         id: travados
+        if: ${{ !inputs.so_lucro_eua }}
         timeout-minutes: 3
         env:
           GH_TOKEN: ${{ github.token }}
@@ -165,6 +175,15 @@ jobs:
           else
             echo "Nada novo travado."
           fi
+
+      # Lucro de 12 meses das ações dos EUA que o guidance não leu: só o índice gratuito da SEC. Sai no PR do TTM.
+      - name: Lucro oficial das ações dos EUA (SEC)
+        id: lucro_eua
+        timeout-minutes: 12
+        continue-on-error: true
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: python -m utils.lucro_eua
 
       # REGRA 6 (travada): o TTM da tela (contabil_sec.json / contabil_br.json) NUNCA vai direto para a main.
       # Sempre o mesmo ramo (recriado da main): o PR aberto é atualizado. Divergências no topo do PR.
@@ -212,4 +231,5 @@ jobs:
             --passo "Guidance=${{ steps.guidance.outcome }}" \
             --passo "Publicar=${{ steps.publicar.outcome }}" \
             --passo "PR do que travou=${{ steps.travados.outcome }}" \
+            --passo "Lucro EUA=${{ steps.lucro_eua.outcome }}" \
             --passo "PR do TTM=${{ steps.ttm.outcome }}"
