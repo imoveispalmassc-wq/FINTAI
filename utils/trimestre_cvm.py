@@ -9,6 +9,8 @@ O robô (`fixos-cvm.yml`, semanal) grava em `utils/trimestre_br.json` por PR; a 
 - 4º trimestre = ano da DFP − 9 meses do ITR, nos dois anos;
 - operação descontinuada em qualquer dos trimestres: fora (CLAUDE.md 2.4), salvo nas empresas de `fixos_cvm.CONTINUAS`, no ITR: as duas
   colunas do documento já separam os mesmos negócios, e o lucro é só o do que continua (parte da controladora, balanço individual);
+  Também vale sem estar na lista quando o trimestre atual não tem nenhuma (CPLE3: encerrada no 3T25): sai só da coluna do ano anterior;
+- receita que falta numa das colunas do consolidado (TIMS3, 3T25): a comparação usa as DUAS colunas do balanço individual (`receita_individual`), nunca uma de cada;
 - empresa que deixa zerada a linha da controladora E não entrega balanço individual (AURA33): vale o lucro consolidado, só se
   ela informa zero de não controladores nas duas colunas; a fonte na tela diz isso;
 - código que a empresa não preencheu certo no cadastro FCA: `EMPRESAS_SEM_CODIGO`, com o nome conferido no próprio ITR;
@@ -72,6 +74,10 @@ def _periodo(doc: dict, quando: str, meses: int) -> dict[str, dict[str, tuple]]:
     return saida
 
 
+def _tem_descontinuada(p: dict) -> bool:
+    return any("operações descontinuadas" in d and c.count(".") == 1 and v for b in p.values() for c, (d, v, _) in b.items())
+
+
 def _numeros(p: dict, continuas: bool = False) -> dict:
     """Lucro da controladora, receita e fim do período. Sem lucro: `Fora`. `continuas`: desconta a operação descontinuada."""
     base = "con" if p["con"] else "ind"
@@ -110,6 +116,8 @@ def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:
         raise fx.Fora(f"último balanço na CVM é de {fim}")
     if not doc["link"]:
         raise fx.Fora("falta o link do documento")
+    if tipo == "itr" and not _tem_descontinuada(_periodo(doc, "atual", 3)):
+        continuas = True                        # negócio que já saiu: só a coluna do ano anterior ainda o separa, e lá ele não entra
     numeros = {}
     for quando in ("atual", "antes"):
         if tipo == "itr":
@@ -123,15 +131,21 @@ def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:
         numeros[quando] = {"lucro": ano["lucro"] - n9["lucro"], "fim": ano["fim"],
                            "receita": ano["receita"] - n9["receita"] if ano["receita"] and n9["receita"] else None}
     a, b = numeros["atual"], numeros["antes"]
+    individual = {}
+    if tipo == "itr" and (a["receita"] is None) != (b["receita"] is None):
+        ri, rj = (_periodo(doc, q, 3)["ind"].get("3.01", ("", 0))[1] for q in ("atual", "antes"))
+        if ri > 0 and rj > 0:
+            individual = {"receita_individual": ri, "receita_individual_antes": rj}
     if a["fim"] != fim or not 360 <= (dt.date.fromisoformat(a["fim"]) - dt.date.fromisoformat(b["fim"])).days <= 370:
         raise fx.Fora("os dois trimestres não são o mesmo período com um ano de diferença")
     marca = _numeros(_periodo(doc, "atual", 3 if tipo == "itr" else 12), continuas)
-    saiu = continuas and any("operações descontinuadas" in d and c.count(".") == 1 and v for (_, _, _, _, c), (d, v) in doc["linhas"].items())
+    saiu = continuas and tipo == "itr" and any(_tem_descontinuada(_periodo(doc, q, 3)) for q in ("atual", "antes"))
     br = lambda iso: f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"                          # noqa: E731
     return {"periodo": br(a["fim"]), "fim": br(a["fim"]), "lucro": a["lucro"], "receita": a["receita"],
             "fim_antes": br(b["fim"]), "lucro_antes": b["lucro"], "receita_antes": b["receita"],
             "fonte": f"CVM, {tipo.upper()} de {br(fim)}" + (" menos o ITR de 9 meses" if tipo == "dfp" else "")
-            + (" (consolidado em IFRS)" if marca["banco_ifrs"] else " (lucro consolidado)" if marca["consolidado"] else " (operações que continuam)" if saiu else ""),
+            + (" (consolidado em IFRS)" if marca["banco_ifrs"] else " (lucro consolidado)" if marca["consolidado"] else " (operações que continuam)" if saiu else "")
+            + (" (receita do balanço individual)" if individual else ""), **individual,
             "url": doc["link"], "source_date": doc["recebido"], "last_updated": hoje.isoformat(), "updated_by": "utils/trimestre_cvm.py"}
 
 
@@ -148,12 +162,13 @@ def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = No
     r = (ler() if tabela is None else tabela).get(ticker.upper().removesuffix(".SA"))
     if not r or ((hoje or dt.date.today()) - dt.datetime.strptime(r["fim"], "%d/%m/%Y").date()).days > fx.IDADE_MAX:
         return {}
+    rec, rec_antes = (r["receita_individual"], r["receita_individual_antes"]) if r.get("receita_individual_antes") else (r["receita"], r["receita_antes"])
     var = lambda n, a: round((n / a - 1) * 100, 2) if n is not None and a and a > 0 else None      # noqa: E731
-    return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(r["receita"], r["receita_antes"]),
+    return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(rec, rec_antes),
             "trimestreFim": r["fim"], "trimestreAntes": r["fim_antes"], "trimestreFonte": r["fonte"], "trimestreUrl": r["url"],
             "trimestreRotulo": "Lucro no trimestre", "trimestrePrejuizo": r["lucro"] < 0,
             "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior" if r["lucro_antes"] <= 0 else
-                               "a empresa não informa receita na CVM" if r["receita"] is None or r["receita_antes"] is None else ""}
+                               "a empresa não informa receita na CVM" if rec is None or rec_antes is None else ""}
 
 
 def atualizar(tickers: list[str], hoje: dt.date, tabela: dict, *, baixar=fx._baixar) -> tuple[dict, dict]:

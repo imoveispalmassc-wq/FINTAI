@@ -80,7 +80,7 @@ def test_quarto_trimestre_e_ano_menos_nove_meses():
 def test_fora_quando_ha_duvida():
     desc = {"3.10": ("resultado líquido de operações descontinuadas", -5.0)}
     with pytest.raises(Fora, match="descontinuadas"):
-        t.montar(_um(_c(120.0, 1100.0), _c(100.0, 1000.0, **desc)), HOJE)
+        t.montar(_um(_c(120.0, 1100.0, **desc), _c(100.0, 1000.0, **desc)), HOJE)
     with pytest.raises(Fora, match="último balanço"):
         t.montar(_um(_c(1.0, 1.0), _c(1.0, 1.0)), dt.date(2027, 9, 1))
 
@@ -128,3 +128,25 @@ def test_descontinuada_so_no_individual_nao_mexe_no_lucro():
     docs = _um(_c(120.0, 1100.0), _c(100.0, 1000.0))
     docs[("itr", "2026-09-30")]["linhas"][("ind", "atual", *T26, "3.10")] = ("resultado líquido de operações descontinuadas", 7.0)
     assert t.montar(docs, HOJE)["lucro"] == 120.0
+
+
+def test_negocio_encerrado_so_na_coluna_do_ano_anterior():
+    """CPLE3 (24/12/2026): o 3T26 não tem descontinuada; o 3T25 da mesma tabela tem, e só ela sai da conta."""
+    desc = {"3.10": ("resultado líquido de operações descontinuadas", 19e6)}
+    docs = _um(_c(687e6, 6953e6), _c(384e6, 6811e6, **desc))
+    with pytest.raises(Fora, match="individual não separa"):
+        t.montar(docs, HOJE)
+    docs[("itr", "2026-09-30")]["linhas"][("ind", "antes", *T25, "3.10")] = desc["3.10"]
+    r = t.montar(docs, HOJE)
+    assert (r["lucro"], r["lucro_antes"]) == (687e6, 365e6) and "operações que continuam" in r["fonte"]
+
+
+def test_receita_que_falta_num_lado_vem_do_individual_nos_dois():
+    """TIMS3 (24/12/2026): a coluna do 3T25 do consolidado veio zerada; nunca comparar consolidado com individual."""
+    docs = _um(_c(990.0, 7069.0), _c(1207.0, 0.0))
+    assert t.montar(docs, HOJE)["receita_antes"] is None
+    linhas = docs[("itr", "2026-09-30")]["linhas"]
+    linhas[("ind", "atual", *T26, "3.01")], linhas[("ind", "antes", *T25, "3.01")] = ("receita", 7007.0), ("receita", 6711.0)
+    r = t.montar(docs, HOJE)
+    assert (r["receita"], r["receita_antes"]) == (7069.0, None) and "receita do balanço individual" in r["fonte"]
+    assert t.para_tela("AAAA3", HOJE, {"AAAA3": r})["receitaTrimestre"] == round((7007 / 6711 - 1) * 100, 2)

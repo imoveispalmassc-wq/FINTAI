@@ -307,6 +307,20 @@
     "updated_by": "utils/trimestre_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162485"
   },
+  "CPLE3": {
+    "fim": "30/09/2026",
+    "fim_antes": "30/09/2025",
+    "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
+    "last_updated": "2026-12-24",
+    "lucro": 686917000.0,
+    "lucro_antes": 365324000.0,
+    "periodo": "30/09/2026",
+    "receita": 6953118000.0,
+    "receita_antes": 6811177000.0,
+    "source_date": "2026-11-12",
+    "updated_by": "utils/trimestre_cvm.py",
+    "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162420"
+  },
   "CSMG3": {
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
@@ -912,13 +926,15 @@
   "TIMS3": {
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
-    "fonte": "CVM, ITR de 30/09/2026",
+    "fonte": "CVM, ITR de 30/09/2026 (receita do balanço individual)",
     "last_updated": "2026-12-24",
     "lucro": 990745000.0,
     "lucro_antes": 1207705000.0,
     "periodo": "30/09/2026",
     "receita": 7069367000.0,
     "receita_antes": null,
+    "receita_individual": 7007333000.0,
+    "receita_individual_antes": 6710987000.0,
     "source_date": "2026-11-09",
     "updated_by": "utils/trimestre_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162171"
