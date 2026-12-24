@@ -1032,6 +1032,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 56, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
+LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Conservador": 87, "Crescimento": 88, "Quantitativo": 90}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1090,6 +1091,20 @@ def _ticker_tocado(selecao: dict, tickers: list[str]) -> str | None:
     return tickers[linha] if coluna == "Ticker" and linha < len(tickers) else None
 
 
+def _tabela_que_abre(tabela, colunas: dict, chave: str):
+    """Tabela em que tocar no ticker abre a ação (Comparativo e Estudo)."""
+    tickers = list(tabela.data.index)
+
+    def tocou():
+        ticker = _ticker_tocado(st.session_state[chave]["selection"], tickers)
+        if ticker:
+            st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
+
+    st.dataframe(tabela, width="content", column_config=colunas, placeholder="—", hide_index=True,
+                 key=chave, on_select=tocou, selection_mode="single-cell")
+    abrir_aba(data=st.session_state.get("_aba_tocada", {}), key=f"abrir_aba_{chave}")
+
+
 @st.fragment
 def mostrar_comparativo(linhas: list[dict]):
     """Só a tabela reage ao toque: a página não é refeita."""
@@ -1108,30 +1123,48 @@ def mostrar_comparativo(linhas: list[dict]):
         help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
     for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
         colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
-    tickers = list(tabela.data.index)
-
-    def tocou():
-        ticker = _ticker_tocado(st.session_state["comparativo"]["selection"], tickers)
-        if ticker:
-            st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
-
-    st.dataframe(tabela, width="content", column_config=colunas, placeholder="—", hide_index=True,
-                 key="comparativo", on_select=tocou, selection_mode="single-cell")
-    abrir_aba(data=st.session_state.get("_aba_tocada", {}), key="abrir_aba")
+    _tabela_que_abre(tabela, colunas, "comparativo")
 
 
+def _tabela_estudo(linhas: list[dict]):
+    """Tabela da aba Estudo: ✓ passa, ✕ não passa, ? sem dado."""
+    df = pd.DataFrame(linhas)
+    alerta = df.pop("_alerta")
+    df.index = df["Ticker"]
+    df = df.rename_axis(None)
+    marcas, cores = {1: "✓", 0: "✕", -1: "?"}, {1: "color: #34d399; font-weight: 700", 0: "color: #8c99b0", -1: "color: #8c99b0"}
+    modulos = list(tela.estudo.MODULOS)
+    tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"]).format("{} de 3", subset=["Passa em"])
+              .format(marcas.get, subset=modulos).map(cores.get, subset=modulos))
+    for ticker in df["Ticker"][alerta.values]:
+        tabela = tabela.format("{} de 3 ⚠", subset=pd.IndexSlice[[ticker], ["Passa em"]])
+    return tabela
+
+
+@st.fragment
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
-    """Em quantos dos 3 módulos cada ação da lista passa (tela/estudo.py). Só fatos; nunca sinal."""
+    """Aba Estudo: em quantos dos 3 módulos cada ação da lista passa (tela/estudo.py). Só fatos; nunca sinal."""
     if not estudos:
+        st.caption("Dados indisponíveis")
         return
+    estudos = tela.estudo.ordenar(estudos)
     nos_tres = sum(a["passa"] == 3 for _, a in estudos)
-    with st.expander(f"Estudo dos 3 módulos · {nos_tres} de {len(estudos)} {'passa' if nos_tres == 1 else 'passam'} nos três"):
-        st.caption("Conservador: preço na Faixa inferior. Crescimento: PEG abaixo de 1 ou, sem PEG, lucro e receita subindo. "
-                   "Quantitativo: queda igual ou maior que a típica da ação e 1 mês igual ou melhor que o índice. "
-                   "Sem dado não conta como passou.")
-        for bloco in tela.estudo.em_texto(estudos):
-            st.markdown(bloco)
-        st.caption("Filtro para escolher o que estudar. Passar nos três não indica que o preço vai subir.")
+    st.markdown(f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nos três módulos")
+    tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
+    colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
+    colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
+    _tabela_que_abre(tabela, colunas, "estudo")
+    st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou)"
+               + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
+    with st.expander("Como cada módulo é avaliado"):
+        st.markdown("- **Conservador:** preço na Faixa inferior.\n"
+                    "- **Crescimento:** PEG abaixo de 1 ou, sem PEG, lucro e receita do trimestre maiores que um ano antes.\n"
+                    "- **Quantitativo:** queda desde o topo igual ou maior que a típica da ação e 1 mês igual ou melhor que o índice.")
+    st.markdown("**Motivo por ação**")
+    for titulo, texto in tela.estudo.motivos(estudos):
+        with st.expander(titulo):
+            st.markdown(texto)
+    st.caption("Filtro para escolher o que estudar. Passar nos três não indica que o preço vai subir.")
 
 
 def resumo(tickers: list[str]):
@@ -1159,9 +1192,12 @@ def resumo(tickers: list[str]):
     with st.spinner("Calculando o comparativo..."):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
-    estudos = [(linha["Ticker"].removesuffix(".SA"), linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
-    mostrar_comparativo(linhas)
-    mostrar_estudo(estudos)
+    estudos = [(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
+    aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
+    with aba_comparativo:
+        mostrar_comparativo(linhas)
+    with aba_estudo:
+        mostrar_estudo(estudos)
     for linha in linhas:
         if linha.get("_erro"):
             st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")
@@ -1256,7 +1292,6 @@ elif "t" in st.query_params:
     del st.query_params["t"]
 
 if len(tickers) > 1:
-    st.subheader("Comparativo")
     resumo(tickers)
 
 abas = st.tabs(tickers)
