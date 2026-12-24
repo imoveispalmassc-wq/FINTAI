@@ -157,8 +157,21 @@ def test_saiu_de_prejuizo_para_lucro_conta_como_alta():
 
 
 def test_quando_marca_que_saiu_de_prejuizo():
+    from tela.modos import trimestre_oficial
     from utils.trimestre_cvm import para_tela
     import datetime as dt
     r = {"fim": "30/09/2026", "fim_antes": "30/09/2025", "fonte": "x", "url": "x", "receita": 2.0, "receita_antes": 1.0}
     for lucro, antes, saiu in ((5.0, -3.0, True), (-1.0, -3.0, False), (5.0, 3.0, False)):
         assert para_tela("A", dt.date(2026, 12, 24), {"A": {**r, "lucro": lucro, "lucro_antes": antes}})["saiuDePrejuizo"] is saiu
+        tri = [{"fim": f"t{i}", "lpa": lucro} for i in range(4)]
+        assert trimestre_oficial({"status": "ok", "trimestres": tri, "trimestre_ano_antes": {"fim": "t", "lpa": antes}})["saiuDePrejuizo"] is saiu
+
+
+def test_lucro_que_so_existe_pelo_ganho_pontual_leva_a_marca():
+    """IONQ (24/12/2026): a operação teve prejuízo e o lucro veio do valor dos bônus de subscrição. Passa, só que marcada."""
+    a = avaliar(_p(avisosLucro=[{"texto": "x"}, {"operacaoPrejuizo": True}]))
+    assert a["ganhoPontual"] and "a operação da empresa teve prejuízo no trimestre" in a["criterios"][0]["motivo"]
+    from tela.dados import avisos_lucro
+    tri = lambda *fins: {"trimestres": [{"fim": f} for f in fins]}        # noqa: E731
+    assert avisos_lucro("IONQ", tri("30/06/2026", "30/09/2026"))[0]["operacaoPrejuizo"]
+    assert "operacaoPrejuizo" not in avisos_lucro("IONQ", tri("30/09/2026", "31/12/2026"))[0]

@@ -12,7 +12,7 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
   Lucro oscilante (24/12/2026, pedido do usuário): se na janela do PEG o lucro anual caiu 20% ou mais, ou houve ano de prejuízo, o PEG
   depende do ano em que a conta começa (PETR4). Ele só informa, e quem decide é o trimestre, como nas ações sem PEG.
-  Saiu de prejuízo para lucro (24/12/2026, pedido do usuário; só B3; AXIA3): não há porcentagem sobre um prejuízo, mas o lucro é maior que
+  Saiu de prejuízo para lucro (24/12/2026, pedido do usuário; B3 e EUA; AXIA3): não há porcentagem sobre um prejuízo, mas o lucro é maior que
   um ano antes, então conta como alta. A receita e o lucro de 12 meses continuam exigidos (USIM5: a receita caiu, não passa).
 - Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_dos_extremos`), no último
   pregão fechado."""
@@ -48,12 +48,19 @@ def queda_sem_ganho(p: dict) -> float | None:
     return -v if v is not None and v <= -0.05 else None
 
 
+def so_com_ganho(p: dict) -> str:
+    """Ressalva de quem só passa por ganho pontual no lucro do último trimestre; vazio se não é o caso."""
+    if any(a.get("operacaoPrejuizo") for a in p.get("avisosLucro") or []):      # IONQ, 24/12/2026
+        return "Só passa com ganho pontual: a operação da empresa teve prejuízo no trimestre"
+    queda = queda_sem_ganho(p)
+    return "" if queda is None else f"Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
+
+
 def crescimento(p: dict) -> tuple[bool | None, str]:
     """A regra usa o lucro oficial; quem só passa com ganho pontual continua passando, com a ressalva no motivo e a marca na tabela."""
     passa, motivo = _crescimento(p)
-    queda = queda_sem_ganho(p)
-    if passa and queda is not None:
-        motivo += f". Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
+    if passa and so_com_ganho(p):
+        motivo += ". " + so_com_ganho(p)
     return passa, motivo
 
 
@@ -159,7 +166,7 @@ def avaliar(p: dict) -> dict:
             parou, resta = modulo, falta(p, modulo, passa)
     selo = p.get("seloFundamentos") or {}
     alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
-    return {"passa": sum(c["passa"] is True for c in criterios), "ganhoPontual": criterios[0]["passa"] is True and queda_sem_ganho(p) is not None, "falta": resta, "criterios": criterios, "alerta": alerta}
+    return {"passa": sum(c["passa"] is True for c in criterios), "ganhoPontual": criterios[0]["passa"] is True and bool(so_com_ganho(p)), "falta": resta, "criterios": criterios, "alerta": alerta}
 
 
 def etapas(p: dict) -> dict:

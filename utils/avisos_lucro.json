@@ -285,5 +285,32 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "IONQ": [
+    {
+      "trimestre": "30/09/2026",
+      "operacao_prejuizo": true,
+      "texto": "O lucro do 3T26 (US$ 563 mi) inclui US$ 896 mi de mudança no valor dos bônus de subscrição, que não vem da operação. A operação teve prejuízo de US$ 433 mi.",
+      "valor": 896156000,
+      "fonte": "SEC, 10-Q de 30/09/2026, demonstração do resultado",
+      "pagina": 2,
+      "link": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526449829/ionq-20260930.htm",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "FRSH": [
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro de 2025 inclui US$ 152 mi de créditos de imposto, que não vêm da operação.",
+      "valor": 151700000,
+      "fonte": "SEC, 10-K de 31/12/2025, comentário da administração",
+      "pagina": 59,
+      "link": "https://www.sec.gov/Archives/edgar/data/1544522/000154452226000036/frsh-20251231.htm",
+      "source_date": "31/12/2025",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
   ]
 }

@@ -318,6 +318,7 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
     if antes.get("lpa") is not None and ult.get("lpa") is not None and antes["lpa"] > 0:
         saida.update(lucroTrimestre=_n((ult["lpa"] / antes["lpa"] - 1) * 100, 2),
                      trimestreFim=ult.get("fim", ""), trimestreAntes=antes.get("fim", ""))
+    saida["saiuDePrejuizo"] = antes.get("lpa") is not None and ult.get("lpa") is not None and antes["lpa"] < 0 < ult["lpa"]
     rec = lpa_sec.get("receita_trimestres") or []
     if len(rec) == 5 and rec[0].get("valor") and rec[-1].get("valor") is not None and rec[0]["valor"] > 0:
         saida.update(receitaTrimestre=_n((rec[-1]["valor"] / rec[0]["valor"] - 1) * 100, 2),
