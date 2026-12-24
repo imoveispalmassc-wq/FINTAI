@@ -263,7 +263,8 @@ def _dados_lentos(ticker: str) -> dict:
          "receita_anual": tentar(lambda: _linha(tk.income_stmt, ["Total Revenue", "Operating Revenue"])),
          "receita_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Total Revenue", "Operating Revenue"])),
          "est_lucro": tentar(lambda: tk.earnings_estimate), "est_receita": tentar(lambda: tk.revenue_estimate),
-         "est_cresc": tentar(lambda: tk.growth_estimates)}
+         "est_cresc": tentar(lambda: tk.growth_estimates),
+         "divida": tentar(lambda: tela.saude.divida_dos_balancos(tk.quarterly_balance_sheet, tk.quarterly_income_stmt))}
     d["intraday"] = {chave: tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
                      for chave, periodo, intervalo in (("1s", "5d", "30m"), ("1m", "1mo", "60m"))}
     # o yfinance engole alguns erros e devolve vazio: sem nenhum balanço ou gráfico, também não guarda
@@ -302,10 +303,9 @@ def baixar(ticker: str) -> dict:
     lentos = dados_lentos(ticker)
     d["intraday"].update(lentos["intraday"])
     d.update({k: v for k, v in lentos.items() if k != "intraday"})
-    if not d["info"] and salvo is None:
-        salvo = fechamentos_salvos(ticker)
-    if not d["info"]:                 # Yahoo sem a ficha: nome, bolsa, moeda e setor salvos (nenhum número)
-        d["info"] = dict((salvo or {}).get("cadastro") or {})
+    if not d["info"].get("industry"):  # ficha vazia ou pela metade (JPM sem setor deixava de ser banco): nome, bolsa, moeda e setor salvos
+        salvo = salvo or fechamentos_salvos(ticker)
+        d["info"] = {**((salvo or {}).get("cadastro") or {}), **{k: v for k, v in d["info"].items() if v is not None}}
     # ficha recusada pelo Yahoo ("Invalid Crumb"): o gráfico traz o mesmo preço oficial do fechamento, sem essa exigência
     d["info"] = {**calculos.cotacao_do_grafico(tentar(lambda: tk.history_metadata)), **d["info"]}
     if not sem_yahoo:
@@ -667,7 +667,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "alertaRisco": (
         tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"]) if ticker.endswith(".SA") else None)}
     # quadro de fundamentos das empresas que não são banco brasileiro: os itens sempre à vista, mesmo sem queda ou sem dado
-    dados = {**dados, "saude": tela.saude.montar(dados, ticker.endswith(".SA")), "prejuizo": tela.saude.prejuizo(dados)}
+    dados = {**dados, "saude": tela.saude.montar(dados, ticker.endswith(".SA"), d.get("divida")), "prejuizo": tela.saude.prejuizo(dados)}
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.

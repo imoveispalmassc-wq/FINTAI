@@ -1,6 +1,10 @@
 """Quadro de fundamentos antes do gráfico (tela/saude.py)."""
+import datetime as dt
+
+import pandas as pd
+
 from tela.estudo import crescimento
-from tela.saude import montar, prejuizo
+from tela.saude import divida_dos_balancos, montar, prejuizo
 
 
 def _p(**k):
@@ -12,19 +16,20 @@ def _estados(s):
     return [i["estado"] for i in s["itens"]]
 
 
-def test_quatro_itens_sempre_a_vista():
+def test_itens_sempre_a_vista():
     s = montar(_p(), False)
-    assert _estados(s) == ["ok"] * 4 and s["nivel"] is None and s["titulo"] == "Fundamentos: nenhum em queda"
+    assert _estados(s) == ["sem"] + ["ok"] * 4 and s["nivel"] is None and s["titulo"] == "Fundamentos: nenhum em queda"
     s = montar(_p(lpa=None, dividendo=None, lynch={"lucroTrimestre": None, "receitaTrimestre": None}), False)
-    assert _estados(s) == ["sem"] * 4 and s["titulo"] == "Fundamentos: sem dado" and s["subtexto"] == "4 sem dado"
+    assert _estados(s) == ["sem"] * 5 and s["titulo"] == "Fundamentos: sem dado" and s["subtexto"] == "5 sem dado"
 
 
 def test_escada_de_cor():
+    assert montar(_p(lynch={"lucroTrimestre": -0.02}), False)["itens"][1] == {"nome": "Lucro no trimestre", "estado": "ok", "texto": "igual a um ano antes"}
     s = montar(_p(lynch={"receitaTrimestre": -3.0}), False)
-    assert s["nivel"] == 1 and s["titulo"] == "Observar: receita no trimestre" and s["itens"][1]["texto"] == "-3,0% em um ano"
+    assert s["nivel"] == 1 and s["titulo"] == "Observar: receita no trimestre" and s["itens"][2]["texto"] == "-3,0% em um ano"
     assert montar(_p(lpa=-1.0, lynch={"trimestrePrejuizo": True}), False)["nivel"] == 2
     s = montar(_p(lpa=-1.0, dividendo=0.5, lynch={"trimestrePrejuizo": True, "receitaTrimestre": -1.0}), False)
-    assert s["nivel"] == 3 and s["itens"][3] == {"nome": "Dividendo em 12 meses", "estado": "neutro", "texto": "-50,0% em um ano"}   # não conta
+    assert s["nivel"] == 3 and s["itens"][4] == {"nome": "Dividendo em 12 meses", "estado": "neutro", "texto": "-50,0% em um ano"}   # não conta
 
 
 def test_prejuizo_sempre_dito_e_nunca_inventado():
@@ -38,12 +43,12 @@ def test_prejuizo_sempre_dito_e_nunca_inventado():
 
 def test_lucro_dos_dois_trimestres_nunca_contradiz_o_aviso_que_ja_existia():
     s = montar(_p(alertaBancario={"motivos": [{"chave": "lucro", "anoAnterior": True}], "cards": []}), False)
-    assert s["itens"][0] == {"nome": "Lucro, 2 trimestres", "estado": "queda", "texto": "menor que um ano antes"}
+    assert s["itens"][1] == {"nome": "Lucro, 2 trimestres", "estado": "queda", "texto": "menor que um ano antes"}
 
 
 def test_saiu_do_prejuizo_nao_e_sem_dado():
     s = montar(_p(lynch={"lucroTrimestre": None, "trimestrePrejuizo": False, "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior"}), True)
-    assert s["itens"][0]["estado"] == "ok" and "um ano antes, prejuízo" in s["itens"][0]["texto"]
+    assert s["itens"][1]["estado"] == "ok" and "um ano antes, prejuízo" in s["itens"][1]["texto"]
 
 
 def test_balanco_so_na_b3_e_banco_brasileiro_fica_no_alerta_proprio():
@@ -62,3 +67,35 @@ def test_estudo_de_banco_usa_lucro_e_alerta():
     assert ok is True and "nenhum fundamento em alerta" in texto and "inadimplência não entra" in texto
     assert crescimento({**p, "saude": {"nivel": 1}})[0] is False and crescimento({**p, "lpa": None, "saude": None})[0] is None
     assert crescimento({**p, "semReceita": False})[0] is None
+
+
+FINS = pd.to_datetime(["2026-09-30", "2026-06-30", "2026-03-31", "2025-12-31"])
+
+
+def _balancos(divida=300.0, caixa=100.0, operacional=20.0, fins=FINS):
+    b = pd.DataFrame({f: {"Total Debt": divida, "Cash And Cash Equivalents": caixa} for f in fins})
+    return b, pd.DataFrame({f: {"Operating Income": operacional, "Reconciled Depreciation": 5.0} for f in fins})
+
+
+def test_divida_dos_balancos_quatro_trimestres_seguidos():
+    hoje = dt.date(2026, 12, 24)
+    r = divida_dos_balancos(*_balancos(), hoje)
+    assert (r["liquida"], r["ebitda"], r["vezes"], r["ate"]) == (200.0, 100.0, 2.0, "30/09/2026")
+    furo = pd.to_datetime(["2026-09-30", "2026-06-30", "2026-03-31", "2025-06-30"])
+    assert divida_dos_balancos(*_balancos(fins=furo), hoje) is None                      # falta um trimestre
+    assert divida_dos_balancos(*_balancos(), dt.date(2027, 9, 1)) is None                # balanço velho
+    b, i = _balancos()
+    assert divida_dos_balancos(b, i.drop("Operating Income"), hoje) is None              # banco e seguradora
+
+
+def test_divida_e_o_primeiro_item_so_de_quem_nao_e_banco_e_nao_muda_a_cor():
+    y = {"liquida": 900.0, "ebitda": 100.0, "vezes": 9.0, "ate": "30/09/2026", "fonte": "Yahoo Finance"}
+    s = montar(_p(), False, y)
+    assert s["itens"][0]["nome"] == "Dívida líquida ÷ EBITDA" and s["itens"][0]["texto"] == "9,0 vezes" and s["nivel"] is None
+    assert s["subtexto"] == "Dívida: Yahoo Finance, 30/09/2026"
+    cvm = {"dividaEbitda": 1.5, "dividaLiquida": 3.0, "ebitda": 2.0, "ate": "30/09/2026"}
+    assert "CVM" in montar(_p(balanco12m=cvm), True, y)["subtexto"]                       # a CVM vem antes do Yahoo
+    assert montar(_p(), False, {**y, "liquida": -5.0, "vezes": -0.05})["itens"][0]["texto"] == "caixa maior que a dívida"
+    assert montar(_p(), False, {**y, "ebitda": -5.0, "vezes": None})["itens"][0]["texto"] == "EBITDA negativo"
+    for banco in ({"banco": {}}, {"semReceita": True}):
+        assert all("Dívida" not in i["nome"] for i in montar(_p(**banco), False, y)["itens"])
