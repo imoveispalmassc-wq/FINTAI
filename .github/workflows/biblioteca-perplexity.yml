@@ -14,7 +14,7 @@ name: Biblioteca própria (Perplexity)
 
 on:
   schedule:
-    - cron: "30 11 * * *"   # todo dia, depois do guidance automático (8h de Brasília = 11h UTC)
+    - cron: "37 5 * * *"   # 02:37 em Brasília, depois do guidance automático (folga para o atraso do GitHub)
   workflow_dispatch:         # botão "Run workflow" para rodar na hora
     inputs:
       ticker:
@@ -42,7 +42,7 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar dependências do robô
-        run: pip install -r requirements-guidance.txt pytest
+        run: pip install -r requirements.txt -r requirements-guidance.txt pytest   # as mesmas do testes.yml
 
       # REGRA 6 (mesma cautela): pytest antes de qualquer PR
       - name: Testes (python -m pytest)

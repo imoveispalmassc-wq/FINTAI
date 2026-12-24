@@ -87,7 +87,7 @@ class TestCatchUp(unittest.TestCase):
         self.assertEqual(t.executar(self.dir, date(2026, 11, 19), f), 0)
 
         dias = sorted({d for _, d in f.dias_verificados})
-        self.assertEqual(dias, ["2026-11-18", "2026-11-19"])
+        self.assertEqual(dias, ["2026-11-17", "2026-11-18", "2026-11-19"])     # 17: só o que saiu depois da rodada daquele dia
         saida = ler(self.dir, "ttm_diario.json")
         self.assertEqual(len(saida), 6)  # 3 tickers x 2 dias
         tgt18 = next(r for r in saida if r["ticker"] == "TGT" and r["data"] == "2026-11-18")
@@ -95,6 +95,20 @@ class TestCatchUp(unittest.TestCase):
         self.assertEqual(tgt18["documentos_novos"][0]["data"], "2026-11-18")
         self.assertTrue(all(r["dias_catchup"] == 2 for r in saida))
         self.assertEqual(ler(self.dir, "last_run.json")["last_run"], "2026-11-19")
+
+    def test_balanco_entregue_depois_da_rodada_do_dia_nao_se_perde(self):
+        """24/12/2026: resultado dos EUA sai após o fechamento; a rodada daquele dia já tinha passado."""
+        velho, tarde = ({"form": "10-Q", "data": "2026-11-18", "link": SEC + x} for x in ("ja-visto.htm", "a-noite.htm"))
+        preparar(self.dir, ["NVDA"], last_run="2026-11-17")
+        t.executar(self.dir, date(2026, 11, 18), FontesFalsas(docs={("NVDA", "2026-11-18"): [velho]}))
+        f = FontesFalsas(docs={("NVDA", "2026-11-18"): [velho, tarde]})
+        t.executar(self.dir, date(2026, 11, 19), f)
+        dia19 = next(r for r in ler(self.dir, "ttm_diario.json") if r["data"] == "2026-11-19")
+        self.assertEqual([d["link"] for d in dia19["documentos_novos"]], [SEC + "a-noite.htm"])     # o já visto não repete
+        self.assertEqual((dia19["origem_ttm"], f.chamadas_ttm), ("RECALCULADO", ["NVDA"]))
+        t.executar(self.dir, date(2026, 11, 20), f)
+        dia20 = next(r for r in ler(self.dir, "ttm_diario.json") if r["data"] == "2026-11-20")
+        self.assertEqual(dia20["documentos_novos"], [])
 
     def test_sem_balanco_novo_mantem_ttm_e_atualiza_preco(self):
         anterior = {"data": "2026-11-17", "ticker": "ADM", "lucro_ttm": 2486e6, "lucro_moeda": "USD",

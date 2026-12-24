@@ -598,6 +598,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Lucro dos EUA (24/12/2026, `utils/lucro_eua.py`, passo da `update-guidance`)**: lê na SEC, sem chamada paga, o LPA de
   12 meses de quem ainda não tem registro bom ou já deveria ter trimestre novo; sai no PR `ttm/contabil-revisar`. Botão
   "Run workflow" com `so_lucro_eua` roda só ele. Sem LPA trimestral na SEC (ex.: quem só entrega 20-F): segue no Yahoo.
+- **Horários (24/12/2026)**: o GitHub atrasa a agenda de 4 a 9 horas; os robôs diários são marcados de madrugada (UTC 3h23 TTM, 4h11
+  guidance, 5h37 biblioteca), em minuto quebrado, para chegarem antes do pregão. Nunca agenda a cada poucos minutos. O TTM relê o dia da
+  última rodada, para não perder balanço entregue depois dela.
 - **Isolamento (22/12/2026, `utils/isolamento.py`, rodada `update-guidance`)**: fonte travada nunca cancela a rodada.
   Cada etapa de cada ticker tem limite próprio (`isolamento.rodar`; constantes `LIMITE_*`), host sem resposta 3 vezes
   seguidas é pulado no resto do passo, e cada passo do workflow tem `timeout-minutes` (a soma cabe no do job). Toda
