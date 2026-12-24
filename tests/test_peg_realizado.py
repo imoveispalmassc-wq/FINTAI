@@ -136,21 +136,21 @@ def test_tela_mostra_periodo_fonte_e_aviso():
     assert "L.pegFuturo)" not in js and "d.lynch.pegFuturo)" not in js   # o antigo, do consenso do Yahoo
 
 
-def test_sem_peg_desabilita_a_aba_crescimento():
-    # pedido do usuário (16/12/2026): sem PEG oficial, botão Crescimento desabilitado + motivo
+def test_aba_crescimento_abre_sem_peg_e_so_fecha_sem_lucro():
+    # pedido do usuário (24/12/2026, SNDK): sem PEG a aba abre com o motivo; só fecha sem P/L e sem LPA
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "if (modo === 'lynch' && !crescimentoOk) modo = 'graham';" in js
-    assert "const crescimentoOk = temNum(pegR.peg) || temNum(pegT.peg) || temNum(pegC.peg);" in js
+    assert "const crescimentoOk = temNum(d.pl) || temNum(d.lpa);" in js
     assert "bCresc.disabled = true" in js and "if (b.disabled) return;" in js
-    assert "Crescimento indisponível: sem PEG com dado oficial" in js
+    assert "Sem PEG${P.motivo ? `: ${P.motivo}` : ''}." in js
     # a escolha salva não é apagada (o próximo ticker com PEG abre em Crescimento)
     trecho = js.split("const crescimentoOk")[1].split("let aoMudarModo")[0]
     assert "sessionStorage.setItem" not in trecho
     # 2ª metade segue a mesma regra, com o mesmo dado
     from pathlib import Path
     fundo = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
-    assert "modoInicial === 'lynch' && !temNum(pegR.peg) && !temNum(pegT.peg) && !temNum(pegC.peg)" in fundo
+    assert "modoInicial === 'lynch' && !temNum(d.pl) && !temNum(d.lpa)" in fundo
     html = (Path(__file__).resolve().parents[1] / "tela" / "detalhe.html").read_text(encoding="utf-8")
     assert 'id="modo-aviso" hidden' in html
 
@@ -209,7 +209,7 @@ def test_b3_sem_historico_cvm_fica_sem_peg_mesmo_com_guidance():
             "acoesFonte": "Yahoo Finance", "fonte": "Banco do Brasil, Fato Relevante", "data": "11/11/2026"}
     L = modo_lynch(d, 8.0, {"status": "ok"}, lpa_fonte="BB, Análise do Desempenho", guidance=g_bb)
     assert L["pegRealizado"]["peg"] is None and "CVM" in L["pegRealizado"]["motivo"]
-    assert L["veredito"]["titulo"] == "Sem PEG"   # e a aba Crescimento fica desabilitada (teste da tela)
+    assert L["veredito"]["titulo"] == "Sem PEG"   # a aba abre com o motivo
 
 
 def test_tela_mostra_guidance_e_exclusao():

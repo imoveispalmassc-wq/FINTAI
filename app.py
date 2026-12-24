@@ -616,6 +616,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "periodo": ao_vivo.get("periodo"), "receitaMin": ao_vivo.get("receita_min"), "receitaMax": ao_vivo.get("receita_max"),
                 "margemBruta": ao_vivo.get("margem_bruta"), "lpaMin": ao_vivo.get("lpa_min"), "lpaMax": ao_vivo.get("lpa_max"),
                 "fonte": ao_vivo.get("fonte") or "", "data": ao_vivo.get("data") or "", "url": ao_vivo.get("url") or "",
+                "lpaAjusteMin": ao_vivo.get("lpa_ajuste_min"), "lpaAjusteMax": ao_vivo.get("lpa_ajuste_max"),
                 "moedaOriginal": ao_vivo.get("moeda_original") or "", "taxaCambio": ao_vivo.get("taxa_cambio"),
                 "taxaCambioData": ao_vivo.get("taxa_cambio_data") or "",
                 "atualizacao": tela.dados.atualizacao_contabil(ao_vivo, ticker=ticker),

@@ -177,7 +177,41 @@ def _ttm_ano_antes(lpa_sec: dict) -> tuple[dict | None, str]:
             "url": ant[-1].get("url") or ""}, ""
 
 
+def guidance_ajustado(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str | None) -> dict | None:
+    """P/L guidance quando a empresa só dá previsão AJUSTADA (24/12/2026, pedido do usuário, caso SNDK). Nunca gera PEG nem
+    entra no P/L principal. Mesmas travas de data da regra 1 e mesma conta (LPA 12m − trimestre que sai + previsão).
+
+    `descontado`: a empresa informou quanto deixou de fora -> previsão − esse valor (conta do app, identificada na tela).
+    Sem essa informação: o número da empresa, marcado [Ajustado]."""
+    if not ot or ot.get("lpaBase") != "não-GAAP" or ot.get("lpaMin") is None or ot.get("lpaMax") is None:
+        return None
+    pt = peg_futuro_trimestre({**ot, "lpaBase": "GAAP"}, lpa_sec, pl, lpa_fonte)
+    if pt["lpaGuia"] is None or pt["lpaAnoAntes"] is None or not preco or preco <= 0:
+        return None
+    tri = lpa_sec["trimestres"][-4:]
+    if any(t.get("lpa") is None for t in tri):
+        return None
+    meio, a, b = pt["lpaGuia"], ot.get("lpaAjusteMin"), ot.get("lpaAjusteMax")
+    desconto = (a + b) / 2 if a is not None and b is not None and 0 < a <= b < meio else None
+    guia = meio - (desconto or 0)
+    ttm = lpa_sec.get("lpa_12m")
+    ttm = float(ttm) if ttm is not None else sum(float(t["lpa"]) for t in tri)
+    pro_forma = ttm - pt["lpaAnoAntes"] + guia
+    if guia <= 0 or pro_forma <= 0:
+        return None
+    return {"descontado": desconto is not None, "periodo": pt["periodo"], "lpaEmpresa": _n(meio, 4), "desconto": _n(desconto, 4),
+            "lpaGuia": _n(guia, 4), "lpaProForma": _n(pro_forma, 4), "plFuturo": _n(preco / pro_forma, 4),
+            "lpaGuiaAnual": _n(guia * 4, 4), "plGuiaAnual": _n(preco / (guia * 4), 4),
+            "fonteGuia": pt["fonteGuia"], "urlGuia": pt["urlGuia"]}
+
+
 def card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str | None) -> dict:
+    """Cascata de `_card_futuro` + `ajustado` (guidance_ajustado): só quando não há guidance GAAP válido (regra 1)."""
+    c = _card_futuro(ot, lpa_sec, preco, pl, lpa_fonte)
+    return {**c, "ajustado": None if c["regra"] == 1 else guidance_ajustado(ot, lpa_sec, preco, pl, lpa_fonte)}
+
+
+def _card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: str | None) -> dict:
     """Card de futuro compacto (pedido do usuário, 19/12/2026), em cascata, nunca em branco:
 
     1. Com guidance GAAP oficial do próximo trimestre (mesmas travas de `peg_futuro_trimestre`):

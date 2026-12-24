@@ -40,3 +40,36 @@ def test_unidade_no_titulo_da_tabela_ou_da_linha():
     intc = extrair_outlook_trimestral_eua("guidance for the fourth quarter of 2026 includes both GAAP and non-GAAP estimates as follows: "
                                           "Q4 2026 GAAP Non-GAAP Revenue ($B) $15.0 - $16.0 Gross margin 37.1% 38.0%")
     assert (intc["receita_min"], intc["receita_max"], intc["margem_bruta"]) == (15e9, 16e9, 37.1)
+
+
+NOTA = (" (1) Non-GAAP gross margins guidance excludes stock-based compensation. Non-GAAP diluted net income per share guidance "
+        "excludes these items totaling $146 million to $197 million. The timing cannot be predicted.")
+SEC_SNDK = {"status": "ok", "lpa_12m": 15.64, "trimestres": [
+    {"fim": "02/01/2026", "lpa": 0.6438, "tipo": "GAAP"}, {"fim": "03/04/2026", "lpa": 2.8788, "tipo": "GAAP"},
+    {"fim": "03/07/2026", "lpa": 5.5425, "tipo": "GAAP"}, {"fim": "02/10/2026", "lpa": 6.575, "tipo": "GAAP"}]}
+
+
+def _ot(texto):
+    r = na_base_de_hoje({**extrair_outlook_trimestral_eua(texto), "fonte": "8-K"}, "29/10/2026", [(dt.date(2026, 11, 20), 8.0)])
+    return {"periodo": r["periodo"], "lpaMin": r["lpa_min"], "lpaMax": r["lpa_max"], "lpaBase": r["lpa_base"], "fonte": r["fonte"],
+            "data": "29/10/2026", "url": "https://www.sec.gov/x", "lpaAjusteMin": r.get("lpa_ajuste_min"),
+            "lpaAjusteMax": r.get("lpa_ajuste_max")}
+
+
+def test_desconta_so_o_que_a_empresa_informou():
+    from tela.modos import card_futuro
+    # (146 + 197) / 2 = 171,5 mi / 151 mi de ações / 8 = 0,142; 7,00 - 0,142 = 6,858; 15,64 - 0,6438 + 6,858 = 21,854
+    c = card_futuro(_ot(TABELA + NOTA), SEC_SNDK, 87.31, 87.31 / 15.64, "SEC 10-Q")
+    a = c["ajustado"]
+    assert c["regra"] != 1 and c["peg"] is None and c["plFuturo"] is None      # P/L principal e PEG intocados
+    assert a["descontado"] and round(a["desconto"], 3) == 0.142 and round(a["lpaGuia"], 3) == 6.858
+    assert round(a["plFuturo"], 2) == 4.0 and round(a["plGuiaAnual"], 2) == 3.18
+
+
+def test_sem_o_valor_da_empresa_fica_o_numero_ajustado():
+    from tela.modos import card_futuro
+    a = card_futuro(_ot(TABELA), SEC_SNDK, 87.31, 5.58, "SEC 10-Q")["ajustado"]
+    assert not a["descontado"] and a["desconto"] is None and a["lpaGuia"] == 7.0 and round(a["plFuturo"], 2) == 3.97
+    velho = {**_ot(TABELA), "data": "29/03/2026"}                              # guidance de outro trimestre: fora
+    assert card_futuro(velho, SEC_SNDK, 87.31, 5.58, "SEC 10-Q")["ajustado"] is None
+    assert card_futuro(None, SEC_SNDK, 87.31, 5.58, "SEC 10-Q")["ajustado"] is None
