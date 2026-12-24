@@ -85,7 +85,7 @@ def test_pontos_lpa_grafico_sem_nenhum_dado_do_ano_mostra_so_historico():
 def test_pontos_lpa_grafico_sem_guidance_oficial_mas_com_consenso_mostra_barra_projecao():
     """Sem OVERRIDE/guidance automático (guia None), mas com estimativa do Yahoo (lpaEsteAno) -
     a barra aparece, rotulada "Projeção" (não "Guidance", que exigiria fonte oficial citada)."""
-    pontos = _pontos_lpa_grafico(_dados(guidance=None))
+    pontos = _pontos_lpa_grafico(_dados(guidance=None, lynch={"futuro": {"lpaEsteAno": 1.75, "analistas": 8}}))
     anos = [p["ano"] for p in pontos]
     assert "2026E\nProjeção" in anos
     assert "2026E\nGuidance" not in anos
@@ -170,3 +170,9 @@ def test_tela_fundo_nao_mostra_placeholder_xtxx():
         assert "XTXX" not in texto, rel
     fundo = (raiz / "tela/detalhe_fundo.js").read_text(encoding="utf-8")
     assert "S.trimestre_ref" in fundo
+
+
+def test_previsao_de_poucos_analistas_nao_vira_barra():
+    barra = lambda n: any(p["ano"].startswith("2026E") for p in _pontos_lpa_grafico(      # noqa: E731
+        _dados(guidance=None, lynch={"futuro": {"lpaEsteAno": 15.81, "analistas": n}})))
+    assert not barra(1) and not barra(2) and not barra(None) and barra(3)

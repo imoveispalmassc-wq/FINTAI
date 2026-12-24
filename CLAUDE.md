@@ -306,7 +306,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - P/L = cotação ÷ LPA contábil TTM.
 - Card "Lucro e Preço vs Lucro": Início do ano (guidance congelado) → Contábil 12 meses (TTM) →
   Previsão atual (guidance oficial, senão consenso do Yahoo). Sem selo Favorável/Desfavorável.
-- Consenso com menos de 3 analistas: avisar que é pouco confiável.
+- Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
+  diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
+- LPA do Yahoo mais de 50 vezes o preço da ação é erro da fonte (AZUL3 após o grupamento): fica sem dado.
+- Estudo, etapa Crescimento: prejuízo em 12 meses reprova pelo LPA (com prejuízo o P/L vem vazio); sem LPA de 12 meses, "sem dado", nunca "passa".
 - P/L médio 12m só com bases compatíveis (série trimestral batendo com o LPA 12m em até 10%).
 
 ### 3.8 TTM contábil

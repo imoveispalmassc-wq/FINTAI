@@ -4,7 +4,7 @@ from tela.montagem_js import js_da_tela
 
 
 def _p(**k):
-    return {"preco": 69.0, "pl": 10.0, "conservadorFaixa": {"ancora1a": 100.0, "oportunidadeAte": 70.0},
+    return {"preco": 69.0, "pl": 10.0, "lpa": 6.9, "conservadorFaixa": {"ancora1a": 100.0, "oportunidadeAte": 70.0},
             "lynch": {"pegRealizado": {"peg": 0.8, "avisos": []}}, "indiceGrafico": "Nasdaq",
             "minimas": {"data": "20/11", "fecha": True, "acao": {"hoje": 69.0, "media": 80.0, "dist": -13.75, "abaixo": True},
                         "indice": {"hoje": 900.0, "media": 1000.0, "dist": -10.0, "abaixo": True}}, **k}
@@ -26,7 +26,9 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     assert crescimento(_p(lynch={**sobe, "cardFuturo": {"plFuturo": 12.0}}))[0] is False    # guidance menor que o lucro atual
     ok, texto = crescimento(_p(lynch={**sobe, "cardFuturo": {"plFuturo": None, "ajustado": {"plFuturo": 4.0, "descontado": True}}}))
     assert ok is True and "P/L guidance sem o ajuste 4,00" in texto
-    assert crescimento(_p(pl=-3.0, lynch=sobe))[0] is False
+    assert crescimento(_p(pl=None, lpa=-0.33, lynch=sobe))[0] is False                      # HAPV3: com prejuízo o P/L vem vazio
+    ok, texto = crescimento(_p(pl=None, lpa=None, lynch=sobe))
+    assert ok is None and "falta o lucro de 12 meses" in texto                              # Yahoo fora do ar não vira "passa"
 
 
 def test_quantitativo_exige_acao_e_indice_abaixo_da_media():

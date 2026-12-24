@@ -50,6 +50,18 @@ def test_consenso_traz_numero_de_analistas_e_faixa():
     assert L["pegRealizado"]["peg"] is None and "CVM" in L["veredito"]["motivo"]
 
 
+def test_consenso_em_outra_moeda_ou_sem_analista_fica_fora():
+    """24/12/2026: XP (reais numa cotação em dólar), BABA (yuan) e AVGO (nenhum analista) apareciam como previsão."""
+    from tela.dados import modo_lynch
+    base = {"info": {}, "lpa_anual": None, "receita_anual": None, "est_receita": None, "est_cresc": None}
+    est = lambda moeda, n: pd.DataFrame({"avg": [10.83], "low": [9.0], "high": [12.0], "numberOfAnalysts": [n],     # noqa: E731
+                                         "currency": [moeda]}, index=["0y"])
+    ler = lambda e, m: modo_lynch({**base, "est_lucro": e}, 10.0, {"status": "ok"}, moeda=m)["futuro"]     # noqa: E731
+    assert ler(est("BRL", 8), "USD")["lpaEsteAno"] is None and ler(est("BRL", 8), "USD")["analistas"] is None
+    assert ler(est("USD", 0), "USD")["lpaEsteAno"] is None
+    assert ler(est("USD", 8), "USD")["lpaEsteAno"] == 10.83 == ler(est("BRL", 1), "BRL")["lpaEsteAno"]
+
+
 def test_sem_lucro_anual_oficial_diz_o_que_falta():
     from tela.dados import modo_lynch
     d = {"info": {}, "lpa_anual": None, "receita_anual": None, "est_lucro": None,

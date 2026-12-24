@@ -25,7 +25,7 @@ JA_EXISTIAM = {"AMD", "INTC", "ARM", "ASML", "NVO", "SNDK",
                "MGLU3", "SUZB3", "BBDC4", "SANB11", "BPAC11", "PSSA3", "TAEE11", "CSMG3", "ALOS3", "LREN3"}
 FORA = {"GOLL4", "CRFB3", "WBD", "JFRO", "INFA"}
 # códigos CVM informados/corrigidos pelo usuário em 16/12/2026 (ALUP11 incluída com 021490)
-CORRIGIDOS = {"TIMS3": "024929", "RENT3": "019739", "SUZB3": "013986", "PRIO3": "022187", "ELET3": "002437",
+CORRIGIDOS = {"TIMS3": "024929", "RENT3": "019739", "SUZB3": "013986", "PRIO3": "022187", "AXIA3": "002437",
               "EQTL3": "020010", "ENGI11": "015253", "CMIG4": "002453", "ALUP11": "021490"}
 
 
@@ -157,3 +157,9 @@ def test_codigos_que_mudaram_e_busca_sem_o_ticker_no_cadastro(monkeypatch):
     monkeypatch.setattr(fg, "_csv_do_zip", lambda *a: [{"codigo_negociacao": "ADR", "cnpj_companhia": "1", "nome_empresarial": "X"}])
     assert fg.cnpj_do_ticker("MBRF3", dt.date(2026, 12, 24)) == ("03853896000140", "MARFRIG")
     assert fg.cnpj_do_ticker("ZZZZ3", dt.date(2026, 12, 24)) is None
+
+
+def test_mais_quatro_codigos_que_nao_negociam_mais():
+    """24/12/2026: conferidos no FCA de 2026 da CVM (AZUL3, AXIA3, CPLE3) e no cadastro de empresas estrangeiras (JBS N.V., BDR JBSS32)."""
+    assert {"AZUL3", "AXIA3", "CPLE3", "JBSS32"} <= set(TICKERS) & set(CVM)
+    assert not {"AZUL4", "ELET3", "CPLE6", "JBSS3"} & (set(TICKERS) | set(CVM)) and "AXIA3" not in NAO_VALIDADOS
