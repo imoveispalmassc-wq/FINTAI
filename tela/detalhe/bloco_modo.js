@@ -156,21 +156,28 @@
       const lpa12 = tem(d.lpa) ? d.lpa : C.lpaTtm;
       const tileP = mini('P/L', tem(d.pl) ? f(d.pl) : '—');
       const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';
-      const per = C.periodo || 'próximo trimestre';
+      // empresa que só dá previsão AJUSTADA (24/12/2026, tela.modos.guidance_ajustado): mesmos tiles, marcados
+      const J = C.regra !== 1 && C.ajustado ? C.ajustado : null, V = J || C;
+      const per = V.periodo || 'próximo trimestre';
+      const marca = !J ? '' : J.descontado ? ' sem o ajuste' : ' [Ajustado]';
       // data do próximo resultado do trimestre do guidance: vem só da biblioteca gravada (C.proximoResultado,
       // utils/proximo_resultado.json); estimada leva "(previsto)", oficial não; sem entrada, a linha não aparece
       const PR = C.proximoResultado;
       const proxResultado = PR && PR.data
         ? `<div class="nota" style="margin-top:6px">Próximo resultado: ${PR.data}${PR.oficial ? '' : ' (previsto)'}</div>` : '';
-      const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)
-        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), proxResultado)}${mini(`P/L guidance (${per})`, f(C.plFuturo))}</div>`
+      const fileira2 = (C.regra === 1 || J) && tem(V.plFuturo) && tem(V.lpaProForma)
+        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA c/ guidance${marca} (${per})`, din(V.lpaProForma), proxResultado)}${mini(`P/L guidance${marca} (${per})`, f(V.plFuturo))}</div>`
         : '';
       // 3) referência, SÓ junto da fileira 2 (pedido do usuário, 19/12/2026): ponto médio do guidance do trimestre
       // × 4 (C.lpaGuiaAnual) | cotação ÷ esse LPA (C.plGuiaAnual). "Anualizado" nos dois rótulos: é conta nossa,
       // não projeção anual da empresa. Não muda a regra 1 nem o P/L guidance pro-forma (sem anualizar).
-      const fileira3 = fileira2 && tem(C.lpaGuiaAnual) && tem(C.plGuiaAnual)
-        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA guidance anualizado (${per})`, din(C.lpaGuiaAnual))}${mini('P/L guidance anualizado', f(C.plGuiaAnual))}</div>`
+      const fileira3 = fileira2 && tem(V.lpaGuiaAnual) && tem(V.plGuiaAnual)
+        ? `<div class="grade2" style="margin-top:10px">${mini(`LPA guidance anualizado${marca} (${per})`, din(V.lpaGuiaAnual))}${mini(`P/L guidance anualizado${marca}`, f(V.plGuiaAnual))}</div>`
         : '';
+      // a conta e a fonte da previsão ajustada ficam na tela: não é número contábil da empresa
+      const notaAjuste = J && fileira2 ? `<div class="nota" style="margin:6px 2px 0">${J.descontado
+        ? `Conta do app: a empresa prevê lucro ajustado de ${din(J.lpaEmpresa)} por ação no trimestre (meio da faixa). Menos ${din(J.desconto)} que ela informa ter deixado de fora = ${din(J.lpaGuia)}. Não considera imposto nem outros itens.`
+        : `A empresa só deu previsão de lucro ajustado: ${din(J.lpaGuia)} por ação no trimestre (meio da faixa). O contábil pode ser diferente.`} Não entra no P/L de 12 meses nem no PEG. Fonte: <a class="link" target="_blank" rel="noopener" id="aj-fonte"></a>.</div>` : '';
       if (C.regra === 1) {
         pegTriHtml = '';
       } else if (C.regra === 2) {
@@ -193,7 +200,7 @@
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         ${fileira1}${fileira2}${fileira3}
-        ${linhaPegFuturo}
+        ${linhaPegFuturo}${notaAjuste}
         ${fileira1 ? '' : `<div style="margin-bottom:10px">${tileP}</div>`}
         <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
@@ -215,6 +222,7 @@
         </div>
         ${pegTriHtml}
         <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>`;
+      if (notaAjuste) { const aj = el.querySelector('#aj-fonte'); aj.textContent = J.fonteGuia; aj.href = J.urlGuia || ''; }
     } else {
       el.innerHTML = '';                       // Quantitativo: os blocos dele ficam em detalhe/grafico.js
     }

@@ -125,6 +125,25 @@ def base_lpa_outlook(texto: str | None) -> str | None:
     return "GAAP" if _RE_CABECALHO_GAAP.search(t[: m.start()] if m else t) else None
 
 
+# "Non-GAAP diluted net income per share guidance excludes these items totaling $146 million to $197 million" (SNDK)
+_RE_EXCLUIDO_DO_LPA = re.compile(r"diluted\s+(?:net income|earnings)\s+per\s+share\s+guidance\s+excludes\s+[^.$]{0,80}?totaling\s+"
+                                 r"(?:approximately\s+)?\$\s*([\d.,]+)\s*(million|billion)?\s*(?:to|-|–)\s*\$\s*([\d.,]+)\s*(million|billion)", re.I)
+_RE_ACOES_DILUIDAS = re.compile(r"diluted\s+shares(?:\s+outstanding)?\D{0,12}([\d][\d,]*\.?\d*)", re.I)
+
+
+def ajuste_por_acao(texto: str) -> tuple[float, float] | None:
+    """(mínimo, máximo) por ação do que a EMPRESA diz ter deixado de fora do LPA ajustado guiado: valor total informado ÷
+    ações diluídas da própria tabela de guidance (em milhões). Faltou qualquer um dos dois: None, nada é estimado."""
+    m, a = _RE_EXCLUIDO_DO_LPA.search(texto), _RE_ACOES_DILUIDAS.search(texto)
+    if not m or not a or not _RE_EM_MILHOES.search(texto[:200]):
+        return None
+    acoes = float(a.group(1).replace(",", "")) * 1e6
+    fim = _ESCALA_TRI[m.group(4).lower()]
+    ini = _ESCALA_TRI[m.group(2).lower()] if m.group(2) else fim
+    lo, hi = float(m.group(1).replace(",", "")) * ini, float(m.group(3).replace(",", "")) * fim
+    return (round(lo / acoes, 4), round(hi / acoes, 4)) if acoes > 0 and 0 < lo <= hi else None
+
+
 def extrair_outlook_trimestral_eua(texto: str) -> dict | None:
     """Guidance TRIMESTRAL da própria empresa (receita, margem bruta, LPA do próximo trimestre),
     direto do texto do earnings release (8-K/6-K Exhibit 99.1 na SEC). Informativo: não participa
@@ -154,10 +173,14 @@ def extrair_outlook_trimestral_eua(texto: str) -> dict | None:
         receita = (receita[0] * 1e6, receita[1] * 1e6, receita[2])
     elif receita and receita[1] < 1e6 and re.search(r"Revenue\s*\(\$\s*B\)", janela[:400], re.I):   # "Revenue ($B) $15.0 - $16.0" (INTC)
         receita = (receita[0] * 1e9, receita[1] * 1e9, receita[2])
-    return {"periodo": f"{tri}T FY{ano}",
+    base = base_lpa_outlook(janela) if lpa else None
+    # a nota de rodapé com o valor excluído fica depois da tabela, fora da janela curta
+    ajuste = ajuste_por_acao(texto[m.end(): m.end() + 6000]) if base == "não-GAAP" else None
+    return {**({"lpa_ajuste_min": ajuste[0], "lpa_ajuste_max": ajuste[1]} if ajuste else {}),
+            "periodo": f"{tri}T FY{ano}",
             "receita_min": receita[0] if receita else None, "receita_max": receita[1] if receita else None,
             "margem_bruta": _margem_tri(janela),
             "lpa_min": lpa[0] if lpa else None, "lpa_max": lpa[1] if lpa else None,
-            "lpa_base": base_lpa_outlook(janela) if lpa else None,
+            "lpa_base": base,
             "moeda": (receita[2] if receita else None) or (lpa[2] if lpa else None),
             "trecho": texto[m.start(): m.end() + 300].strip()[:400]}

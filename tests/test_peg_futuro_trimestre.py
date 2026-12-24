@@ -114,9 +114,9 @@ def test_tela_mostra_card_e_aba_abre_com_qualquer_peg():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     # 19/12/2026: regra 1 da cascata vira o tile "P/L guidance (trimestre)" na grade; sem card avulso
-    assert "mini(`P/L guidance (${per})`, f(C.plFuturo))" in js and "${fileira1}${fileira2}" in js
+    assert "mini(`P/L guidance${marca} (${per})`, f(V.plFuturo))" in js and "${fileira1}${fileira2}" in js
     assert "<span class=\"rot\">P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
-    assert "temNum(pegT.peg) || temNum(pegC.peg)" in js
+    assert "const crescimentoOk = temNum(d.pl) || temNum(d.lpa);" in js   # 24/12/2026: abre também sem PEG
 
 
 def test_rotulo_adjusted_e_nao_gaap_lin():

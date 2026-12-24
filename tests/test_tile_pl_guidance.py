@@ -50,8 +50,8 @@ def test_sem_guidance_nao_tem_anualizado():
 
 def test_js_fileira3_anualizada_so_junto_da_fileira2():
     js = js_da_tela("detalhe")
-    assert "const fileira3 = fileira2 && tem(C.lpaGuiaAnual) && tem(C.plGuiaAnual)" in js
-    assert "mini(`LPA guidance anualizado (${per})`, din(C.lpaGuiaAnual))}${mini('P/L guidance anualizado', f(C.plGuiaAnual))" in js
+    assert "const fileira3 = fileira2 && tem(V.lpaGuiaAnual) && tem(V.plGuiaAnual)" in js
+    assert "mini(`LPA guidance anualizado${marca} (${per})`, din(V.lpaGuiaAnual))}${mini(`P/L guidance anualizado${marca}`, f(V.plGuiaAnual))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
     assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}")
     assert "* 4" not in js and "*4" not in js      # o × 4 fica só em card_futuro
@@ -62,8 +62,8 @@ def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
     (LPA pro-forma de card_futuro) | P/L guidance; depois a linha do motivo e os demais tiles."""
     js = js_da_tela("detalhe")
     assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';" in js
-    assert "const fileira2 = C.regra === 1 && tem(C.plFuturo) && tem(C.lpaProForma)" in js
-    assert "mini(`LPA c/ guidance (${per})`, din(C.lpaProForma), proxResultado)}${mini(`P/L guidance (${per})`, f(C.plFuturo))" in js
+    assert "const fileira2 = (C.regra === 1 || J) && tem(V.plFuturo) && tem(V.lpaProForma)" in js
+    assert "mini(`LPA c/ guidance${marca} (${per})`, din(V.lpaProForma), proxResultado)}${mini(`P/L guidance${marca} (${per})`, f(V.plFuturo))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
     assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("'Crescimento ao ano'") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)

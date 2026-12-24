@@ -57,7 +57,7 @@ def com_proximo_resultado(card: dict, ticker: str) -> dict:
     `proximoResultado` fica None e a linha não aparece."""
     from utils import proximo_resultado as _pr
 
-    return {**card, "proximoResultado": _pr.para_tela(ticker, card.get("periodo") or "")}
+    return {**card, "proximoResultado": _pr.para_tela(ticker, card.get("periodo") or (card.get("ajustado") or {}).get("periodo") or "")}
 
 
 def outlook_trimestral_eua(ticker: str) -> dict | None:
@@ -72,6 +72,7 @@ def outlook_trimestral_eua(ticker: str) -> dict | None:
     return {"periodo": c.get("periodo"), "receitaMin": _n(c.get("receita_min"), 2), "receitaMax": _n(c.get("receita_max"), 2),
             "margemBruta": _n(c.get("margem_bruta"), 2), "lpaMin": _n(c.get("lpa_min"), 4), "lpaMax": _n(c.get("lpa_max"), 4),
             "fonte": c.get("fonte") or "", "data": c.get("data") or "", "url": c.get("url") or "",
+            "lpaAjusteMin": _n(c.get("lpa_ajuste_min"), 4), "lpaAjusteMax": _n(c.get("lpa_ajuste_max"), 4),
             "moedaOriginal": c.get("moeda_original") or "", "taxaCambio": _n(c.get("taxa_cambio"), 4),
             "taxaCambioData": c.get("taxa_cambio_data") or "", "atualizacao": atualizacao_contabil(c, ticker=ticker),
             # base do LPA guiado: gravada pelo robô (lpa_base) ou lida do trecho guardado do documento

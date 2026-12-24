@@ -119,7 +119,8 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
 
 ### 2.4 LPA: um só no app inteiro
 - O LPA da tela é SEMPRE o **contábil (GAAP) TTM**. Ajustado/recorrente só como linha extra
-  `[Ajustado]`, cinza, nunca entra no P/L nem em conta nenhuma.
+  `[Ajustado]`, cinza, nunca entra no P/L nem em conta nenhuma. Única exceção: os tiles de guidance do Crescimento, sempre
+  marcados (3.3, `guidance_ajustado`).
 - Com operações descontinuadas: usa operações CONTÍNUAS; o total fica só como nota.
   Exceção (23/12/2026, caso HON): contínuas reapresentadas só em parte dos trimestres (soma não bate com o acumulado do
   balanço, `base_acoes.continuas_misturadas`): lucro e LPA TOTAIS, os dois do mesmo tipo, com a nota.
@@ -243,8 +244,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
   curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).
-- Sem PEG oficial (nem realizado nem do próximo trimestre), o botão CRESCIMENTO fica desabilitado, com o motivo logo abaixo dos modos; modo
-  salvo "lynch" abre no Conservador só naquela tela (não apaga a escolha salva). Vale nas 2 metades.
+- A aba CRESCIMENTO abre também sem PEG (24/12/2026, pedido do usuário), com o motivo dentro da aba; só fica desabilitada sem P/L e
+  sem LPA (modo salvo "lynch" abre no Conservador só naquela tela, sem apagar a escolha). Vale nas 2 metades.
+- Empresa que só dá guidance trimestral AJUSTADO (24/12/2026, caso SNDK, `tela.modos.guidance_ajustado`): as fileiras 2 e 3 aparecem
+  com a mesma conta da regra 1. Se a própria empresa informa quanto deixou de fora, desconta esse valor (÷ ações diluídas do
+  guidance) e o rótulo é "sem o ajuste"; senão, "[Ajustado]". A conta e a fonte ficam na tela. Nunca gera PEG nem entra no P/L
+  principal ou no TTM; nenhum desconto é estimado.
 
 ### 3.4 Simons (Quantitativo)
 1. MM200 com preço e distância %.
