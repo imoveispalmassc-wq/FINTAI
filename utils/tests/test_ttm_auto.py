@@ -110,6 +110,15 @@ class TestCatchUp(unittest.TestCase):
         dia20 = next(r for r in ler(self.dir, "ttm_diario.json") if r["data"] == "2026-11-20")
         self.assertEqual(dia20["documentos_novos"], [])
 
+    def test_documento_gravado_so_como_link_nao_derruba_a_rodada(self):
+        """PR 336 (ADBE, 24/12/2026): o registro trazia o link em texto; a releitura do dia anterior quebrava."""
+        preparar(self.dir, ["ADBE"], last_run="2026-11-18",
+                 historico=[{"data": "2026-11-18", "ticker": "ADBE", "documentos_novos": [SEC + "release.htm"]}])
+        f = FontesFalsas(docs={("ADBE", "2026-11-18"): [{"form": "8-K", "data": "2026-11-18", "link": SEC + "release.htm"}]})
+        self.assertEqual(t.executar(self.dir, date(2026, 11, 19), f), 0)
+        dia19 = next(r for r in ler(self.dir, "ttm_diario.json") if r["data"] == "2026-11-19")
+        self.assertEqual(dia19["documentos_novos"], [])
+
     def test_sem_balanco_novo_mantem_ttm_e_atualiza_preco(self):
         anterior = {"data": "2026-11-17", "ticker": "ADM", "lucro_ttm": 2486e6, "lucro_moeda": "USD",
                     "lpa_ttm": 5.13, "lpa_moeda": "USD", "trimestres": ["2026-09-30"],

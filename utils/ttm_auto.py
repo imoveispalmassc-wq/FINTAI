@@ -496,7 +496,7 @@ def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
     historico: list[dict]=ler_json(arq_saida, []); ultimo: dict[str, dict]={}
     for r in sorted(historico, key=lambda x: x["data"]): ultimo[r["ticker"]]=r
     # balanço entregue no dia da última rodada, mas depois dela (EUA após o fechamento, CVM à noite): entra no primeiro dia desta
-    vistos={(r["ticker"], d.get("link")) for r in historico if r["data"]==last_run.isoformat() for d in r.get("documentos_novos") or []}
+    vistos={(r["ticker"], d.get("link") if isinstance(d, dict) else d) for r in historico if r["data"]==last_run.isoformat() for d in r.get("documentos_novos") or []}
     novos: list[dict]=[]; erros: list[str]=[]; gerado_em=datetime.now(timezone.utc).isoformat(timespec="seconds")
     for dia in dias:
         try: usd=fontes.dolar(dia) or {}
