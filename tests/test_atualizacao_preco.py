@@ -1,6 +1,7 @@
 """O preço se renova a cada volta de 60 s do painel; os dados lentos ficam à parte (23/12/2026)."""
 import re
 import textwrap
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -43,8 +44,10 @@ def _rodar(yahoo, linha=lambda df, nomes: pd.Series([1.0])):
     arvore = FONTE[FONTE.index("def _dados_lentos("):FONTE.index("def dados_lentos(")]
     ns = {"yf": SimpleNamespace(Ticker=lambda t: yahoo), "_linha": linha, "utils": SimpleNamespace(falha_passageira=utils.falha_passageira),
           "tela": SimpleNamespace(saude=SimpleNamespace(divida_dos_balancos=lambda b, r: "divida"))}
-    exec(arvore, ns)
-    return ns["_dados_lentos"]("MU")
+    with ThreadPoolExecutor(8) as fila:
+        ns["em_paralelo"] = fila.submit
+        exec(arvore, ns)
+        return ns["_dados_lentos"]("MU")
 
 
 def test_dados_lentos_completos():

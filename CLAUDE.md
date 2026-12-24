@@ -497,6 +497,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (até 640px) começam fechadas, mostrando só título + subtítulo; no computador, abertas. A escolha
   fica guardada na sessão. Só esconde/mostra; nenhum número, cálculo ou cor muda.
 
+- Primeira abertura (24/12/2026): consultas que não dependem umas das outras saem juntas por `em_paralelo` (`app.py`), fila
+  única de no máximo 8 para o app inteiro (o Yahoo bloqueia por excesso). Função que roda na fila nunca chama `em_paralelo`.
+  Banco Central e Ibovespa só para a B3; Nasdaq e S&P 500 só para as demais.
+
 ### 5.2 Comparativo (`resumo()` em `app.py`)
 - Colunas: Ticker, Preço, Zona, Âncora, Média 200d, P/L, Lucro a.a. %, Nº de ações, DY %, Ret. 1a/3a/5a %.
   "Âncora" (preço médio de 1 ano, `conservadorFaixa.ancora1a`) e "Média 200d" são as da tela de detalhe. "Zona" é a

@@ -246,11 +246,20 @@ def com_fora_do_pregao(ticker: str, dados: dict) -> dict:
     except Exception:
         return dados
 
+@st.cache_resource
+def _fila_de_consultas() -> cf.ThreadPoolExecutor:
+    """Uma fila só para o app inteiro: no máximo 8 consultas à rede ao mesmo tempo, porque o Yahoo bloqueia por excesso."""
+    return cf.ThreadPoolExecutor(max_workers=8, thread_name_prefix="consulta")
+
+def em_paralelo(funcao, *args) -> cf.Future:
+    """Consulta que não depende das outras. Função que roda aqui NUNCA chama `em_paralelo`: esperaria por uma vaga que ela ocupa."""
+    return _fila_de_consultas().submit(funcao, *args)
+
 @st.cache_data(ttl=300, show_spinner=False)
 def _dados_lentos(ticker: str) -> dict:
     """Balanços, estimativas e gráficos de 1S/1M: 5 minutos. Separados do preço para ele se renovar a cada volta do painel
     sem dobrar as consultas ao Yahoo, que bloqueia por excesso. Consulta que falhou não fica guardada."""
-    tk, falhou = yf.Ticker(ticker), []
+    falhou = []
     def tentar(funcao):
         try:
             return funcao()
@@ -259,16 +268,26 @@ def _dados_lentos(ticker: str) -> dict:
         except Exception:
             falhou.append(1)
             return None
-    d = {"lpa_tri": tentar(lambda: tk.get_earnings_dates(limit=28)["Reported EPS"].dropna()),
-         "lucro_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Net Income", "Net Income Common Stockholders"])),
-         "lpa_anual": tentar(lambda: _linha(tk.income_stmt, ["Basic EPS", "Diluted EPS"])),
-         "receita_anual": tentar(lambda: _linha(tk.income_stmt, ["Total Revenue", "Operating Revenue"])),
-         "receita_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Total Revenue", "Operating Revenue"])),
-         "est_lucro": tentar(lambda: tk.earnings_estimate), "est_receita": tentar(lambda: tk.revenue_estimate),
-         "est_cresc": tentar(lambda: tk.growth_estimates),
-         "divida": tentar(lambda: tela.saude.divida_dos_balancos(tk.quarterly_balance_sheet, tk.quarterly_income_stmt))}
-    d["intraday"] = {chave: tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
-                     for chave, periodo, intervalo in (("1s", "5d", "30m"), ("1m", "1mo", "60m"))}
+    # um yf.Ticker por grupo: o que é do mesmo grupo aproveita a mesma resposta, e nenhum é usado por duas consultas ao mesmo tempo
+    def datas(tk):
+        return {"lpa_tri": tentar(lambda: tk.get_earnings_dates(limit=28)["Reported EPS"].dropna())}
+    def trimestres(tk):
+        return {"lucro_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Net Income", "Net Income Common Stockholders"])),
+                "receita_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Total Revenue", "Operating Revenue"])),
+                "divida": tentar(lambda: tela.saude.divida_dos_balancos(tk.quarterly_balance_sheet, tk.quarterly_income_stmt))}
+    def anos(tk):
+        return {"lpa_anual": tentar(lambda: _linha(tk.income_stmt, ["Basic EPS", "Diluted EPS"])),
+                "receita_anual": tentar(lambda: _linha(tk.income_stmt, ["Total Revenue", "Operating Revenue"]))}
+    def estimativas(tk):
+        return {"est_lucro": tentar(lambda: tk.earnings_estimate), "est_receita": tentar(lambda: tk.revenue_estimate),
+                "est_cresc": tentar(lambda: tk.growth_estimates)}
+    def grafico(tk, periodo, intervalo):
+        return tentar(lambda: tk.history(period=periodo, interval=intervalo, auto_adjust=False))
+    grupos = [em_paralelo(g, yf.Ticker(ticker)) for g in (datas, trimestres, anos, estimativas)]
+    graficos = {chave: em_paralelo(grafico, yf.Ticker(ticker), periodo, intervalo)
+                for chave, periodo, intervalo in (("1s", "5d", "30m"), ("1m", "1mo", "60m"))}
+    d = {k: v for g in grupos for k, v in g.result().items()}
+    d["intraday"] = {chave: g.result() for chave, g in graficos.items()}
     # o yfinance engole alguns erros e devolve vazio: sem nenhum balanço ou gráfico, também não guarda
     vazio = all(d[k] is None for k in ("lucro_tri", "receita_tri", "receita_anual")) or any(
         h is None or h.empty for h in d["intraday"].values())
@@ -300,9 +319,10 @@ def baixar(ticker: str) -> dict:
             return funcao()
         except Exception:
             return None
-    d["info"] = tentar(lambda: dict(tk.info or {})) or {}
-    d["intraday"]["hoje"] = tentar(lambda: tk.history(period="1d", interval="5m", auto_adjust=False))
+    ficha = em_paralelo(tentar, lambda: dict(yf.Ticker(ticker).info or {}))
+    hoje = em_paralelo(tentar, lambda: tk.history(period="1d", interval="5m", auto_adjust=False))
     lentos = dados_lentos(ticker)
+    d["info"], d["intraday"]["hoje"] = ficha.result() or {}, hoje.result()
     d["intraday"].update(lentos["intraday"])
     d.update({k: v for k, v in lentos.items() if k != "intraday"})
     if not d["info"].get("industry"):  # ficha vazia ou pela metade (JPM sem setor deixava de ser banco): nome, bolsa, moeda e setor salvos
@@ -369,13 +389,14 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
         except Exception:
             return None
     simbolo, nome = indice
-    intraday = {"hoje": tentar(_indice_hoje, simbolo), "1s": tentar(_indice_intraday, simbolo, "5d", "30m"),
-                "1m": tentar(_indice_intraday, simbolo, "1mo", "60m")}
+    pedidos = {"hoje": em_paralelo(tentar, _indice_hoje, simbolo), "1s": em_paralelo(tentar, _indice_intraday, simbolo, "5d", "30m"),
+               "1m": em_paralelo(tentar, _indice_intraday, simbolo, "1mo", "60m")}
+    diario = tentar(_indice_diario, simbolo)
+    intraday = {chave: p.result() for chave, p in pedidos.items()}
     fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
     def fechado(dia):
         return utils.fechamentos.dia_fechado(dia, fuso, agora)
     try:
-        diario = tentar(_indice_diario, simbolo)
         series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday, fechado)
     except Exception:
         return dados
@@ -441,9 +462,12 @@ def brasil_ou_parcial(dia: str) -> dict:
         return e.args[0]
 
 def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str, dict]:
-    usados = {}
+    usados, b3 = {}, ticker.endswith(".SA")
+    def baixar_se_usa(simbolos):
+        """Só os índices que esta tela mostra: Ibovespa na B3; Nasdaq e S&P 500 nas demais."""
+        return baixar_indice(simbolos) if ("^BVSP" in simbolos) == b3 else (None, None)
     def do_indice(simbolos):
-        serie, usados[simbolos[0]] = baixar_indice(simbolos)
+        serie, usados[simbolos[0]] = baixar_se_usa(simbolos)
         if serie is None or serie.empty:
             return [None, None, None]
         serie = serie[serie.index.normalize() <= pd.Timestamp(fim).normalize()]
@@ -458,7 +482,7 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
                 saida.append(None)
         return saida
     def pontos_indice(simbolos):
-        serie, _ = baixar_indice(simbolos)
+        serie, _ = baixar_se_usa(simbolos)
         if serie is None or serie.empty:
             return [None, None, None]
         serie = serie[serie.index.normalize() <= pd.Timestamp(fim).normalize()]
@@ -469,7 +493,8 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
                          f"{base.iloc[-1]:,.2f} em {base.index[-1]:%d/%m/%Y} → {serie.iloc[-1]:,.2f} em {serie.index[-1]:%d/%m/%Y}"
                          .replace(",", "X").replace(".", ",").replace("X", "."))
         return saida
-    br = brasil_ou_parcial(f"{fim:%Y-%m-%d}")
+    # Banco Central só para a B3: CDI, Selic, IPCA e poupança não aparecem nas demais, e a consulta é a mais lenta de todas
+    br = brasil_ou_parcial(f"{fim:%Y-%m-%d}") if b3 else dict.fromkeys(("cdi", "selic", "ipca", "poupanca"), [None, None, None])
     arred = lambda lista: [None if v is None else round(v, 2) for v in lista]
     todos = {
         "nasdaq": {"nome": "Nasdaq", "curto": "Nasdaq", "artigo": "do índice", "moeda": "US$", "v": do_indice(("^IXIC",)), "conta": pontos_indice(("^IXIC",))},
@@ -599,8 +624,10 @@ def _dados_fixos_fonte(ticker: str) -> dict:
 
 @st.cache_data(ttl=30, show_spinner=False)
 def pacote(ticker: str, versao: str = "") -> dict:
+    # a SEC (lucro anual e dados fixos) é lida enquanto o Yahoo responde
+    anual_sec, fixos_sec = em_paralelo(lpa_anual_eua, ticker), em_paralelo(dados_fixos_fonte, ticker)
     d = baixar(ticker)
-    sec_anual, sec_motivo = lpa_anual_eua(ticker)
+    sec_anual, sec_motivo = anual_sec.result()
     if sec_anual:
         is_20f = any(x.get("form", "").startswith("20-F") for x in sec_anual)
         convertido = any(x.get("taxa_cambio") for x in sec_anual)
@@ -623,7 +650,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     proventos = hist["Dividends"][hist["Dividends"] > 0] if "Dividends" in hist else None
     r = calcular(hist, proventos)
     comps, padrao, renda_fixa = comparadores(ticker, r.data_ultimo, d["info"])
-    fixos = dados_fixos_fonte(ticker)
+    fixos = fixos_sec.result()
     dados = montar(ticker, d, r, comps, padrao, dados_fixos=fixos, renda_fixa=renda_fixa)
     if not dados.get("outlookTrimestral"):
         ao_vivo = outlook_trimestral_eua(ticker)
