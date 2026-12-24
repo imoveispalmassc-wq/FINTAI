@@ -5,6 +5,7 @@ quantas vezes ele subiu no pregão seguinte depois de N dias de queda desde o to
 """
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 # dias de queda seguidos -> (probabilidade de repique no dia seguinte em %, ação, detalhe)
@@ -61,6 +62,15 @@ def queda_desde_topo(fechamentos, janela: int = JANELA) -> dict:
     return {"dias": dias, "queda": float((c[-1] / c[topo] - 1) * 100), "altas": altas, "topo_pos": topo}
 
 
+def _dias_de_queda(c: np.ndarray, janela: int) -> list[int]:
+    """`queda_desde_topo(...)["dias"]` de todos os pregões de uma vez: eram mais de 1.200 chamadas por ação."""
+    if len(c) <= janela:
+        return []
+    janelas = np.lib.stride_tricks.sliding_window_view(c, janela + 1)
+    dias = janelas[:, ::-1].argmax(axis=1)                  # distância até o topo mais recente
+    return np.where(janelas[:, -1] < janelas[:, -2], dias, 0).tolist()
+
+
 def historico(fechamentos: pd.Series, anos: int = 5, janela: int = JANELA) -> dict:
     """No histórico do ativo (até `anos`), para cada N de 1 a `janela` dias de queda desde o topo:
     quantas vezes aconteceu e em quantas o pregão seguinte fechou em alta."""
@@ -70,8 +80,9 @@ def historico(fechamentos: pd.Series, anos: int = 5, janela: int = JANELA) -> di
     c = f.to_numpy()
     conta = {n: [0, 0] for n in range(1, janela + 1)}
     anterior = 0
+    dias = _dias_de_queda(c, janela)
     for t in range(janela, len(c) - 1):
-        n = queda_desde_topo(c[t - janela:t + 1], janela)["dias"]
+        n = dias[t - janela]
         # o último grupo ("10 ou mais") conta cada queda uma vez só, no dia em que chega a 10;
         # senão uma queda de 20 dias entraria 11 vezes (do 10º ao 20º dia), sobrepostas
         if n and not (n == janela and anterior == janela):

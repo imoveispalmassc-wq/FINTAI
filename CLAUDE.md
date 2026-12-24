@@ -46,6 +46,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `tools/teste_do_funil.py` | Teste do funil do Estudo nos últimos 10 anos (EUA), só com balanço já entregue no dia; roda só no botão (`teste-do-funil.yml`) |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
+| `utils/guardados.py` | Últimos dados prontos de cada ação, para abrir a tela na hora e atualizar em seguida |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
 | `utils/falha_passageira.py` | Falha momentânea da SEC/CVM não fica guardada por 24 h: a tela tenta de novo em 5 min |
 | `utils/trava_acoes.py` | Trava do número de ações fixo quando chega balanço novo |
@@ -500,6 +501,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Primeira abertura (24/12/2026): consultas que não dependem umas das outras saem juntas por `em_paralelo` (`app.py`), fila
   única de no máximo 8 para o app inteiro (o Yahoo bloqueia por excesso). Função que roda na fila nunca chama `em_paralelo`.
   Banco Central e Ibovespa só para a B3; Nasdaq e S&P 500 só para as demais.
+
+- Abrir com dados guardados (24/12/2026, `utils/guardados.py`): se há dados do MESMO pregão na memória do servidor, a tela abre com
+  eles, mostra de que horas são e redesenha uma vez quando os novos chegam (só se algo mudou). Pregão novo, versão nova do app ou
+  bolsa fora de B3/EUA: espera os dados novos. Resposta de reserva (Yahoo fora) nunca substitui um dado bom. A espera fica no fim de
+  `app.py`, com a página já desenhada.
 
 ### 5.2 Comparativo (`resumo()` em `app.py`)
 - Colunas: Ticker, Preço, Zona, Âncora, Média 200d, P/L, Lucro a.a. %, Nº de ações, DY %, Ret. 1a/3a/5a %.
