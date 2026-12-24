@@ -127,6 +127,22 @@ def _campos_numericos(registro: dict) -> dict:
     return {k: v for k, v in registro.items() if isinstance(v, (int, float)) and not isinstance(v, bool)}
 
 
+def ajustado_corrigido(antes: dict, depois: dict) -> bool:
+    """Única exceção da TRAVA 2 (24/12/2026, pedida pelo usuário): corrigir o `lpa_ajustado` de 12 meses, que é só nota.
+    Exige `correcao_ajustado` no registro com motivo, data e os valores exatos `de`/`para` (não serve para outra troca), os 4
+    trimestres com o ajustado e link da SEC, e a soma deles batendo. Nenhum outro campo entra, muito menos o LPA oficial."""
+    nota, tri = depois.get("correcao_ajustado"), depois.get("trimestres")
+    if not isinstance(nota, dict) or not nota.get("motivo") or not nota.get("data"):
+        return False
+    if nota.get("de") != antes.get("lpa_ajustado") or nota.get("para") != depois.get("lpa_ajustado"):
+        return False
+    if not isinstance(tri, list) or len(tri) != 4 or not all(
+            isinstance(t, dict) and isinstance(t.get("lpa_ajustado"), (int, float))
+            and str(t.get("url_ajustado") or "").startswith("https://www.sec.gov/") for t in tri):
+        return False
+    return abs(sum(t["lpa_ajustado"] for t in tri) - depois["lpa_ajustado"]) < 0.005
+
+
 def valores_regredidos(antes: dict, depois: dict) -> list[dict]:
     """TRAVA 2: ticker presente nos 2 lados, MESMO período (mesma trimestre_ref/periodo/ano), mas
     um campo numérico mudou de valor - isso é o robô reescrevendo um número já publicado pro mesmo
@@ -156,7 +172,7 @@ def _diferenca_mesmo_periodo(ticker: str, campo: str | None, a: dict, d: dict) -
     out = []
     num_a, num_d = _campos_numericos(a), _campos_numericos(d)
     for chave in sorted(set(num_a) & set(num_d)):
-        if num_a[chave] != num_d[chave]:
+        if num_a[chave] != num_d[chave] and not (chave == "lpa_ajustado" and campo is None and ajustado_corrigido(a, d)):
             out.append({"ticker": ticker, "campo": chave if not campo else f"{campo}.{chave}",
                         "antes": num_a[chave], "depois": num_d[chave], "periodo": periodo_a})
     return out

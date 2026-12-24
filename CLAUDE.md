@@ -614,6 +614,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     1. Nenhum ticker apagado.
     2. Nenhum valor aprovado alterado no MESMO período (exceção legítima: correção da regra do 4º
      tri com fonte oficial; julgar pelo conteúdo).
+     Única exceção automática (24/12/2026, pedida pelo usuário, `ajustado_corrigido`): o `lpa_ajustado` de 12 meses,
+     que é só nota, com `correcao_ajustado` (data, motivo, `de`, `para`), os 4 trimestres com link da SEC e a soma batendo.
     3. Toda entrada nova/alterada tem link de fonte oficial rastreável.
     4. Dois tickers nunca com o MESMO link + MESMO valor (troca de ticker).
     5. Nenhum ticker que já era contábil/GAAP (campo `base`) vira ajustado/recorrente no mesmo campo.
