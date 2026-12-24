@@ -1041,6 +1041,7 @@ def _tabela_comparativo(linhas: list[dict]):
     df = df.drop(columns="_variacao_fora", errors="ignore").rename_axis(None)
     df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
     tabela = df.style.format(precision=2, na_rep="—")
+    tabela = tabela.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
     return tabela
@@ -1063,6 +1064,9 @@ def mostrar_comparativo(linhas: list[dict]):
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True)
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
+    # título comprido deixava a coluna com o dobro da largura do valor: aqui ele é curto e o nome inteiro fica na ajuda
+    for coluna, titulo in (("Faixa inferior até", "Inferior até"), ("Faixa superior acima de", "Superior de")):
+        colunas[coluna] = st.column_config.Column(titulo, help=coluna, alignment="center")
     tickers = list(tabela.data.index)
 
     def tocou():
@@ -1070,7 +1074,7 @@ def mostrar_comparativo(linhas: list[dict]):
         if ticker:
             st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
 
-    st.dataframe(tabela, width="stretch", column_config=colunas, placeholder="—", hide_index=True,
+    st.dataframe(tabela, width="content", column_config=colunas, placeholder="—", hide_index=True,
                  key="comparativo", on_select=tocou, selection_mode="single-cell")
     abrir_aba(data=st.session_state.get("_aba_tocada", {}), key="abrir_aba")
 
