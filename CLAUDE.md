@@ -187,8 +187,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Função: `utils.signals.decidir_estado_conservador`; dados em `d.conservadorFaixa`.
 
 ### 3.3 Lynch (Crescimento)
-- Posição de preço (16/12/2026, pedido do usuário): a MESMA Faixa do Conservador (3.2) no badge,
-  no gráfico e no bloco "Faixa de preço" - nada próprio do Crescimento. As zonas pela MM200
+- Posição de preço (16/12/2026, pedido do usuário): a MESMA Faixa do Conservador (3.2) no badge
+  e no gráfico - nada próprio do Crescimento. Os blocos "Faixa de preço" e "Tendência e força" aparecem só no Conservador
+  (24/12/2026): no Crescimento, os números de crescimento vêm logo abaixo do preço. As zonas pela MM200
   (`utils.lynch.preco_lynch`: < −10% / −10% a +5% / +5% a +15% / ≥ +15%) não aparecem mais na tela.
 - PEG (16/12/2026): SÓ dado oficial, nunca Yahoo nem analista. PEG = P/L contábil TTM ÷ CAGR do
   LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3 com lucro).
