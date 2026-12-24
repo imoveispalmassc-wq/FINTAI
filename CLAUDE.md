@@ -499,6 +499,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   e o texto avisa) ou, sem PEG, lucro por ação E receita do trimestre
   maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
   índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
+  Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
+  ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via

@@ -370,6 +370,12 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .termo i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--azul); }
 .termo i.on { background: var(--azul); }
 .modo-linha { margin-bottom: 0; }
+/* linha da etapa do funil, logo abaixo das abas: neutra; só o "Atendida" leva cor */
+.etapa { margin-top: 10px; padding: 8px 12px; border-left: 3px solid var(--borda); font-size: 12.5px; line-height: 1.45; color: var(--texto); }
+.etapa-t { display: flex; justify-content: space-between; gap: 8px; }
+.etapa-t em { font-style: normal; color: var(--suave); white-space: nowrap; }
+.etapa.sim { border-left-color: var(--verde); } .etapa.sim em { color: var(--verde); }
+.etapa small { display: block; color: var(--suave); font-size: 11.5px; }
 #grafico .grafico { margin-top: 6px; }
 #decisao { margin-top: 14px; }
 .escala-t { position: relative; height: 16px; color: var(--suave); font-size: 11px; margin: 0 6px; }
@@ -502,6 +508,7 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
     </div>
     <div class="nota modo-aviso" id="modo-aviso" hidden></div>
   </div>
+  <div id="etapa"></div>
   <div id="selo-fund-topo"></div>
   <div id="alerta-risco-topo"></div>
   <section id="grafico"></section>
@@ -671,6 +678,15 @@ function montar(root, d) {
     const CLASSE = S.nivel ? `selo-fund-${S.nivel}` : '';
     const linhas = S.itens.map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
     return `<div class="selo-fund-topo saude ${CLASSE}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${linhas}${S.subtexto ? `<span class="sub">${S.subtexto}</span>` : ''}</div>`;
+  };
+  // etapa do funil do Estudo (tela/estudo.py etapas): a regra da aba aberta, atendida ou não, e o motivo. Só fato, nunca sinal
+  const etapaHtml = () => {
+    const E = (d.etapas || {})[modo];
+    if (!E) return '';
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const R = { sim: '✓ Atendida', nao: '✕ Não atendida', sem: '? Sem dado' }[E.estado];
+    return `<div class="etapa ${E.estado}"><div class="etapa-t"><b>Etapa ${E.n} de 3 · ${E.modulo}</b><em>${R}</em></div>
+      <div>${esc(E.motivo)}.</div>${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
   };
   // prejuízo: sempre no topo, nas 3 abas e para qualquer empresa
   const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
@@ -2100,6 +2116,7 @@ function montar(root, d) {
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
+    $('etapa').innerHTML = etapaHtml();
     $('selo-fund-topo').innerHTML = prejuizoHtml() + topoAlertaHtml();
     $('alerta-risco-topo').innerHTML = riscoTopoHtml();
     $('prova-risco').innerHTML = provaRiscoHtml();
@@ -2122,7 +2139,7 @@ function montar(root, d) {
   const aoCotar = e => {
     if (e.detail.ticker !== d.ticker) return;
     Object.assign(d, e.detail);
-    aplicarFaixa(faixaK); cotacaoNoCabecalho(); renderDecisao(); aoCotarGrafico();
+    aplicarFaixa(faixaK); cotacaoNoCabecalho(); renderDecisao(); $('etapa').innerHTML = etapaHtml(); aoCotarGrafico();
   };
   document.addEventListener('fintai-cotacao', aoCotar);
   limpar.push(() => document.removeEventListener('fintai-cotacao', aoCotar));

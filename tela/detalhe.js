@@ -131,6 +131,15 @@ function montar(root, d) {
     const linhas = S.itens.map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
     return `<div class="selo-fund-topo saude ${CLASSE}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${linhas}${S.subtexto ? `<span class="sub">${S.subtexto}</span>` : ''}</div>`;
   };
+  // etapa do funil do Estudo (tela/estudo.py etapas): a regra da aba aberta, atendida ou não, e o motivo. Só fato, nunca sinal
+  const etapaHtml = () => {
+    const E = (d.etapas || {})[modo];
+    if (!E) return '';
+    const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const R = { sim: '✓ Atendida', nao: '✕ Não atendida', sem: '? Sem dado' }[E.estado];
+    return `<div class="etapa ${E.estado}"><div class="etapa-t"><b>Etapa ${E.n} de 3 · ${E.modulo}</b><em>${R}</em></div>
+      <div>${esc(E.motivo)}.</div>${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
+  };
   // prejuízo: sempre no topo, nas 3 abas e para qualquer empresa
   const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
   const topoAlertaHtml = () => {
@@ -535,6 +544,7 @@ function montar(root, d) {
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
+    $('etapa').innerHTML = etapaHtml();
     $('selo-fund-topo').innerHTML = prejuizoHtml() + topoAlertaHtml();
     $('alerta-risco-topo').innerHTML = riscoTopoHtml();
     $('prova-risco').innerHTML = provaRiscoHtml();
@@ -557,7 +567,7 @@ function montar(root, d) {
   const aoCotar = e => {
     if (e.detail.ticker !== d.ticker) return;
     Object.assign(d, e.detail);
-    aplicarFaixa(faixaK); cotacaoNoCabecalho(); renderDecisao(); aoCotarGrafico();
+    aplicarFaixa(faixaK); cotacaoNoCabecalho(); renderDecisao(); $('etapa').innerHTML = etapaHtml(); aoCotarGrafico();
   };
   document.addEventListener('fintai-cotacao', aoCotar);
   limpar.push(() => document.removeEventListener('fintai-cotacao', aoCotar));
