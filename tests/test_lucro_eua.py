@@ -95,3 +95,25 @@ def test_grupamento_e_cisao():
     g = b.na_base_de_hoje({"lpa_12m": 1.0, "fonte": "SEC"}, "30/10/2026", b.desdobramentos_do_preco(_hist([0.0, 0.1, 0.0])))
     assert g["lpa_12m"] == 10 and "grupamento de 10 para 1" in g["fonte"]
     assert b.desdobramentos_do_preco(_hist([0.0, 0.9535, 0.0])) == [] == b.desdobramentos_do_preco(None)     # cisão não muda as ações
+
+
+def test_quantidade_de_acoes_da_capa_e_multiplicada_pelo_desdobramento():
+    from utils import base_acoes as b
+    from utils import dados_fixos as df
+    s = b.desdobramentos_do_preco(_hist([0.0, 8.0, 0.0]))
+    fixos = {"status": "ok", "acoes_total": 142290000.0, "acoes_em": "23/10/2026", "dividendo_12m": 0.8, "dividendo_em": "30/10/2026",
+             "data_ultimo_balanco": "02/10/2026", "lucro_12m": 18e9, "patrimonio_liquido": 30e9, "fonte_oficial": "SEC EDGAR"}
+    novo = b.fixos_na_base_de_hoje(fixos, s)
+    assert novo["acoes_total"] == 1138320000.0 and novo["dividendo_12m"] == 0.1 and novo["lucro_12m"] == 18e9
+    assert "desdobramento de 8 para 1 em 20/11/2026" in novo["fonte_oficial"]
+    ind = df.calcular_indicadores(novo, 87.31)
+    assert 5 < ind["pl"] < 6 and fixos["acoes_total"] == 142290000.0
+    # capa contada depois do desdobramento (trimestre fechou antes): já está na base nova
+    assert b.fixos_na_base_de_hoje({**fixos, "acoes_em": "25/11/2026"}, s)["acoes_total"] == 142290000.0
+
+
+def test_capa_da_sec_devolve_o_dia_da_contagem():
+    from utils import dados_fixos as df
+    fatos = {"facts": {"dei": {"EntityCommonStockSharesOutstanding": {"units": {"shares": [
+        {"end": "2026-08-10", "filed": "2026-08-17", "val": 141e6}, {"end": "2026-10-23", "filed": "2026-10-30", "val": 142.29e6}]}}}}}
+    assert df._acoes_sec(fatos) == (142.29e6, "23/10/2026") and df._acoes_sec({}) == (None, None)

@@ -139,21 +139,27 @@ def desdobramentos_do_preco(hist) -> list[tuple[dt.date, float]]:
     return [(i.date(), float(v)) for i, v in s[s > 0].items() if v >= 1.5 or v <= 0.67]
 
 
-def na_base_de_hoje(registro: dict | None, documento: str | None, splits: list[tuple[dt.date, float]]) -> dict | None:
-    """Valores por ação do registro divididos pelos desdobramentos posteriores ao `documento` (DD/MM/AAAA).
-
-    Caso real (24/12/2026, SNDK): 8:1 em 20/11, último 10-Q de 30/10. O preço já vinha dividido e o lucro oficial não:
-    125,12 por ação para um preço de 87,31. O próximo documento da empresa já traz tudo na base nova, e aí nada muda."""
+def _depois_de(documento: str | None, splits: list[tuple[dt.date, float]]) -> tuple[float, list[str]]:
+    """(fator, textos) dos desdobramentos posteriores ao dia `documento` (DD/MM/AAAA). Sem data: nada."""
     try:
         dia = dt.datetime.strptime(documento or "", "%d/%m/%Y").date()
     except ValueError:
-        return registro
+        return 1.0, []
     fator, textos = 1.0, []
     for quando, f in splits:
         if quando > dia:
             fator *= f
             textos.append(f"ajustado ao desdobramento de {f:g} para 1 em {quando:%d/%m/%Y}" if f > 1
                           else f"ajustado ao grupamento de {1 / f:g} para 1 em {quando:%d/%m/%Y}")
+    return fator, textos
+
+
+def na_base_de_hoje(registro: dict | None, documento: str | None, splits: list[tuple[dt.date, float]]) -> dict | None:
+    """Valores por ação do registro divididos pelos desdobramentos posteriores ao `documento` (DD/MM/AAAA).
+
+    Caso real (24/12/2026, SNDK): 8:1 em 20/11, último 10-Q de 30/10. O preço já vinha dividido e o lucro oficial não:
+    125,12 por ação para um preço de 87,31. O próximo documento da empresa já traz tudo na base nova, e aí nada muda."""
+    fator, textos = _depois_de(documento, splits)
     if not registro or not textos:
         return registro
 
@@ -168,4 +174,23 @@ def na_base_de_hoje(registro: dict | None, documento: str | None, splits: list[t
     novo = dividir(registro)
     if novo.get("fonte"):
         novo["fonte"] = ", ".join([novo["fonte"], *textos])
+    return novo
+
+
+def fixos_na_base_de_hoje(fixos: dict | None, splits: list[tuple[dt.date, float]]) -> dict | None:
+    """Dados fixos da SEC (utils/dados_fixos.py): quantidade de ações x fator e dividendo por ação ÷ fator.
+
+    Caso real (24/12/2026, print do usuário): a capa do 10-Q da SNDK traz 142,29 milhões de ações; com o 8:1 de 20/11
+    são 1,14 bilhão. Lucro e patrimônio são totais da empresa e não mudam."""
+    if not fixos or not fixos.get("acoes_total"):
+        return fixos
+    balanco = fixos.get("data_ultimo_balanco")
+    fator, textos = _depois_de(fixos.get("acoes_em") or balanco, splits)
+    fator_div, _ = _depois_de(fixos.get("dividendo_em") or balanco, splits)
+    novo = dict(fixos)
+    if textos:
+        novo["acoes_total"] = fixos["acoes_total"] * fator
+        novo["fonte_oficial"] = ", ".join([fixos.get("fonte_oficial") or "SEC EDGAR", *textos])
+    if fator_div != 1 and fixos.get("dividendo_12m") is not None:
+        novo["dividendo_12m"] = round(fixos["dividendo_12m"] / fator_div, 6)
     return novo

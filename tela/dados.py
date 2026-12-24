@@ -432,6 +432,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     moeda = SIMBOLO.get(cod, cod)
     curto = ticker[:-3] if ticker.endswith(".SA") else ticker
     f = fundamentos(d, r, ticker)
+    if not ticker.upper().endswith(".SA"):
+        dados_fixos = base_acoes.fixos_na_base_de_hoje(dados_fixos, base_acoes.desdobramentos_do_preco(hist))
 
     bt5, btmax = _backtest(hist, 5, curto), _backtest(hist, None, curto)
     quebrou, motivo = fundamento_quebrou(f["lucros"], f["dl_ebitda"])
