@@ -73,7 +73,7 @@ def test_exxon_junta_o_historico_do_cadastro_anterior(monkeypatch):
     monkeypatch.setattr(fg, "_get_sec", pegar)
     monkeypatch.setattr(fg, "ajustados_sec", lambda *a, **k: {})
     r = fg.contabil_eua("XOM", HOJE, cabecalho=lambda: {"x": 1}, buscar_cik=lambda t, c: ("0002115436", "ExxonMobil Holdings Corp"))
-    assert r["status"] == "ok" and r["lpa_12m"] == pytest.approx(9.74) and len(pedidos) == 2
+    assert r["status"] == "ok" and r["lpa_12m"] == pytest.approx(9.74) and sum("companyfacts" in p for p in pedidos) == 2
     assert [t["lpa"] for t in r["trimestres"]] == [1.54, 1.00, 3.48, 3.72]
     pastas = [t["url"].split("/data/")[1].split("/")[0] for t in r["trimestres"]]
     assert pastas == ["34088", "34088", "34088", "2115436"]                              # cada documento no cadastro que o entregou

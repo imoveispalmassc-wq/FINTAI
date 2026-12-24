@@ -57,7 +57,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from utils import base_acoes, isolamento, lpa_por_classe
+from utils import base_acoes, isolamento, lpa_por_classe, lucro_do_comunicado
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_AUTO = RAIZ / "utils" / "guidance_auto.json"
@@ -1364,9 +1364,14 @@ def q4_release_cfg(ticker: str | None) -> dict:
     if not ticker:
         return {}
     try:
-        return (json.loads(ARQ_Q4_RELEASE.read_text(encoding="utf-8")).get(ticker.upper()) or {})
+        cfg = json.loads(ARQ_Q4_RELEASE.read_text(encoding="utf-8")).get(ticker.upper()) or {}
     except (FileNotFoundError, json.JSONDecodeError):
-        return {}
+        cfg = {}
+    # 4º tri que o robô leu no comunicado (utils/lucro_do_comunicado.py): continua valendo quando o 10-K sai
+    r = _ler_json(ARQ_CONTABIL, {}).get(ticker.upper()) or {}
+    if r.get("q4_do_comunicado") and r.get("q4_fim") not in cfg and r.get("q4_release") is not None and r.get("q4_url"):
+        cfg = {**cfg, r["q4_fim"]: {"lpa": r["q4_release"], "fonte": r.get("q4_fonte"), "url": r["q4_url"]}}
+    return cfg
 
 
 def _fatos_tag(fatos: dict, tag: str, unidade: str) -> list[dict]:
@@ -1745,7 +1750,8 @@ def contabil_ajustado(gaap: dict, ajustados: dict) -> dict:
                     **({"lpa_ajustado": round(float(a["lpa"]), 4), "fonte_ajustado": a.get("fonte", "SEC 8-K Exhibit 99.1"),
                         "url_ajustado": a.get("url", "")} if a and a.get("lpa") is not None else {})})
     extras = {k: gaap[k] for k in ("tem_descontinuadas", "lpa_12m_total", "nota", "soma_trimestres", "ttm_regra", "nota_ttm",
-                                   "q4_calculado", "q4_release", "q4_usado", "q4_fonte", "q4_url", "q4_fim") if k in gaap}
+                                   "q4_calculado", "q4_release", "q4_usado", "q4_fonte", "q4_url", "q4_fim",
+                                   "do_comunicado", "q4_do_comunicado") if k in gaap}
     res = {"status": "ok", "base": "GAAP", "lpa_12m": gaap["lpa_12m"], "trimestres": tri, "trimestres_gaap": len(tri),
            "fonte": gaap.get("fonte", "SEC 10-Q/10-K, lucro por ação diluído (GAAP)"), "data": gaap.get("data", ""),
            "atualizado": gaap.get("atualizado", ""), **extras}
@@ -1789,8 +1795,69 @@ def fatos_sec(ticker: str, cik: str, cab: dict, *, anual: bool = False) -> dict:
     return lpa_por_classe.com_a_classe(ticker, cik, fatos, lambda: submissions_sec(cik, cab), lambda url: _get_sec(url, cab).content.decode("utf-8"), anual=anual)
 
 
+def _conhecidos(fatos: dict, gaap: dict, ticker: str) -> dict | None:
+    """Valores oficiais que provam a linha do comunicado (utils/lucro_do_comunicado.py) para o trimestre seguinte ao último da SEC."""
+    lpa = trimestrais_sec(fatos, TAG_LPA_TOTAL, "USD/shares", q4_release_cfg(ticker))
+    fins = [_data(t["fim"]) for t in gaap["trimestres"]]
+    if any(f not in lpa for f in fins):
+        return None
+    c = {"apos": fins[-1], "ano_antes_fim": fins[0], "ano_antes": lpa[fins[0]]["val"], "ultimos": [lpa[f]["val"] for f in fins[1:]],
+         "ano_antes_calculado": lpa[fins[0]].get("q4") == "10-K - 9 meses"}
+    periodos = [(_data(e["start"]), _data(e["end"]), e) for e in _fatos_tag(fatos, TAG_LPA_TOTAL, "USD/shares")
+                if e.get("form") in ("10-Q", "10-K", "10-Q/A", "10-K/A") and e.get("start") and e.get("end")]
+    recente = lambda xs: max(xs, key=lambda e: e.get("filed", ""), default=None)
+    ano = recente([e for i, f, e in periodos if f == fins[0] and 350 <= (f - i).days <= 380])
+    nove = recente([e for i, f, e in periodos if f == fins[-1] and base_acoes.NOVE_MESES[0] <= (f - i).days <= base_acoes.NOVE_MESES[1]])
+    if ano and nove:            # o trimestre que falta fecha o ano fiscal
+        c.update(anual_antes=float(ano["val"]), nove_meses=float(nove["val"]))
+    return c
+
+
+def _com_o_comunicado(gaap: dict, fatos: dict, hoje: dt.date, ticker: str, cik: str, nome: str, cab: dict, *,
+                      buscar_docs=None, ler=None) -> dict | None:
+    """Janela com o trimestre já divulgado no 8-K e ainda sem 10-Q/10-K (ADBE, 24/12/2026). None = fica a da SEC, com o motivo no log."""
+    if gaap.get("status") != "ok" or gaap.get("tem_descontinuadas") or gaap.get("tag_lpa"):
+        return None
+    apos = _ultimo_fim_ttm(gaap)
+    if not apos or (hoje - apos).days < base_acoes.ENTRE_TRIMESTRES[0]:
+        return None
+    buscar_docs, ler = buscar_docs or documentos_sec_periodo, ler or anexo_sec
+    docs = [d for d in buscar_docs(cik, cab, apos + dt.timedelta(days=base_acoes.ENTRE_TRIMESTRES[0]), hoje) if d["form"] == "8-K"]
+    conhecidos = _conhecidos(fatos, gaap, ticker) if docs else None
+    if not conhecidos:
+        return None
+    for doc in reversed(docs):
+        try:
+            lido = ler(doc, cab)
+        except Exception as e:  # noqa: BLE001
+            log.info("  %s: comunicado de %s não abriu (%s)", ticker, _data_br(doc["data"]), e.__class__.__name__)
+            continue
+        achado, motivo = lucro_do_comunicado.ler(lido[1], conhecidos, _data(doc["data"])) if lido else (None, "sem Exhibit 99.1")
+        if not achado:
+            log.info("  %s: comunicado de %s não usado: %s", ticker, _data_br(doc["data"]), motivo)
+            continue
+        fonte = f"{nome or ticker}, comunicado de resultados de {_data_br(doc['data'])} (SEC 8-K Exhibit 99.1, GAAP)"
+        novo = lpa_ttm_sec(fatos, hoje, ticker, extra_total={"fim": achado["fim"], "val": achado["lpa"], "filed": doc["data"], "fonte": fonte, "url": lido[0]})
+        if novo.get("status") != "ok" or _ultimo_fim_ttm(novo) != achado["fim"] or novo.get("tem_descontinuadas"):
+            continue
+        novo.update(fonte="SEC 10-Q/10-K e 8-K Exhibit 99.1 (último trimestre), lucro por ação diluído (GAAP)", do_comunicado=True)
+        for t in novo["trimestres"]:
+            if t["form"] == "PRESS_RELEASE":
+                t["filed"] = doc["data"]
+        if "nove_meses" in conhecidos:
+            novo.update(q4_calculado=None, q4_release=achado["lpa"], q4_usado=achado["lpa"], q4_fonte=fonte, q4_url=lido[0],
+                        q4_fim=f"{achado['fim']:%d/%m/%Y}", q4_do_comunicado=True)
+            if achado["ano"] is not None:
+                novo.update(q4_calculado=round(achado["ano"] - conhecidos["nove_meses"], 4), soma_trimestres=novo["lpa_12m"],
+                            lpa_12m=achado["ano"], ttm_regra="ano fiscal completo: LPA anual do comunicado (10-K ainda não entregue)")
+        novo["ano_antes_comunicado"] = {"fim": f"{conhecidos['ano_antes_fim']:%d/%m/%Y}", "lpa": achado["ano_antes"], "tipo": "GAAP",
+                                        "fonte": fonte + ", coluna do ano anterior", "url": lido[0], "data": _data_br(doc["data"])}
+        return novo
+    return None
+
+
 def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_cik=cik_do_ticker,
-                 anterior: dict | None = None, buscar_pendente=None) -> dict:
+                 anterior: dict | None = None, buscar_pendente=None, ler_comunicado=None) -> dict:
     """`anterior` (issue #54): o registro já salvo para o ticker em contabil_sec.json, só para a trava
     de não-retrocesso (_sem_retrocesso_de_janela) - nunca usado para outra coisa."""
     cab = cabecalho()
@@ -1807,6 +1874,8 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
         buscar_pendente = buscar_pendente or (lambda *a, **k: None)
         if gaap.get("status") == "ok":
             gaap["fonte"] = f"SEC 10-Q/10-K, {classe['nome']} (GAAP)"
+    else:
+        gaap = (ler_comunicado or _com_o_comunicado)(gaap, fatos, hoje, ticker, cik, nome, cab) or gaap
     gaap = _sem_retrocesso_de_janela(gaap, anterior, fatos, hoje, ticker, cik, nome, cab,
                                      buscar_pendente=buscar_pendente)
     if gaap.get("status") != "ok":
@@ -1816,7 +1885,10 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
         return gaap
     gaap = _com_link_do_filing(gaap, cik)
     res = contabil_ajustado(gaap, ajustados_sec(cik, cab, [t["fim"] for t in gaap["trimestres"]]))
-    return {**res, **quinto_trimestre_sec(fatos, cik, gaap, ticker)}
+    quinto = quinto_trimestre_sec(fatos, cik, gaap, ticker)
+    if gaap.get("ano_antes_comunicado"):        # as duas colunas do mesmo documento
+        quinto["trimestre_ano_antes"] = gaap["ano_antes_comunicado"]
+    return {**res, **quinto}
 
 
 BRASILIA = dt.timezone(dt.timedelta(hours=-3))       # Brasília não tem horário de verão
