@@ -96,6 +96,24 @@ def avaliar(p: dict) -> dict:
     return {"passa": sum(c["passa"] is True for c in criterios), "criterios": criterios, "alerta": alerta}
 
 
+def etapas(p: dict) -> dict:
+    """Linha no topo de cada aba da ação: a etapa, o resultado da regra DELA (a mesma do Estudo) e, se o funil já tinha parado antes,
+    onde. {modo da tela: {"n", "modulo", "estado": "sim" | "nao" | "sem", "motivo", "parou": texto ou None}}."""
+    saida, parou = {}, None
+    for n, (modo, modulo, regra) in enumerate(zip(("lynch", "graham", "simons"), MODULOS, (crescimento, conservador, quantitativo)), 1):
+        passa, motivo = regra(p)
+        m = p.get("minimas")
+        if modo == "simons" and m:             # curto: os números completos estão no card do preço, logo abaixo
+            lado = lambda x: f"{_f(abs(x['dist']), 1)}% {'abaixo' if x['abaixo'] else 'acima'}"      # noqa: E731
+            motivo = f"ação {lado(m['acao'])} e {p.get('indiceGrafico') or 'índice'} {lado(m['indice'])} da média das mínimas (precisa dos dois abaixo)"
+        saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
+                       "motivo": motivo[:1].upper() + motivo[1:],
+                       "parou": f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou else None}
+        if parou is None and passa is not True:
+            parou = (n, modulo)
+    return saida
+
+
 def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
     """Das que chegam mais longe para as que param antes; na mesma etapa, "sem dado" por último."""
     return sorted(avaliados, key=lambda x: (-x[1]["passa"], any(c["avaliado"] and c["passa"] is None for c in x[1]["criterios"])))

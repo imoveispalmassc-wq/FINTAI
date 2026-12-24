@@ -672,7 +672,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.
     dados = {**dados, "contextoPdfRi": utils.risco_pdf_ri.contexto_pdf_ri(curto(ticker))}
-    return dados
+    return {**dados, "etapas": tela.estudo.etapas(dados)}
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"
 ARQ_NAO_VALIDADO = Path(__file__).parent / "utils" / "queue_nao_validado.json"
@@ -984,7 +984,7 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
     st.caption(f"Fonte: Yahoo Finance - Dados até {dados.get('data', '')}.")
 
 # o que a cotação viva troca na tela: preço, variação, pré/after e a zona do preço (tela/detalhe.js, "fintai-cotacao")
-CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "decisao", "faixas", "conservadorFaixa", "simons")
+CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "decisao", "faixas", "conservadorFaixa", "simons", "etapas")
 
 @st.fragment(run_every=60)
 def cotacao_viva(ticker: str, aberto_em: str, da_biblioteca: bool):

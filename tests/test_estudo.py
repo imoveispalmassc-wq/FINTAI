@@ -1,5 +1,5 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import MODULOS, avaliar, conservador, crescimento, linhas_da_tabela, motivos, ordenar, quantitativo
+from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, linhas_da_tabela, motivos, ordenar, quantitativo
 from tela.montagem_js import js_da_tela
 
 
@@ -29,6 +29,19 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     assert crescimento(_p(pl=None, lpa=-0.33, lynch=sobe))[0] is False                      # HAPV3: com prejuízo o P/L vem vazio
     ok, texto = crescimento(_p(pl=None, lpa=None, lynch=sobe))
     assert ok is None and "falta o lucro de 12 meses" in texto                              # Yahoo fora do ar não vira "passa"
+
+
+def test_linha_da_etapa_em_cada_aba():
+    e = etapas(_p())
+    assert [(k, v["n"], v["estado"], v["parou"]) for k, v in e.items()] == [("lynch", 1, "sim", None), ("graham", 2, "sim", None), ("simons", 3, "sim", None)]
+    assert e["simons"]["motivo"] == "Ação 13,8% abaixo e Nasdaq 10,0% abaixo da média das mínimas (precisa dos dois abaixo)"
+    e = etapas(_p(lpa=-1.0))                    # parou no Crescimento: a regra das outras abas aparece, com o aviso
+    assert e["lynch"]["estado"] == "nao" and e["lynch"]["parou"] is None and e["graham"]["estado"] == "sim"
+    assert e["graham"]["parou"] == e["simons"]["parou"] == "No Estudo, a ação parou na etapa 1 (Crescimento)."
+    assert etapas(_p(minimas=None))["simons"]["estado"] == "sem"
+    js = js_da_tela("detalhe")
+    assert js.count("$('etapa').innerHTML = etapaHtml()") == 2                              # troca de aba e cotação nova
+    assert '"etapas")' in open("app.py", encoding="utf-8").read()
 
 
 def test_peg_baixo_com_lucro_do_trimestre_em_queda_nao_passa():
