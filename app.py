@@ -50,6 +50,7 @@ import utils.fechamentos
 import utils.fila_github
 import utils.fetch_guidance
 import utils.formato
+import utils.guardados
 import utils.guidance_padroes
 import utils.isolamento
 import utils.trava_acoes
@@ -63,7 +64,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.trava_acoes, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
@@ -703,6 +704,61 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "contextoPdfRi": utils.risco_pdf_ri.contexto_pdf_ri(curto(ticker))}
     return {**dados, "etapas": tela.estudo.etapas(dados)}
 
+# Abrir com os últimos dados guardados e atualizar em seguida (utils/guardados.py; pedido do usuário, 24/12/2026)
+VERSAO_GUARDADOS = f"{VERSAO_DEPLOY}:{VERSAO_CALCULO}"
+
+@st.cache_resource
+def _guardados() -> utils.guardados.Guardados:
+    return utils.guardados.Guardados()
+
+@st.cache_resource
+def _fila_de_atualizacao() -> cf.ThreadPoolExecutor:
+    """Separada da fila de consultas: `pacote` espera as consultas terminarem e, na mesma fila, ocuparia a vaga delas."""
+    return cf.ThreadPoolExecutor(max_workers=4, thread_name_prefix="atualiza")
+
+def pacote_novo(ticker: str) -> dict:
+    dados = pacote(ticker, VERSAO_CALCULO)
+    _guardados().guardar(ticker, VERSAO_GUARDADOS, dados, dt.datetime.now(dt.timezone.utc))
+    return dados
+
+def ler_guardados(tickers: list[str]) -> tuple[dict, dict, dt.datetime | None]:
+    """(dados guardados que servem agora, os que estão sendo refeitos, hora do mais antigo entre estes)."""
+    agora, prontos, refazendo, horas = dt.datetime.now(dt.timezone.utc), {}, {}, []
+    for t in tickers:
+        g = _guardados().ler(t, VERSAO_GUARDADOS, agora)
+        if g:
+            prontos[t] = g[0]
+            if agora - g[1] > utils.guardados.RECENTE:
+                refazendo[t] = _guardados().refazer(t, VERSAO_GUARDADOS, _fila_de_atualizacao(), pacote_novo)
+                horas.append(g[1])
+    return prontos, refazendo, min(horas, default=None)
+
+def dados_da_tela(ticker: str) -> dict:
+    """Enquanto a página está abrindo, os guardados; depois disso, sempre os novos."""
+    return st.session_state.get("_guardados_da_vez", {}).get(ticker) or pacote_novo(ticker)
+
+def terminar_atualizacao(prontos: dict, refazendo: dict, hora: dt.datetime | None, aviso) -> None:
+    """Fim da página, com tudo já desenhado: espera os dados novos e, se algo mudou, redesenha uma vez."""
+    if refazendo:
+        texto = f"Dados de {hora.astimezone(utils.fetch_guidance.BRASILIA):%d/%m às %H:%M}. "
+        limite = time.monotonic() + 60
+        while not all(f.done() for f in refazendo.values()) and time.monotonic() < limite:
+            aviso.caption(texto + "Atualizando agora...")      # a cada volta: é aqui que o Streamlit atende um toque da pessoa
+            time.sleep(0.25)
+    st.session_state["_guardados_da_vez"] = {}
+    if not refazendo:
+        return
+    novos = {t: f.result() for t, f in refazendo.items() if f.done() and not f.exception()}
+    novos = {t: d for t, d in novos.items() if not d.get("soBiblioteca")}
+    if len(novos) == len(refazendo):       # a linha do aviso fica, com a hora nova: se sumisse, a tela pularia enquanto a pessoa lê
+        st.session_state["_atualizado_as"] = f"Dados atualizados às {dt.datetime.now(utils.fetch_guidance.BRASILIA):%H:%M}."
+    if any(utils.guardados.mudou(prontos[t], d) for t, d in novos.items()):
+        st.rerun()
+    if len(novos) == len(refazendo):
+        aviso.caption(st.session_state.pop("_atualizado_as"))
+    else:
+        aviso.caption(texto + "O Yahoo Finance não respondeu agora.")
+
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"
 ARQ_NAO_VALIDADO = Path(__file__).parent / "utils" / "queue_nao_validado.json"
 ARQ_OUTLOOK_TRI = Path(__file__).parent / "utils" / "guidance_trimestral_eua.json"
@@ -1018,7 +1074,7 @@ CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "decisao", "faix
 @st.fragment(run_every=60)
 def cotacao_viva(ticker: str, aberto_em: str, da_biblioteca: bool):
     """Só este pedaço roda a cada 60 s. Pregão novo (ou o Yahoo voltou): aí sim a tela inteira é refeita, uma vez."""
-    dados = pacote(ticker, VERSAO_CALCULO)
+    dados = dados_da_tela(ticker)
     if not dados.get("soBiblioteca"):       # Yahoo fora do ar: fica a última cotação que chegou
         if da_biblioteca or dados["data"] != aberto_em:
             st.rerun()
@@ -1030,7 +1086,7 @@ def painel(ticker: str):
     # o clique em "Salvar na lista" só reroda este fragmento: grava o cookie aqui também
     gravar_cookie_pendente()
     with st.spinner(f"Buscando {ticker}..."):
-        dados = pacote(ticker, VERSAO_CALCULO)
+        dados = dados_da_tela(ticker)
     barra_de_acoes(ticker)
     if dados.get("soBiblioteca"):
         st.info(f"O Yahoo Finance não respondeu agora. Preço de fechamento salvo em {dados['data']}.",
@@ -1218,13 +1274,13 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
 
-def resumo(tickers: list[str]):
+def resumo(tickers: list[str], prontos: dict):
     if not tickers:
         return
     cotacoes = get_cotacoes(tickers)
     def calcular_linha(t: str) -> dict:
         try:
-            p = pacote(t, VERSAO_CALCULO)
+            p = prontos.get(t) or pacote_novo(t)
             fora = com_fora_do_pregao(t, p)
             cot = cotacoes.get(t, {})
             preco = _preco_comparativo(p, cot)
@@ -1343,8 +1399,16 @@ if tickers:
 elif "t" in st.query_params:
     del st.query_params["t"]
 
+_prontos, _refazendo, _hora = ler_guardados(tickers)
+st.session_state["_guardados_da_vez"] = _prontos
+_aviso = st.empty()
+if _refazendo:
+    _aviso.caption(f"Dados de {_hora.astimezone(utils.fetch_guidance.BRASILIA):%d/%m às %H:%M}. Atualizando agora...")
+elif "_atualizado_as" in st.session_state:
+    _aviso.caption(st.session_state.pop("_atualizado_as"))
+
 if len(tickers) > 1:
-    resumo(tickers)
+    resumo(tickers, _prontos)
 
 abas = st.tabs([curto(t) for t in tickers])
 for aba, t in zip(abas, tickers):
@@ -1357,3 +1421,5 @@ for aba, t in zip(abas, tickers):
 menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."
             f"<br><small>Versão: {VERSAO_DEPLOY}</small></div>", unsafe_allow_html=True)
+
+terminar_atualizacao(_prontos, _refazendo, _hora, _aviso)
