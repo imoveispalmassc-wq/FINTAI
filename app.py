@@ -1175,7 +1175,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
                + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
-        st.markdown("1. **Crescimento:** PEG abaixo de 1 ou, sem PEG, lucro e receita do trimestre maiores que um ano antes.\n"
+        st.markdown("1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
                     "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.")
     st.markdown("**Motivo por ação**")

@@ -494,7 +494,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (só com 2+ tickers; não é um 4º modo da ação): tabela com ✓/✕/? por
   módulo e o motivo por ação embaixo. É um FUNIL (24/12/2026, pedido do usuário): 1º Crescimento, 2º Conservador, 3º Quantitativo; quem
-  não passa numa etapa (ou está sem dado nela) para ali e as seguintes ficam "–", não avaliadas. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
+  não passa numa etapa (ou está sem dado nela) para ali e as seguintes ficam "–", não avaliadas. Conservador = Faixa inferior; Crescimento = PEG < 1 com
+  lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda recente: VIVA3; sem o dado do trimestre, vale o PEG
+  e o texto avisa) ou, sem PEG, lucro por ação E receita do trimestre
   maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
   índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
 

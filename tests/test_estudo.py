@@ -31,6 +31,18 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     assert ok is None and "falta o lucro de 12 meses" in texto                              # Yahoo fora do ar não vira "passa"
 
 
+def test_peg_baixo_com_lucro_do_trimestre_em_queda_nao_passa():
+    """VIVA3, 24/12/2026: PEG 0,32 com o lucro do trimestre 39,5% menor que um ano antes."""
+    peg = {"pegRealizado": {"peg": 0.32, "avisos": []}}
+    ok, texto = crescimento(_p(lynch={**peg, "lucroTrimestre": -39.5}))
+    assert ok is False and texto == "PEG 0,32 (limite 1,00), mas o lucro do trimestre caiu 39,5% em um ano"
+    assert crescimento(_p(lynch={**peg, "trimestrePrejuizo": True}))[0] is False
+    assert crescimento(_p(lynch={**peg, "lucroTrimestre": 3.4}))[0] is True
+    assert crescimento(_p(lynch={**peg, "lucroTrimestre": -0.02}))[0] is True               # igual a um ano antes (BBSE3)
+    ok, texto = crescimento(_p(lynch=peg))
+    assert ok is True and "sem o lucro do trimestre para conferir" in texto
+
+
 def test_quantitativo_exige_acao_e_indice_abaixo_da_media():
     ok, texto = quantitativo(_p())
     assert ok is True and "ação 13,8% abaixo (69,00 x 80,00)" in texto and "Nasdaq 10,0% abaixo" in texto
