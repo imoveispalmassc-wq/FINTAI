@@ -1,5 +1,5 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import avaliar, conservador, crescimento, em_texto, quantitativo
+from tela.estudo import avaliar, conservador, crescimento, linhas_da_tabela, motivos, ordenar, quantitativo
 
 
 def _p(**k):
@@ -42,7 +42,10 @@ def test_quantitativo_exige_queda_tipica_indice_e_historico():
 def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
     a = avaliar({"preco": 10.0, "seloFundamentos": {"nivel": 2, "titulo": "Fundamentos em alerta"}})
     assert a["passa"] == 0 and all(c["passa"] is None for c in a["criterios"])
-    blocos = em_texto([("AAA", a), ("BBB", avaliar(_p()))])
-    assert blocos[0].startswith("**BBB** · passa em 3 de 3") and "Fundamentos em alerta" in blocos[1]
-    junto = " ".join(blocos).lower()
+    lista = ordenar([("AAA.SA", a), ("BBB", avaliar(_p()))])
+    blocos = motivos(lista)
+    assert blocos[0][0] == "BBB · 3 de 3" and blocos[1][0] == "AAA · 0 de 3 · Fundamentos em alerta"
+    tab = linhas_da_tabela(lista)
+    assert tab[0]["Conservador"] == 1 and tab[1]["Quantitativo"] == -1 and tab[1]["_alerta"] and not tab[0]["_alerta"]
+    junto = " ".join(t + x for t, x in blocos).lower()
     assert not any(x in junto for x in ("compr", "vend", "oportunidade", "barat"))

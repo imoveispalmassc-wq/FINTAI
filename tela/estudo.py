@@ -78,12 +78,23 @@ def avaliar(p: dict) -> dict:
     return {"passa": sum(c["passa"] is True for c in criterios), "criterios": criterios, "alerta": alerta}
 
 
-def em_texto(avaliados: list[tuple[str, dict]]) -> list[str]:
-    """Um bloco de markdown por ação, das que passam em mais módulos para as que passam em menos."""
+def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+    """Das que passam em mais módulos para as que passam em menos."""
+    return sorted(avaliados, key=lambda x: -x[1]["passa"])
+
+
+def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
+    """1 = passa, 0 = não passa, -1 = sem dado (números, para a coluna ordenar; a tela troca por ✓, ✕ e ?)."""
+    return [{"Ticker": t, "Passa em": a["passa"], "_alerta": bool(a["alerta"]),
+             **{c["modulo"]: -1 if c["passa"] is None else int(c["passa"]) for c in a["criterios"]}} for t, a in avaliados]
+
+
+def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
+    """(título, texto em markdown) com o motivo de cada critério, por ação."""
     marca = {True: ":material/check_circle: **Passa**", False: ":material/cancel: Não passa", None: ":material/help: Sem dado"}
-    blocos = []
-    for ticker, a in sorted(avaliados, key=lambda x: -x[1]["passa"]):
-        linhas = [f"**{ticker}** · passa em {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")]
-        linhas += [f"- {marca[c['passa']]} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
-        blocos.append("\n".join([linhas[0], "", *linhas[1:]]).replace("$", "\\$"))
-    return blocos
+    saida = []
+    for ticker, a in avaliados:
+        linhas = [f"- {marca[c['passa']]} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
+        titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
+        saida.append((titulo, "\n".join(linhas).replace("$", "\\$")))
+    return saida
