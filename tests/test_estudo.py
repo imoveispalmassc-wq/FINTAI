@@ -141,3 +141,24 @@ def test_marca_quem_so_passa_com_ganho_pontual():
     assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ganhoPontual"]
     ja_nao_passa = avaliar(_p(lpa=-1.0, **com))
     assert not ja_nao_passa["ganhoPontual"] and "pontuais" not in ja_nao_passa["criterios"][0]["motivo"]
+
+
+def test_saiu_de_prejuizo_para_lucro_conta_como_alta():
+    """AXIA3 e USIM5 (24/12/2026): sem porcentagem sobre prejuízo, mas receita e lucro de 12 meses continuam exigidos."""
+    lynch = {"pegRealizado": {"peg": None}, "lucroTrimestre": None, "receitaTrimestre": 0.3, "saiuDePrejuizo": True, "trimestreRotulo": "Lucro no trimestre"}
+    ok, texto = crescimento(_p(lynch=lynch))
+    assert ok is True and "no trimestre, saiu de prejuízo para lucro e receita" in texto and "receita +0,3%" in texto
+    a = avaliar(_p(lynch={**lynch, "receitaTrimestre": -6.1}))
+    assert a["passa"] == 0 and a["falta"] == "receita caiu 6,1%"
+    assert crescimento(_p(lynch={**lynch, "receitaTrimestre": None}))[0] is None
+    assert crescimento(_p(lpa=-1.0, lynch=lynch))[0] is False
+    assert crescimento(_p(lynch={**lynch, "saiuDePrejuizo": False}))[0] is None
+    assert "saiu de prejuízo" in crescimento(_p(lynch={**lynch, "pegRealizado": {"peg": 0.8}}))[1]
+
+
+def test_quando_marca_que_saiu_de_prejuizo():
+    from utils.trimestre_cvm import para_tela
+    import datetime as dt
+    r = {"fim": "30/09/2026", "fim_antes": "30/09/2025", "fonte": "x", "url": "x", "receita": 2.0, "receita_antes": 1.0}
+    for lucro, antes, saiu in ((5.0, -3.0, True), (-1.0, -3.0, False), (5.0, 3.0, False)):
+        assert para_tela("A", dt.date(2026, 12, 24), {"A": {**r, "lucro": lucro, "lucro_antes": antes}})["saiuDePrejuizo"] is saiu

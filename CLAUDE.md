@@ -542,6 +542,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   número que reprovou (lucro, receita, prejuízo); os mesmos números da regra, nunca previsão. Títulos 1º/2º/3º para caber no celular.
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
+  Saiu de prejuízo para lucro (24/12/2026, pedido do usuário, só B3, `saiuDePrejuizo`): sem porcentagem sobre prejuízo, conta como lucro maior
+  que um ano antes; receita do trimestre maior e lucro em 12 meses continuam exigidos.
   Ganho pontual (24/12/2026, pedido do usuário, `queda_sem_ganho`): a etapa Crescimento usa sempre o lucro oficial. Quem passa nela, mas cuja
   empresa informa lucro do último trimestre menor em um ano sem os ganhos pontuais (`variacao_sem_ganho` em `utils/avisos_lucro.json`, só com o número
   dito no balanço, nunca conta nossa), continua passando, com "✓*" âmbar na tabela e a ressalva no motivo.
