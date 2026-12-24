@@ -398,6 +398,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   todos com patrimônio e ações oficiais na moeda da cotação. Sem dado, o card some.
 - Unit (24/12/2026, `utils/fixos_cvm.py`): composição lida do cadastro FCA da CVM; ações, LPA e VPA ficam por UNIT, a base da cotação (a tela
   mostra o total de ações e a divisão). PN que recebe 10% a mais que a ON (SAPR11): `lucro_por_papel_fator`. BDR segue fora.
+- Operação descontinuada na B3 (24/12/2026, `CONTINUAS` em `utils/fixos_cvm.py`): lucro só do que CONTINUA, e só nas empresas em que as notas
+  provam que o balanço anual e o ITR seguinte separam os mesmos negócios. O valor que saiu aparece no card "Lucro líquido (12 meses)".
 - Dividendo: "Pago" (Yahoo, 365 dias) e "Declarado" (CVM, 4 trimestres) são conceitos diferentes
   e aparecem juntos, explicados, nunca como se fossem a mesma conta.
 - Tudo aparece num card só, "Indicadores". Não existe mais o bloco "Dados fixos".

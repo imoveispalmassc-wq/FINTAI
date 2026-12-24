@@ -15,7 +15,8 @@ Regras (na dúvida não grava, e o motivo vai para o relatório):
 - linha da controladora que falta em parte dos balanços (TIMS3) também vale o individual, se os dois são iguais nos demais períodos;
 - unit: a composição (1 ON + 4 PN...) vem do cadastro FCA. Ações e lucro ficam por UNIT, a mesma base da cotação; se a PN recebe mais
   que a ON (SAPR11, 10%), o lucro por unit usa a proporção que a própria empresa informa no lucro por ação;
-- operação descontinuada (2.4): fora só se algum dos 4 trimestres tiver valor (CPLE3: encerrada no 3T25, os 4 seguintes são zero);
+- operação descontinuada (2.4): fora só se algum dos 4 trimestres tiver valor (CPLE3: encerrada no 3T25, os 4 seguintes são zero) ou, nas empresas
+  de `CONTINUAS`, com o lucro só das operações que CONTINUAM (parte da controladora, pelo balanço individual; o que saiu fica como nota);
 - fora: banco (convenção própria, CLAUDE.md 5.4), BDR (1 papel ≠ 1 ação),
   desdobramento depois do balanço e ticker já preenchido por outra via. Só regrava o que ele mesmo gravou (`origem`);
 - ticker de `contabil_br.json`: lucro tem que bater (0,5%) e o número de ações é o de lá (3.9).
@@ -48,6 +49,14 @@ EMPRESAS_SEM_CODIGO = {
     "BPAC11": ("30306294000145", "BCO BTG PACTUAL"), "CSNA3": ("33042730000104", "CIA SIDERURGICA NACIONAL"),
     "KLBN3": ("89637490000145", "KLABIN"), "KLBN4": ("89637490000145", "KLABIN"),
     "JBSS32": ("49115815000105", "JBS N.V."), "MBRF3": ("03853896000140", "MARFRIG"), "RAIZ55": ("33453598000123", "RAÍZEN S.A."),
+}
+# Empresa com operação descontinuada em que a separação foi conferida nas notas do balanço (24/12/2026): ticker -> (ano do balanço anual
+# conferido, o que saiu da conta). O 4º tri é ano − 9 meses, então só vale se o anual e o ITR seguinte separam os MESMOS negócios. RADL3
+# (4Bio) e ENEV3 (Itaqui) só separaram em 2026, depois do anual de 2025: ficam fora até o 4T25 sair da janela.
+CONTINUAS = {
+    "MOTV3": (2025, "plataforma de aeroportos, vendida"), "EQTL3": (2025, "transmissão, vendida"),
+    "UGPA3": (2025, "navegação de cabotagem (Hidrovias do Brasil), vendida"), "TOTS3": (2025, "Dimensa e RJ Participações"),
+    "AMER3": (2025, "Hortifruti Natural da Terra e Uni.Co"),
 }
 MOTIVO_DIV = "dividendo por ação não consta das tabelas ITR/DFP da CVM"
 
@@ -130,7 +139,7 @@ def _valor(r: dict) -> float:
 
 
 def _nova() -> dict:
-    return {"dre": {"con": {}, "ind": {}}, "pl": {"con": {}, "ind": {}}, "lpa": {}, "lpa_classe": {}, "acoes": {}, "classes": {}, "links": {}, "banco": False}
+    return {"dre": {"con": {}, "ind": {}}, "desc_antes": {"con": {}, "ind": {}}, "pl": {"con": {}, "ind": {}}, "lpa": {}, "lpa_classe": {}, "acoes": {}, "classes": {}, "links": {}, "banco": False}
 
 
 def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=_baixar) -> dict[str, dict]:
@@ -159,10 +168,12 @@ def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=_baixar) -> dict[str, 
                            (float(r.get("QT_ACAO_ORDIN_CAP_INTEGR") or 0), float(r.get("QT_ACAO_PREF_CAP_INTEGR") or 0)))
                 for base in ("con", "ind"):
                     for r in filter(meu, _csv(z, f"_DRE_{base}_{ano}.csv")):
-                        if not r["ORDEM_EXERC"].upper().endswith("LTIMO") or "PEN" in r["ORDEM_EXERC"].upper():
-                            continue
                         e, conta, desc = emp[_so_digitos(r["CNPJ_CIA"])], r["CD_CONTA"], r["DS_CONTA"].lower()
                         per, v = (r["DT_INI_EXERC"], r["DT_FIM_EXERC"]), int(r["VERSAO"])
+                        if not r["ORDEM_EXERC"].upper().endswith("LTIMO") or "PEN" in r["ORDEM_EXERC"].upper():
+                            if "operações descontinuadas" in desc and conta.count(".") == 1:       # ano anterior, já reapresentado
+                                guarda(e["desc_antes"][base], per, v, _valor(r))
+                            continue
                         if conta == "3.01" and "intermedia" in desc:
                             e["banco"] = True
                         if "operações descontinuadas" in desc and conta.count(".") == 1:
@@ -204,8 +215,9 @@ def escala_das_acoes(informado: float, lucro: float, lpas: list[float], acoes_ya
 
 def _completar_com_individual(con: dict, ind: dict) -> dict:
     """Lucro consolidado zerado ou ausente num período: vale o do balanço individual (é o da controladora). Período que nem existe no
-    consolidado só entra se os dois balanços forem iguais em todos os outros (TIMS3); na ENEV3, por exemplo, não são."""
-    dre = {k: (ind.get(k) if k[0] == "lucro" and not v else v) for k, v in con.items()}
+    consolidado só entra se os dois balanços forem iguais em todos os outros (TIMS3); na ENEV3, por exemplo, não são.
+    Mesmo valor com o sinal trocado (AMER3, 1T26: 329 na linha da controladora, -329 no resto do balanço) também vale o individual."""
+    dre = {k: (ind.get(k) if k[0] == "lucro" and (not v or v == -(ind.get(k) or 0)) else v) for k, v in con.items()}
     comuns = [(v, ind[k]) for k, v in con.items() if k[0] == "lucro" and v and ind.get(k)]
     if comuns and all(abs(a - b) <= 0.005 * abs(b) for a, b in comuns):
         dre.update({k: v for k, v in ind.items() if k[0] == "lucro" and v and k not in dre})
@@ -217,6 +229,31 @@ def _tem_descontinuada(dre: dict, quatro: list[dict]) -> bool:
     fatos = [{"start": k[1], "end": k[2], "val": dre.get(("desc", *k[1:])) or 0.0} for k in dre if k[0] == "lucro"]
     por_fim = {q["end"]: q["val"] for q in ultimos_4_consecutivos(trimestres_de_fatos(fatos)) or []}
     return any(por_fim.get(q["end"]) != 0 for q in quatro)
+
+
+def _descontinuado_por_trimestre(ticker: str, e: dict, quatro: list[dict]) -> dict[str, float]:
+    """Fim do trimestre -> resultado das operações descontinuadas que cabe à controladora (balanço individual). Sem prova, `Fora`."""
+    ano, _ = CONTINUAS.get(ticker, (None, ""))
+    anuais = {q["end"][:4] for q in quatro if q["end"].endswith("-12-31")}
+    if anuais != {str(ano)} or quatro[-1]["end"][5:] != "09-30":        # os 9 meses do ano anterior só voltam reapresentados no ITR do 3º tri
+        raise Fora("tem operações descontinuadas nos 4 trimestres")
+    saida, atual = {}, str(ano + 1)
+    for base in ("ind", "con"):
+        d = {k[1:]: v[1] for k, v in e["dre"][base].items() if k[0] == "desc"}
+        nove = (e["desc_antes"][base].get((f"{ano}-01-01", f"{ano}-09-30")) or (0, None))[1]
+        anual = d.get((f"{ano}-01-01", f"{ano}-12-31"))
+        if nove is None or not anual:
+            raise Fora("operações descontinuadas: o balanço não separa o 4º trimestre")
+        tri = {f"{ano}-12-31": anual - nove}
+        for ini, fim in (("01-01", "03-31"), ("04-01", "06-30"), ("07-01", "09-30")):
+            tri[f"{atual}-{fim}"] = d.get((f"{atual}-{ini}", f"{atual}-{fim}")) or 0.0
+        total = d.get((f"{atual}-01-01", f"{atual}-09-30")) or 0.0
+        if abs(sum(v for f, v in tri.items() if f[:4] == atual) - total) > max(0.005 * abs(total), 5e6):
+            raise Fora("operações descontinuadas: os trimestres não somam os 9 meses informados")
+        saida[base] = tri
+    if any(abs(v) > 5e6 and not saida["ind"][f] for f, v in saida["con"].items()):
+        raise Fora("operações descontinuadas: o balanço individual não separa a parte da controladora")
+    return saida["ind"]
 
 
 def _por_unit(ticker: str, e: dict, fim: str, unit: tuple[int, int], acoes: float) -> dict:
@@ -282,8 +319,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
     fim = quatro[-1]["end"]
     if (hoje - dt.date.fromisoformat(fim)).days > IDADE_MAX:
         raise Fora(f"último balanço na CVM é de {fim}")
-    if _tem_descontinuada(dre, quatro):
-        raise Fora("tem operações descontinuadas nos 4 trimestres")
+    saiu = _descontinuado_por_trimestre(ticker, e, quatro) if _tem_descontinuada(dre, quatro) else {}
     _conferir_acumulado(dre, quatro)
     patrimonio = {q["end"]: v for q in quatro if (v := _patrimonio(e["pl"], base, q["end"])) is not None}
     if fim not in patrimonio:
@@ -296,6 +332,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
     if depois:
         raise Fora(f"desdobramento/bonificação em {depois[-1]}, depois do balanço")
 
+    quatro = [{**q, "val": q["val"] - saiu.get(q["end"], 0.0)} for q in quatro]      # 2.4: só as operações que continuam
     lucro = sum(q["val"] for q in quatro)
     if contabil:
         ate = df._data((contabil.get("trimestres") or [{}])[-1].get("fim"))
@@ -323,6 +360,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
                         "url": e["links"][q["end"]][1][0]} for q in quatro],
         "source_date": e["links"][fim][1][1], "last_updated": hoje.isoformat(), "updated_by": "utils/fixos_cvm.py",
         **(_por_unit(ticker, e, fim, unit, acoes) if unit else {}),
+        **({"descontinuado_12m": sum(saiu.values()), "descontinuado_o_que": CONTINUAS[ticker][1]} if saiu else {}),
     }
 
 

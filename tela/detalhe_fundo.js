@@ -190,6 +190,9 @@ function montar(root, d) {
     const diaNum = s => (/^\d{2}\/\d{2}\/\d{4}$/.test(s || '') ? +s.split('/').reverse().join('') : null);
     const lpaMaisNovo = triLpa && diaNum(lucroAte) && diaNum(triLpa.fim) > diaNum(lucroAte) ? triLpa.fim : null;
     const subLucro = `declarado na ${orgao}${lucroAte ? ` · até ${lucroAte}` : ''}${lpaMaisNovo ? ` (o LPA já vai até ${lpaMaisNovo})` : ''}`;
+    // lucro só do que continua (CLAUDE.md 2.4): o que a empresa vendeu ou pôs à venda fica como nota, com o valor
+    const saiu = temDF && DF.descontinuadoOQue && tem(DF.descontinuado12m)
+      ? `Fora da conta: ${DF.descontinuadoOQue} (${DF.descontinuado12m < 0 ? 'prejuízo de ' : ''}R$ ${f(Math.abs(DF.descontinuado12m) / 1e6, 0)} mi)` : '';
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
       c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
@@ -198,7 +201,7 @@ function montar(root, d) {
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
         : c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
-      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, subLucro, `Lucro líquido total da empresa nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
+      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, saiu ? `${subLucro}. ${saiu}` : subLucro, `Lucro líquido ${saiu ? 'das operações que continuam' : 'total da empresa'} nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
     ];
     const B12 = d.balanco12m;
     const cartoesExtra = [
