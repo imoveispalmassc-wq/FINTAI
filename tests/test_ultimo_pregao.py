@@ -188,6 +188,17 @@ def test_comparativo_numero_de_acoes_e_o_mesmo_dos_indicadores():
     assert "Nº de ações" not in tab([{"Ticker": "X", "Nº de ações": None}]).data
 
 
+def test_comparativo_com_virgula_e_prejuizo_no_lugar_do_pl_vazio():
+    tab = _carregar_funcao("_tabela_comparativo")
+    tab.__globals__["pd"] = pd
+    linha = lambda t, preco, pl, prejuizo: {"Ticker": t, "Preço": preco, "P/L": pl, "_prejuizo": prejuizo}
+    t = tab([linha("MGLU3.SA", 8.96, None, True), linha("LLY", 1362.5, 41.5, False), linha("HAPV3.SA", 9.0, None, False), {"Ticker": "RUIM", "_erro": "x"}])
+    html = t.to_html()
+    assert "1.362,50" in html and "8,96" in html and "41,50" in html and html.count("prejuízo") == 1     # sem o dado continua "—"
+    assert list(t.data["P/L"].sort_values().index[:2]) == ["LLY", "MGLU3.SA"] and "_prejuizo" not in t.data
+    assert "prejuízo" not in tab([linha("LLY", 1.0, 2.0, False)]).to_html()
+
+
 def test_comparativo_zona_e_a_do_conservador_ou_a_de_52_semanas():
     f = _carregar_funcao("_zona_comparativo")
     semanas = {"zona": "Faixa inferior"}

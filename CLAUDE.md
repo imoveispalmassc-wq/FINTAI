@@ -537,6 +537,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
 
+- Números com vírgula decimal. Lucro por ação de 12 meses negativo: a coluna P/L mostra "prejuízo" (24/12/2026); sem o dado, "—".
+
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via
   `extra_streamlit_components.CookieManager`. Cada aparelho tem o seu; ninguém vê a lista do outro.
