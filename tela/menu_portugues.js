@@ -1,19 +1,12 @@
 /* O menu das colunas e os botões da tabela e dos gráficos são do Streamlit, que só tem inglês: aqui troca-se só o texto, na hora em que
    aparece, antes de ser desenhado. Texto fora da lista fica como veio. */
 const PT = {
-  'Sort ascending': 'Menor para maior', 'Sort descending': 'Maior para menor', 'Statistics': 'Estatísticas', 'Format': 'Formato',
-  'Autosize': 'Ajustar largura', 'Pin column': 'Fixar coluna', 'Unpin column': 'Soltar coluna', 'Hide column': 'Ocultar coluna',
+  'Sort ascending': 'Menor para maior', 'Sort descending': 'Maior para menor',
   'Copy column name': 'Copiar nome da coluna', 'Dataframe column menu': 'Menu da coluna',
-  'Values': 'Valores', 'Empty': 'Sem dado', 'Distinct': 'Diferentes', 'Average': 'Média', 'Standard deviation': 'Desvio padrão',
-  'Minimum': 'Mínimo', 'Maximum': 'Máximo', 'Median': 'Mediana', '25th percentile': '25% ficam até', '75th percentile': '75% ficam até',
-  'Sum': 'Soma', 'Minimum length': 'Menor texto', 'Maximum length': 'Maior texto', 'Average length': 'Tamanho médio',
-  'Automatic': 'Automático', 'Localized': 'Padrão do aparelho', 'Plain': 'Simples', 'Compact': 'Resumido', 'Dollar': 'Dólar',
-  'Euro': 'Euro', 'Yen': 'Iene', 'Percent': 'Porcentagem', 'Scientific': 'Científico', 'Accounting': 'Contábil', 'Duration': 'Duração',
   'Clear selection': 'Limpar seleção', 'Show/hide columns': 'Mostrar ou ocultar colunas', 'Select all': 'Selecionar todas',
   'Download as CSV': 'Baixar em CSV', 'Search': 'Buscar', 'Type to search': 'Digite para buscar',
   'Close Search': 'Fechar busca', 'Next Result': 'Próximo', 'Previous Result': 'Anterior', 'over 1000': 'mais de 1000',
   'Show data': 'Ver os dados', 'Show chart': 'Ver o gráfico', 'Download as PNG': 'Baixar imagem', 'Copy Vega-Lite spec': 'Copiar código do gráfico',
-  'Based on sample': 'Com base em uma amostra', 'No data': 'Sem dados',
   'Fullscreen': 'Tela cheia', 'Close fullscreen': 'Sair da tela cheia',
 };
 const ONDE = '[data-testid^="stDataFrame"], [data-testid="stTooltipContent"], [role="tooltip"], [data-testid^="stElementToolbar"], [class*="gdg-search"], .gdg-seveqep';

@@ -149,6 +149,8 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none
 .marca span { color:#8c99b0; font-size:.95rem; }
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
 div[class*="st-key-lpa_evolucao_bloco"] { margin-top: -4.4rem; }
+/* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
+[data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
 """
 
