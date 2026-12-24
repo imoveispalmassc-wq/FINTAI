@@ -77,9 +77,9 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .grafico .ia b { color: #3b6fd6; margin-right: 4px; }
 .aviso { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--borda); color: var(--suave); font-size: 12.5px; }
 .escalas { display: flex; align-items: center; gap: 2px; margin-top: 10px; }
-.escalas .e { flex: 1; padding: 7px 0; border-radius: 9px; color: var(--suave); font-size: 13px; font-weight: 500; text-align: center; }
+.escalas .e { flex: 1; min-height: 44px; padding: 7px 0; border-radius: 9px; color: var(--suave); font-size: 13px; font-weight: 500; text-align: center; }
 .escalas .e[aria-pressed="true"] { background: var(--claro); color: var(--tinta); font-weight: 700; }
-.escalas .vela { flex: none; width: 38px; height: 34px; margin-left: 6px; border-radius: 9px; display: grid; place-items: center; color: var(--suave); border: 1px solid var(--borda); }
+.escalas .vela { flex: none; width: 44px; height: 44px; margin-left: 6px; border-radius: 9px; display: grid; place-items: center; color: var(--suave); border: 1px solid var(--borda); }
 .escalas .vela[aria-pressed="true"] { color: var(--texto); border-color: var(--azul); }
 .legenda-var { color: var(--suave); font-size: 12px; margin-top: 8px; }
 .legenda-var b { font-weight: 600; }
@@ -333,7 +333,7 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .barras .zero { position: absolute; left: 0; right: 0; border-top: 1px solid var(--suave); }
 .selo.sem { background: var(--card2); color: var(--suave); }
 .card.forca { padding-bottom: 26px; }
-.app { padding-bottom: 96px; }
+.app { padding-bottom: 24px; }
 .modo-linha { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
 .modo-linha .visao-t { margin: 0; text-align: center; }
 .modos { display: flex; gap: 10px; width: 100%; }

@@ -8,11 +8,13 @@ from __future__ import annotations
 
 import datetime as dt
 
+from utils.formato import pct
+
 NIVEIS = {0: None, 1: 1, 2: 2}        # 3 ou mais = 3 (mesmas cores da escada do banco)
 
 
 def _pct(v: float) -> str:
-    return f"{v:+.1f}".replace(".", ",") + "%"
+    return pct(v, 1)
 
 
 def _um_ano(v: float) -> str:

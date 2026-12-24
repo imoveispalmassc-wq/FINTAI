@@ -16,7 +16,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from utils.formato import num as _num
+from utils.formato import EIXO, num as _num
 
 ALTURA_PX = 220
 
@@ -43,7 +43,7 @@ def render_lpa_chart(dados):
         x=alt.X("ano:N", sort=None, title=None,
                 axis=alt.Axis(labelAngle=0, labelOverlap=False, labelFontSize=10, labelLimit=120,
                               labelLineHeight=12)),
-        y=alt.Y("valor:Q", title=None),
+        y=alt.Y("valor:Q", title=None, axis=alt.Axis(labelExpr=EIXO)),
     )
     barras = base.mark_bar()
     texto = base.mark_text(dy=-8, color="white").encode(text="rotulo:N")

@@ -5,7 +5,8 @@ const ALTURA_TITULO = 35;
 const estado = window.__fintaiAbrirAba || (window.__fintaiAbrirAba = { vez: 0, toque: null, aberta: null });
 
 function abrir(ticker) {
-  const aba = [...document.querySelectorAll('[role="tab"]')].find((a) => a.textContent.trim() === ticker);
+  const nome = ticker.replace(/\.SA$/, '');     // a aba mostra o ticker sem o .SA
+  const aba = [...document.querySelectorAll('[role="tab"]')].find((a) => a.textContent.trim() === nome);
   if (!aba) return;
   aba.click();
   aba.style.scrollMarginTop = '70px';   // desconta a barra do Streamlit

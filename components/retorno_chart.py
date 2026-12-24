@@ -11,7 +11,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from utils.formato import pct as _pct
+from utils.formato import EIXO, pct as _pct
 
 ALTURA_PX = 220
 AZUL = "#5b8def"
@@ -36,7 +36,7 @@ def render_retorno_chart(linhas):
                        for l in pontos])
     base = alt.Chart(df).encode(
         x=alt.X("nome:N", sort=None, title=None, axis=alt.Axis(labelAngle=0)),
-        y=alt.Y("valor:Q", title=None),
+        y=alt.Y("valor:Q", title=None, axis=alt.Axis(labelExpr=EIXO)),
         color=alt.condition(alt.datum.valor < 0, alt.value(VERMELHO), alt.value(AZUL)),
     )
     barras = base.mark_bar()

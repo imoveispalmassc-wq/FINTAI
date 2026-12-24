@@ -14,11 +14,14 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   pregão fechado."""
 from __future__ import annotations
 
+from utils.formato import num
+
 MODULOS = ("Crescimento", "Conservador", "Quantitativo")
 
 
 def _f(v: float, casas: int = 2, sinal: bool = False) -> str:
-    return f"{v:{'+' if sinal else ''},.{casas}f}".translate(str.maketrans(",.", ".,"))
+    texto = num(v, casas)
+    return f"+{texto}" if sinal and v > 0 and texto.strip("0,") else texto
 
 
 def conservador(p: dict) -> tuple[bool | None, str]:

@@ -212,12 +212,12 @@
         const deslocamento = Math.min(sobraTopo, folgaDisponivel);
         if (deslocamento > 0) acima.forEach(r => { r.yTxt += deslocamento; });
       }
-      const sobraFundo = abaixo.length ? abaixo[abaixo.length - 1].yTxt - yPlot : 0;
-      if (sobraFundo > 0) {
-        const folgaDisponivel = Math.max(0, abaixo[0].yTxt - (yPreco + FOLGA_PRECO));
-        const deslocamento = Math.min(sobraFundo, folgaDisponivel);
-        if (deslocamento > 0) abaixo.forEach(r => { r.yTxt -= deslocamento; });
-      }
+      // Embaixo (auditoria, 24/12/2026, "Faixa inferior 3" da MU cortada): em vez de mover o grupo inteiro, que já encosta na folga do
+      // preço, os últimos rótulos sobem e apertam entre si, no mínimo 15px (um texto não encosta no outro). Nenhum cruza a folga do preço
+      // e o traço continua no valor real, ligado pelo conector.
+      const fundo = yPlot - 8, inicio = yPreco + FOLGA_PRECO, ultimo = abaixo.length - 1;
+      const passo = Math.max(15, Math.min(FOLGA_MIN_LINHA, ultimo > 0 ? (fundo - inicio) / ultimo : FOLGA_MIN_LINHA));
+      abaixo.forEach((r, k) => { r.yTxt = Math.max(inicio + k * 15, Math.min(r.yTxt, fundo - (ultimo - k) * passo)); });
       ctx.textAlign = 'left'; ctx.font = '10.5px Inter, system-ui, sans-serif';
       linhas.forEach(r => {
         r.texto = r.v ? `${r.t}    ${r.v}` : r.t;
