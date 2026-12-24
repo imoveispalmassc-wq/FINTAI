@@ -17,6 +17,7 @@ from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil
                       teto_valuation_conservador)
 from utils import base_acoes
 from utils import dados_fixos as _df
+from utils import trimestre_cvm
 from utils.balanco_cvm import indicadores_12m as _balanco_12m
 from utils.balanco_cvm import indicadores_do_ticker as _indicadores_risco_cvm
 from utils.banco import eh_banco
@@ -511,8 +512,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     # guidance oficial da empresa (OVERRIDE) ganha do consenso do Yahoo no LPA projetado
     g = guidance_oficial(curto, acoes_padrao=f["acoes"])
     lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"], guidance=g)
-    # quadrinhos do trimestre: só dado oficial da SEC (5º trimestre gravado pelo robô), nunca o Yahoo
-    lynch.update(trimestre_oficial(f["lpa_sec"]))
+    # quadrinhos do trimestre: só dado oficial gravado pelos robôs (SEC; na B3, tabelas da CVM), nunca o Yahoo
+    lynch.update({**trimestre_oficial(f["lpa_sec"]), **trimestre_cvm.para_tela(curto)})
     pl_ = preco_lynch(r.preco_atual, r.mm200, moeda)
     lynch["preco"] = None if not pl_ else {**pl_, "dist": _n(pl_["dist"], 2), "mm200": _n(r.mm200, 4),
                                            **{k: _n(pl_[k], 4) for k in ("bemAbaixoAte", "oportunidadeAte", "caroAcima")}}

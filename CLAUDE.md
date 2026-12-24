@@ -48,6 +48,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
 | `utils/fixos_cvm.py` | Robô dos dados fixos da B3 pelas tabelas ITR/DFP da CVM (`fixos-cvm.yml`, por PR), ver 3.9 |
+| `utils/trimestre_cvm.py` + `utils/trimestre_br.json` | Lucro e receita do último trimestre x mesmo trimestre do ano anterior na B3 (CVM), ver 3.8 |
 | `utils/lucro_anual_cvm.py` + `utils/lucro_anual_br.json` | Lucro por ação de cada ano da B3 pelas DFPs da CVM (mesma rodada `fixos-cvm.yml`, por PR), ver 3.9 |
 | `utils/dados_fixos.py` | Ações, lucro, dividendo, patrimônio (fonte oficial) |
 | `utils/biblioteca.py` | Cache de dados pesquisados via Perplexity (só com fonte oficial) |
@@ -326,6 +327,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   quadrinhos "Receita/Lucro por ação no trimestre" (último x mesmo do ano anterior), que nunca usam o
   Yahoo: sem o dado oficial, somem. Card "Últimos trimestres" (pedido do usuário): os 5 trimestres (o do
   ano anterior marcado + os 4 do TTM), com LPA e receita de cada um, só números; sem o 5º, mostra os 4.
+- Trimestre x mesmo trimestre do ano anterior na B3 (24/12/2026, pedido do usuário, `utils/trimestre_cvm.py` → `trimestre_br.json`,
+  mesma rodada `fixos-cvm.yml`, por PR): lucro da controladora em R$ TOTAIS e receita (conta 3.01), as duas colunas do MESMO ITR
+  (4º tri = DFP − 9 meses). Banco vem em IFRS (o `contabil_br.json` segue outra norma): serve só para esta comparação, nunca entra
+  em LPA, P/L ou TTM. Ano anterior com prejuízo, sem receita ou com operação descontinuada: sem %, com o motivo.
 - `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
   XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
   entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.
@@ -462,7 +467,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), recolhido abaixo da tabela: em quantos dos 3 critérios
   cada ação passa e o motivo. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
-  maiores que um ano antes (só SEC) e P/L guidance (se houver) menor que o P/L; Quantitativo = queda desde o topo ≥ mediana da maior
+  maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = queda desde o topo ≥ mediana da maior
   queda dos últimos 4 anos fechados (mín. 3) E 1M ≥ índice. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
 
 ### 5.3 Lista salva por pessoa (cookie)

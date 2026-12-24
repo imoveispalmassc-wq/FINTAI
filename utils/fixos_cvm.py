@@ -365,6 +365,14 @@ def main(argv: list[str] | None = None) -> int:
         texto += anual.relatorio(rel_ano, por_ano)
     except Exception as e:  # noqa: BLE001 - o lucro anual nunca derruba os dados fixos
         texto += f"\n**Lucro anual não lido hoje:** {e.__class__.__name__}\n"
+    from utils import trimestre_cvm as tri                      # idem
+    try:
+        por_tri, rel_tri = tri.atualizar(tickers, dt.date.today(), tri.ler())
+        if rel_tri["gravados"]:
+            tri.gravar(por_tri)
+        texto += tri.relatorio(rel_tri, por_tri)
+    except Exception as e:  # noqa: BLE001 - idem
+        texto += f"\n**Trimestre x ano anterior não lido hoje:** {e.__class__.__name__}\n"
     if a.eua:
         antes = nova
         nova, eua = atualizar_eua(dt.date.today(), nova)

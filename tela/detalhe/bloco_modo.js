@@ -206,7 +206,7 @@
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
         ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
-          ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini('Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
+          ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini(L.trimestreRotulo || 'Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
         <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
         <div style="margin-top:10px">${mini('PEG (lucro realizado)', tem(P.peg) ? `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>` : '—')}</div>

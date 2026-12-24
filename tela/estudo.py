@@ -4,8 +4,8 @@ Só lê o pacote que a tela já tem (nenhuma busca, nenhuma conta de lucro nova)
 True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA conta como passou.
 
 - Conservador: preço na Faixa inferior (até 0,70 × âncora de 1 ano).
-- Crescimento: com PEG oficial, PEG < 1. Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC) e,
-  se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
+- Crescimento: com PEG oficial, PEG < 1. Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
+  com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
 - Quantitativo: queda desde o topo de 52 semanas igual ou maior que a mediana da maior queda dos últimos 4 anos fechados
   (mínimo 3) E ação igual ou melhor que o índice no 1M."""
 from __future__ import annotations
@@ -38,8 +38,9 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
     if pl is not None and pl <= 0:
         return False, "sem PEG; prejuízo nos últimos 12 meses"
     if lucro is None or receita is None:
-        return None, "sem PEG e sem lucro e receita oficiais do mesmo trimestre do ano anterior"
-    texto = f"sem PEG; no trimestre, lucro por ação {_f(lucro, 1, True)}% e receita {_f(receita, 1, True)}% em um ano"
+        return None, "sem PEG; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
+    nome = "lucro" if lynch.get("trimestreRotulo") else "lucro por ação"
+    texto = f"sem PEG; no trimestre, {nome} {_f(lucro, 1, True)}% e receita {_f(receita, 1, True)}% em um ano"
     card = lynch.get("cardFuturo") or {}
     ajustado = card.get("ajustado") or {}
     guia = card.get("plFuturo") if card.get("plFuturo") is not None else ajustado.get("plFuturo")

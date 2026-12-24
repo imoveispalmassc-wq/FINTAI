@@ -41,6 +41,7 @@ import utils.benchmarks
 import utils.busca_nome
 import utils.dados_fixos
 import utils.lucro_anual_cvm
+import utils.trimestre_cvm
 import utils.falha_passageira
 import utils.fechamentos
 import utils.fila_github
@@ -61,7 +62,7 @@ import utils.simons
 for _modulo in (utils.isolamento, utils.base_acoes, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
-                utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.balanco_cvm, components.lpa_chart,
+                utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
@@ -406,7 +407,7 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
 
 VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
-    utils.percentile, utils.formato, utils.banco, utils.fechamentos, utils.lucro_anual_cvm, utils.base_acoes)) + open(__file__, "rb").read()).hexdigest()[:10]
+    utils.percentile, utils.formato, utils.banco, utils.fechamentos, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.base_acoes)) + open(__file__, "rb").read()).hexdigest()[:10]
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def brasil(dia: str, versao: str = "") -> dict:
