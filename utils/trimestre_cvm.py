@@ -167,6 +167,7 @@ def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = No
     return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(rec, rec_antes),
             "trimestreFim": r["fim"], "trimestreAntes": r["fim_antes"], "trimestreFonte": r["fonte"], "trimestreUrl": r["url"],
             "trimestreRotulo": "Lucro no trimestre", "trimestrePrejuizo": r["lucro"] < 0,
+            "saiuDePrejuizo": r["lucro_antes"] < 0 < r["lucro"],
             "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior" if r["lucro_antes"] <= 0 else
                                "a empresa não informa receita na CVM" if rec is None or rec_antes is None else ""}
 

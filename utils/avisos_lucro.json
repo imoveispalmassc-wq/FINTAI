@@ -272,5 +272,18 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "AXIA3": [
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro de 2025 inclui R$ 12,49 bi de créditos de imposto reconhecidos no ano, quase todo no 4T25, que não vêm da operação.",
+      "valor": 12490705000,
+      "fonte": "CVM, DFP de 31/12/2025, nota 12.2",
+      "pagina": 89,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154939",
+      "source_date": "31/12/2025",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
   ]
 }

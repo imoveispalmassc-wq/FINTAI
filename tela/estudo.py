@@ -12,6 +12,8 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
   Lucro oscilante (24/12/2026, pedido do usuário): se na janela do PEG o lucro anual caiu 20% ou mais, ou houve ano de prejuízo, o PEG
   depende do ano em que a conta começa (PETR4). Ele só informa, e quem decide é o trimestre, como nas ações sem PEG.
+  Saiu de prejuízo para lucro (24/12/2026, pedido do usuário; só B3; AXIA3): não há porcentagem sobre um prejuízo, mas o lucro é maior que
+  um ano antes, então conta como alta. A receita e o lucro de 12 meses continuam exigidos (USIM5: a receita caiu, não passa).
 - Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_dos_extremos`), no último
   pregão fechado."""
 from __future__ import annotations
@@ -68,6 +70,8 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
             return False, texto + aviso
         if lynch.get("trimestrePrejuizo"):
             return False, texto + ", mas prejuízo no último trimestre" + aviso
+        if tri is None and lynch.get("saiuDePrejuizo"):
+            return True, texto + " e, no trimestre, saiu de prejuízo para lucro em um ano" + aviso
         if tri is None:
             return True, texto + "; sem o lucro do trimestre para conferir" + aviso
         if tri <= -0.05:                       # menos que isso é "igual a um ano antes", como no quadro de fundamentos
@@ -77,19 +81,20 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
     lucro, receita, pl = lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre"), p.get("pl")
     if lynch.get("trimestrePrejuizo"):
         return False, sem + "; prejuízo no último trimestre"
+    voltou = lucro is None and bool(lynch.get("saiuDePrejuizo"))
     if lucro is not None and receita is None and p.get("semReceita"):
         # banco não divulga receita como as outras: lucro maior que um ano antes e nenhum fundamento em alerta (pedido do usuário)
         alerta = (p.get("saude") or p.get("alertaBancario") or {}).get("nivel")
         texto = f"{sem}; banco: lucro {_f(lucro, 1, True)}% em um ano e " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
         return (lucro > 0 and not alerta) if p.get("lpa") is not None else None, texto + "; a inadimplência não entra na conta"
-    if lucro is None or receita is None:
+    if (lucro is None and not voltou) or receita is None:
         return None, sem + "; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
     nome = "lucro" if lynch.get("trimestreRotulo") else "lucro por ação"
-    texto = f"{sem}; no trimestre, {nome} {_f(lucro, 1, True)}% e receita {_f(receita, 1, True)}% em um ano"
+    texto = f"{sem}; no trimestre, " + ("saiu de prejuízo para lucro" if voltou else f"{nome} {_f(lucro, 1, True)}%") + f" e receita {_f(receita, 1, True)}% em um ano"
     card = lynch.get("cardFuturo") or {}
     ajustado = card.get("ajustado") or {}
     guia = card.get("plFuturo") if card.get("plFuturo") is not None else ajustado.get("plFuturo")
-    passa = lucro > 0 and receita > 0
+    passa = (voltou or lucro > 0) and receita > 0
     if guia is not None and pl is not None:
         marca = "" if card.get("plFuturo") is not None else " sem o ajuste" if ajustado.get("descontado") else " [Ajustado]"
         texto += f"; P/L guidance{marca} {_f(guia)} x P/L {_f(pl)}"
