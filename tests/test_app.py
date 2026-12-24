@@ -23,7 +23,6 @@ def _carregar_funcao(nome: str):
 
 _pontos_lpa_grafico = _carregar_funcao("_pontos_lpa_grafico")
 _pontos_trimestres_ttm = _carregar_funcao("_pontos_trimestres_ttm")
-_zona_comparativo = _carregar_funcao("_zona_comparativo")
 
 
 def _dados(**over):
@@ -160,37 +159,6 @@ def test_pontos_trimestres_ttm_sem_nenhum_trimestre_nao_mostra_o_bloco():
     assert _pontos_trimestres_ttm({"lpaSec": None}) is None
     assert _pontos_trimestres_ttm({"lpaSec": {"status": "incompleto"}}) is None
     assert _pontos_trimestres_ttm({}) is None
-
-
-# ---------------- quadro Comparativo (03/12/2026, bug reportado com CYRE3 e DIRR3) ----------------
-# Antes, a coluna Zona do Comparativo sempre usava a faixa de 52 semanas (zonas(min52, max52)), mesmo
-# quando o card individual (modo Conservador, padrão da tela) já mostrava a Faixa de preço por
-# valuation (conservadorFaixa) - as duas contas divergem porque usam âncoras diferentes (preço médio
-# de 1 ano x mínima/máxima de 52 semanas). Já corrigido direto em app.py (commit 44166cc e antes);
-# _zona_comparativo() só extrai essa lógica pra ficar testável, sem mudar o comportamento.
-
-def test_zona_comparativo_usa_conservador_faixa_quando_disponivel():
-    """Caso real do bug: CYRE3 a R$ 22,35, com zona neutra de valuation 17,88 a 33,21 - tem que sair
-    Neutro, nunca Faixa inferior (que seria a conta antiga pela faixa de 52 semanas)."""
-    p = {
-        "conservadorFaixa": {"decisao": {"zona": "Neutro"}, "oportunidadeAte": 17.88, "caroAcima": 33.21},
-        "min52": 10.0, "max52": 30.0,   # faixa de 52 semanas diferente, de propósito - não pode ser usada
-        "decisao": {"zona": "Faixa inferior"},
-    }
-    decisao, oport_ate, cara_acima = _zona_comparativo(p)
-    assert decisao == {"zona": "Neutro"}
-    assert (oport_ate, cara_acima) == (17.88, 33.21)
-
-
-def test_zona_comparativo_sem_conservador_faixa_cai_pra_faixa_de_52_semanas():
-    """Ticker sem 1 ano de histórico de preço (conservadorFaixa None) - mesmo fallback do card
-    individual (tela/detalhe.js, renderDecisao): usa a faixa de 52 semanas."""
-    p = {"conservadorFaixa": None, "min52": 10.0, "max52": 30.0, "decisao": {"zona": "Faixa inferior"}}
-    decisao, oport_ate, cara_acima = _zona_comparativo(p)
-    assert decisao == {"zona": "Faixa inferior"}
-    assert oport_ate == 10.0 + 0.30 * (30.0 - 10.0)
-    assert cara_acima == 10.0 + 0.70 * (30.0 - 10.0)
-
 
 
 def test_tela_fundo_nao_mostra_placeholder_xtxx():

@@ -69,7 +69,6 @@ from calculos import calcular, normalizar_ticker, retorno_periodo
 from tela.dados import montar
 from tela.montagem_js import expandir
 from utils.benchmarks import retornos_brasil
-from utils.percentile import zonas
 
 LOGO = Path(__file__).parent / "assets" / "logo.png"
 st.set_page_config(page_title="FINTAI", page_icon=str(LOGO), layout="wide")
@@ -992,21 +991,6 @@ def painel(ticker: str):
         _retorno_bloco(dados, ticker)
     cotacao_viva(ticker, dados["data"], bool(dados.get("soBiblioteca")))
 
-def _zona_comparativo(p: dict) -> tuple:
-    """Zona/limites do quadro Comparativo, na MESMA fonte de verdade do card individual (modo
-    Conservador, padrão da tela): Faixa de preço por valuation (conservadorFaixa) quando o ticker
-    tem 1 ano de histórico de preço; sem isso, a própria tela cai pra faixa de 52 semanas
-    (p["decisao"]) como alternativa visual - mesmo fallback já usado em tela/detalhe.js
-    (renderDecisao, modo 'graham'). Extraído de calcular_linha() só pra ficar testável (mesmo padrão
-    de _pontos_lpa_grafico/_pontos_trimestres_ttm) - nenhum comportamento mudou. Devolve
-    (decisao, oportunidade_ate, cara_acima)."""
-    cf_ = p.get("conservadorFaixa")
-    if cf_:
-        return cf_["decisao"], cf_["oportunidadeAte"], cf_["caroAcima"]
-    z = zonas(p["min52"], p["max52"])
-    return p["decisao"], z.oportunidade_ate, z.cara_acima
-
-
 def _preco_comparativo(p: dict, cot: dict) -> float | None:
     """Cotação do lote só se for do mesmo pregão do card (ou mais nova): depois do fechamento nos EUA o lote
     vem com o dia vazio e devolveria o preço do pregão anterior (ver calculos.completar_ultimo_pregao)."""
@@ -1027,9 +1011,28 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
     return f"{'Pré' if a['tipo'] == 'pre' else 'After'} {numero(a['preco'])} ({numero(a['variacao'], '+')}%)"
 
 
+# largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
+LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 56, "Lucro a.a. %": 86, "Nº de ações": 88,
+                  "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
+
+
 def _crescimento_comparativo(p: dict) -> float | None:
     """O mesmo "Crescimento ao ano" do lucro por ação do modo Crescimento (LPA anual oficial), nunca recalculado."""
     return ((p.get("lynch") or {}).get("pegRealizado") or {}).get("crescimento")
+
+
+def _acoes_comparativo(p: dict) -> float | None:
+    """O mesmo número do card "Ações em circulação" dos Indicadores: o do LPA contábil ou, sem ele, o da fonte oficial."""
+    fixos = p.get("dadosFixos") or {}
+    return p["acoes"] if p.get("acoes") is not None else fixos.get("acoesTotal") if fixos.get("status") == "ok" else None
+
+
+def _quantidade(v: float) -> str:
+    """5570000000 -> "5,57 bi", como o `qtd()` da tela."""
+    for limite, sufixo in ((1e12, " tri"), (1e9, " bi"), (1e6, " mi")):
+        if abs(v) >= limite:
+            return f"{v / limite:.2f}".replace(".", ",") + sufixo
+    return f"{v:,.0f}".replace(",", ".")
 
 
 def _tabela_comparativo(linhas: list[dict]):
@@ -1044,11 +1047,17 @@ def _tabela_comparativo(linhas: list[dict]):
         else:
             df = df.drop(columns=coluna)   # só B3 na lista: a coluna não aparece vazia
     if "Lucro a.a. %" in df and df["Lucro a.a. %"].isna().all():
-        df = df.drop(columns="Lucro a.a. %")   # nenhuma ação com histórico anual oficial (ex.: só B3)
-    df = df.drop(columns="_variacao_fora", errors="ignore").rename_axis(None)
+        df = df.drop(columns="Lucro a.a. %")   # nenhuma ação da lista com histórico anual oficial
+    if "Nº de ações" in df:
+        df["Nº de ações"] = pd.to_numeric(df["Nº de ações"])
+        if df["Nº de ações"].isna().all():
+            df = df.drop(columns="Nº de ações")
+    df = df.drop(columns=["_variacao_fora", "_erro"], errors="ignore").rename_axis(None)
     df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
     tabela = df.style.format(precision=2, na_rep="—")
     tabela = tabela.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
+    if "Nº de ações" in df:
+        tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
     return tabela
@@ -1071,12 +1080,16 @@ def mostrar_comparativo(linhas: list[dict]):
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True)
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
-    # título comprido deixava a coluna com o dobro da largura do valor: aqui ele é curto e o nome inteiro fica na ajuda
-    for coluna, titulo in (("Faixa inferior até", "Inferior até"), ("Faixa superior acima de", "Superior de")):
-        colunas[coluna] = st.column_config.Column(titulo, help=coluna, alignment="center")
+    for coluna, ajuda in (("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
+                          ("Média 200d", "Preço médio dos últimos 200 pregões.")):
+        colunas[coluna] = st.column_config.Column(help=ajuda, width=LARGURA_COLUNA[coluna], alignment="center")
     colunas["Lucro a.a. %"] = st.column_config.Column(
-        help="Crescimento ao ano do lucro por ação, nos anos fiscais oficiais (SEC): o mesmo do modo Crescimento. "
-             "Período e avisos ficam lá.", alignment="center")
+        help="Crescimento ao ano do lucro por ação, nos anos fiscais oficiais (SEC ou CVM): o mesmo do modo Crescimento. "
+             "Período e avisos ficam lá.", width=LARGURA_COLUNA["Lucro a.a. %"], alignment="center")
+    colunas["Nº de ações"] = st.column_config.Column(
+        help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
+    for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
+        colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
     tickers = list(tabela.data.index)
 
     def tocou():
@@ -1100,20 +1113,23 @@ def resumo(tickers: list[str]):
             cot = cotacoes.get(t, {})
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
-            decisao, oport_ate, cara_acima = _zona_comparativo(p)
             return {
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
-                "_variacao_fora": (fora.get("after") or {}).get("variacao"), "Zona": decisao["zona"],
-                "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
-                "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
+                "_variacao_fora": (fora.get("after") or {}).get("variacao"),
+                "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
+                "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
+                "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
         except Exception as e:
-            return {"Ticker": t, "Zona": f"Erro: {e}"}
+            return {"Ticker": t, "_erro": str(e)}
     with st.spinner("Calculando o comparativo..."):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
     mostrar_comparativo(linhas)
+    for linha in linhas:
+        if linha.get("_erro"):
+            st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")
 
 st.markdown(CSS, unsafe_allow_html=True)
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""

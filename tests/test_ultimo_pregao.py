@@ -154,14 +154,14 @@ def test_comparativo_ordena_pela_variacao_e_mostra_o_texto():
     linha = lambda t, texto, v: {"Ticker": t, "Preço": 1.0, "Fora do pregão": texto, "_variacao_fora": v}
     tab = f([linha("ASML", "After 1.362,50 (-0,18%)", -0.18), linha("SPCX", "After 155,03 (+0,07%)", 0.07),
              linha("SNDK", "After 86,07 (-1,43%)", -1.43), linha("XYZ", "After 9,00 (+0,07%)", 0.07),
-             linha("PETR4.SA", None, None), {"Ticker": "RUIM", "Zona": "Erro: x"}])
-    assert "_variacao_fora" not in tab.data
+             linha("PETR4.SA", None, None), {"Ticker": "RUIM", "_erro": "x"}])
+    assert "_variacao_fora" not in tab.data and "_erro" not in tab.data
     assert list(tab.data["Fora do pregão"].sort_values().index[:2]) == ["SNDK", "ASML"]
     html = tab.to_html()
     for texto in ("After 1.362,50 (-0,18%)", "After 155,03 (+0,07%)", "After 9,00 (+0,07%)"):
         assert html.count(texto) == 1      # mesma variação em duas ações: cada uma com o seu texto
     assert "Fora do pregão" not in f([linha("PETR4.SA", None, None), linha("VALE3.SA", None, None)]).data
-    assert "Fora do pregão" not in f([{"Ticker": "RUIM", "Zona": "Erro: x"}]).data
+    assert "Fora do pregão" not in f([{"Ticker": "RUIM", "_erro": "x"}]).data
 
 
 def test_comparativo_crescimento_ao_ano_e_o_mesmo_do_modo_crescimento():
@@ -173,6 +173,19 @@ def test_comparativo_crescimento_ao_ano_e_o_mesmo_do_modo_crescimento():
     linha = lambda t, g: {"Ticker": t, "P/L": 10.0, "Lucro a.a. %": g}
     assert "Lucro a.a. %" in tab([linha("NVDA", 50.0), linha("PETR4.SA", None)]).data
     assert "Lucro a.a. %" not in tab([linha("VALE3.SA", None), linha("PETR4.SA", None)]).data
+
+
+def test_comparativo_numero_de_acoes_e_o_mesmo_dos_indicadores():
+    f, q = _carregar_funcao("_acoes_comparativo"), _carregar_funcao("_quantidade")
+    assert f({"acoes": 100, "dadosFixos": {"status": "ok", "acoesTotal": 200}}) == 100
+    assert f({"acoes": None, "dadosFixos": {"status": "ok", "acoesTotal": 200}}) == 200
+    assert f({"acoes": None, "dadosFixos": {"status": "nao_encontrado"}}) is None and f({}) is None
+    assert [q(v) for v in (1.2e12, 5.57e9, 148.5e6, 950000)] == ["1,20 tri", "5,57 bi", "148,50 mi", "950.000"]
+    tab = _carregar_funcao("_tabela_comparativo")
+    tab.__globals__.update(pd=pd, _quantidade=q)
+    t = tab([{"Ticker": "MU", "Nº de ações": 1.12e9}, {"Ticker": "X", "Nº de ações": None}])
+    assert t.data["Nº de ações"].iloc[0] == 1.12e9 and "1,12 bi" in t.to_html()      # número por baixo: ordena certo
+    assert "Nº de ações" not in tab([{"Ticker": "X", "Nº de ações": None}]).data
 
 
 def test_toque_no_ticker_do_comparativo():
