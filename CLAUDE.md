@@ -400,6 +400,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   mostra o total de ações e a divisão). PN que recebe 10% a mais que a ON (SAPR11): `lucro_por_papel_fator`. BDR segue fora.
 - Operação descontinuada na B3 (24/12/2026, `CONTINUAS` em `utils/fixos_cvm.py`): lucro só do que CONTINUA, e só nas empresas em que as notas
   provam que o balanço anual e o ITR seguinte separam os mesmos negócios. O valor que saiu aparece no card "Lucro líquido (12 meses)".
+- Valor extraordinário dentro do lucro (24/12/2026, `utils/avisos_lucro.json`): só um aviso de fato no topo, com link e página do balanço. Não
+  entra em conta nenhuma e some quando o trimestre sai dos 12 meses.
 - Dividendo: "Pago" (Yahoo, 365 dias) e "Declarado" (CVM, 4 trimestres) são conceitos diferentes
   e aparecem juntos, explicados, nunca como se fossem a mesma conta.
 - Tudo aparece num card só, "Indicadores". Não existe mais o bloco "Dados fixos".

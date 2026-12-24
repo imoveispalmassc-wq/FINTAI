@@ -122,6 +122,21 @@ def lucro_12m_cvm(fixos: dict | None, hist, hoje) -> dict | None:
             "fonte": "CVM, lucro de 12 meses" + (" das operações que continuam" if f.get("descontinuado_o_que") else "") + " ÷ ações totais (ITR/DFP)", "fonte_acoes": "CVM, total emitido (ITR)"}
 
 
+def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None = None) -> list[dict]:
+    """Valor extraordinário que a empresa informa dentro do lucro oficial (24/12/2026, UGPA3): só avisa, não muda número nenhum.
+    `utils/avisos_lucro.json`, conferido à mão, com fonte, link oficial e página; faltou um, não aparece. Sai sozinho quando o
+    trimestre deixa os 4 do lucro de 12 meses."""
+    if tabela is None:
+        try:
+            tabela = json.loads((Path(__file__).parent.parent / "utils" / "avisos_lucro.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return []
+    fins = {t.get("fim") for t in (lpa_sec or {}).get("trimestres") or []}
+    oficial = ("https://www.rad.cvm.gov.br/", "https://www.sec.gov/")
+    return [{k: a[k] for k in ("texto", "fonte", "link", "pagina")} for a in tabela.get((ticker or "").upper().removesuffix(".SA"), [])
+            if a.get("trimestre") in fins and a.get("texto") and a.get("fonte") and a.get("pagina") and (a.get("link") or "").startswith(oficial)]
+
+
 def _dia(txt):
     import datetime as dt
 
@@ -597,6 +612,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "pl": _n(f["pl"], 4), "plMedio12": _n(f["pl_medio"], 4), "precoMedio12": _n(f["preco_medio"], 4), "mediaDesde": f["media_desde"], "mediaMeses": f["media_meses"], "plMetodo": f["metodo"],
         "lpa": _n(f["lpa"], 4), "lpaAgora": _n(f["lpa_agora"], 4), "lpa12Atras": _n(f["lpa_antes"], 4),
         "baseLpa": f["base_lpa"], "balanco": f["balanco"], "lpaFonte": f["lpa_fonte"], "lpaSec": f["lpa_sec"],
+        "avisosLucro": avisos_lucro(ticker, f["lpa_sec"]),
         "atualizacao": atualizacao_contabil(f["lpa_sec"], ticker=ticker),
         "receita": _n(f["receita"], 0), "receitaMedia": _n(f["receita_media"], 0),
         "receitaPrev": _n(f["receita_prev"], 0), "analistasReceitaAno": f["analistas_rec"],
