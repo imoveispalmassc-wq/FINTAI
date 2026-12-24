@@ -164,6 +164,17 @@ def test_comparativo_ordena_pela_variacao_e_mostra_o_texto():
     assert "Fora do pregão" not in f([{"Ticker": "RUIM", "Zona": "Erro: x"}]).data
 
 
+def test_comparativo_crescimento_ao_ano_e_o_mesmo_do_modo_crescimento():
+    f = _carregar_funcao("_crescimento_comparativo")
+    assert f({"lynch": {"pegRealizado": {"crescimento": -3.2}}}) == -3.2      # negativo real aparece
+    assert f({"lynch": {"pegRealizado": {"crescimento": None}}}) is None and f({"lynch": None}) is None and f({}) is None
+    tab = _carregar_funcao("_tabela_comparativo")
+    tab.__globals__["pd"] = pd
+    linha = lambda t, g: {"Ticker": t, "P/L": 10.0, "Lucro a.a. %": g}
+    assert "Lucro a.a. %" in tab([linha("NVDA", 50.0), linha("PETR4.SA", None)]).data
+    assert "Lucro a.a. %" not in tab([linha("VALE3.SA", None), linha("PETR4.SA", None)]).data
+
+
 def test_toque_no_ticker_do_comparativo():
     f = _carregar_funcao("_ticker_tocado")
     tickers = ["NVDA", "PETR4.SA"]

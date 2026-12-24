@@ -437,7 +437,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 5.2 Comparativo (`resumo()` em `app.py`)
 - Usa EXATAMENTE a mesma regra de Faixa da tela de detalhe: `conservadorFaixa` (âncora de 1 ano)
   quando existe; senão, Faixa de 52 semanas. Mesmos limites nas colunas de limite e na Zona.
-- Colunas: Ticker, Preço, Zona, Faixa inferior até, Faixa superior acima de, P/L, DY %, Ret. 1a/3a/5a %.
+- Colunas: Ticker, Preço, Zona, Faixa inferior até, Faixa superior acima de, P/L, Lucro a.a. %, DY %, Ret. 1a/3a/5a %.
+  "Lucro a.a. %" = o "Crescimento ao ano" do modo Crescimento (`pegRealizado`, LPA anual oficial), nunca recalculado; some se ninguém tem.
   "Fora do pregão" (depois de Preço) só existe quando algum ticker tem pré-mercado ou after.
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
