@@ -17,6 +17,13 @@ def test_aparece_so_enquanto_o_trimestre_esta_nos_12_meses():
     assert avisos_lucro("AAAA3", None, {"AAAA3": [AVISO]}) == [] == avisos_lucro("BBBB3", NA_CONTA, {"AAAA3": [AVISO]})
 
 
+def test_soma_de_varios_trimestres_da_lugar_a_parte_que_sobra():
+    tabela = {"AAAA3": [{**AVISO, "trimestre": "30/06/2026", "texto": "Soma."}, {**AVISO, "depois_de": "30/06/2026", "texto": "Resto."}]}
+    so_o_novo = {"trimestres": [{"fim": "30/09/2026"}]}
+    assert [a["texto"] for a in avisos_lucro("AAAA3", NA_CONTA, tabela)] == ["Soma."]
+    assert [a["texto"] for a in avisos_lucro("AAAA3", so_o_novo, tabela)] == ["Resto."]
+
+
 @pytest.mark.parametrize("campo,valor", [("fonte", ""), ("pagina", None), ("link", "https://br.investing.com/x"), ("texto", "")])
 def test_sem_fonte_oficial_completa_nao_aparece(campo, valor):
     assert avisos_lucro("AAAA3", NA_CONTA, {"AAAA3": [{**AVISO, campo: valor}]}) == []

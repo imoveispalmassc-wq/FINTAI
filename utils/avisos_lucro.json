@@ -11,5 +11,265 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "ASAI3": [
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro de janeiro a setembro de 2026 inclui R$ 552 mi de créditos de PIS/Cofins de períodos anteriores (R$ 179 mi no 3T26), já sem o imposto.",
+      "valor": 552000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 20,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162076",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "30/09/2026",
+      "depois_de": "31/03/2026",
+      "texto": "O lucro do 3T26 inclui R$ 179 mi de créditos de PIS/Cofins de períodos anteriores, já sem o imposto.",
+      "valor": 179000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 20,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162076",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "CMIG4": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "O lucro do 3T26 inclui R$ 1,07 bi de reversão de provisão (INSS sobre participação nos lucros), antes do imposto.",
+      "valor": 1071220000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 19",
+      "pagina": 109,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162485",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro de 2025 inclui R$ 1,27 bi pelo fim da obrigação com plano de saúde de aposentados, quase todo no 4T25, antes do imposto.",
+      "valor": 1266000000,
+      "fonte": "CVM, DFP de 31/12/2025, relatório da administração",
+      "pagina": 62,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155515",
+      "source_date": "31/12/2025",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "SUZB3": [
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro de 12 meses inclui R$ 2,75 bi de reavaliação das florestas (R$ 1,16 bi no 2T26), sem entrada de caixa e antes do imposto.",
+      "valor": 2747000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 47,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162068",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "30/06/2026",
+      "depois_de": "31/12/2025",
+      "texto": "O lucro do 2T26 inclui R$ 1,16 bi de reavaliação das florestas, sem entrada de caixa e antes do imposto.",
+      "valor": 1157728000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 17",
+      "pagina": 118,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162068",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "VBBR3": [
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro de janeiro a setembro de 2026 inclui R$ 1,31 bi de recuperação de impostos (R$ 379 mi no 3T26), antes do imposto de renda.",
+      "valor": 1308000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 28,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162001",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "30/09/2026",
+      "depois_de": "31/03/2026",
+      "texto": "O lucro do 3T26 inclui R$ 379 mi de recuperação de impostos, antes do imposto de renda.",
+      "valor": 379000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 28,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162001",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "VIVT3": [
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro de janeiro a setembro de 2026 inclui R$ 653 mi com venda de cobre e ativos, antes do imposto.",
+      "valor": 653382000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 26",
+      "pagina": 82,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "30/09/2026",
+      "depois_de": "31/03/2026",
+      "texto": "O lucro do 3T26 inclui R$ 366 mi com venda de ativos, principalmente cobre, antes do imposto.",
+      "valor": 366000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 25,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro do 4T25 inclui R$ 129 mi de reavaliação da parte que já tinha na FiBrasil, antes do imposto.",
+      "valor": 128750000,
+      "fonte": "CVM, ITR de 30/09/2026, notas explicativas",
+      "pagina": 32,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "MULT3": [
+    {
+      "trimestre": "30/06/2026",
+      "texto": "O lucro do 2T26 inclui R$ 218 mi de créditos de PIS/Cofins de períodos anteriores, antes do imposto.",
+      "valor": 217847000,
+      "fonte": "CVM, ITR de 30/06/2026, nota 7",
+      "pagina": 102,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159814",
+      "source_date": "30/06/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "GGBR4": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "O lucro do 3T26 inclui R$ 244 mi de reavaliação da parte que já tinha na DFESA, antes do imposto.",
+      "valor": 243800000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 3.4",
+      "pagina": 54,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161844",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "30/09/2026",
+      "texto": "O lucro do 3T26 inclui R$ 60 mi de recuperação de créditos e provisões, antes do imposto.",
+      "valor": 60412000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 45,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161844",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "ALOS3": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "O lucro do 3T26 inclui R$ 122 mi de ganho em trocas de shoppings e terrenos, antes do imposto.",
+      "valor": 122492000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 4",
+      "pagina": 67,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162058",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "PRIO3": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "O lucro do 3T26 inclui R$ 371 mi de reembolso de seguro do gasoduto de Peregrino, antes do imposto.",
+      "valor": 371308000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 26",
+      "pagina": 71,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161976",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "RENT3": [
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro do 1T26 inclui R$ 312 mi de ganho na venda da Voll, antes do imposto.",
+      "valor": 311702000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 29",
+      "pagina": 104,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162080",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "ENGI11": [
+    {
+      "trimestre": "30/06/2026",
+      "texto": "O lucro do 2T26 inclui R$ 94 mi do acordo com o Estado de Rondônia, já sem o imposto.",
+      "valor": 93580000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 1.2",
+      "pagina": 62,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162254",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "PSSA3": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "A empresa informa lucro de R$ 839 mi no 3T26 e de R$ 713 mi sem os efeitos pontuais, queda de 14% em um ano.",
+      "valor": 713000000,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 21,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro de janeiro a setembro de 2026 inclui R$ 425 mi de efeitos não recorrentes no imposto (R$ 210 mi no 3T26).",
+      "valor": 425444000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 8.4",
+      "pagina": 59,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "30/09/2026",
+      "depois_de": "31/03/2026",
+      "texto": "O lucro do 3T26 inclui R$ 210 mi de efeitos não recorrentes no imposto.",
+      "valor": 210244000,
+      "fonte": "CVM, ITR de 30/09/2026, nota 8.4",
+      "pagina": 59,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
   ]
 }
