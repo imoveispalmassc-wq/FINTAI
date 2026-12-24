@@ -7,7 +7,8 @@ Só lê o pacote que a tela já tem (nenhuma busca, nenhuma conta de lucro nova)
 True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA conta como passou.
 
 - Conservador: preço na Faixa inferior (até 0,70 × âncora de 1 ano).
-- Crescimento: com PEG oficial, PEG < 1. Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
+- Crescimento: com PEG oficial, PEG < 1 e lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda
+  recente; VIVA3, 24/12/2026). Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
 - Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_dos_extremos`), no último
   pregão fechado."""
@@ -36,7 +37,16 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
     real = lynch.get("pegRealizado") or {}
     if real.get("peg") is not None:
         aviso = "; atenção: " + real["avisos"][0][:1].lower() + real["avisos"][0][1:] if real.get("avisos") else ""
-        return real["peg"] < 1, f"PEG {_f(real['peg'])} (limite 1,00){aviso}"
+        texto, tri = f"PEG {_f(real['peg'])} (limite 1,00)", lynch.get("lucroTrimestre")
+        if real["peg"] >= 1:
+            return False, texto + aviso
+        if lynch.get("trimestrePrejuizo"):
+            return False, texto + ", mas prejuízo no último trimestre" + aviso
+        if tri is None:
+            return True, texto + "; sem o lucro do trimestre para conferir" + aviso
+        if tri <= -0.05:                       # menos que isso é "igual a um ano antes", como no quadro de fundamentos
+            return False, texto + f", mas o lucro do trimestre caiu {_f(-tri, 1)}% em um ano" + aviso
+        return True, texto + (f" e lucro do trimestre {_f(tri, 1, True)}% em um ano" if tri >= 0.05 else " e lucro do trimestre igual ao de um ano antes") + aviso
     lucro, receita, pl = lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre"), p.get("pl")
     if lynch.get("trimestrePrejuizo"):
         return False, "sem PEG; prejuízo no último trimestre"
