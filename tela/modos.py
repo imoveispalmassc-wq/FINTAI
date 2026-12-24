@@ -294,6 +294,17 @@ def _card_futuro(ot: dict | None, lpa_sec: dict | None, preco, pl, lpa_fonte: st
     return {**base, "regra": 3, "motivo": " e ".join([m[0]] + [x if x[1:2].isupper() else x[:1].lower() + x[1:] for x in m[1:]])}
 
 
+def _ano_antes_gravado(lpa_sec: dict) -> dict:
+    """Mesmo trimestre do ano anterior ao último: `trimestre_ano_antes` ou, sem ele, o último de `trimestres_anteriores` (o mesmo
+    dado, gravado pelo robô em outro campo: ORCL, UNH, 24/12/2026), só se terminar ~1 ano antes."""
+    antes = lpa_sec.get("trimestre_ano_antes") or {}
+    if antes.get("fim") or not lpa_sec.get("trimestres_anteriores"):
+        return antes
+    ant = lpa_sec["trimestres_anteriores"][-1]
+    a, b = _data_br(ant.get("fim")), _data_br(lpa_sec["trimestres"][-1].get("fim"))
+    return ant if a and b and 350 <= (b - a).days <= 380 and (ant.get("tipo") or "GAAP") == "GAAP" else {}
+
+
 def trimestre_oficial(lpa_sec: dict | None) -> dict:
     """Último trimestre contra o mesmo trimestre do ano anterior, só com dado oficial gravado pelo robô
     da SEC (`contabil_sec.json`: último dos 4 trimestres do TTM x `trimestre_ano_antes`; receita de
@@ -303,7 +314,7 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
     if not lpa_sec or lpa_sec.get("status") != "ok" or not lpa_sec.get("trimestres"):
         return saida
     ult = lpa_sec["trimestres"][-1]
-    antes = lpa_sec.get("trimestre_ano_antes") or {}
+    antes = _ano_antes_gravado(lpa_sec)
     if antes.get("lpa") is not None and ult.get("lpa") is not None and antes["lpa"] > 0:
         saida.update(lucroTrimestre=_n((ult["lpa"] / antes["lpa"] - 1) * 100, 2),
                      trimestreFim=ult.get("fim", ""), trimestreAntes=antes.get("fim", ""))

@@ -1577,7 +1577,7 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
     fim_ultimo = _data(gaap["trimestres"][-1]["fim"])
     if not fim_ultimo:
         return saida
-    tag = TAG_LPA_CONTINUAS if gaap.get("tem_descontinuadas") else TAG_LPA_TOTAL
+    tag = gaap.get("tag_lpa") or (TAG_LPA_CONTINUAS if gaap.get("tem_descontinuadas") else TAG_LPA_TOTAL)
     lpa = trimestrais_sec(fatos, tag, "USD/shares", q4_release_cfg(ticker))
     f_antes = _ano_antes(lpa, fim_ultimo)
     if f_antes:
@@ -1632,7 +1632,8 @@ def lpa_ttm_sec(fatos: dict, hoje: dt.date, ticker: str | None = None, extra_tot
                     "nota": f"Tem operações descontinuadas: LPA total (GAAP) {total['lpa_12m']:.2f} só como nota."}
         return total
     if total.get("status") != "ok" and cont.get("status") == "ok":
-        return {**cont, "fonte": "SEC 10-Q/10-K, lucro por ação diluído de operações contínuas (GAAP)"}
+        # `tag_lpa`: o ano anterior tem de sair da MESMA linha (ABNB só marca a de operações contínuas)
+        return {**cont, "tag_lpa": TAG_LPA_CONTINUAS, "fonte": "SEC 10-Q/10-K, lucro por ação diluído de operações contínuas (GAAP)"}
     if total.get("status") == "incompleto" and total.get("motivo", "").startswith("SEC sem"):
         return {"status": "incompleto", "motivo": "SEC sem EarningsPerShareDiluted"}
     return total
@@ -1779,6 +1780,9 @@ def ajustados_sec(cik: str, cab: dict, fins: list[str], *, buscar_docs=None, ler
     return saida
 
 
+CAMPOS_ANO_ANTES = ("trimestre_ano_antes", "trimestres_anteriores")
+
+
 def fatos_sec(ticker: str, cik: str, cab: dict, *, anual: bool = False) -> dict:
     """companyfacts da empresa, com o cadastro anterior (Exxon) e o lucro da classe do ticker (Visa, Berkshire) quando for o caso."""
     fatos = base_acoes.fatos_da_empresa(cik, lambda c: _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{c}.json", cab).json())
@@ -1806,6 +1810,9 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
     gaap = _sem_retrocesso_de_janela(gaap, anterior, fatos, hoje, ticker, cik, nome, cab,
                                      buscar_pendente=buscar_pendente)
     if gaap.get("status") != "ok":
+        if gaap.get("status") == "mantido_ttm_anterior" and any(not (anterior or {}).get(c) for c in CAMPOS_ANO_ANTES):
+            # último trimestre veio do comunicado (CTAS, NKE): o do ano anterior já está na SEC, completa sem mexer no resto
+            gaap["completar"] = {k: v for k, v in quinto_trimestre_sec(fatos, cik, anterior, ticker).items() if k in CAMPOS_ANO_ANTES}
         return gaap
     gaap = _com_link_do_filing(gaap, cik)
     res = contabil_ajustado(gaap, ajustados_sec(cik, cab, [t["fim"] for t in gaap["trimestres"]]))
@@ -1923,10 +1930,10 @@ def aplicar_contabil(plano: list[dict], agora: dt.datetime | None = None) -> int
         if c.get("status") == "ok":
             novo = _preservar_marcacoes(atual, carimbo_atualizacao(c, agora))
         elif atual.get("status") != "ok":
-            novo = c
+            novo = {k: v for k, v in c.items() if k != "completar"}
         else:
             base = {k: v for k, v in atual.items() if k not in CAMPOS_ATUALIZACAO}
-            novo = {**base, "ultima_tentativa": c.get("motivo"), **{k: atual[k] for k in CAMPOS_ATUALIZACAO if k in atual}}
+            novo = {**(c.get("completar") or {}), **base, "ultima_tentativa": c.get("motivo"), **{k: atual[k] for k in CAMPOS_ATUALIZACAO if k in atual}}
         if novo != atual:
             tab[i["ticker"]] = novo
             n += 1

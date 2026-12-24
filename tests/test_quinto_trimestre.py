@@ -91,3 +91,45 @@ def test_card_ultimos_trimestres():
 def test_card_sem_quinto_trimestre_mostra_so_os_4():
     t5 = trimestre_oficial(GAAP)["trimestres5"]
     assert len(t5) == 4 and all(x["receita"] is None for x in t5)
+
+
+# ---------------------------------------------------------- ano anterior que faltava (auditoria, item 12, 24/12/2026)
+ANT = [{"fim": "31/01/2025", "lpa": 0.5}, {"fim": "27/04/2025", "lpa": 0.6}, {"fim": "27/07/2025", "lpa": 1.0},
+       {"fim": "26/10/2025", "lpa": 1.30, "tipo": "GAAP"}]
+
+
+def test_tela_le_o_ano_anterior_em_trimestres_anteriores():
+    """ORCL e UNH: o número estava gravado só em `trimestres_anteriores`."""
+    t = trimestre_oficial({**GAAP, "trimestres_anteriores": ANT})
+    assert t["lucroTrimestre"] == round((2.70 / 1.30 - 1) * 100, 2) and t["trimestreAntes"] == "26/10/2025"
+    assert [x["anoAntes"] for x in t["trimestres5"]] == [True, False, False, False, False]
+    # último dos anteriores não termina 1 ano antes, ou não é GAAP: não compara
+    assert trimestre_oficial({**GAAP, "trimestres_anteriores": ANT[:3]})["lucroTrimestre"] is None
+    assert trimestre_oficial({**GAAP, "trimestres_anteriores": [*ANT[:3], {**ANT[3], "tipo": "Ajustado"}]})["lucroTrimestre"] is None
+
+
+def test_ano_anterior_sai_da_mesma_linha_do_ttm():
+    """ABNB: só a linha de operações contínuas tem os trimestres."""
+    fatos = {"facts": {"us-gaap": _q(fg.TAG_LPA_CONTINUAS, "USD/shares", LPA)}}
+    gaap = fg.lpa_ttm_sec(fatos, dt.date(2026, 11, 22))
+    assert gaap["status"] == "ok" and gaap["tag_lpa"] == fg.TAG_LPA_CONTINUAS
+    assert fg.quinto_trimestre_sec(fatos, "1", gaap)["trimestre_ano_antes"]["lpa"] == 1.30
+
+
+def test_completa_o_ano_anterior_quando_o_ultimo_trimestre_veio_do_comunicado(monkeypatch, tmp_path):
+    """CTAS e NKE: o balanço do último trimestre ainda não está na SEC, mas o do ano anterior está."""
+    import json
+    import types
+    fatos = {"facts": {"us-gaap": _q("EarningsPerShareDiluted", "USD/shares", [x for x in LPA if x[2] != "2026-10-25"])}}
+    monkeypatch.setattr(fg, "_get_sec", lambda u, c: types.SimpleNamespace(json=lambda: fatos))
+    salvo = {**GAAP, "lpa_12m": 9.31, "fonte": "release", "last_updated": "x"}
+    c = fg.contabil_eua("NVDA", dt.date(2026, 11, 22), cabecalho=lambda: {"x": 1}, buscar_cik=lambda t, k: ("0001045810", "NVIDIA"),
+                        anterior=salvo, buscar_pendente=lambda *a, **k: None)
+    assert c["status"] == "mantido_ttm_anterior" and c["completar"]["trimestre_ano_antes"]["lpa"] == 1.30
+    arq = tmp_path / "c.json"
+    arq.write_text(json.dumps({"NVDA": salvo}), encoding="utf-8")
+    monkeypatch.setattr(fg, "ARQ_CONTABIL", arq)
+    assert fg.aplicar_contabil([{"ticker": "NVDA", "contabil": c}]) == 1
+    novo = json.loads(arq.read_text(encoding="utf-8"))["NVDA"]
+    assert novo["trimestre_ano_antes"]["lpa"] == 1.30 and "completar" not in novo
+    assert {k: novo[k] for k in salvo} == salvo                              # o que já estava gravado não muda

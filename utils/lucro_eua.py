@@ -5,13 +5,15 @@ do robô de guidance, que na lista ampliada pega quem divulgou nos últimos dias
 Aqui a leitura é só do índice gratuito da SEC (mesmo cálculo: `fetch_guidance.contabil_eua`), sem chamada paga.
 
 Quem entra: ações dos EUA de `guidance_tickers.json` + `lucro_eua_tickers.json` (só lucro, sem guidance). Ordem:
-1. sem registro bom; 2. último trimestre velho o bastante para já existir outro (`DIAS_TRIMESTRE_NOVO`).
+1. sem registro bom; 2. último trimestre velho o bastante para já existir outro (`DIAS_TRIMESTRE_NOVO`); 3. registro bom sem a comparação
+com o ano anterior (`CAMPOS_COMPARACAO`; ORCL, UNH, 24/12/2026): só completa o campo que falta, nada gravado muda.
 Só entra leitura completa e em dia (`DIAS_VENCIDO`); registro bom só muda quando aparece trimestre mais novo.
 Grava em `contabil_sec.json` da pasta de trabalho; quem publica é o PR do TTM (nunca direto na main).
 """
 from __future__ import annotations
 
 import datetime as dt
+import json
 import logging
 import re
 
@@ -24,6 +26,7 @@ log = logging.getLogger("lucro_eua")
 ARQ_LISTA = fg.RAIZ / "utils" / "lucro_eua_tickers.json"
 DIAS_TRIMESTRE_NOVO = 110      # fim do último trimestre + 1 trimestre + ~20 dias até o próximo balanço
 DIAS_VENCIDO = 140             # depois disso o 10-Q seguinte já saiu: a leitura está atrasada, não entra (CEG, 24/12/2026)
+CAMPOS_COMPARACAO = (*fg.CAMPOS_ANO_ANTES, "receita_trimestres")
 PRAZO_MIN = 9                  # o passo do workflow tem 12
 
 
@@ -40,7 +43,30 @@ def _fim(registro: dict | None) -> dt.date | None:
 def na_ordem(tickers: list[str], tabela: dict, hoje: dt.date) -> list[str]:
     bom = {t for t in tickers if (tabela.get(t) or {}).get("status") == "ok"}
     velhos = [t for t in tickers if t in bom and (_fim(tabela[t]) is None or (hoje - _fim(tabela[t])).days > DIAS_TRIMESTRE_NOVO)]
-    return [t for t in tickers if t not in bom] + velhos
+    faltando = [t for t in tickers if t in bom and t not in velhos and _faltam(tabela[t])]
+    return [t for t in tickers if t not in bom] + velhos + faltando
+
+
+def _faltam(registro: dict) -> list[str]:
+    return [c for c in CAMPOS_COMPARACAO if not registro.get(c)]
+
+
+def completar(ticker: str, atual: dict | None, novo: dict) -> list[str]:
+    """Grava só os campos de comparação que faltam. A leitura tem de ser da mesma janela e do mesmo LPA; senão, nada."""
+    if (atual or {}).get("status") != "ok":
+        return []
+    if novo.get("status") == "ok":
+        origem = novo if _fim(novo) == _fim(atual) and fg._mesmo_lpa(atual, novo, "lpa_12m") else {}
+    else:
+        origem = novo.get("completar") or {}
+    campos = [c for c in _faltam(atual) if origem.get(c)]
+    if campos:
+        tabela = fg._ler_json(fg.ARQ_CONTABIL, {})
+        tabela[ticker] = {**tabela[ticker], **{c: origem[c] for c in campos}}
+        if "receita_trimestres" in campos and origem.get("receita_fonte"):
+            tabela[ticker]["receita_fonte"] = origem["receita_fonte"]
+        fg.ARQ_CONTABIL.write_text(json.dumps(dict(sorted(tabela.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return campos
 
 
 def _novidade(atual: dict | None, novo: dict, hoje: dt.date) -> bool:
@@ -74,6 +100,8 @@ def atualizar(hoje: dt.date | None = None, *, buscar=None, prazo: Prazo | None =
         lidos[t] = c
         if _novidade(tabela.get(t), c, hoje):
             fg.aplicar_contabil([{"ticker": t, "contabil": c}])      # uma a uma: o que já leu sobrevive a um corte
+        elif campos := completar(t, tabela.get(t), c):
+            log.info("  %s: completou %s", t, ", ".join(campos))
     log.info("lucro EUA: %d lida(s), %d completa(s)", len(lidos), sum(c.get("status") == "ok" for c in lidos.values()))
     return lidos
 
