@@ -3,11 +3,10 @@ from tela.estudo import avaliar, conservador, crescimento, linhas_da_tabela, mot
 
 
 def _p(**k):
-    anos = [{"ano": 2026, "acao": {"pct": -60.0}}] + [{"ano": a, "acao": {"pct": q}} for a, q in ((2025, -30.0), (2024, -20.0), (2023, -40.0))]
     return {"preco": 69.0, "pl": 10.0, "conservadorFaixa": {"ancora1a": 100.0, "oportunidadeAte": 70.0},
             "lynch": {"pegRealizado": {"peg": 0.8, "avisos": []}}, "indiceGrafico": "Nasdaq",
-            "quedaDoTopo": {"hoje": {"acao": {"pct": -35.0}}, "porAno": anos},
-            "series": {"1m": {"c": [100.0, 104.0], "indice": [0.0, 3.0]}}, **k}
+            "tarjas": {"data": "15/12", "acesas": 2, "minima": {"acesa": True}, "contra": {"acesa": False}, "indice": {"acesa": False},
+                       "topo": {"acesa": True, "acao": -35.0, "indice": -10.0, "dif": -25.0, "limite": -30.0, "tipica": True}}, **k}
 
 
 def test_passa_nos_tres_e_limites():
@@ -29,14 +28,15 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     assert crescimento(_p(pl=-3.0, lynch=sobe))[0] is False
 
 
-def test_quantitativo_exige_queda_tipica_indice_e_historico():
-    ok, texto = quantitativo(_p())                       # mediana de -30, -20, -40 = -30; o ano atual não entra
-    assert ok is True and "queda típica -30,0%" in texto and "+4,0% x +3,0% do Nasdaq" in texto
-    assert quantitativo(_p(series={"1m": {"c": [100.0, 102.0], "indice": [0.0, 3.0]}}))[0] is False
-    assert quantitativo(_p(quedaDoTopo={**_p()["quedaDoTopo"], "hoje": {"acao": {"pct": -29.0}}}))[0] is False
-    curto = {"hoje": {"acao": {"pct": -70.0}}, "porAno": _p()["quedaDoTopo"]["porAno"][:3]}
-    assert quantitativo(_p(quedaDoTopo=curto))[0] is None
-    assert quantitativo(_p(quedaDoTopo=None))[0] is None
+def test_quantitativo_exige_as_duas_tarjas_que_contam():
+    ok, texto = quantitativo(_p())
+    assert ok is True and "queda típica -30,0%" in texto and "na mínima de 10 pregões" in texto and "25,0 pontos pior que o Nasdaq" in texto
+    t = _p()["tarjas"]
+    for apagada in ("minima", "topo"):
+        assert quantitativo(_p(tarjas={**t, apagada: {**t[apagada], "acesa": False}}))[0] is False
+    assert "fora da mínima" in quantitativo(_p(tarjas={**t, "minima": {"acesa": False}}))[1]
+    assert "ação nova" in quantitativo(_p(tarjas={**t, "topo": {**t["topo"], "tipica": False}}))[1]
+    assert quantitativo(_p(tarjas=None))[0] is None
 
 
 def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():

@@ -100,6 +100,13 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice td small { display: block; margin-top: 1px; color: var(--suave); font-size: 11px; }
 .comp-indice th:nth-child(2), .comp-indice td:nth-child(2), .comp-indice th:nth-child(3), .comp-indice td:nth-child(3) { padding-right: 10px; }
 .comp-indice td.min { background: #f06a6a2e; box-shadow: inset -3px 0 0 var(--vermelho); }
+.comp-indice .tarja { margin: 10px 0 0; padding: 8px 12px; border-radius: 6px; background: #f06a6a2e; box-shadow: inset 3px 0 0 var(--vermelho); font-size: 12px; line-height: 1.5; }
+.comp-indice .tarja b { display: block; }
+.tarjas { margin-top: 12px; font-size: 13px; }
+.tarjas small { color: var(--suave); font-size: 11.5px; }
+.tarjas div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 6px; }
+.tarjas span { padding: 7px 10px; border: 1px solid var(--borda); border-radius: 6px; color: var(--suave); font-size: 11.5px; }
+.tarjas .acesa { color: var(--texto); background: #f06a6a2e; border-color: transparent; box-shadow: inset 3px 0 0 var(--vermelho); }
 #grafico [hidden] { display: none; }
 .quedas-indice h4 { margin: 18px 0 0; font-size: 13px; }
 .quedas-indice .q-lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }

@@ -8,6 +8,8 @@ O provento do dia é somado de volta: sem isso, a data "ex" de um dividendo gran
 """
 from __future__ import annotations
 
+from statistics import median
+
 import pandas as pd
 
 from tela.series import _fechamentos, _n, _sem_fuso
@@ -17,6 +19,10 @@ LIMITE_INDICE = 1.0       # variação do índice no dia, em %
 ANOS = 5                  # o ano atual + 4
 HORIZONTES = (5, 20)      # pregões
 MINIMO = 10               # menos casos que isso: não mostra o depois
+PREGOES_MINIMA = 10       # tarja da mínima
+MIN_ANOS = 3              # anos fechados para saber a queda típica da ação
+QUEDA_NOVA = -30.0        # sem esses anos (ação nova): queda mínima desde o topo, em %
+PIOR_QUE_INDICE = 20.0    # pontos a mais de queda desde o topo que o índice
 
 
 def _pregoes(hist: pd.DataFrame, ind_hist, dia_fechado) -> tuple[pd.DataFrame, dict] | None:
@@ -121,6 +127,26 @@ def queda_do_topo(hist: pd.DataFrame, ind_hist, anos: list[int]) -> dict | None:
             "porAno": [{"ano": a, "acao": _maior_queda(d["acao"], a), "indice": _maior_queda(d["indice"], a)} for a in anos]}
 
 
+def tarjas(d: pd.DataFrame, por_ano: list[dict]) -> dict | None:
+    """As 4 tarjas do último pregão FECHADO (24/12/2026, pedido do usuário): mínima de 10 pregões, queda desde o topo, 4 pontos pior
+    que o índice no dia e índice caindo 1% ou mais. As duas primeiras são o critério do Quantitativo no Estudo; as outras só informam."""
+    ult, dia = d.iloc[-1], d.index[-1]
+    if d.index[0] > dia - pd.Timedelta(days=360):       # sem 1 ano de pregões não há topo de 52 semanas
+        return None
+    ano = d[d.index >= dia - pd.Timedelta(days=365)]
+    acao, indice = (_n((ano[c].iloc[-1] / ano[c].max() - 1) * 100, 2) for c in ("c", "ci"))
+    quedas = [x["acao"]["pct"] for x in por_ano if x["ano"] != dia.year and x.get("acao")]
+    tipica = len(quedas) >= MIN_ANOS
+    limite, dif = _n(median(quedas), 2) if tipica else QUEDA_NOVA, _n(acao - indice, 2)
+    na_minima = {c: bool(ult[c] <= d[c].iloc[-PREGOES_MINIMA:].min()) for c in ("c", "ci")}
+    r = {"minima": {"acesa": na_minima["c"], "indice": na_minima["ci"], "preco": _n(ult["c"], 4)},
+         "topo": {"acesa": bool(acao <= limite and dif <= -PIOR_QUE_INDICE), "acao": acao, "indice": indice, "dif": dif,
+                  "limite": limite, "tipica": tipica},
+         "contra": {"acesa": bool(ult["dif"] <= -LIMITE), "dif": _n(ult["dif"], 2)},
+         "indice": {"acesa": bool(ult["pi"] <= -LIMITE_INDICE), "acao": _n(ult["pa"], 2), "indice": _n(ult["pi"], 2)}}
+    return {"data": f"{dia:%d/%m}", "acesas": sum(x["acesa"] for x in r.values()), **r}
+
+
 def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
     """Os dois blocos com queda e alta lado a lado e a queda desde o topo (pedidos do usuário, 23/12/2026)."""
     base = _pregoes(hist, ind_hist, dia_fechado)
@@ -130,4 +156,5 @@ def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
     geral = {k: v for k, v in info.items() if k != "anos"}
     blocos = {nome: {**geral, "limite": limite, "queda": conta(d, info, False), "alta": conta(d, info, True)}
               for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
-    return {**blocos, "topo": queda_do_topo(hist, ind_hist, info["anos"])}
+    topo = queda_do_topo(hist, ind_hist, info["anos"])
+    return {**blocos, "topo": topo, "tarjas": tarjas(d, (topo or {}).get("porAno") or [])}
