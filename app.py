@@ -1132,7 +1132,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
-LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 56, "Lucro a.a. %": 86, "Nº de ações": 88,
+LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Falta": 146, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
 
@@ -1173,14 +1173,20 @@ def _tabela_comparativo(linhas: list[dict]):
         df["Nº de ações"] = pd.to_numeric(df["Nº de ações"])
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
-    df = df.drop(columns=["_variacao_fora", "_erro"], errors="ignore").rename_axis(None)
+    prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
+    df = df.drop(columns=["_variacao_fora", "_erro", "_prejuizo"], errors="ignore").rename_axis(None)
+    if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
+        df["P/L"] = pd.to_numeric(df["P/L"])
+        df.loc[prejuizo, "P/L"] = float("inf")
     df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
-    tabela = df.style.format(precision=2, na_rep="—")
+    tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
     tabela = tabela.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
     if "Nº de ações" in df:
         tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
+    if prejuizo:
+        tabela = tabela.format(lambda _: "prejuízo", subset=pd.IndexSlice[prejuizo, ["P/L"]])
     return tabela
 
 
@@ -1290,7 +1296,7 @@ def resumo(tickers: list[str], prontos: dict):
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
-                "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
+                "P/L": p["pl"], "_prejuizo": p.get("lpa") is not None and p["lpa"] < 0, "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
                 "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
