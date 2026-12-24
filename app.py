@@ -35,6 +35,7 @@ import tela.montagem_js
 import utils.balanco_cvm
 import utils.banco
 import utils.base_acoes
+import utils.lpa_por_classe
 import utils.biblioteca
 import utils.contabil_br_leitura
 import utils.banco_biblioteca
@@ -60,7 +61,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.base_acoes, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
@@ -525,7 +526,7 @@ def _lpa_anual_eua(ticker: str) -> tuple[list[dict], str]:
         empresa = fg.cik_do_ticker(ticker, cab, mapa=mapa)
         if not empresa:
             return [], "SEC não encontrou esse ticker"
-        fatos = fg._get_sec(f"{fg.SEC_DADOS}/api/xbrl/companyfacts/CIK{empresa[0]}.json", cab).json()
+        fatos = fg.fatos_sec(ticker, empresa[0], cab, anual=True)
         anos = fg.converter_lpa_anual_para_usd(fg.lpa_anual_sec(fatos))
         return anos, ("SEC OK" if anos else "SEC sem o dado de lucro por ação pra esse ticker")
     except Exception as e:
@@ -603,7 +604,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
         is_20f = any(x.get("form", "").startswith("20-F") for x in sec_anual)
         convertido = any(x.get("taxa_cambio") for x in sec_anual)
         fonte = ("SEC 20-F, lucro por ação diluído (GAAP)" + (" - convertido de euro pelo câmbio da data do anúncio de cada ano, Yahoo Finance" if convertido else ""))\
-            if is_20f else "SEC 10-K, lucro por ação diluído (GAAP)"
+            if is_20f else f"SEC 10-K, {utils.lpa_por_classe.CLASSES.get(ticker, {}).get('nome', 'lucro por ação diluído')} (GAAP)"
         # todos os anos estão na base do último 10-K/20-F: desdobramento depois dele ainda não aparece na SEC
         anual = utils.base_acoes.na_base_de_hoje({"anos": sec_anual, "fonte": fonte}, sec_anual[-1].get("anuncio"),
                                                  utils.base_acoes.desdobramentos_do_preco(d["hist"]))
