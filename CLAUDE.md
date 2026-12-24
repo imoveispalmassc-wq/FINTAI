@@ -460,6 +460,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Não existe coluna "Estado".
 - Erro num ticker aparece escrito logo abaixo da tabela, sem derrubar os outros.
 
+- **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), recolhido abaixo da tabela: em quantos dos 3 critérios
+  cada ação passa e o motivo. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
+  maiores que um ano antes (só SEC) e P/L guidance (se houver) menor que o P/L; Quantitativo = queda desde o topo ≥ mediana da maior
+  queda dos últimos 4 anos fechados (mín. 3) E 1M ≥ índice. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
+
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via
   `extra_streamlit_components.CookieManager`. Cada aparelho tem o seu; ninguém vê a lista do outro.
