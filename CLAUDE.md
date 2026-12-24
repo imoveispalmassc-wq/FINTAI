@@ -274,10 +274,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 5. Bloco "Quedas e altas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`): pregões FECHADOS em que a ação
    foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do dia somado de volta). Os dois lados à vista;
-   tocar num deles mostra as datas (fechadas por padrão, itens 5 e 6), com o fechamento dos dois (índice em pontos), e "O que veio
-   depois" (5 e 20 pregões) sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
+   tocar num deles troca "O que veio depois" (5 e 20 pregões); a lista de dias saiu em 24/12/2026 (pedido do usuário: repetia o item 8), sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
 6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmos critérios do item 5): número de dias, média
-   simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado. Ordem da aba: preço e
+   simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado. Tocar num dos lados
+   mostra as datas, com o fechamento dos dois (fechadas por padrão). Ordem da aba: preço e
    classificação, comparativo, item 5 (com o item 8 dentro), item 6, item 7.
 7. Bloco "Queda desde o topo" (23/12/2026, pedido do usuário): distância de hoje até o maior FECHAMENTO de 52 semanas, ação e índice.
 8. Quadro "Média das mínimas de 12 meses" (24/12/2026, regra do usuário, `media_das_minimas`; substitui as 4 tarjas; fica dentro do bloco das quedas de 4%): em cada mês, o menor

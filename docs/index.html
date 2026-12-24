@@ -1410,9 +1410,9 @@ function montar(root, d) {
     // dois blocos do índice, cada um com queda e alta lado a lado; os cartões do topo escolhem de qual lado vêm os detalhes
     const lados = { gquedas: { lado: 'queda', aberto: false }, gqindice: { lado: 'queda', aberto: false } };
     const cartoes = (B, id, sub) => { const E = lados[id]; return `<div class="q-lados num" role="group" aria-label="Quedas ou altas">${['queda', 'alta'].map(l => { const x = B[l];
-          return `<button data-lado="${l}" aria-pressed="${E.lado === l}" aria-expanded="${E.lado === l && E.aberto}">
+          return `<button data-lado="${l}" aria-pressed="${E.lado === l}"${sub ? ` aria-expanded="${E.lado === l && E.aberto}"` : ''}>
           <b style="color:var(--${l === 'alta' ? 'verde' : 'vermelho'})">${x.dias} ${l}${x.dias === 1 ? '' : 's'}</b>${sub ? `<span>${sub(x)}</span>` : ''}</button>`; }).join('')}</div>
-        <p class="nota">De ${B.inicio} a ${B.ate}. Toque em quedas ou altas para ver os dias.</p>`; };
+        <p class="nota">De ${B.inicio} a ${B.ate}. Toque em quedas ou altas para ver ${sub ? 'os dias' : 'o que veio depois'}.</p>`; };
     // dias do lado escolhido, só depois do toque (pedido do usuário, 23/12/2026: aba mais curta): 5 mais novos e o resto noutro toque
     function listaDias(Q, E, titulo) {
       if (!E.aberto) return '';
@@ -1435,7 +1435,6 @@ function montar(root, d) {
       blocoIndice('gquedas', d.contraIndice, (B, Q, alta, E) => `<h3>Quedas e altas de ${f(B.limite, 0)}% contra o ${nome}</h3>
         <p class="nota">Dias em que ${d.ticker} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}</p>
         ${cartoes(B, 'gquedas')}
-        ${listaDias(Q, E, `${alta ? 'Altas' : 'Quedas'} dos últimos 12 meses`)}
         ${minimasTabela()}
         ${Q.depois.length ? `<h4>O que veio depois das ${alta ? 'altas' : 'quedas'}</h4>
         <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a ${alta ? 'alta' : 'queda'}</th><th>Dia qualquer</th></tr></thead><tbody>${

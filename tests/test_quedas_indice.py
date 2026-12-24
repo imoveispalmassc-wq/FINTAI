@@ -175,3 +175,8 @@ def test_quadro_das_minimas_na_tela():
     js = js_da_tela("detalhe")
     assert "${minimasTabela()}" in js and "if (abaMin) { cx.innerHTML = minimasGrafico(); return; }" in js and "Média das mínimas de 12 meses" in js
     assert "Tarjas: ${" not in js
+
+
+def test_bloco_de_4_nao_repete_a_lista_de_dias():
+    js = js_da_tela("detalhe")
+    assert js.count("${listaDias(") == 1 and "dos últimos 12 meses`)" not in js       # só o bloco do índice lista os dias
