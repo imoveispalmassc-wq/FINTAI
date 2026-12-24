@@ -1885,9 +1885,10 @@ function montar(root, d) {
         <span class="rot">Guidance da empresa para o próximo trimestre</span>
         <div class="nota" style="margin-top:4px">${OT.periodo} · informativo: não entra no P/L nem na Previsão atual (que é guidance ANUAL)</div>
         <div class="lista-v num" style="margin-top:8px;margin-bottom:0">
-          <div>Receita<b>${tem(OT.receitaMin) && tem(OT.receitaMax) ? `${din(OT.receitaMin / 1e9, 1)} a ${din(OT.receitaMax / 1e9, 1)} bi` : 'Sem dado'}</b></div>
+          <div>Receita<b>${tem(OT.receitaMin) && tem(OT.receitaMax) ? (OT.receitaMax < 1e9
+            ? `${din(OT.receitaMin / 1e6, 0)} a ${din(OT.receitaMax / 1e6, 0)} mi` : `${din(OT.receitaMin / 1e9, 1)} a ${din(OT.receitaMax / 1e9, 1)} bi`) : 'Sem dado'}</b></div>
           <div>Margem bruta<b>${tem(OT.margemBruta) ? `${f(OT.margemBruta, 1)}%` : 'Sem dado'}</b></div>
-          <div>LPA projetado<b>${tem(OT.lpaMin) && tem(OT.lpaMax) ? `${din(OT.lpaMin)} a ${din(OT.lpaMax)}` : 'Sem dado'}</b></div>
+          <div>LPA projetado${OT.lpaBase === 'não-GAAP' ? ' <span style="opacity:.7">[Ajustado]</span>' : ''}<b>${tem(OT.lpaMin) && tem(OT.lpaMax) ? `${din(OT.lpaMin)} a ${din(OT.lpaMax)}` : 'Sem dado'}</b></div>
         </div>
         ${bolaAtualizacao(OT.atualizacao)}
         <div class="nota" style="margin-top:8px">Fonte: ${OT.fonte ? `<a class="link" href="" target="_blank" rel="noopener" id="ot-fonte"></a>` : '<span id="ot-fonte"></span>'} (${OT.data})${cambioOT}</div>

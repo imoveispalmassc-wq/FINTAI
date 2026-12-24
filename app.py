@@ -534,7 +534,11 @@ def _outlook_trimestral_eua(ticker: str, max_docs: int = 3) -> dict | None:
         if not empresa:
             return None
         cik, nome = empresa
-        for doc in fg.documentos_sec(cik, cab)[:max_docs]:
+        docs = fg.documentos_sec(cik, cab)
+        # comunicados avulsos (ex.: desdobramento) não podem empurrar para fora o último 8-K de resultado
+        resultado = next((x for x in docs[max_docs:] if "2.02" in x["itens"]), None)
+        tem_resultado = any("2.02" in x["itens"] for x in docs[:max_docs])
+        for doc in docs[:max_docs] + ([resultado] if resultado and not tem_resultado else []):
             anexo = fg.anexo_sec(doc, cab)
             if not anexo:
                 continue

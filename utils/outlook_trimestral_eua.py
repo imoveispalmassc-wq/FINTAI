@@ -18,7 +18,9 @@ RE_OUTLOOK_TRI = re.compile(
     # "ASML expects Q4 2026 total net sales..." (abreviado "QN AAAA", sem "quarter" por extenso - ex. ASML)
     r"|(?:[A-Z][\w.&]*\s+expects\s+Q([1-4])\s+(\d{4}))"
     # "We expect fourth-quarter 2026 total net sales..." (composto com hífen, ex. ASML no CEO statement)
-    r"|(?:[Ww]e\s+expect\s+(first|second|third|fourth)-quarter\s+(\d{4}))",
+    r"|(?:[Ww]e\s+expect\s+(first|second|third|fourth)-quarter\s+(\d{4}))"
+    # título de tabela "Business Outlook for Fiscal Second Quarter of 2027" (SNDK)
+    r"|(?:Business\s+Outlook\s+for\s+(?:the\s+)?(?:Fiscal\s+)?(first|second|third|fourth)\s+Quarter\s+of\s+(?:Fiscal\s+)?(\d{4}))",
     re.I)
 
 
@@ -87,6 +89,9 @@ def _margem_tri(texto: str) -> float | None:
     m = re.search(r"[Gg]ross margins?\D{0,45}between\s+([\d.]+)\s*%\s+and\s+([\d.]+)\s*%", texto, re.I)
     if m:
         return round((float(m.group(1)) + float(m.group(2))) / 2, 2)
+    m = re.search(r"[Gg]ross margins?\D{0,45}([\d.]+)\s*%\s*(?:-|–|—|to)\s*([\d.]+)\s*%", texto, re.I)   # "84.4% - 85.4%" (SNDK)
+    if m:
+        return round((float(m.group(1)) + float(m.group(2))) / 2, 2)
     m = re.search(r"[Gg]ross margins?\D{0,45}([\d.]+)\s*%", texto, re.I)
     return float(m.group(1)) if m else None
 
@@ -97,6 +102,8 @@ _RE_ROTULO_LPA = re.compile(r"(?:(non-GAAP|adjusted)\s+)?Diluted(\s+non-GAAP|\s+
                             r"(?:net income per share|earnings per share)", re.I)
 # cabeçalho de tabela com a coluna GAAP ANTES da coluna Non-GAAP (ex. MU: "FQ1-27 GAAP (1) Outlook
 # Non-GAAP (2) Outlook") - aí o 1º número da linha do LPA é o GAAP
+_RE_GAAP_SEM_VALOR = re.compile(r"\s*(?:\(\d\)\s*)?N/?A\b", re.I)   # coluna GAAP vazia: o 1º número é o ajustado (SNDK)
+_RE_EM_MILHOES = re.compile(r"\(\s*(?:\$\s*)?in\s+millions", re.I)
 _RE_CABECALHO_GAAP = re.compile(r"(?<![Nn]on-)(?<![Nn]on )\bGAAP\b.{0,60}?\bNon-GAAP\b", re.S)
 
 
@@ -113,6 +120,8 @@ def base_lpa_outlook(texto: str | None) -> str | None:
     m = _RE_ROTULO_LPA.search(t)
     if m and (m.group(1) or m.group(2)):
         return "não-GAAP"
+    if m and _RE_GAAP_SEM_VALOR.match(t, m.end()):
+        return "não-GAAP" if _RE_CABECALHO_GAAP.search(t[: m.start()]) else None
     return "GAAP" if _RE_CABECALHO_GAAP.search(t[: m.start()] if m else t) else None
 
 
@@ -134,13 +143,17 @@ def extrair_outlook_trimestral_eua(texto: str) -> dict | None:
     m = RE_OUTLOOK_TRI.search(texto)
     if not m:
         return None
-    ordinal, ano_txt = next((m.group(i), m.group(i + 1)) for i in (1, 3, 5, 7, 9) if m.group(i))
+    ordinal, ano_txt = next((m.group(i), m.group(i + 1)) for i in (1, 3, 5, 7, 9, 11) if m.group(i))
     tri, ano = _ORDINAL_TRI[ordinal.lower()], int(ano_txt)
     janela = texto[m.end(): m.end() + 2000]   # a tabela/lista de outlook vem logo depois do título
     receita = _faixa_tri(r"(?:Revenue|[Tt]otal net sales|[Nn]et sales)", janela, unidade=True)
     lpa = _faixa_tri(r"Diluted(?:\s+non-GAAP)?\s+(?:net income per share|earnings per share)", janela)
     if not receita and not lpa:
         return None
+    if receita and receita[1] < 1e6 and _RE_EM_MILHOES.search(janela[:200]):   # unidade no topo da tabela, não no número
+        receita = (receita[0] * 1e6, receita[1] * 1e6, receita[2])
+    elif receita and receita[1] < 1e6 and re.search(r"Revenue\s*\(\$\s*B\)", janela[:400], re.I):   # "Revenue ($B) $15.0 - $16.0" (INTC)
+        receita = (receita[0] * 1e9, receita[1] * 1e9, receita[2])
     return {"periodo": f"{tri}T FY{ano}",
             "receita_min": receita[0] if receita else None, "receita_max": receita[1] if receita else None,
             "margem_bruta": _margem_tri(janela),

@@ -819,7 +819,7 @@ def documentos_sec(cik: str, cab: dict) -> list[dict]:
         # 8-K: só resultados (2.02) ou comunicados (7.01/8.01); 6-K não tem itens
         if form == "8-K" and itens and not any(x in itens for x in ("2.02", "7.01", "8.01")):
             continue
-        docs.append({"form": form, "data": data, "acc": acc, "cik": cik})
+        docs.append({"form": form, "data": data, "acc": acc, "cik": cik, "itens": itens or ""})
         if len(docs) >= MAX_DOCUMENTOS:
             break
     return docs
