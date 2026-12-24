@@ -8,6 +8,9 @@ O robô (`fixos-cvm.yml`, semanal) grava em `utils/trimestre_br.json` por PR; a 
 - receita = conta 3.01 (banco: receitas da intermediação financeira). Zero ou vazia: fica sem receita;
 - 4º trimestre = ano da DFP − 9 meses do ITR, nos dois anos;
 - operação descontinuada em qualquer dos trimestres: fora (CLAUDE.md 2.4);
+- empresa que deixa zerada a linha da controladora E não entrega balanço individual (AURA33): vale o lucro consolidado, só se
+  ela informa zero de não controladores nas duas colunas; a fonte na tela diz isso;
+- código que a empresa não preencheu certo no cadastro FCA: `EMPRESAS_SEM_CODIGO`, com o nome conferido no próprio ITR;
 - banco: a CVM traz o consolidado em IFRS; o lucro do release (contabil_br.json) segue outra norma. Só serve para a
   comparação daqui, nunca entra no LPA, no P/L nem no TTM."""
 from __future__ import annotations
@@ -24,6 +27,17 @@ from utils import fixos_cvm as fx
 
 ARQ = Path(__file__).parent / "trimestre_br.json"
 RE_CONTROLADORA = re.compile(r"atribu[ií]do a(?:os)? s[óo]cios da empresa controladora")
+# ticker -> (CNPJ, começo do nome no ITR). No FCA de 2026 estas empresas não trazem o código de negociação: a CSN pôs "4030", o BTG
+# "000000", a Marfrig (hoje MBRF3) "ADR", a Klabin só a unit, e a Aura (BDR) e a Raízen (RAIZ55) não listam o ticker.
+EMPRESAS_SEM_CODIGO = {
+    "AURA33": ("07857093000114", "AURA MINERALS"), "BPAC3": ("30306294000145", "BCO BTG PACTUAL"),
+    "BPAC11": ("30306294000145", "BCO BTG PACTUAL"), "CSNA3": ("33042730000104", "CIA SIDERURGICA NACIONAL"),
+    "KLBN3": ("89637490000145", "KLABIN"), "KLBN4": ("89637490000145", "KLABIN"),
+    "MBRF3": ("03853896000140", "MARFRIG"), "RAIZ55": ("33453598000123", "RAÍZEN S.A."),
+}
+CODIGOS_NOVOS = ("EMBJ3", "ISAE4", "KLBN3", "MBRF3")     # códigos atuais de EMBR3, TRPL4 e MRFG3 (não negociam mais) e a ON da Klabin
+RE_CONSOLIDADO = re.compile(r"lucro/preju[ií]zo consolidado do per[ií]odo")
+RE_MINORIA = re.compile(r"atribu[ií]do a s[óo]cios n[ãa]o controladores")
 RE_PERIODO = re.compile(r"lucro(?:/| ou )preju[ií]zo (?:l[ií]quido )?do per[ií]odo")
 
 
@@ -43,7 +57,7 @@ def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=fx._baixar) -> dict[st
                     ch, v = (tipo, r["DT_REFER"]), int(r["VERSAO"])
                     if ch not in emp[c] or v > emp[c][ch]["versao"]:            # reapresentação: só a maior versão, inteira
                         emp[c][ch] = {"versao": v, "link": r.get("LINK_DOC", "").replace("http://", "https://"),
-                                      "recebido": r.get("DT_RECEB", ""), "linhas": {}}
+                                      "recebido": r.get("DT_RECEB", ""), "nome": r.get("DENOM_CIA", ""), "linhas": {}}
                 for base in ("con", "ind"):
                     for r in fx._csv(z, f"_DRE_{base}_{ano}.csv"):
                         doc = emp.get(fx._so_digitos(r.get("CNPJ_CIA")), {}).get((tipo, r["DT_REFER"]))
@@ -71,18 +85,23 @@ def _numeros(p: dict) -> dict:
     if any("operações descontinuadas" in d and c.count(".") == 1 and v for c, (d, v, _) in contas.items()):
         raise fx.Fora("tem operações descontinuadas")
     ordem = lambda c: [int(x) for x in c.split(".")]                              # noqa: E731
+    consolidado = False
     individual = next((v for c, (d, v, _) in p["ind"].items() if RE_PERIODO.fullmatch(d) and c.count(".") == 1), None)
     if base == "con":
         # algumas empresas repetem a linha (operações continuadas e total): vale a última preenchida, a do total
         lucros = [v for c, (d, v, _) in sorted(contas.items(), key=lambda x: ordem(x[0])) if RE_CONTROLADORA.search(d) and v]
         lucro = lucros[-1] if lucros else individual
+        minoria = [v for d, v, _ in contas.values() if RE_MINORIA.search(d)]
+        if not lucro and not p["ind"] and minoria and not any(minoria):
+            lucro = next((v for d, v, _ in contas.values() if RE_CONSOLIDADO.fullmatch(d)), None)
+            consolidado = lucro is not None
     else:
         lucro = individual
     if not lucro:
         raise fx.Fora("lucro do trimestre não encontrado nas tabelas da CVM")
     receita = contas.get("3.01")
     return {"lucro": lucro, "receita": receita[1] if receita and receita[1] > 0 else None,
-            "banco_ifrs": base == "con" and bool(receita) and "intermedia" in receita[0], "fim": next(iter(contas.values()))[2]}
+            "consolidado": consolidado, "banco_ifrs": base == "con" and bool(receita) and "intermedia" in receita[0], "fim": next(iter(contas.values()))[2]}
 
 
 def montar(docs: dict, hoje: dt.date) -> dict:
@@ -109,12 +128,12 @@ def montar(docs: dict, hoje: dt.date) -> dict:
     a, b = numeros["atual"], numeros["antes"]
     if a["fim"] != fim or not 360 <= (dt.date.fromisoformat(a["fim"]) - dt.date.fromisoformat(b["fim"])).days <= 370:
         raise fx.Fora("os dois trimestres não são o mesmo período com um ano de diferença")
-    banco = _numeros(_periodo(doc, "atual", 3 if tipo == "itr" else 12))["banco_ifrs"]
+    marca = _numeros(_periodo(doc, "atual", 3 if tipo == "itr" else 12))
     br = lambda iso: f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"                          # noqa: E731
     return {"periodo": br(a["fim"]), "fim": br(a["fim"]), "lucro": a["lucro"], "receita": a["receita"],
             "fim_antes": br(b["fim"]), "lucro_antes": b["lucro"], "receita_antes": b["receita"],
             "fonte": f"CVM, {tipo.upper()} de {br(fim)}" + (" menos o ITR de 9 meses" if tipo == "dfp" else "")
-            + (" (consolidado em IFRS)" if banco else ""),
+            + (" (consolidado em IFRS)" if marca["banco_ifrs"] else " (lucro consolidado)" if marca["consolidado"] else ""),
             "url": doc["link"], "source_date": doc["recebido"], "last_updated": hoje.isoformat(), "updated_by": "utils/trimestre_cvm.py"}
 
 
@@ -134,22 +153,26 @@ def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = No
     var = lambda n, a: round((n / a - 1) * 100, 2) if n is not None and a and a > 0 else None      # noqa: E731
     return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(r["receita"], r["receita_antes"]),
             "trimestreFim": r["fim"], "trimestreAntes": r["fim_antes"], "trimestreFonte": r["fonte"], "trimestreUrl": r["url"],
-            "trimestreRotulo": "Lucro no trimestre",
+            "trimestreRotulo": "Lucro no trimestre", "trimestrePrejuizo": r["lucro"] < 0,
             "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior" if r["lucro_antes"] <= 0 else
                                "a empresa não informa receita na CVM" if r["receita"] is None or r["receita_antes"] is None else ""}
 
 
 def atualizar(tickers: list[str], hoje: dt.date, tabela: dict, *, baixar=fx._baixar) -> tuple[dict, dict]:
     """(tabela nova, relatório). Quem falha fica com o que já estava salvo."""
-    cnpjs = fx.cnpj_por_ticker(hoje, baixar=baixar)
+    tickers = list(dict.fromkeys([*tickers, *CODIGOS_NOVOS]))
+    cnpjs = {**fx.cnpj_por_ticker(hoje, baixar=baixar), **{t: c for t, (c, _) in EMPRESAS_SEM_CODIGO.items()}}
     fora = {t: "código não encontrado no cadastro da CVM (FCA)" for t in tickers if not cnpjs.get(t)}
     fila = [t for t in tickers if t not in fora]
     emp = ler_tabelas({cnpjs[t] for t in fila}, hoje, baixar=baixar) if fila else {}
     nova, gravados = dict(tabela), []
     sem_data = lambda r: {k: v for k, v in (r or {}).items() if k != "last_updated"}      # noqa: E731
     for t in fila:
+        docs = emp.get(cnpjs[t], {})
         try:
-            reg = montar(emp.get(cnpjs[t], {}), hoje)
+            if t in EMPRESAS_SEM_CODIGO and not all(d["nome"].upper().startswith(EMPRESAS_SEM_CODIGO[t][1]) for d in docs.values()):
+                raise fx.Fora("o nome da empresa na CVM não é o esperado para este ticker")
+            reg = montar(docs, hoje)
         except fx.Fora as e:
             fora[t] = str(e)
             continue

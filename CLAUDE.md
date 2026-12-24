@@ -330,7 +330,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Trimestre x mesmo trimestre do ano anterior na B3 (24/12/2026, pedido do usuário, `utils/trimestre_cvm.py` → `trimestre_br.json`,
   mesma rodada `fixos-cvm.yml`, por PR): lucro da controladora em R$ TOTAIS e receita (conta 3.01), as duas colunas do MESMO ITR
   (4º tri = DFP − 9 meses). Banco vem em IFRS (o `contabil_br.json` segue outra norma): serve só para esta comparação, nunca entra
-  em LPA, P/L ou TTM. Ano anterior com prejuízo, sem receita ou com operação descontinuada: sem %, com o motivo.
+  em LPA, P/L ou TTM. Empresa sem o ticker certo no cadastro FCA (CSNA3, BPAC11...): CNPJ em `EMPRESAS_SEM_CODIGO`, com o nome
+  conferido no ITR. Ano anterior com prejuízo, sem receita ou com operação descontinuada: sem %, com o motivo.
 - `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
   XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
   entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.

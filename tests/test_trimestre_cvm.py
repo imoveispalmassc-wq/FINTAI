@@ -50,6 +50,24 @@ def test_controladora_zerada_usa_o_individual_e_banco_avisa_ifrs():
     assert r["lucro"] == 80.0 and "IFRS" in r["fonte"]
 
 
+def test_sem_controladora_e_sem_individual_vale_o_consolidado_so_com_minoria_zero():
+    def c(minoria):
+        return _c(0.0, 1000.0, **{"3.11": ("lucro/prejuízo consolidado do período", 90.0), "3.11.02": ("atribuído a sócios não controladores", minoria)})
+    r = t.montar(_um(c(0.0), c(0.0)), HOJE)
+    assert r["lucro"] == 90.0 and "lucro consolidado" in r["fonte"]
+    with pytest.raises(Fora, match="lucro"):
+        t.montar(_um(c(5.0), c(5.0)), HOJE)
+
+
+def test_empresa_sem_codigo_no_cadastro_confere_o_nome(monkeypatch):
+    docs = _um(_c(120.0, 1100.0), _c(100.0, 1000.0))
+    monkeypatch.setattr(t.fx, "cnpj_por_ticker", lambda *a, **k: {})
+    monkeypatch.setattr(t, "ler_tabelas", lambda cnpjs, *a, **k: {c: docs for c in cnpjs})
+    docs[("itr", "2026-09-30")]["nome"] = "CIA SIDERURGICA NACIONAL"
+    nova, rel = t.atualizar(["CSNA3"], HOJE, {})
+    assert list(nova) == ["CSNA3"] and "nome da empresa" in rel["fora"]["MBRF3"] and "cadastro" in rel["fora"]["EMBJ3"]
+
+
 def test_quarto_trimestre_e_ano_menos_nove_meses():
     ano = _doc(_c(400.0, 4000.0), _c(300.0, 3500.0), per=(("2026-01-01", "2026-12-31"), ("2025-01-01", "2025-12-31")))
     nove = _doc(_c(280.0, 2900.0), _c(200.0, 2500.0), per=(("2026-01-01", "2026-09-30"), ("2025-01-01", "2025-09-30")))
@@ -76,6 +94,7 @@ def test_estudo_na_b3_usa_o_lucro_total_e_explica_o_que_falta():
     assert estudo(_c(90.0, 1100.0), _c(100.0, 1000.0))[0] is False
     ok, texto = estudo(_c(120.0, 1100.0), _c(-100.0, 1000.0))
     assert ok is None and "prejuízo no mesmo trimestre do ano anterior" in texto
+    assert estudo(_c(-120.0, 1100.0), _c(-100.0, 1000.0)) == (False, "sem PEG; prejuízo no último trimestre")
     assert estudo(_c(120.0, 0.0), _c(100.0, 0.0)) == (None, "sem PEG; a empresa não informa receita na CVM")
 
 

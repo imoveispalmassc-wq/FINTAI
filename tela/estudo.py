@@ -37,6 +37,8 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
     lucro, receita, pl = lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre"), p.get("pl")
     if pl is not None and pl <= 0:
         return False, "sem PEG; prejuízo nos últimos 12 meses"
+    if lynch.get("trimestrePrejuizo"):
+        return False, "sem PEG; prejuízo no último trimestre"
     if lucro is None or receita is None:
         return None, "sem PEG; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
     nome = "lucro" if lynch.get("trimestreRotulo") else "lucro por ação"
