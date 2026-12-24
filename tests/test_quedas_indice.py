@@ -144,24 +144,24 @@ def test_media_das_minimas_tem_sempre_12_numeros():
     h, i = _par(quedas=[(795, -5.0)])
     m = _minimas(h, i)
     assert [x["mes"] for x in m["meses"]][0::11] == ["jan/26", "dez/26"] and len(m["meses"]) == 12
-    assert m["meses"][-1]["acao"]["queda"] == 4 and m["meses"][-1]["acao"]["valor"] == 95.0
-    assert m["meses"][0]["acao"]["queda"] is None and m["meses"][0]["acao"]["valor"] == 100.0       # sem queda: menor fechamento do mês
+    assert m["meses"][-1]["acao"]["grau"] == 4 and m["meses"][-1]["acao"]["valor"] == 95.0
+    assert m["meses"][0]["acao"]["grau"] is None and m["meses"][0]["acao"]["valor"] == 100.0       # sem queda: menor fechamento do mês
     assert m["acao"]["media"] == round((100 * 11 + 95) / 12, 4) and m["acao"]["abaixo"] and not m["indice"]["abaixo"] and not m["fecha"]
 
 
 def test_mes_sem_queda_de_4_usa_a_de_3_2_ou_1():
     for pct, grau in ((-4.0, 4), (-3.2, 3), (-2.0, 2), (-1.5, 1), (-0.5, None)):
-        assert _minimas(*_par(quedas=[(795, pct)]))["meses"][-1]["acao"]["queda"] == grau
+        assert _minimas(*_par(quedas=[(795, pct)]))["meses"][-1]["acao"]["grau"] == grau
     # com queda de 4 no mês, vale o menor fechamento só entre os dias de queda de 4, mesmo com outro dia mais baixo
     m = _minimas(*_par(quedas=[(790, -5.0), (793, -3.0)]))["meses"][-1]["acao"]
-    assert m["queda"] == 4 and m["valor"] == 95.0
+    assert m["grau"] == 4 and m["valor"] == 95.0
 
 
 def test_fecha_so_com_acao_e_indice_abaixo_da_media():
     h, i = _par(quedas=[(795, -5.0)])
     i.iloc[797:] *= 0.98
     m = _minimas(h, i)
-    assert m["fecha"] and m["meses"][-1]["indice"] == {"dia": h.index[797].strftime("%d/%m"), "valor": 980.0, "queda": 1.0, "i": m["meses"][-1]["indice"]["i"]}
+    assert m["fecha"] and m["meses"][-1]["indice"] == {"dia": h.index[797].strftime("%d/%m"), "valor": 980.0, "grau": 1.0, "i": m["meses"][-1]["indice"]["i"]}
     assert round(m["serie"]["indice"][m["meses"][-1]["indice"]["i"]], 1) == m["indice"]["dist"]                 # o ponto do gráfico é o do dia
     h.iloc[799, 0] = 200.0                                                # o pregão de hoje, aberto, não muda nada
     assert _minimas(h, i, lambda dia: dia < h.index[-1].date())["acao"]["hoje"] == 95.0
@@ -173,5 +173,23 @@ def test_menos_de_12_meses_nao_tem_media():
 
 def test_quadro_das_minimas_na_tela():
     js = js_da_tela("detalhe")
-    assert "${minimasTabela()}" in js and "if (abaMin) { cx.innerHTML = minimasGrafico(); return; }" in js and "Média das mínimas de 12 meses" in js
+    assert "${extremosTabela(alta)}" in js and "cx.innerHTML = extremosGrafico(abaExtra === 'alta'); return;" in js
     assert "Tarjas: ${" not in js
+
+
+def test_maximas_sao_o_espelho_das_minimas():
+    h, i = _par(quedas=[(790, 5.0), (793, 3.0), (796, -10.0)])
+    i.iloc[797:] *= 1.02
+    m = blocos_do_indice(h, i, FECHADO)["maximas"]
+    ult = m["meses"][-1]
+    assert ult["acao"]["grau"] == 4 and ult["acao"]["valor"] == 105.0          # só os dias de alta de 4, mesmo com outro dia mais alto
+    assert ult["indice"]["grau"] == 1.0 and ult["indice"]["valor"] == 1020.0
+    assert len(m["meses"]) == 12 and m["meses"][0]["acao"]["grau"] is None and "fecha" not in m
+    assert m["acao"]["media"] == round((100 * 11 + 105) / 12, 4)
+
+
+def test_uma_janela_so_e_ordem_das_abas():
+    """Pedidos do usuário (24/12/2026): o bloco de 1% virou uma linha no de 4%; Mín. antes do 10D e Alta depois da Máx."""
+    js = js_da_tela("detalhe")
+    assert "gqindice" not in js and "listaDias" not in js and "ou mais (${I.dias}" in js
+    assert js.index('data-e="min"') < js.index("${ESCALAS.map(([k, r])") < js.index('data-e="alta"')

@@ -91,34 +91,33 @@ def queda_do_topo(hist: pd.DataFrame, ind_hist) -> dict | None:
     return {"ate": f"{d.index[-1]:%d/%m/%Y}", "hoje": hoje}
 
 
-def _minima(mes: pd.DataFrame, preco: str, queda: str, degraus: tuple) -> dict:
-    """Menor fechamento do mês entre os dias de queda do primeiro degrau que existir; sem nenhum, o menor fechamento do mês."""
+def _extremo(mes: pd.DataFrame, dias: pd.Index, preco: str, var: str, degraus: tuple, alta: bool) -> dict:
+    """Menor (ou, na `alta`, maior) fechamento do mês entre os dias do primeiro degrau que existir; sem nenhum, o do mês inteiro."""
     for grau in degraus:
-        marcados = mes[mes[queda] <= -grau]
+        marcados = mes[mes[var] >= grau] if alta else mes[mes[var] <= -grau]
         if len(marcados):
             break
     else:
         grau, marcados = None, mes
-    dia = marcados[preco].idxmin()
-    return {"dia": f"{dia:%d/%m}", "valor": _n(marcados[preco][dia], 4), "queda": grau, "i": int(mes.attrs["d"].get_loc(dia))}
+    dia = marcados[preco].idxmax() if alta else marcados[preco].idxmin()
+    return {"dia": f"{dia:%d/%m}", "valor": _n(marcados[preco][dia], 4), "grau": grau, "i": int(dias.get_loc(dia))}
 
 
-def media_das_minimas(d: pd.DataFrame) -> dict | None:
-    """Regra do usuário (24/12/2026): a mínima de cada um dos 12 últimos meses, da ação (dias 4 pontos piores que o índice) e do índice
-    (dias de queda de 1%), e a média das 12. "fecha": ação E índice abaixo da própria média no último pregão fechado."""
+def media_dos_extremos(d: pd.DataFrame, alta: bool) -> dict | None:
+    """Regra do usuário (24/12/2026): a mínima (na `alta`, a máxima) de cada um dos 12 últimos meses, da ação (dias 4 pontos piores ou
+    melhores que o índice) e do índice (dias de queda ou alta de 1%), e a média das 12. "fecha", só nas mínimas: ação E índice abaixo da
+    própria média no último pregão fechado."""
     grupos = [(p, g) for p, g in d.groupby(d.index.to_period("M"))]
     if len(grupos) < MESES:
         return None
-    meses = []
-    for p, g in grupos:
-        g.attrs["d"] = d.index
-        meses.append({"mes": f"{NOME_MES[p.month - 1]}/{p.year % 100}", "acao": _minima(g, "c", "dif", DEGRAUS), "indice": _minima(g, "ci", "pi", (LIMITE_INDICE,))})
+    meses = [{"mes": f"{NOME_MES[p.month - 1]}/{p.year % 100}", "acao": _extremo(g, d.index, "c", "dif", DEGRAUS, alta),
+              "indice": _extremo(g, d.index, "ci", "pi", (LIMITE_INDICE,), alta)} for p, g in grupos]
     r = {"data": f"{d.index[-1]:%d/%m}", "meses": meses, "serie": {}}
     for lado, col in (("acao", "c"), ("indice", "ci")):
         media, hoje = sum(m[lado]["valor"] for m in meses) / MESES, d[col].iloc[-1]
         r[lado] = {"media": _n(media, 4), "hoje": _n(hoje, 4), "dist": _n((hoje / media - 1) * 100, 1), "abaixo": bool(hoje < media)}
         r["serie"][lado] = [_n((x / media - 1) * 100, 2) for x in d[col]]
-    return {**r, "fecha": r["acao"]["abaixo"] and r["indice"]["abaixo"]}
+    return r if alta else {**r, "fecha": r["acao"]["abaixo"] and r["indice"]["abaixo"]}
 
 
 def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
@@ -129,4 +128,4 @@ def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
     d, info = base
     blocos = {nome: {**info, "limite": limite, "queda": conta(d, False), "alta": conta(d, True)}
               for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
-    return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": media_das_minimas(d)}
+    return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": media_dos_extremos(d, False), "maximas": media_dos_extremos(d, True)}
