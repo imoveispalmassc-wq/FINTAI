@@ -27,14 +27,7 @@ from utils import fixos_cvm as fx
 
 ARQ = Path(__file__).parent / "trimestre_br.json"
 RE_CONTROLADORA = re.compile(r"atribu[ií]do a(?:os)? s[óo]cios da empresa controladora")
-# ticker -> (CNPJ, começo do nome no ITR). No FCA de 2026 estas empresas não trazem o código de negociação: a CSN pôs "4030", o BTG
-# "000000", a Marfrig (hoje MBRF3) "ADR", a Klabin só a unit, e a Aura (BDR) e a Raízen (RAIZ55) não listam o ticker.
-EMPRESAS_SEM_CODIGO = {
-    "AURA33": ("07857093000114", "AURA MINERALS"), "BPAC3": ("30306294000145", "BCO BTG PACTUAL"),
-    "BPAC11": ("30306294000145", "BCO BTG PACTUAL"), "CSNA3": ("33042730000104", "CIA SIDERURGICA NACIONAL"),
-    "KLBN3": ("89637490000145", "KLABIN"), "KLBN4": ("89637490000145", "KLABIN"),
-    "JBSS32": ("49115815000105", "JBS N.V."), "MBRF3": ("03853896000140", "MARFRIG"), "RAIZ55": ("33453598000123", "RAÍZEN S.A."),
-}
+EMPRESAS_SEM_CODIGO = fx.EMPRESAS_SEM_CODIGO
 CODIGOS_NOVOS = ("EMBJ3", "ISAE4", "KLBN3", "MBRF3")     # códigos atuais de EMBR3, TRPL4 e MRFG3 (não negociam mais) e a ON da Klabin
 RE_CONSOLIDADO = re.compile(r"lucro/preju[ií]zo consolidado do per[ií]odo")
 RE_MINORIA = re.compile(r"atribu[ií]do a s[óo]cios n[ãa]o controladores")

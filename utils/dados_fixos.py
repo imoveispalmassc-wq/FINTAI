@@ -740,7 +740,8 @@ def calcular_indicadores(fixos: dict, cotacao: float, *, cotacoes_trimestrais: l
     acoes, lucro, dividendo = fixos.get("acoes_total"), fixos.get("lucro_12m"), fixos.get("dividendo_12m")
     patrimonio = fixos.get("patrimonio_liquido")
     fator_adr = fixos.get("fator_adr") or 1
-    lpa = lucro / acoes if acoes and lucro is not None else None
+    # unit em que a PN recebe mais que a ON (SAPR11): fator gravado por utils/fixos_cvm.py; nas demais, 1
+    lpa = lucro / acoes * (fixos.get("lucro_por_papel_fator") or 1) if acoes and lucro is not None else None
     pl = cotacao / lpa if lpa and cotacao else None
     dy = dividendo / cotacao if dividendo is not None and cotacao else None
     pl_medio = pl_medio_12m_fixo(fixos, cotacoes_trimestrais)

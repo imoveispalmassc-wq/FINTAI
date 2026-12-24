@@ -43,5 +43,6 @@ def test_ebitda_negativo_nao_vira_multiplo():
 
 def test_cartoes_na_tela():
     js = js_da_tela("detalhe_fundo")
-    for rotulo in ("Valor patrimonial por ação", "Margem líquida", "Dívida líquida ÷ EBITDA"):
+    assert "c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`" in js
+    for rotulo in ("Margem líquida", "Dívida líquida ÷ EBITDA"):
         assert f"c('{rotulo}'" in js

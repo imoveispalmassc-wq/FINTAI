@@ -179,3 +179,64 @@ def test_dy_continua_sobre_o_pago_so_para_o_registro_das_tabelas():
     assert dados_fixos_tela({"status": "ok", "ticker": "AAAA3", **outro}, 10.0)["dividendoForaDaFonte"] is False
     for tela in ("detalhe", "detalhe_fundo"):
         assert "!d.dadosFixos.dividendoForaDaFonte" in js_da_tela(tela)
+
+
+# ------------------------------------------------------------ 9 ações que ficavam no Yahoo (24/12/2026)
+@pytest.mark.parametrize("texto,esperado", [
+    ("1 ação ordinária e 4 ações preferenciais", (1, 4)), ("1 ON E 2 PN", (1, 2)), ("1 ON e 4 PN", (1, 4)), ("1 KLBN3 + 4 KLBN4", (1, 4)),
+    ("", None), ("unit", None), ("1 ON", None),
+])
+def test_composicao_da_unit_do_cadastro_da_cvm(texto, esperado):
+    assert fx.composicao_da_unit(texto) == esperado
+
+
+def _unit(pn, **muda):
+    ini, fim = "2026-01-01", FINS[4]
+    return _emp(classes={fim: (1, (0.2e9, 0.8e9))}, lpa_classe={(ini, fim, "ON"): (1, 0.36), (ini, fim, "PN"): (1, pn)}, **muda)
+
+
+def test_unit_fica_na_base_da_cotacao():
+    r = fx.montar("AAAA11", _unit(0.36), HOJE, yahoo=SEM_SPLIT, unit=(1, 4))
+    assert (r["acoes_total"], r["acoes_emitidas"], r["acoes_por_unit"], r["lucro_por_papel_fator"]) == (0.2e9, 1e9, 5, 1.0)
+    assert r["lucro_12m"] == 460e6 and r["unit"] == "AAAA11 é uma unit: 1 ON + 4 PN"
+    assert df.calcular_indicadores(r, 23.0)["pl"] == pytest.approx(10.0)          # 460 mi ÷ 200 mi de units = 2,30
+
+
+def test_unit_com_pn_que_recebe_10_por_cento_a_mais():
+    """SAPR11: lucro da unit = 1 ON + 4 PN, e não 5 vezes a média das ações."""
+    r = fx.montar("AAAA11", _unit(0.396), HOJE, yahoo=SEM_SPLIT, unit=(1, 4))
+    on = 460e6 / (0.2e9 + 1.1 * 0.8e9)
+    lucro_unit = df.calcular_indicadores(r, 10.0)["lpa"]
+    assert lucro_unit == pytest.approx(on * (1 + 4 * 1.1), rel=1e-5) and "10% a mais" in r["unit"]
+    from tela.dados import lucro_12m_cvm
+    import pandas as pd
+    assert lucro_12m_cvm(r, pd.DataFrame(), HOJE)["lpa_12m"] == pytest.approx(lucro_unit, abs=1e-4)      # a tela e os Indicadores: um LPA só
+
+
+def test_unit_sem_prova_nao_grava():
+    with pytest.raises(fx.Fora, match="proporção"):
+        fx.montar("AAAA11", _unit(0.72), HOJE, yahoo=SEM_SPLIT, unit=(1, 4))
+    with pytest.raises(fx.Fora, match="ON e PN"):
+        fx.montar("AAAA11", {**_unit(0.36), "classes": {}}, HOJE, yahoo=SEM_SPLIT, unit=(1, 4))
+    with pytest.raises(fx.Fora, match="escala"):                                  # nas units o Yahoo conta units, não ações
+        fx.montar("AAAA11", {**_unit(0.36), "lpa": {}}, HOJE, yahoo=SEM_SPLIT, unit=(1, 4))
+
+
+def test_operacao_encerrada_antes_dos_4_trimestres_nao_barra():
+    """CPLE3: 18,9 mi no 3T25, repetidos no ano; o 4º tri dá zero por diferença."""
+    e = _emp()
+    e["dre"]["con"].update({("desc", "2025-01-01", FINS[0]): (1, 18.9e6), ("desc", "2025-01-01", FINS[1]): (1, 18.9e6)})
+    assert fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)["lucro_12m"] == 460e6
+    e["dre"]["con"][("desc", "2025-01-01", FINS[1])] = (1, 30e6)                   # o 4º tri tem valor: continua fora
+    with pytest.raises(fx.Fora, match="descontinuadas"):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)
+
+
+def test_periodo_que_falta_no_consolidado_vem_do_individual_so_se_forem_iguais():
+    """TIMS3: o consolidado não traz 2025; ENEV3: consolidado e individual têm lucros diferentes."""
+    e = _emp()
+    del e["dre"]["con"][("lucro", "2025-01-01", "2025-09-30")]
+    assert fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)["lucro_12m"] == 460e6
+    e["dre"]["ind"][("lucro", "2026-07-01", "2026-09-30")] = (1, 150e6)
+    with pytest.raises(fx.Fora, match="4 trimestres"):
+        fx.montar("AAAA3", e, HOJE, yahoo=SEM_SPLIT)

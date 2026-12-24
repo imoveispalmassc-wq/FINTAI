@@ -117,8 +117,8 @@ def lucro_12m_cvm(fixos: dict | None, hist, hoje) -> dict | None:
     if "Stock Splits" in hist and any(v > 0 and v != 1 and i.date() > fim for i, v in hist["Stock Splits"].items()):
         return None
     tri = f.get("trimestres") or []
-    return {"status": "ok", "base": "contábil", "origem": ORIGEM, "lucro_12m": f["lucro_12m"], "acoes": f["acoes_total"],
-            "lpa_12m": round(f["lucro_12m"] / f["acoes_total"], 4), "trimestres": tri, "data": tri[-1].get("data") if tri else None,
+    return {"status": "ok", "base": "contábil", "origem": ORIGEM, "lucro_12m": f["lucro_12m"], "acoes": f["acoes_total"], "lucroPorPapelFator": f.get("lucro_por_papel_fator"),
+            "lpa_12m": round(f["lucro_12m"] / f["acoes_total"] * (f.get("lucro_por_papel_fator") or 1), 4), "trimestres": tri, "data": tri[-1].get("data") if tri else None,
             "fonte": "CVM, lucro de 12 meses ÷ ações totais (ITR/DFP)", "fonte_acoes": "CVM, total emitido (ITR)"}
 
 
@@ -385,6 +385,7 @@ def dados_fixos_tela(fixos: dict | None, cotacao: float | None, moeda_cotacao: s
     base = {
         "status": "ok", "ticker": fixos.get("ticker") or "",
         "acoesTotal": _n(fixos.get("acoes_total"), 0), "tipoAcao": fixos.get("tipo_acao") or "",
+        "unit": fixos.get("unit"), "acoesEmitidas": _n(fixos.get("acoes_emitidas"), 0), "acoesPorUnit": fixos.get("acoes_por_unit"),
         "fatorAdr": _n(fixos.get("fator_adr"), 2), "moedaResultado": fixos.get("moeda_resultado") or "",
         "fonteOficial": fixos.get("fonte_oficial") or "", "dataUltimoBalanco": fixos.get("data_ultimo_balanco") or "",
         "lucro12m": _n(fixos.get("lucro_12m"), 2), "dividendo12m": _n(fixos.get("dividendo_12m"), 4),

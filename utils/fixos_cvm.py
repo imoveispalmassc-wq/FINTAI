@@ -12,7 +12,11 @@ Regras (na dúvida não grava, e o motivo vai para o relatório):
 - patrimônio = total − participação de não controladores, conferido com o do balanço individual;
 - ações = total emitido. A CVM recebe esse número ora em unidades, ora em milhares: a escala é conferida pelo lucro
   por ação do próprio ITR; empresa que não preenche o LPA, pela ordem de grandeza do Yahoo (só confere, não grava);
-- fora: banco (convenção própria, CLAUDE.md 5.4), unit e BDR (1 papel ≠ 1 ação), operação descontinuada (2.4),
+- linha da controladora que falta em parte dos balanços (TIMS3) também vale o individual, se os dois são iguais nos demais períodos;
+- unit: a composição (1 ON + 4 PN...) vem do cadastro FCA. Ações e lucro ficam por UNIT, a mesma base da cotação; se a PN recebe mais
+  que a ON (SAPR11, 10%), o lucro por unit usa a proporção que a própria empresa informa no lucro por ação;
+- operação descontinuada (2.4): fora só se algum dos 4 trimestres tiver valor (CPLE3: encerrada no 3T25, os 4 seguintes são zero);
+- fora: banco (convenção própria, CLAUDE.md 5.4), BDR (1 papel ≠ 1 ação),
   desdobramento depois do balanço e ticker já preenchido por outra via. Só regrava o que ele mesmo gravou (`origem`);
 - ticker de `contabil_br.json`: lucro tem que bater (0,5%) e o número de ações é o de lá (3.9).
 - dividendo por ação não existe nessas tabelas: fica vazio com o motivo, nunca estimado.
@@ -37,6 +41,14 @@ BASE = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC"
 RAIZ = Path(__file__).parent
 ORIGEM = "cvm_tabelas"
 IDADE_MAX = 230                 # dias entre o fim do último trimestre e hoje; mais velho = empresa parada
+# ticker -> (CNPJ, começo do nome no ITR). No FCA de 2026 estas empresas não trazem o código de negociação: a CSN pôs "4030", o BTG
+# "000000", a Marfrig (hoje MBRF3) "ADR", a Klabin só a unit, e a Aura (BDR) e a Raízen (RAIZ55) não listam o ticker.
+EMPRESAS_SEM_CODIGO = {
+    "AURA33": ("07857093000114", "AURA MINERALS"), "BPAC3": ("30306294000145", "BCO BTG PACTUAL"),
+    "BPAC11": ("30306294000145", "BCO BTG PACTUAL"), "CSNA3": ("33042730000104", "CIA SIDERURGICA NACIONAL"),
+    "KLBN3": ("89637490000145", "KLABIN"), "KLBN4": ("89637490000145", "KLABIN"),
+    "JBSS32": ("49115815000105", "JBS N.V."), "MBRF3": ("03853896000140", "MARFRIG"), "RAIZ55": ("33453598000123", "RAÍZEN S.A."),
+}
 MOTIVO_DIV = "dividendo por ação não consta das tabelas ITR/DFP da CVM"
 
 
@@ -84,6 +96,32 @@ def cnpj_por_ticker(hoje: dt.date, *, baixar=_baixar) -> dict[str, str]:
                 cod = (r.get("Codigo_Negociacao") or "").strip().upper()
                 if cod:
                     saida.setdefault(cod, _so_digitos(r.get("CNPJ_Companhia") or r.get("CNPJ_CIA")))
+    return {**saida, **{t: cnpj for t, (cnpj, _) in EMPRESAS_SEM_CODIGO.items()}}
+
+
+def composicao_da_unit(texto: str) -> tuple[int, int] | None:
+    """(ON, PN) de uma unit, do texto do FCA: "1 ação ordinária e 4 ações preferenciais", "1 ON E 2 PN", "1 KLBN3 + 4 KLBN4"."""
+    on = pn = 0
+    for n, tipo in re.findall(r"(\d+)\s+(?:a[çc](?:[ãa]o|[õo]es)\s+)?(ordin[áa]ri\w+|preferencia\w+|ON\b|PN[A-Z]?\b|[A-Z]{4}\d\b)", texto or "", re.I):
+        if tipo.lower().startswith("ord") or tipo.upper() == "ON" or tipo.endswith("3"):
+            on += int(n)
+        else:
+            pn += int(n)
+    return (on, pn) if on + pn >= 2 else None
+
+
+def units(hoje: dt.date, *, baixar=_baixar) -> dict[str, tuple[int, int]]:
+    """Código da unit -> (ON, PN), pelo cadastro FCA mais recente. Composição que não dá para ler fica de fora."""
+    saida: dict[str, tuple[int, int]] = {}
+    for ano in (hoje.year, hoje.year - 1):
+        bruto = baixar(f"{BASE}/FCA/DADOS/fca_cia_aberta_{ano}.zip")
+        if not bruto:
+            continue
+        with zipfile.ZipFile(io.BytesIO(bruto)) as z:
+            for r in _csv(z, f"valor_mobiliario_{ano}.csv"):
+                cod, comp = (r.get("Codigo_Negociacao") or "").strip().upper(), composicao_da_unit(r.get("Composicao_BDR_Unit") or "")
+                if cod.endswith("11") and comp:
+                    saida.setdefault(cod, comp)
     return saida
 
 
@@ -92,7 +130,7 @@ def _valor(r: dict) -> float:
 
 
 def _nova() -> dict:
-    return {"dre": {"con": {}, "ind": {}}, "pl": {"con": {}, "ind": {}}, "lpa": {}, "acoes": {}, "links": {}, "banco": False}
+    return {"dre": {"con": {}, "ind": {}}, "pl": {"con": {}, "ind": {}}, "lpa": {}, "lpa_classe": {}, "acoes": {}, "classes": {}, "links": {}, "banco": False}
 
 
 def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=_baixar) -> dict[str, dict]:
@@ -117,6 +155,8 @@ def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=_baixar) -> dict[str, 
                 for r in filter(meu, _csv(z, f"_composicao_capital_{ano}.csv")):
                     guarda(emp[_so_digitos(r["CNPJ_CIA"])]["acoes"], r["DT_REFER"], int(r["VERSAO"]),
                            float(r["QT_ACAO_TOTAL_CAP_INTEGR"] or 0))
+                    guarda(emp[_so_digitos(r["CNPJ_CIA"])]["classes"], r["DT_REFER"], int(r["VERSAO"]),
+                           (float(r.get("QT_ACAO_ORDIN_CAP_INTEGR") or 0), float(r.get("QT_ACAO_PREF_CAP_INTEGR") or 0)))
                 for base in ("con", "ind"):
                     for r in filter(meu, _csv(z, f"_DRE_{base}_{ano}.csv")):
                         if not r["ORDEM_EXERC"].upper().endswith("LTIMO") or "PEN" in r["ORDEM_EXERC"].upper():
@@ -133,6 +173,7 @@ def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=_baixar) -> dict[str, 
                             guarda(e["dre"][base], ("lucro", *per), v, _valor(r))
                         elif conta.startswith("3.99.01") and float(r["VL_CONTA"]):
                             guarda(e["lpa"], (*per, conta), v, float(r["VL_CONTA"]))       # LPA não tem escala
+                            guarda(e["lpa_classe"], (*per, r["DS_CONTA"].strip().upper()), v, float(r["VL_CONTA"]))
                     for r in filter(meu, _csv(z, f"_BPP_{base}_{ano}.csv")):
                         if "PEN" in r["ORDEM_EXERC"].upper():
                             continue
@@ -159,6 +200,40 @@ def escala_das_acoes(informado: float, lucro: float, lpas: list[float], acoes_ya
             if 0.25 <= informado * fator / acoes_yahoo <= 4:
                 return informado * fator, "ordem de grandeza conferida (o ITR não traz lucro por ação)"
     raise Fora("sem lucro por ação no ITR nem outra prova da escala das ações")
+
+
+def _completar_com_individual(con: dict, ind: dict) -> dict:
+    """Lucro consolidado zerado ou ausente num período: vale o do balanço individual (é o da controladora). Período que nem existe no
+    consolidado só entra se os dois balanços forem iguais em todos os outros (TIMS3); na ENEV3, por exemplo, não são."""
+    dre = {k: (ind.get(k) if k[0] == "lucro" and not v else v) for k, v in con.items()}
+    comuns = [(v, ind[k]) for k, v in con.items() if k[0] == "lucro" and v and ind.get(k)]
+    if comuns and all(abs(a - b) <= 0.005 * abs(b) for a, b in comuns):
+        dre.update({k: v for k, v in ind.items() if k[0] == "lucro" and v and k not in dre})
+    return dre
+
+
+def _tem_descontinuada(dre: dict, quatro: list[dict]) -> bool:
+    """Algum dos 4 trimestres tem resultado de operação descontinuada? Período sem a linha = zero; o 4º tri sai por diferença."""
+    fatos = [{"start": k[1], "end": k[2], "val": dre.get(("desc", *k[1:])) or 0.0} for k in dre if k[0] == "lucro"]
+    por_fim = {q["end"]: q["val"] for q in ultimos_4_consecutivos(trimestres_de_fatos(fatos)) or []}
+    return any(por_fim.get(q["end"]) != 0 for q in quatro)
+
+
+def _por_unit(ticker: str, e: dict, fim: str, unit: tuple[int, int], acoes: float) -> dict:
+    """Campos por unit: `acoes_total` = ações emitidas ÷ ações por unit, e `lucro_por_papel_fator` se a PN recebe mais que a ON."""
+    on, pn = unit
+    q_on, q_pn = (e["classes"].get(fim) or (0, (0.0, 0.0)))[1]
+    if not q_on or not q_pn or abs((q_on + q_pn) / e["acoes"][fim][1] - 1) > 0.001:
+        raise Fora("unit: o ITR não separa as ações ON e PN")
+    razoes = [v[1] / o for (ini, f, classe), v in e["lpa_classe"].items() if classe.startswith("PN") and (o := (e["lpa_classe"].get((ini, f, "ON")) or (0, 0))[1])]
+    razao = sorted(razoes)[len(razoes) // 2] if razoes else 1.0
+    razao = 1.0 if abs(razao - 1) <= 0.01 else 1.1 if abs(razao - 1.1) <= 0.01 else None      # Lei das S.A., art. 17: igual ou 10% a mais
+    if razao is None:
+        raise Fora("unit: lucro por ação da PN e da ON em proporção que não dá para explicar")
+    fator = (on + razao * pn) / (on + pn) * (q_on + q_pn) / (q_on + razao * q_pn)
+    texto = f"{ticker} é uma unit: {on} ON + {pn} PN" + (" (a PN recebe 10% a mais que a ON)" if razao > 1 else "")
+    return {"acoes_total": acoes / (on + pn), "acoes_emitidas": acoes, "acoes_por_unit": on + pn, "tipo_acao": "Units", "unit": texto,
+            "lucro_por_papel_fator": round(fator, 6)}
 
 
 def _conferir_acumulado(dre: dict, quatro: list[dict]) -> None:
@@ -189,7 +264,8 @@ def _patrimonio(pl: dict, base: str, fim: str) -> float | None:
     return valor
 
 
-def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict | None = None) -> dict:
+def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict | None = None,
+           unit: tuple[int, int] | None = None) -> dict:
     """Entrada de dados_fixos.json. `yahoo` = {"acoes", "desdobramentos": [datas]} (só conferência) ou {} se falhou."""
     if e["banco"]:
         raise Fora("banco: convenção própria, preenchido por outra via")
@@ -197,7 +273,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
     dre = {k: v[1] for k, v in e["dre"][base].items()}
     if base == "con":
         individual = {k: v[1] for k, v in e["dre"]["ind"].items()}
-        dre = {k: (individual.get(k) if k[0] == "lucro" and not v else v) for k, v in dre.items()}
+        dre = _completar_com_individual(dre, individual)
     dre = {k: v for k, v in dre.items() if k[0] == "desc" or v}
     fatos = [{"start": k[1], "end": k[2], "val": v} for k, v in dre.items() if k[0] == "lucro"]
     quatro = ultimos_4_consecutivos(trimestres_de_fatos(fatos))
@@ -206,7 +282,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
     fim = quatro[-1]["end"]
     if (hoje - dt.date.fromisoformat(fim)).days > IDADE_MAX:
         raise Fora(f"último balanço na CVM é de {fim}")
-    if any(k[0] == "desc" and v and k[2] >= quatro[0]["end"] for k, v in dre.items()):
+    if _tem_descontinuada(dre, quatro):
         raise Fora("tem operações descontinuadas nos 4 trimestres")
     _conferir_acumulado(dre, quatro)
     patrimonio = {q["end"]: v for q in quatro if (v := _patrimonio(e["pl"], base, q["end"])) is not None}
@@ -232,7 +308,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
         # o período mais longo que termina no último balanço (3, 6, 9 ou 12 meses) e o LPA do mesmo período
         ini = min(k[1] for k in dre if k[0] == "lucro" and k[2] == fim)
         lpas = [v[1] for k, v in e["lpa"].items() if k[:2] == (ini, fim)]
-        acoes, prova = escala_das_acoes(e["acoes"].get(fim, (0, 0.0))[1], dre[("lucro", ini, fim)], lpas, yahoo.get("acoes"))
+        acoes, prova = escala_das_acoes(e["acoes"].get(fim, (0, 0.0))[1], dre[("lucro", ini, fim)], lpas, None if unit else yahoo.get("acoes"))
 
     br = lambda iso: f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"                       # noqa: E731
     tri = lambda iso: f"{(int(iso[5:7]) + 2) // 3}T{iso[2:4]}"                 # noqa: E731
@@ -246,6 +322,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
         "trimestres": [{"tri": tri(q["end"]), "fim": br(q["end"]), "lucro": q["val"], "data": br(e["links"][q["end"]][1][1]),
                         "url": e["links"][q["end"]][1][0]} for q in quatro],
         "source_date": e["links"][fim][1][1], "last_updated": hoje.isoformat(), "updated_by": "utils/fixos_cvm.py",
+        **(_por_unit(ticker, e, fim, unit, acoes) if unit else {}),
     }
 
 
@@ -281,11 +358,12 @@ def atualizar(tickers: list[str], hoje: dt.date, tabela: dict, *, baixar=_baixar
     usd = usd if usd is not None else df._ler_usd()
     fora: dict[str, str] = {}
     fila = []
+    composicao = units(hoje, baixar=baixar)
     for t in tickers:
         if t in tabela and tabela[t].get("origem") != ORIGEM:
             continue                                                       # já preenchido por outra via: não é falha
-        if t in usd or re.search(r"\d\d$", t):
-            fora[t] = "unit, BDR ou fundo: 1 papel não é 1 ação"
+        if t in usd or (re.search(r"\d\d$", t) and t not in composicao):
+            fora[t] = "BDR, fundo ou unit sem composição na CVM: 1 papel não é 1 ação"
         else:
             fila.append(t)
     cnpjs = cnpj_por_ticker(hoje, baixar=baixar)
@@ -300,7 +378,7 @@ def atualizar(tickers: list[str], hoje: dt.date, tabela: dict, *, baixar=_baixar
         c = contabeis.get(t)
         c = c if c and c.get("status") == "ok" and c.get("lucro_12m") and c.get("acoes") else None
         try:
-            reg = montar(t, emp[cnpjs[t]], hoje, yahoo=conf[t], contabil=c)
+            reg = montar(t, emp[cnpjs[t]], hoje, yahoo=conf[t], contabil=c, unit=composicao.get(t))
         except Fora as e:
             fora[t] = str(e)
             continue

@@ -396,6 +396,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `Dívida líquida ÷ EBITDA` = a mesma conta do alerta de risco (`utils/balanco_cvm.py`, `indicadores_12m`).
 - Margem e dívida (23/12/2026) só para quem está em `balanco_cvm.json` (tickers liberados pelo usuário, 1 por vez). VPA para
   todos com patrimônio e ações oficiais na moeda da cotação. Sem dado, o card some.
+- Unit (24/12/2026, `utils/fixos_cvm.py`): composição lida do cadastro FCA da CVM; ações, LPA e VPA ficam por UNIT, a base da cotação (a tela
+  mostra o total de ações e a divisão). PN que recebe 10% a mais que a ON (SAPR11): `lucro_por_papel_fator`. BDR segue fora.
 - Dividendo: "Pago" (Yahoo, 365 dias) e "Declarado" (CVM, 4 trimestres) são conceitos diferentes
   e aparecem juntos, explicados, nunca como se fossem a mesma conta.
 - Tudo aparece num card só, "Indicadores". Não existe mais o bloco "Dados fixos".

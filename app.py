@@ -926,7 +926,7 @@ def _pontos_trimestres_ttm(dados: dict) -> dict | None:
             lucro = t.get("lucro")
             if lucro is None or not acoes:
                 continue
-            lpa = lucro / acoes
+            lpa = lucro / acoes * (sec.get("lucroPorPapelFator") or 1)      # unit em que a PN recebe mais (SAPR11)
         try:
             dia, mes, ano = fim.split("/")
             trimestre = (int(mes) - 1) // 3 + 1
