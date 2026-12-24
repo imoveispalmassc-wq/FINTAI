@@ -1,0 +1,47 @@
+name: Teste do funil no passado
+
+# Só leitura, só no botão "Run workflow": refaz as três etapas do Estudo em cada pregão dos últimos 10 anos (ações dos EUA), com os balanços
+# que já tinham sido entregues à SEC naquele dia, e mostra o que veio depois. Não grava nada no repositório: o resultado fica no resumo da rodada.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: teste-do-funil
+  cancel-in-progress: true
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setor e bolsa de cada ação (biblioteca de fechamentos)
+        uses: actions/checkout@v4
+        with:
+          ref: dados-fechamentos
+          path: dados
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Dependências
+        run: pip install -r requirements.txt -r requirements-guidance.txt
+
+      - name: Testar
+        env:
+          SEC_CONTACT_EMAIL: ${{ secrets.SEC_CONTACT_EMAIL }}
+        run: python tools/teste_do_funil.py --saida resultado --cadastro dados/fechamentos
+
+      - name: Resumo
+        run: cat resultado/resumo.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teste-do-funil
+          path: resultado

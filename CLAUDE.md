@@ -42,6 +42,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/lucro_do_comunicado.py` | LPA do trimestre lido no comunicado (8-K), provado pela coluna do ano anterior |
+| `tools/teste_do_funil.py` | Teste do funil do Estudo nos últimos 10 anos (EUA), só com balanço já entregue no dia; roda só no botão (`teste-do-funil.yml`) |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |

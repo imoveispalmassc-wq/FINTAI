@@ -1,0 +1,97 @@
+"""Teste do funil no passado (tools/teste_do_funil.py): mesmas regras da tela e nada que ainda não se sabia no dia."""
+import numpy as np
+import pandas as pd
+import pytest
+
+import calculos
+from tela import quedas_indice as qi
+from tools import teste_do_funil as tf
+
+
+@pytest.fixture(scope="module")
+def serie():
+    r = np.random.default_rng(7)
+    dias = pd.bdate_range("2022-01-03", "2026-06-30")
+    dias = dias[r.random(len(dias)) > .03]                       # feriados
+    ind = pd.Series(1000 * np.exp(np.cumsum(r.normal(0, .012, len(dias)))), dias)
+    acao = pd.Series(50 * np.exp(np.cumsum(r.normal(-.0006, .035, len(dias)))), dias)
+    prov = pd.Series(np.where(r.random(len(dias)) > .99, .5, 0.0), dias)
+    return acao, prov, ind
+
+
+def test_quantitativo_igual_ao_da_tela(serie):
+    c, prov, ind = serie
+    meu, vistos = tf.quantitativo(c, prov, ind), set()
+    for k in [*range(260, len(c), 23), *np.flatnonzero(meu)[:25]]:
+        h = pd.DataFrame({"Close": c, "Dividends": prov}).iloc[:k + 1]
+        d, _ = qi._pregoes(h, pd.DataFrame({"Close": ind.iloc[:k + 1]}), lambda _d: True)
+        r = qi.media_dos_extremos(d, False)
+        if r:
+            vistos.add(r["fecha"])
+            assert bool(meu.iloc[k]) == r["fecha"], c.index[k]
+    assert vistos == {True, False}
+
+
+def test_conservador_igual_ao_da_tela(serie):
+    c, _, _ = serie
+    meu, vistos = tf.conservador(c), set()
+    for k in [*range(280, len(c), 11), *np.flatnonzero(meu)[:25]]:
+        ano = c.iloc[:k + 1]
+        semanal = ano.resample("W-FRI").last().dropna().tail(52)          # calculos.calcular
+        limite = calculos.teto_valuation_conservador(float(semanal.mean()), None, None)["ancora1a"] * .7
+        assert bool(meu.iloc[k]) == bool(c.iloc[k] <= limite), c.index[k]
+        vistos.add(bool(meu.iloc[k]))
+    assert vistos == {True, False}
+
+
+def _fatos(lpa_ultimo=1.5):
+    """Trimestres de 2018 a 2025, entregues 40 dias depois do fim; lucro e receita crescem sempre."""
+    lpa, rec = [], []
+    for ano in range(2018, 2026):
+        v = [round(1 + (ano - 2018) * .1 + q * .01, 2) for q in range(4)]
+        if ano == 2025:
+            v[2] = lpa_ultimo
+        for q, (ini, fim) in enumerate((("01-01", "03-31"), ("04-01", "06-30"), ("07-01", "09-30"))):
+            entregue = f"{ano}-{(q + 1) * 3 + 2:02d}-10"
+            lpa.append({"start": f"{ano}-{ini}", "end": f"{ano}-{fim}", "val": v[q], "form": "10-Q", "filed": entregue, "accn": "a"})
+            rec.append({**lpa[-1], "val": v[q] * 1e9})
+        lpa.append({"start": f"{ano}-01-01", "end": f"{ano}-09-30", "val": round(sum(v[:3]), 2), "form": "10-Q", "filed": f"{ano}-11-10", "accn": "a"})
+        rec.append({**lpa[-1], "val": sum(v[:3]) * 1e9})
+        if ano < 2025:
+            lpa.append({"start": f"{ano}-01-01", "end": f"{ano}-12-31", "val": round(sum(v), 2), "form": "10-K", "filed": f"{ano + 1}-02-10", "accn": "a"})
+            rec.append({**lpa[-1], "val": sum(v) * 1e9})
+    return {"facts": {"us-gaap": {"EarningsPerShareDiluted": {"units": {"USD/shares": lpa}}, "Revenues": {"units": {"USD": rec}}}}}
+
+
+def test_balanco_so_conta_no_pregao_seguinte_ao_da_entrega():
+    dias = pd.bdate_range("2025-10-01", "2025-12-31")
+    c, sem = pd.Series(30.0, dias), pd.Series([], pd.DatetimeIndex([]), dtype=float)
+    bom, ruim = tf.crescimento(c, sem, _fatos(2.5)), tf.crescimento(c, sem, _fatos(.5))
+    assert bom[:"2025-11-10"].tolist() == ruim[:"2025-11-10"].tolist()      # no dia da entrega ainda não se sabia
+    assert bom["2025-11-11"] is True and ruim["2025-11-11"] is False         # lucro do trimestre caiu em um ano
+
+
+def test_preco_volta_para_a_base_de_acoes_do_dia():
+    """Yahoo traz o preço já dividido pelo desdobramento; o LPA do dia estava na base antiga. PEG não pode mudar por isso."""
+    dias = pd.bdate_range("2025-10-01", "2025-10-31")
+    split = pd.Series([10.0], pd.DatetimeIndex(["2026-01-15"]))
+    sem = split[:0]
+    for preco in (30.0, 90.0):
+        assert tf.crescimento(pd.Series(preco, dias), sem, _fatos()).tolist() == tf.crescimento(pd.Series(preco / 10, dias), split, _fatos()).tolist()
+
+
+def test_dias_seguidos_sao_um_caso_e_a_compra_e_no_pregao_seguinte():
+    assert tf.casos(np.array([True] * 10 + [False] * 60 + [True] * 5)) == [0, 70]
+    c = pd.Series(np.arange(100.0, 130.0), pd.bdate_range("2025-01-01", periods=30))
+    d = tf.depois(c, pd.Series(100.0, c.index))
+    assert d["1 mês"].iloc[0] == pytest.approx((122 / 101 - 1) * 100) and d["1 mês x"].iloc[0] == d["1 mês"].iloc[0]
+
+
+def test_relatorio_neutro_com_os_limites():
+    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
+                      **{k: [1.0, 2.0] for h in tf.HORIZONTES for k in (h, h + " x")}})
+    grupos, todos = tf.comparar([q], True)
+    assert grupos["As três etapas"]["casos"] == 1 and grupos["Qualquer dia (comparação)"]["casos"] == 1      # dia sem lucro não entra na comparação
+    t = tf.texto(grupos, {"acoes": 1, "de": "a", "ate": "b", "falhas": ["Y"]})
+    assert "não é recomendação" in t and "Não lidas: Y" in t and "2022: 1" in t
+    assert not any(p in t.lower() for p in ("comprar", "vender", "oportunidade"))
