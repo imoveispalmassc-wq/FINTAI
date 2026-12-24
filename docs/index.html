@@ -99,9 +99,9 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .grafico .ia b { color: #3b6fd6; margin-right: 4px; }
 .aviso { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--borda); color: var(--suave); font-size: 12.5px; }
 .escalas { display: flex; align-items: center; gap: 2px; margin-top: 10px; }
-.escalas .e { flex: 1; padding: 7px 0; border-radius: 9px; color: var(--suave); font-size: 13px; font-weight: 500; text-align: center; }
+.escalas .e { flex: 1; min-height: 44px; padding: 7px 0; border-radius: 9px; color: var(--suave); font-size: 13px; font-weight: 500; text-align: center; }
 .escalas .e[aria-pressed="true"] { background: var(--claro); color: var(--tinta); font-weight: 700; }
-.escalas .vela { flex: none; width: 38px; height: 34px; margin-left: 6px; border-radius: 9px; display: grid; place-items: center; color: var(--suave); border: 1px solid var(--borda); }
+.escalas .vela { flex: none; width: 44px; height: 44px; margin-left: 6px; border-radius: 9px; display: grid; place-items: center; color: var(--suave); border: 1px solid var(--borda); }
 .escalas .vela[aria-pressed="true"] { color: var(--texto); border-color: var(--azul); }
 .legenda-var { color: var(--suave); font-size: 12px; margin-top: 8px; }
 .legenda-var b { font-weight: 600; }
@@ -355,7 +355,7 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .barras .zero { position: absolute; left: 0; right: 0; border-top: 1px solid var(--suave); }
 .selo.sem { background: var(--card2); color: var(--suave); }
 .card.forca { padding-bottom: 26px; }
-.app { padding-bottom: 96px; }
+.app { padding-bottom: 24px; }
 .modo-linha { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
 .modo-linha .visao-t { margin: 0; text-align: center; }
 .modos { display: flex; gap: 10px; width: 100%; }
@@ -553,7 +553,11 @@ const INDISP = 'Dados indisponíveis';
 
 const tem = v => v !== null && v !== undefined && Number.isFinite(v);
 const f = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
-const sinal = (v, casas = 2) => tem(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${f(Math.abs(v), casas)}%` : '—';
+const sinal = (v, casas = 2) => {      // sem sinal quando arredonda para zero: "-0%" não existe
+  if (!tem(v)) return '—';
+  const t = f(Math.abs(v), casas);
+  return `${/[1-9]/.test(t) ? (v > 0 ? '+' : '-') : ''}${t}%`;
+};
 const ret = v => sinal(v, tem(v) && Math.abs(v) >= 100 ? 0 : 1);
 const seta = v => (v >= 0 ? '▲' : '▼');
 const cor = v => (v >= 0 ? 'var(--verde)' : 'var(--vermelho)');
@@ -1257,12 +1261,12 @@ function montar(root, d) {
         const deslocamento = Math.min(sobraTopo, folgaDisponivel);
         if (deslocamento > 0) acima.forEach(r => { r.yTxt += deslocamento; });
       }
-      const sobraFundo = abaixo.length ? abaixo[abaixo.length - 1].yTxt - yPlot : 0;
-      if (sobraFundo > 0) {
-        const folgaDisponivel = Math.max(0, abaixo[0].yTxt - (yPreco + FOLGA_PRECO));
-        const deslocamento = Math.min(sobraFundo, folgaDisponivel);
-        if (deslocamento > 0) abaixo.forEach(r => { r.yTxt -= deslocamento; });
-      }
+      // Embaixo (auditoria, 24/12/2026, "Faixa inferior 3" da MU cortada): em vez de mover o grupo inteiro, que já encosta na folga do
+      // preço, os últimos rótulos sobem e apertam entre si, no mínimo 15px (um texto não encosta no outro). Nenhum cruza a folga do preço
+      // e o traço continua no valor real, ligado pelo conector.
+      const fundo = yPlot - 8, inicio = yPreco + FOLGA_PRECO, ultimo = abaixo.length - 1;
+      const passo = Math.max(15, Math.min(FOLGA_MIN_LINHA, ultimo > 0 ? (fundo - inicio) / ultimo : FOLGA_MIN_LINHA));
+      abaixo.forEach((r, k) => { r.yTxt = Math.max(inicio + k * 15, Math.min(r.yTxt, fundo - (ultimo - k) * passo)); });
       ctx.textAlign = 'left'; ctx.font = '10.5px Inter, system-ui, sans-serif';
       linhas.forEach(r => {
         r.texto = r.v ? `${r.t}    ${r.v}` : r.t;
@@ -2178,7 +2182,11 @@ const INDISP = 'Dados indisponíveis';
 
 const tem = v => v !== null && v !== undefined && Number.isFinite(v);
 const f = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
-const sinal = (v, casas = 2) => tem(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${f(Math.abs(v), casas)}%` : '—';
+const sinal = (v, casas = 2) => {      // sem sinal quando arredonda para zero: "-0%" não existe
+  if (!tem(v)) return '—';
+  const t = f(Math.abs(v), casas);
+  return `${/[1-9]/.test(t) ? (v > 0 ? '+' : '-') : ''}${t}%`;
+};
 const ret = v => sinal(v, tem(v) && Math.abs(v) >= 100 ? 0 : 1);
 function qtd(v) {
   if (!tem(v)) return null;

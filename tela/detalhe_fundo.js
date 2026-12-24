@@ -23,7 +23,11 @@ const INDISP = 'Dados indisponíveis';
 
 const tem = v => v !== null && v !== undefined && Number.isFinite(v);
 const f = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
-const sinal = (v, casas = 2) => tem(v) ? `${v > 0 ? '+' : v < 0 ? '-' : ''}${f(Math.abs(v), casas)}%` : '—';
+const sinal = (v, casas = 2) => {      // sem sinal quando arredonda para zero: "-0%" não existe
+  if (!tem(v)) return '—';
+  const t = f(Math.abs(v), casas);
+  return `${/[1-9]/.test(t) ? (v > 0 ? '+' : '-') : ''}${t}%`;
+};
 const ret = v => sinal(v, tem(v) && Math.abs(v) >= 100 ? 0 : 1);
 function qtd(v) {
   if (!tem(v)) return null;

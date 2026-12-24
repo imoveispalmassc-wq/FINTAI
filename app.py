@@ -152,7 +152,6 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none
 .marca img { height:2.8rem; width:2.8rem; border-radius:22%; }
 .marca span { color:#8c99b0; font-size:.95rem; }
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
-div[class*="st-key-lpa_evolucao_bloco"] { margin-top: -4.4rem; }
 /* abas Comparativo/Estudo com o mesmo visual dos botões dos 3 modos (.modos em tela/detalhe.css) */
 .st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
 .st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
@@ -953,9 +952,9 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
             else:
                 dif = v_sel - comp_v
                 casas = 0 if abs(dif) >= 100 else 1
-                sinal, lado = ("+", "acima") if dif >= 0 else ("-", "abaixo")
+                lado = "acima" if dif >= 0 else "abaixo"
                 st.markdown(f"{cab}  \n{comp.get('nome')}: {_ret_fmt(comp_v)} | Diferença: "
-                            f"{sinal}{utils.formato.num(abs(dif), casas)} pontos {lado} "
+                            f"{utils.formato.num(abs(dif), casas)} pontos {lado} "
                             f"{comp.get('artigo', '')}")
                 with st.popover("O que são pontos percentuais?"):
                     st.caption(f"p.p. = pontos percentuais. É só a conta: {utils.formato.num(v_sel, 1)}% - "
@@ -1319,7 +1318,7 @@ elif "t" in st.query_params:
 if len(tickers) > 1:
     resumo(tickers)
 
-abas = st.tabs(tickers)
+abas = st.tabs([curto(t) for t in tickers])
 for aba, t in zip(abas, tickers):
     with aba:
         try:
