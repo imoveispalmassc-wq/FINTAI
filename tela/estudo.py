@@ -52,6 +52,9 @@ def so_com_ganho(p: dict) -> str:
     """Ressalva de quem só passa por ganho pontual no lucro do último trimestre; vazio se não é o caso."""
     if any(a.get("operacaoPrejuizo") for a in p.get("avisosLucro") or []):      # IONQ, 24/12/2026
         return "Só passa com ganho pontual: a operação da empresa teve prejuízo no trimestre"
+    imposto = next((a["variacaoAntesImposto"] for a in p.get("avisosLucro") or [] if a.get("variacaoAntesImposto") is not None), 0)
+    if imposto <= -0.05:                                                       # PANW, 24/12/2026
+        return f"Só passa com benefício de imposto: antes do imposto, o lucro do trimestre caiu {num(-imposto, 0)}% em um ano"
     queda = queda_sem_ganho(p)
     return "" if queda is None else f"Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
 

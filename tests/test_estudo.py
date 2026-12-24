@@ -175,3 +175,14 @@ def test_lucro_que_so_existe_pelo_ganho_pontual_leva_a_marca():
     tri = lambda *fins: {"trimestres": [{"fim": f} for f in fins]}        # noqa: E731
     assert avisos_lucro("IONQ", tri("30/06/2026", "30/09/2026"))[0]["operacaoPrejuizo"]
     assert "operacaoPrejuizo" not in avisos_lucro("IONQ", tri("30/09/2026", "31/12/2026"))[0]
+
+
+def test_lucro_que_so_subiu_pelo_imposto_leva_a_marca():
+    """PANW (24/12/2026): antes do imposto o lucro caiu 94%; o benefício de imposto fez o lucro oficial subir."""
+    a = avaliar(_p(avisosLucro=[{"variacaoAntesImposto": -94}]))
+    assert a["ganhoPontual"] and "antes do imposto, o lucro do trimestre caiu 94%" in a["criterios"][0]["motivo"]
+    assert not avaliar(_p(avisosLucro=[{"variacaoAntesImposto": 10}]))["ganhoPontual"]
+    from tela.dados import avisos_lucro
+    tri = lambda *fins: {"trimestres": [{"fim": f} for f in fins]}        # noqa: E731
+    assert avisos_lucro("PANW", tri("31/07/2026", "31/10/2026"))[0]["variacaoAntesImposto"] == -94
+    assert "variacaoAntesImposto" not in avisos_lucro("PANW", tri("31/10/2026", "31/01/2027"))[0]

@@ -312,5 +312,95 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "PANW": [
+    {
+      "trimestre": "31/10/2026",
+      "variacao_antes_imposto": -94,
+      "texto": "O lucro do trimestre até outubro de 2026 (US$ 482 mi) inclui US$ 457 mi de benefício de imposto. Antes do imposto, foi de US$ 25 mi, contra US$ 412 mi um ano antes.",
+      "valor": 457000000,
+      "fonte": "SEC, 10-Q de 31/10/2026, demonstração do resultado",
+      "pagina": 3,
+      "link": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000033/panw-20261031.htm",
+      "source_date": "31/10/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "CRM": [
+    {
+      "trimestre": "31/07/2026",
+      "texto": "O lucro do trimestre até julho de 2026 (US$ 3,53 bi) inclui US$ 2,61 bi de ganho com participações em outras empresas, antes do imposto.",
+      "valor": 2613000000,
+      "fonte": "SEC, 10-Q de 31/07/2026, demonstração do resultado",
+      "pagina": 4,
+      "link": "https://www.sec.gov/Archives/edgar/data/1108524/000110852426000190/crm-20260731.htm",
+      "source_date": "31/07/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "IBM": [
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro de 2025 teve US$ 242 mi de benefício de imposto, em vez de despesa, principalmente pelo fim de fiscalizações. Antes do imposto, foi de US$ 10,33 bi.",
+      "valor": 242000000,
+      "fonte": "SEC, relatório anual de 2025",
+      "pagina": "6 e 8",
+      "link": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000010/ibm-20251231_d2.htm",
+      "source_date": "31/12/2025",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "HPE": [
+    {
+      "trimestre": "31/07/2026",
+      "texto": "O lucro do trimestre até julho de 2026 (US$ 1,54 bi) inclui US$ 444 mi de ganho com a venda de uma participação, antes do imposto.",
+      "valor": 444000000,
+      "fonte": "SEC, 10-Q de 31/07/2026, demonstração do resultado",
+      "pagina": 7,
+      "link": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_date": "31/07/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "CLS": [
+    {
+      "trimestre": "30/06/2026",
+      "texto": "O lucro do 2T26 (US$ 369 mi) inclui US$ 104 mi de ganho com um contrato financeiro (swap), antes do imposto.",
+      "valor": 104100000,
+      "fonte": "SEC, comunicado do 2T26",
+      "pagina": "2 e 3",
+      "link": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000043/cls-20260630prcondensedfs.htm",
+      "source_date": "30/06/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    },
+    {
+      "trimestre": "31/12/2025",
+      "texto": "O lucro do 4T25 (US$ 268 mi) inclui US$ 61 mi de ganho com um contrato financeiro (swap), antes do imposto.",
+      "valor": 61400000,
+      "fonte": "SEC, comunicado do 4T25",
+      "pagina": "2 e 3",
+      "link": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000006/cls-20251231prcondensedfs.htm",
+      "source_date": "31/12/2025",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
+  ],
+  "AMGN": [
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro de janeiro a setembro de 2026 (US$ 8,06 bi) inclui US$ 1,15 bi de ganho com ações de outras empresas, antes do imposto.",
+      "valor": 1145000000,
+      "fonte": "SEC, 10-Q de 30/09/2026, fluxo de caixa",
+      "pagina": 6,
+      "link": "https://www.sec.gov/Archives/edgar/data/318154/000031815426000155/amgn-20260930.htm",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-24",
+      "updated_by": "conferência manual no balanço"
+    }
   ]
 }
