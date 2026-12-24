@@ -120,7 +120,7 @@ def trimestres_de_fatos(fatos: list[dict]) -> list[dict]:
     for f in por_periodo.values():
         if not (350<=_dur(f)<=380) or f["end"] in tri: continue
         inicio_q4=None; val=None
-        nove=[x for x in por_periodo.values() if x["start"]==f["start"] and 260<=_dur(x)<=285 and x["end"]<f["end"]]
+        nove=[x for x in por_periodo.values() if x["start"]==f["start"] and base_acoes.NOVE_MESES[0]<=_dur(x)<=base_acoes.NOVE_MESES[1] and x["end"]<f["end"]]
         if nove:
             n=max(nove, key=lambda x: x["end"]); n={**n, "val": base_acoes.versao_da_epoca(versoes[(n["start"], n["end"])], str(f.get("filed", "")))["val"]}; val=float(f["val"])-float(n["val"]); inicio_q4=_d(n["end"])+timedelta(days=1)
         else:
@@ -168,10 +168,14 @@ class Fontes:
             novos.append({"form": form, "data": f["data"], "link": f["link"]})
         return novos
     def _fatos_xbrl(self, cik: str, tag: str, unidade: str) -> list[dict] | None:
+        antigo=base_acoes.CIK_ANTERIOR.get(cik)               # empresa sucessora: o histórico está no cadastro anterior
+        if antigo: return ((self._fatos_do_cadastro(antigo, tag, unidade) or [])+(self._fatos_do_cadastro(cik, tag, unidade) or [])) or None
+        return self._fatos_do_cadastro(cik, tag, unidade)
+    def _fatos_do_cadastro(self, cik: str, tag: str, unidade: str) -> list[dict] | None:
         dados=self.rede.json(f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik}/us-gaap/{tag}.json")
         if not dados: return None
-        fatos=[f for f in dados.get("units", {}).get(unidade, []) if base_acoes.periodico(f)]; cik_int=str(int(cik))
-        for f in fatos: f["ref"]=(f"https://www.sec.gov/Archives/edgar/data/{cik_int}/{f['accn'].replace('-', '')}/")
+        fatos=[f for f in dados.get("units", {}).get(unidade, []) if base_acoes.periodico(f)]
+        for f in fatos: f["ref"]=(f"https://www.sec.gov/Archives/edgar/data/{int(base_acoes.cik_do_documento(cik, f['accn']))}/{f['accn'].replace('-', '')}/")
         return fatos
     def _ttm_xbrl(self, cik: str, tags: list[str], unidade: str) -> tuple[list[dict] | None, str | None]:
         for tag in tags:

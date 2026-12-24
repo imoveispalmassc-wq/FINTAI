@@ -46,6 +46,7 @@ import logging
 import re
 from pathlib import Path
 
+from utils import base_acoes
 from utils.fetch_guidance import (
     CONTABIL_IDADE_MAX,
     SEC_DADOS,
@@ -585,19 +586,19 @@ def soma_12m_sec(fatos: dict, tag: str, unidade: str, hoje: dt.date) -> dict:
         dias = (fim - ini).days
         if 80 <= dias <= 100:
             tri[fim] = (float(e["val"]), e.get("filed", ""), e.get("form", ""))
-        elif 255 <= dias <= 285 or 350 <= dias <= 380:
+        elif base_acoes.NOVE_MESES[0] <= dias <= base_acoes.NOVE_MESES[1] or 350 <= dias <= 380:
             longos.append((ini, fim, dias, float(e["val"]), e.get("filed", ""), e.get("form", "")))
     for ini, fim, dias, val, filed, form in longos:
         if dias < 350 or fim in tri:
             continue
-        nove = next((l for l in longos if l[0] == ini and 255 <= l[2] <= 285), None)
+        nove = next((l for l in longos if l[0] == ini and base_acoes.NOVE_MESES[0] <= l[2] <= base_acoes.NOVE_MESES[1]), None)
         if nove:
             tri[fim] = (val - nove[3], filed, form)
     fins = sorted(tri)
     if len(fins) < 4:
         return {"status": "incompleto", "motivo": f"só {len(fins)} trimestre(s) na SEC"}
     ultimos = fins[-4:]
-    if any(not 80 <= (b - a).days <= 100 for a, b in zip(ultimos, ultimos[1:])):
+    if not base_acoes.consecutivos(ultimos):
         return {"status": "incompleto", "motivo": "trimestres da SEC não são consecutivos"}
     if (hoje - ultimos[-1]).days > CONTABIL_IDADE_MAX:
         return {"status": "incompleto", "motivo": f"último trimestre na SEC termina em {ultimos[-1]:%d/%m/%Y}"}
@@ -647,7 +648,7 @@ def buscar_fixos_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, bus
     empresa = buscar_cik(ticker, cab)
     if not empresa:
         return {"status": "nao_encontrado", "motivo": "ticker não encontrado na SEC"}
-    fatos = _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{empresa[0]}.json", cab).json()
+    fatos = base_acoes.fatos_da_empresa(empresa[0], lambda c: _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{c}.json", cab).json())
     lucro = soma_12m_sec(fatos, "NetIncomeLoss", "USD", hoje)
     if lucro["status"] != "ok":
         return {"status": "nao_encontrado", "motivo": f"lucro líquido (NetIncomeLoss): {lucro['motivo']}"}
@@ -674,7 +675,7 @@ def _data_mais_recente_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_se
     empresa = buscar_cik(ticker, cab)
     if not empresa:
         return None
-    fatos = _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{empresa[0]}.json", cab).json()
+    fatos = base_acoes.fatos_da_empresa(empresa[0], lambda c: _get_sec(f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{c}.json", cab).json())
     r = soma_12m_sec(fatos, "NetIncomeLoss", "USD", hoje)
     return r.get("data_fim") if r.get("status") == "ok" else None
 
