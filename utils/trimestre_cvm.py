@@ -1,0 +1,176 @@
+"""Lucro e receita do último trimestre das empresas da B3 contra o mesmo trimestre do ano anterior, das tabelas ITR/DFP da CVM.
+Pedido do usuário em 24/12/2026: sem isto, ação da B3 sem PEG ficava "Sem dado" no Crescimento do Estudo dos 3 módulos.
+
+O robô (`fixos-cvm.yml`, semanal) grava em `utils/trimestre_br.json` por PR; a tela só lê. Regras:
+- os dois trimestres saem do MESMO documento (a coluna do ano anterior que a própria empresa publica), na mesma base contábil;
+- lucro = sócios da controladora, em R$ TOTAIS (não por ação: desdobramento, unit e classe não mudam a conta); linha da
+  controladora zerada = "não preenchido", vale o balanço individual do mesmo documento (igual a `fixos_cvm`);
+- receita = conta 3.01 (banco: receitas da intermediação financeira). Zero ou vazia: fica sem receita;
+- 4º trimestre = ano da DFP − 9 meses do ITR, nos dois anos;
+- operação descontinuada em qualquer dos trimestres: fora (CLAUDE.md 2.4);
+- banco: a CVM traz o consolidado em IFRS; o lucro do release (contabil_br.json) segue outra norma. Só serve para a
+  comparação daqui, nunca entra no LPA, no P/L nem no TTM."""
+from __future__ import annotations
+
+import collections
+import datetime as dt
+import io
+import json
+import re
+import zipfile
+from pathlib import Path
+
+from utils import fixos_cvm as fx
+
+ARQ = Path(__file__).parent / "trimestre_br.json"
+RE_CONTROLADORA = re.compile(r"atribu[ií]do a(?:os)? s[óo]cios da empresa controladora")
+RE_PERIODO = re.compile(r"lucro(?:/| ou )preju[ií]zo (?:l[ií]quido )?do per[ií]odo")
+
+
+def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=fx._baixar) -> dict[str, dict]:
+    """CNPJ -> {(tipo, fim do documento): {"versao", "link", "recebido", "linhas": {(base, "atual"|"antes", início, fim, conta): (descrição, valor)}}}."""
+    emp: dict[str, dict] = collections.defaultdict(dict)
+    for tipo in ("itr", "dfp"):
+        for ano in (hoje.year, hoje.year - 1):
+            bruto = baixar(f"{fx.BASE}/{tipo.upper()}/DADOS/{tipo}_cia_aberta_{ano}.zip")
+            if not bruto:
+                continue
+            with zipfile.ZipFile(io.BytesIO(bruto)) as z:
+                for r in fx._csv(z, f"{tipo}_cia_aberta_{ano}.csv"):
+                    c = fx._so_digitos(r.get("CNPJ_CIA"))
+                    if c not in cnpjs:
+                        continue
+                    ch, v = (tipo, r["DT_REFER"]), int(r["VERSAO"])
+                    if ch not in emp[c] or v > emp[c][ch]["versao"]:            # reapresentação: só a maior versão, inteira
+                        emp[c][ch] = {"versao": v, "link": r.get("LINK_DOC", "").replace("http://", "https://"),
+                                      "recebido": r.get("DT_RECEB", ""), "linhas": {}}
+                for base in ("con", "ind"):
+                    for r in fx._csv(z, f"_DRE_{base}_{ano}.csv"):
+                        doc = emp.get(fx._so_digitos(r.get("CNPJ_CIA")), {}).get((tipo, r["DT_REFER"]))
+                        if doc is None or int(r["VERSAO"]) != doc["versao"]:
+                            continue
+                        quando = "antes" if "PEN" in r["ORDEM_EXERC"].upper() else "atual"
+                        doc["linhas"][(base, quando, r["DT_INI_EXERC"], r["DT_FIM_EXERC"], r["CD_CONTA"])] = (r["DS_CONTA"].lower(), fx._valor(r))
+    return emp
+
+
+def _periodo(doc: dict, quando: str, meses: int) -> dict[str, dict[str, tuple]]:
+    """{"con": {conta: (descrição, valor)}, "ind": {...}} do período com essa duração (3, 9 ou 12 meses)."""
+    saida: dict[str, dict] = {"con": {}, "ind": {}}
+    for (base, q, ini, fim, conta), linha in doc["linhas"].items():
+        dias = (dt.date.fromisoformat(fim) - dt.date.fromisoformat(ini)).days
+        if q == quando and abs(dias - meses * 30.4) <= 12:
+            saida[base][conta] = (*linha, fim)
+    return saida
+
+
+def _numeros(p: dict) -> dict:
+    """Lucro da controladora, receita e fim do período. Sem lucro: `Fora`."""
+    base = "con" if p["con"] else "ind"
+    contas = p[base]
+    if any("operações descontinuadas" in d and c.count(".") == 1 and v for c, (d, v, _) in contas.items()):
+        raise fx.Fora("tem operações descontinuadas")
+    ordem = lambda c: [int(x) for x in c.split(".")]                              # noqa: E731
+    individual = next((v for c, (d, v, _) in p["ind"].items() if RE_PERIODO.fullmatch(d) and c.count(".") == 1), None)
+    if base == "con":
+        # algumas empresas repetem a linha (operações continuadas e total): vale a última preenchida, a do total
+        lucros = [v for c, (d, v, _) in sorted(contas.items(), key=lambda x: ordem(x[0])) if RE_CONTROLADORA.search(d) and v]
+        lucro = lucros[-1] if lucros else individual
+    else:
+        lucro = individual
+    if not lucro:
+        raise fx.Fora("lucro do trimestre não encontrado nas tabelas da CVM")
+    receita = contas.get("3.01")
+    return {"lucro": lucro, "receita": receita[1] if receita and receita[1] > 0 else None,
+            "banco_ifrs": base == "con" and bool(receita) and "intermedia" in receita[0], "fim": next(iter(contas.values()))[2]}
+
+
+def montar(docs: dict, hoje: dt.date) -> dict:
+    """Entrada de trimestre_br.json a partir dos documentos de uma empresa."""
+    if not docs:
+        raise fx.Fora("sem ITR nem DFP nas tabelas da CVM")
+    (tipo, fim), doc = max(docs.items(), key=lambda x: x[0][1])
+    if (hoje - dt.date.fromisoformat(fim)).days > fx.IDADE_MAX:
+        raise fx.Fora(f"último balanço na CVM é de {fim}")
+    if not doc["link"]:
+        raise fx.Fora("falta o link do documento")
+    numeros = {}
+    for quando in ("atual", "antes"):
+        if tipo == "itr":
+            numeros[quando] = _numeros(_periodo(doc, quando, 3))
+            continue
+        ano = _numeros(_periodo(doc, quando, 12))
+        nove = [d for (t, f), d in docs.items() if t == "itr" and 80 <= (dt.date.fromisoformat(fim) - dt.date.fromisoformat(f)).days <= 100]
+        if not nove:
+            raise fx.Fora("4º trimestre: falta o ITR de 9 meses")
+        n9 = _numeros(_periodo(nove[0], quando, 9))
+        numeros[quando] = {"lucro": ano["lucro"] - n9["lucro"], "fim": ano["fim"],
+                           "receita": ano["receita"] - n9["receita"] if ano["receita"] and n9["receita"] else None}
+    a, b = numeros["atual"], numeros["antes"]
+    if a["fim"] != fim or not 360 <= (dt.date.fromisoformat(a["fim"]) - dt.date.fromisoformat(b["fim"])).days <= 370:
+        raise fx.Fora("os dois trimestres não são o mesmo período com um ano de diferença")
+    banco = _numeros(_periodo(doc, "atual", 3 if tipo == "itr" else 12))["banco_ifrs"]
+    br = lambda iso: f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"                          # noqa: E731
+    return {"periodo": br(a["fim"]), "fim": br(a["fim"]), "lucro": a["lucro"], "receita": a["receita"],
+            "fim_antes": br(b["fim"]), "lucro_antes": b["lucro"], "receita_antes": b["receita"],
+            "fonte": f"CVM, {tipo.upper()} de {br(fim)}" + (" menos o ITR de 9 meses" if tipo == "dfp" else "")
+            + (" (consolidado em IFRS)" if banco else ""),
+            "url": doc["link"], "source_date": doc["recebido"], "last_updated": hoje.isoformat(), "updated_by": "utils/trimestre_cvm.py"}
+
+
+def ler(arquivo: Path = ARQ) -> dict:
+    try:
+        return json.loads(arquivo.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = None) -> dict:
+    """Campos do Crescimento (`tela.modos.trimestre_oficial`) para a B3, ou {} sem registro atual. Base zero ou negativa não
+    tem %: fica o motivo."""
+    r = (ler() if tabela is None else tabela).get(ticker.upper().removesuffix(".SA"))
+    if not r or ((hoje or dt.date.today()) - dt.datetime.strptime(r["fim"], "%d/%m/%Y").date()).days > fx.IDADE_MAX:
+        return {}
+    var = lambda n, a: round((n / a - 1) * 100, 2) if n is not None and a and a > 0 else None      # noqa: E731
+    return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(r["receita"], r["receita_antes"]),
+            "trimestreFim": r["fim"], "trimestreAntes": r["fim_antes"], "trimestreFonte": r["fonte"], "trimestreUrl": r["url"],
+            "trimestreRotulo": "Lucro no trimestre",
+            "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior" if r["lucro_antes"] <= 0 else
+                               "a empresa não informa receita na CVM" if r["receita"] is None or r["receita_antes"] is None else ""}
+
+
+def atualizar(tickers: list[str], hoje: dt.date, tabela: dict, *, baixar=fx._baixar) -> tuple[dict, dict]:
+    """(tabela nova, relatório). Quem falha fica com o que já estava salvo."""
+    cnpjs = fx.cnpj_por_ticker(hoje, baixar=baixar)
+    fora = {t: "código não encontrado no cadastro da CVM (FCA)" for t in tickers if not cnpjs.get(t)}
+    fila = [t for t in tickers if t not in fora]
+    emp = ler_tabelas({cnpjs[t] for t in fila}, hoje, baixar=baixar) if fila else {}
+    nova, gravados = dict(tabela), []
+    sem_data = lambda r: {k: v for k, v in (r or {}).items() if k != "last_updated"}      # noqa: E731
+    for t in fila:
+        try:
+            reg = montar(emp.get(cnpjs[t], {}), hoje)
+        except fx.Fora as e:
+            fora[t] = str(e)
+            continue
+        if sem_data(tabela.get(t)) != sem_data(reg):
+            nova[t] = reg
+            gravados.append(t)
+    return nova, {"gravados": gravados, "fora": fora}
+
+
+def gravar(tabela: dict, arquivo: Path = ARQ) -> None:
+    arquivo.write_text(json.dumps(tabela, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def relatorio(rel: dict, tabela: dict) -> str:
+    n = lambda v: "sem dado" if v is None else f"{v / 1e6:,.0f}".replace(",", ".")          # noqa: E731
+    linhas = ["", f"## Trimestre x mesmo trimestre do ano anterior (CVM): {len(rel['gravados'])} novos ou atualizados", ""]
+    if rel["gravados"]:
+        linhas += ["| Ticker | Trimestre | Lucro (R$ mi) | Um ano antes | Receita (R$ mi) | Um ano antes | Documento |", "|---|---|---|---|---|---|---|"]
+    for t in rel["gravados"]:
+        r = tabela[t]
+        linhas.append(f"| {t} | {r['fim']} | {n(r['lucro'])} | {n(r['lucro_antes'])} | {n(r['receita'])} | {n(r['receita_antes'])} | [CVM]({r['url']}) |")
+    if rel["fora"]:
+        linhas += ["", "**Sem o trimestre (nada inventado):**", ""] + [f"- {t}: {m}" for t, m in sorted(rel["fora"].items())]
+    return "\n".join(linhas) + "\n"

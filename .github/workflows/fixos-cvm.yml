@@ -49,10 +49,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          arq="utils/dados_fixos.json utils/lucro_anual_br.json"
+          arq="utils/dados_fixos.json utils/lucro_anual_br.json utils/trimestre_br.json"
           if git diff --quiet -- $arq; then echo "Nada novo."; exit 0; fi
           testes=$(python -m pytest -q 2>&1 | tail -1) || true
-          travas=$(python utils/revisao_pr.py --arquivo utils/dados_fixos.json --arquivo utils/lucro_anual_br.json --base origin/main 2>&1 | tail -20) || true
+          travas=$(python utils/revisao_pr.py --arquivo utils/dados_fixos.json --arquivo utils/lucro_anual_br.json --arquivo utils/trimestre_br.json --base origin/main 2>&1 | tail -20) || true
           {
             cat /tmp/fixos.md
             echo

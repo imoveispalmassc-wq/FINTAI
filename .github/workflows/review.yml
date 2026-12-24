@@ -30,7 +30,7 @@ concurrency:
 # acompanhamento que não carrega fonte por design, ver ARQUIVOS_SEM_FONTE_PROPRIA em revisao_pr.py).
 env:
   ARQUIVOS_DADOS: >-
-    utils/contabil_br.json utils/contabil_sec.json utils/dados_fixos.json utils/lucro_anual_br.json utils/dados_usd.json
+    utils/contabil_br.json utils/contabil_sec.json utils/dados_fixos.json utils/lucro_anual_br.json utils/trimestre_br.json utils/dados_usd.json
     utils/banco.json utils/banco_usd.json utils/biblioteca.json utils/guidance_auto.json
     utils/guidance_inicial.json utils/contabil_br_config.json
 
