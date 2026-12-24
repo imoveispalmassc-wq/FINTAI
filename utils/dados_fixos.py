@@ -602,19 +602,20 @@ def soma_12m_sec(fatos: dict, tag: str, unidade: str, hoje: dt.date) -> dict:
     if (hoje - ultimos[-1]).days > CONTABIL_IDADE_MAX:
         return {"status": "incompleto", "motivo": f"último trimestre na SEC termina em {ultimos[-1]:%d/%m/%Y}"}
     return {"status": "ok", "valor_12m": round(sum(tri[f][0] for f in ultimos), 6),
-            "data_fim": f"{ultimos[-1]:%d/%m/%Y}",
+            "data_fim": f"{ultimos[-1]:%d/%m/%Y}", "documento_em": _data_br(tri[ultimos[-1]][1]),
             "trimestres": [{"fim": f"{f:%d/%m/%Y}", "valor": round(tri[f][0], 6), "form": tri[f][2]} for f in ultimos]}
 
 
-def _acoes_sec(fatos: dict) -> float | None:
-    """dei:EntityCommonStockSharesOutstanding (capa do 10-Q/10-K); se faltar, us-gaap:CommonStockSharesOutstanding."""
+def _acoes_sec(fatos: dict) -> tuple[float | None, str | None]:
+    """dei:EntityCommonStockSharesOutstanding (capa do 10-Q/10-K); se faltar, us-gaap:CommonStockSharesOutstanding.
+    Devolve (quantidade, dia da contagem): desdobramento depois desse dia ainda não está no número."""
     unidades = (((fatos.get("facts") or {}).get("dei") or {}).get("EntityCommonStockSharesOutstanding") or {}).get("units", {}).get("shares", [])
     if not unidades:
         unidades = (((fatos.get("facts") or {}).get("us-gaap") or {}).get("CommonStockSharesOutstanding") or {}).get("units", {}).get("shares", [])
     if not unidades:
-        return None
+        return None, None
     melhor = max(unidades, key=lambda e: (e.get("end") or "", e.get("filed") or ""))
-    return float(melhor["val"])
+    return float(melhor["val"]), _data_br(melhor.get("end") or "") or None
 
 
 TAGS_PATRIMONIO_SEC = ("StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest")
@@ -650,15 +651,16 @@ def buscar_fixos_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, bus
     lucro = soma_12m_sec(fatos, "NetIncomeLoss", "USD", hoje)
     if lucro["status"] != "ok":
         return {"status": "nao_encontrado", "motivo": f"lucro líquido (NetIncomeLoss): {lucro['motivo']}"}
-    acoes = _acoes_sec(fatos)
+    acoes, acoes_em = _acoes_sec(fatos)
     if not acoes:
         return {"status": "nao_encontrado", "motivo": "ações em circulação não encontradas na SEC"}
     dividendo = soma_12m_sec(fatos, "CommonStockDividendsPerShareDeclared", "USD/shares", hoje)
     return {
-        "status": "ok", "acoes_total": acoes, "tipo_acao": "comum", "fator_adr": 1, "moeda_resultado": "USD",
+        "status": "ok", "acoes_total": acoes, "acoes_em": acoes_em, "tipo_acao": "comum", "fator_adr": 1, "moeda_resultado": "USD",
         "fonte_oficial": "SEC EDGAR, XBRL companyfacts (10-Q/10-K)",
         "data_ultimo_balanco": lucro["data_fim"], "lucro_12m": lucro["valor_12m"],
         "dividendo_12m": dividendo["valor_12m"] if dividendo["status"] == "ok" else None,
+        "dividendo_em": dividendo.get("documento_em"),
         "dividendo_motivo": None if dividendo["status"] == "ok" else f"CommonStockDividendsPerShareDeclared: {dividendo['motivo']}",
         "trimestres": lucro["trimestres"], "link": f"{SEC_DADOS}/api/xbrl/companyfacts/CIK{empresa[0]}.json",
     }
