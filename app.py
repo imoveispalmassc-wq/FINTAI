@@ -160,6 +160,8 @@ div[class*="st-key-lpa_evolucao_bloco"] { margin-top: -4.4rem; }
 .st-key-abas_lista [role="tab"] p { font-size:.8rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
 .st-key-abas_lista [role="tab"][aria-selected="true"] { color:#10151f; background:#e3e7ee; border-color:#e3e7ee; }
 .st-key-abas_lista [role="tab"][aria-selected="true"] p { font-weight:700; }
+/* barrinha do Streamlit (buscar, baixar, tela cheia...) cobria o botão Estudo ao tocar na tabela: fora, a pedido do usuário */
+.st-key-abas_lista [data-testid^="stElementToolbar"] { display:none !important; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
