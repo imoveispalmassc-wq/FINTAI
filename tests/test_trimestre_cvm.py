@@ -107,3 +107,24 @@ def test_arquivo_gravado_passa_nas_travas_e_trimestre_novo_e_atualizacao():
     assert not revisar({"AAAA3": r}, {"AAAA3": {**r, "lucro": 999.0}}, arquivo="trimestre_br.json")["passou"]
     novo = {**r, "periodo": "31/12/2026", "fim": "31/12/2026", "fim_antes": "31/12/2025", "lucro": 999.0, "source_date": "2027-03-01"}
     assert revisar({"AAAA3": r}, {"AAAA3": novo}, arquivo="trimestre_br.json")["passou"]
+
+
+def test_operacoes_que_continuam_so_nas_empresas_conferidas():
+    """MOTV3 (24/12/2026): o 3T26 traz o ganho da venda dos aeroportos; a comparação é só do que continua, nas duas colunas."""
+    desc = lambda v: {"3.10": ("resultado líquido de operações descontinuadas", v)}        # noqa: E731
+    docs = _um(_c(3400e6, 5000e6, **desc(2800e6)), _c(1230e6, 4000e6, **desc(136e6)))
+    linhas = docs[("itr", "2026-09-30")]["linhas"]
+    with pytest.raises(Fora, match="individual não separa"):
+        t.montar(docs, HOJE, True)
+    linhas[("ind", "atual", *T26, "3.10")], linhas[("ind", "antes", *T25, "3.10")] = desc(2800e6)["3.10"], desc(80e6)["3.10"]
+    r = t.montar(docs, HOJE, True)
+    assert (r["lucro"], r["lucro_antes"]) == (600e6, 1150e6) and "operações que continuam" in r["fonte"]
+    with pytest.raises(Fora, match="descontinuadas"):
+        t.montar(docs, HOJE)
+
+
+def test_descontinuada_so_no_individual_nao_mexe_no_lucro():
+    """BBDC4: o balanço individual do banco traz a linha e o consolidado não; vale o consolidado, como sempre foi."""
+    docs = _um(_c(120.0, 1100.0), _c(100.0, 1000.0))
+    docs[("itr", "2026-09-30")]["linhas"][("ind", "atual", *T26, "3.10")] = ("resultado líquido de operações descontinuadas", 7.0)
+    assert t.montar(docs, HOJE)["lucro"] == 120.0
