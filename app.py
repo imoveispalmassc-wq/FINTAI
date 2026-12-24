@@ -150,6 +150,16 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none
 .marca span { color:#8c99b0; font-size:.95rem; }
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
 div[class*="st-key-lpa_evolucao_bloco"] { margin-top: -4.4rem; }
+/* abas Comparativo/Estudo com o mesmo visual dos botões dos 3 modos (.modos em tela/detalhe.css) */
+.st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
+.st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
+.st-key-abas_lista [role="tab"]::before, .st-key-abas_lista [role="tab"]::after,
+.st-key-abas_lista [role="tab"] > :empty, .st-key-abas_lista .react-aria-SelectionIndicator { display:none; }
+.st-key-abas_lista [role="tab"] { flex:1; justify-content:center; height:auto; padding:11px 10px; border-radius:9px; cursor:pointer;
+  color:#8c99b0; background:#161e2e; border:1px solid #263147; }
+.st-key-abas_lista [role="tab"] p { font-size:.8rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+.st-key-abas_lista [role="tab"][aria-selected="true"] { color:#10151f; background:#e3e7ee; border-color:#e3e7ee; }
+.st-key-abas_lista [role="tab"][aria-selected="true"] p { font-weight:700; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
@@ -1193,7 +1203,8 @@ def resumo(tickers: list[str]):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
     estudos = [(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
-    aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
+    with st.container(key="abas_lista"):       # o CSS desta chave dá às 2 abas o visual dos botões dos 3 modos
+        aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
     with aba_comparativo:
         mostrar_comparativo(linhas)
     with aba_estudo:
