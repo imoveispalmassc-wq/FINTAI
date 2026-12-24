@@ -1,0 +1,264 @@
+"""Teste do funil do Estudo no passado (auditoria, item 15, 24/12/2026): ações dos EUA, só com o que se sabia em cada dia.
+
+Em cada pregão refaz as três etapas com as regras da tela: Crescimento (`tela.estudo.crescimento`, com os balanços já ENTREGUES à SEC antes
+daquele dia), Conservador (0,70 × média semanal de 1 ano) e Quantitativo (média das 12 mínimas mensais da ação e do índice). Depois mede o
+que o preço fez, da véspera seguinte em diante, contra o índice da bolsa da ação. Só descreve o passado; não é sinal.
+
+Limites (vão escritos no relatório): a lista é a de hoje, então quem sumiu da bolsa não aparece; sem dividendos dos dois lados; o P/L guidance e
+o alerta de fundamentos dos bancos não têm histórico, então bancos ficam de fora e a comparação com o guidance não entra.
+
+    python tools/teste_do_funil.py --saida pasta [--sem-lucro] [TICKER ...]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import logging
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+RAIZ = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(RAIZ))
+
+from tela import estudo, modos  # noqa: E402
+from tela.quedas_indice import DEGRAUS, LIMITE_INDICE, MESES  # noqa: E402
+from utils import fetch_guidance as fg  # noqa: E402
+from utils.lynch import peg_realizado  # noqa: E402
+
+ANOS = 10
+HORIZONTES = {"1 mês": 21, "3 meses": 63, "6 meses": 126, "1 ano": 252}
+SEPARA = 63                    # pregões sem contar de novo a mesma ação: dias seguidos são o mesmo caso
+GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "As três etapas": ("cresc", "cons", "quant"),
+          "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
+
+
+# ------------------------------------------------------------ preço
+def conservador(c: pd.Series) -> pd.Series:
+    """Preço até 0,70 × média dos fechamentos semanais do último ano (`calculos`: W-FRI, 52 semanas, a semana em curso com o preço do dia)."""
+    fechadas = c.resample("W-FRI").last().dropna()
+    soma, n = fechadas.rolling(51).sum(), fechadas.rolling(51).count()
+    anterior = c.index.to_series().apply(lambda d: (d + pd.offsets.Week(weekday=4) if d.weekday() != 4 else d) - pd.Timedelta(days=7))
+    media = (soma.reindex(anterior.values, method="ffill").to_numpy() + c.to_numpy()) / 52
+    cheio = n.reindex(anterior.values, method="ffill").to_numpy() >= 51
+    return pd.Series(np.where(cheio, c.to_numpy() <= 0.70 * media, False), c.index)
+
+
+def _minimas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple) -> np.ndarray:
+    """Média das 12 mínimas mensais vista em cada pregão (o mês em curso só até aquele dia). Mesma regra de `quedas_indice._extremo`."""
+    saida, fechados = np.full(len(preco), np.nan), []
+    i = 0
+    while i < len(preco):
+        j = i
+        menores = [np.inf] * (len(degraus) + 1)
+        while j < len(preco) and mes[j] == mes[i]:
+            for k, grau in enumerate(degraus):
+                if var[j] <= -grau:
+                    menores[k] = min(menores[k], preco[j])
+            menores[-1] = min(menores[-1], preco[j])
+            atual = next(m for m in menores if m < np.inf)
+            if len(fechados) >= MESES - 1:
+                saida[j] = (sum(fechados[-(MESES - 1):]) + atual) / MESES
+            j += 1
+        fechados.append(atual)
+        i = j
+    return saida
+
+
+def quantitativo(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.Series:
+    d = pd.DataFrame({"a": (c + prov) / c.shift(1) - 1, "i": ind.pct_change(), "c": c, "ci": ind}).dropna()
+    mes = d.index.year.to_numpy() * 12 + d.index.month.to_numpy()
+    pa, pi = (d["a"] * 100).round(2).to_numpy(), (d["i"] * 100).round(2).to_numpy()
+    ma, mi = _minimas(d["c"].to_numpy(), (pa - pi).round(2), mes, DEGRAUS), _minimas(d["ci"].to_numpy(), pi, mes, (LIMITE_INDICE,))
+    passa = (d["c"].to_numpy() < ma) & (d["ci"].to_numpy() < mi)        # NaN (menos de 12 meses) não passa
+    return pd.Series(passa, d.index).reindex(c.index, fill_value=False)
+
+
+# ------------------------------------------------------------ lucro, só com o que já tinha sido entregue
+def entregas(fatos: dict) -> list[str]:
+    datas = {e.get("filed", "") for tag in (fg.TAG_LPA_TOTAL, fg.TAG_LPA_CONTINUAS)
+             for e in ((((fatos.get("facts") or {}).get("us-gaap") or {}).get(tag) or {}).get("units") or {}).get("USD/shares", [])}
+    return sorted(d for d in datas if d)
+
+
+def fatos_ate(fatos: dict, dia: str) -> dict:
+    """companyfacts como era no fim de `dia`: só o que já tinha sido entregue."""
+    g = (fatos.get("facts") or {}).get("us-gaap") or {}
+    tags = (fg.TAG_LPA_TOTAL, fg.TAG_LPA_CONTINUAS, *fg.TAGS_RECEITA, *fg.base_acoes.TAGS_ACOES)
+    return {"facts": {"us-gaap": {t: {"units": {u: [e for e in xs if e.get("filed", "9") <= dia] for u, xs in g[t].get("units", {}).items()}}
+                                  for t in tags if t in g}}}
+
+
+def foto(fatos: dict, dia: str) -> dict:
+    """O lucro que a tela teria depois da entrega de `dia`."""
+    f = fatos_ate(fatos, dia)
+    gaap = fg.lpa_ttm_sec(f, dt.date.fromisoformat(dia))
+    if gaap.get("status") != "ok":
+        return {}
+    tri = modos.trimestre_oficial({**gaap, **fg.quinto_trimestre_sec(f, None, gaap)})
+    return {"lpa": gaap["lpa_12m"], "anual": [(a["ano"], a["lpa"]) for a in fg.lpa_anual_sec(f) if not a["moeda"]], "entregue": dia,
+            "tri": {**tri, "trimestrePrejuizo": gaap["trimestres"][-1]["lpa"] < 0}}
+
+
+def crescimento(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.Series:
+    """True, False ou None em cada pregão. O balanço entregue num dia só conta no pregão seguinte."""
+    saida, datas, fotos = pd.Series(None, c.index, dtype=object), entregas(fatos), {}
+    pos = np.searchsorted(np.array(datas), [f"{d:%Y-%m-%d}" for d in c.index], side="left") - 1
+    for n, (dia, preco) in enumerate(c.items()):
+        if pos[n] < 0:
+            continue
+        entrega = datas[pos[n]]
+        if entrega not in fotos:
+            x = fotos[entrega] = foto(fatos, entrega)
+            if x:                      # preço do Yahoo vem na base de ações de hoje; o LPA, na base do dia da entrega
+                x["fator"] = float(splits[splits.index > pd.Timestamp(entrega)].prod())
+        x = fotos[entrega]
+        if not x or (dia.date() - dt.date.fromisoformat(entrega)).days > fg.CONTABIL_IDADE_MAX:
+            continue
+        pl = preco * x["fator"] / x["lpa"] if x["lpa"] > 0 else None
+        saida.iloc[n] = estudo.crescimento({"lpa": x["lpa"], "pl": pl, "lynch": {"pegRealizado": peg_realizado(pl, x["anual"]), **x["tri"]}})[0]
+    return saida
+
+
+# ------------------------------------------------------------ o que veio depois
+def depois(c: pd.Series, ind: pd.Series) -> pd.DataFrame:
+    """Retorno da ação e a diferença para o índice, comprando no fechamento do pregão SEGUINTE."""
+    ind = ind.reindex(c.index).ffill()
+    q = {}
+    for nome, n in HORIZONTES.items():
+        a, i = c.shift(-1 - n) / c.shift(-1) - 1, ind.shift(-1 - n) / ind.shift(-1) - 1
+        q[nome], q[nome + " x"] = a * 100, (a - i) * 100
+    return pd.DataFrame(q)
+
+
+def casos(passa: np.ndarray) -> list[int]:
+    """Primeiro dia de cada caso: o mesmo sinal da mesma ação só volta a contar depois de SEPARA pregões."""
+    saida = []
+    for i in np.flatnonzero(passa):
+        if not saida or i - saida[-1] >= SEPARA:
+            saida.append(int(i))
+    return saida
+
+
+def resumo(tab: pd.DataFrame) -> dict:
+    r = {"casos": len(tab), "acoes": int(tab["ticker"].nunique()) if len(tab) else 0, "meses": int(tab["mes"].nunique()) if len(tab) else 0}
+    for nome in HORIZONTES:
+        v, x = tab[nome].dropna(), tab[nome + " x"].dropna()
+        r[nome] = {"n": len(x), "retorno": round(v.median(), 1), "contra_indice": round(x.median(), 1), "media_contra": round(x.mean(), 1),
+                   "bateu": round((x > 0).mean() * 100)} if len(x) else {"n": 0}
+    return r
+
+
+# ------------------------------------------------------------ dados
+def precos(ticker: str) -> pd.DataFrame:
+    import yfinance as yf
+    h = yf.Ticker(ticker).history(period=f"{ANOS + 1}y", auto_adjust=False)
+    h.index = h.index.tz_localize(None).normalize()
+    return h[~h.index.duplicated(keep="last")].dropna(subset=["Close"])
+
+
+def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.DataFrame, dict]:
+    h = precos(ticker)
+    ind = indices[info["indice"]]["Close"].reindex(h.index)
+    c = h["Close"]
+    d = pd.DataFrame({"cons": conservador(c), "quant": quantitativo(c, h["Dividends"], ind)})
+    if cab:
+        cik = fg.cik_do_ticker(ticker, cab)[0]
+        d["cresc"] = crescimento(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab))
+    d = pd.concat([d, depois(c, ind)], axis=1).iloc[252:]
+    d["ticker"], d["mes"], d["dia"] = ticker, d.index.strftime("%Y-%m"), d.index.strftime("%Y-%m-%d")
+    return d.reset_index(drop=True), {"pregoes": len(d)}
+
+
+def comparar(quadros: list[pd.DataFrame], tem_lucro: bool) -> tuple[dict, pd.DataFrame]:
+    grupos, todos = {}, []
+    for nome, etapas in GRUPOS.items():
+        if "cresc" in etapas and not tem_lucro:
+            continue
+        partes = [q.iloc[casos(np.logical_and.reduce([q[e].eq(True).to_numpy() for e in etapas]))].assign(grupo=nome) for q in quadros]
+        t = pd.concat(partes)
+        grupos[nome] = {**resumo(t), "por_ano": {str(k): int(v) for k, v in t["mes"].str[:4].value_counts().sort_index().items()}}
+        todos.append(t)
+    base = pd.concat([q[q["cresc"].notna()] if tem_lucro else q for q in quadros])
+    grupos["Qualquer dia (comparação)"] = resumo(base)
+    return grupos, pd.concat(todos)
+
+
+def texto(grupos: dict, meta: dict) -> str:
+    n1 = lambda v: f"{v:+.1f}".replace(".", ",")      # noqa: E731
+    linhas = [f"## Funil do Estudo no passado ({meta['acoes']} ações dos EUA, {meta['de']} a {meta['ate']})", "",
+              "Mediana do que veio depois, em pontos contra o índice; entre parênteses, em quantos % dos casos a ação foi melhor que o índice.", "",
+              "| Grupo | Casos | Ações | Meses | " + " | ".join(HORIZONTES) + " |", "|---" * (4 + len(HORIZONTES)) + "|"]
+    for nome, r in grupos.items():
+        cel = [f"{n1(r[h]['contra_indice'])} ({r[h]['bateu']}%)" if r[h]["n"] else "sem dado" for h in HORIZONTES]
+        linhas.append(f"| {nome} | {r['casos']} | {r['acoes']} | {r['meses']} | " + " | ".join(cel) + " |")
+    linhas += ["", "Casos por ano (muitos casos no mesmo mês são a mesma queda da bolsa, não provas separadas):", ""]
+    linhas += [f"- {nome}: " + (", ".join(f"{ano}: {n}" for ano, n in r["por_ano"].items()) or "nenhum") for nome, r in grupos.items() if "por_ano" in r]
+    return "\n".join([*linhas, "", "Limites: lista de ações de hoje (quem sumiu da bolsa não aparece); sem dividendos; sem P/L guidance; bancos fora. "
+                      "Passado não garante o futuro; ferramenta de estudo, não é recomendação de investimento.",
+                      *(["", "Não lidas: " + ", ".join(meta["falhas"])] if meta["falhas"] else [])])
+
+
+def lista(tickers: list[str]) -> list[str]:
+    from utils.lucro_eua import acompanhados
+    return tickers or acompanhados()
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("tickers", nargs="*")
+    ap.add_argument("--saida", required=True)
+    ap.add_argument("--cadastro", default="../dados/fechamentos", help="pasta do ramo dados-fechamentos (setor e bolsa de cada ação)")
+    ap.add_argument("--sem-lucro", action="store_true", help="só as etapas de preço (sem a SEC)")
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.WARNING, format="%(message)s")
+    cab = None if a.sem_lucro else fg.cabecalho_sec()
+    if not cab and not a.sem_lucro:
+        print("ERRO: sem SEC_CONTACT_EMAIL (Secret do GitHub).", file=sys.stderr)
+        return 1
+    import yfinance as yf
+    from tela.series import INDICE_EUA
+    indices, tickers = {s: precos(s) for s in ("^IXIC", "^GSPC")}, lista(a.tickers)
+
+    def ler(t):
+        cad = fg._ler_json(Path(a.cadastro) / f"{t}.json", {}).get("cadastro") or yf.Ticker(t).get_info()
+        if str(cad.get("industry") or "").startswith(("Banks", "Capital Markets")):
+            return t, None, "banco"
+        indice = INDICE_EUA.get(cad.get("exchange"))
+        return (t, uma(t, {"indice": indice[0]}, indices, cab)[0], "") if indice else (t, None, "sem índice")
+
+    quadros, falhas, bancos = [], [], []
+    with ThreadPoolExecutor(4) as ex:
+        for t, f in [(t, ex.submit(ler, t)) for t in tickers]:
+            try:
+                t, q, motivo = f.result()
+            except Exception as e:  # noqa: BLE001 - uma ação com erro não derruba o teste
+                falhas.append(f"{t} ({e.__class__.__name__})")
+                continue
+            if q is None:
+                bancos.append(f"{t} ({motivo})")
+            elif len(q):
+                quadros.append(q)
+            else:
+                falhas.append(f"{t} (menos de 1 ano de preço)")
+    grupos, todos = comparar(quadros, bool(cab))
+    meta = {"acoes": len(quadros), "de": min(q["dia"].iloc[0] for q in quadros), "ate": max(q["dia"].iloc[-1] for q in quadros), "falhas": falhas,
+            "fora": bancos}
+    pasta = Path(a.saida)
+    pasta.mkdir(parents=True, exist_ok=True)
+    (pasta / "resumo.json").write_text(json.dumps({"meta": meta, "grupos": grupos}, ensure_ascii=False, indent=1), encoding="utf-8")
+    todos.round(2).to_csv(pasta / "casos.csv", index=False)
+    (pasta / "resumo.md").write_text(texto(grupos, meta) + "\n", encoding="utf-8")
+    print(texto(grupos, meta))
+    tres = todos[todos["grupo"] == "As três etapas"]
+    if len(tres):                     # caso a caso, no log da rodada
+        print("\n" + tres[["dia", "ticker", *(f"{h} x" for h in HORIZONTES)]].sort_values("dia").round(1).to_string(index=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
