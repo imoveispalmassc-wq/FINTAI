@@ -102,6 +102,26 @@ def _contabil_b3(curto: str, lpa_yahoo: float | None, tabela_br: dict | None) ->
     return float(c["lpa_12m"]), c.get("fonte") or "Divulgação de Resultados", c
 
 
+def lucro_12m_cvm(fixos: dict | None, hist, hoje) -> dict | None:
+    """B3 sem release configurado (24/12/2026): LPA = lucro de 12 meses ÷ ações totais das tabelas ITR/DFP da CVM, que o robô
+    `fixos_cvm` grava em `dados_fixos.json`. Antes vinha do Yahoo e sumia quando ele falhava. Mesmo formato do registro contábil.
+
+    None (segue no Yahoo): ticker sem esse registro, balanço com mais de 230 dias, ou desdobramento/bonificação depois do balanço
+    (as ações do ITR estariam em outra base)."""
+    from utils.fixos_cvm import IDADE_MAX, ORIGEM
+
+    f = fixos or {}
+    fim = _dia(f.get("data_ultimo_balanco"))
+    if f.get("origem") != ORIGEM or f.get("lucro_12m") is None or not f.get("acoes_total") or not fim or (hoje - fim).days > IDADE_MAX:
+        return None
+    if "Stock Splits" in hist and any(v > 0 and v != 1 and i.date() > fim for i, v in hist["Stock Splits"].items()):
+        return None
+    tri = f.get("trimestres") or []
+    return {"status": "ok", "base": "contábil", "origem": ORIGEM, "lucro_12m": f["lucro_12m"], "acoes": f["acoes_total"],
+            "lpa_12m": round(f["lucro_12m"] / f["acoes_total"], 4), "trimestres": tri, "data": tri[-1].get("data") if tri else None,
+            "fonte": "CVM, lucro de 12 meses ÷ ações totais (ITR/DFP)", "fonte_acoes": "CVM, total emitido (ITR)"}
+
+
 def _dia(txt):
     import datetime as dt
 
@@ -242,6 +262,10 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: d
     info, hist, lpa_tri = d["info"], _sem_fuso(d["hist"]), d["lpa_tri"]
     preco, fim = r.preco_atual, r.data_ultimo
     lpa, lpa_fonte, lpa_sec = contabil_12m(ticker, info.get("trailingEps") or info.get("epsTrailingTwelveMonths"))
+    if ticker and ticker.upper().endswith(".SA") and str(lpa_fonte).startswith("Yahoo"):
+        cvm = lucro_12m_cvm(dados_fixos, hist, fim.date())
+        if cvm:
+            lpa, lpa_fonte, lpa_sec = cvm["lpa_12m"], cvm["fonte"], cvm
     if lpa is not None and str(lpa_fonte).startswith("Yahoo") and r.preco_atual and abs(lpa) > 50 * r.preco_atual:
         lpa = None      # lucro por ação 50x maior que o preço é erro do Yahoo (AZUL3 após o grupamento: R$ 1,58 milhão por ação)
     if lpa_sec and lpa_sec.get("status") == "ok" and ticker and not ticker.upper().endswith(".SA"):
@@ -598,7 +622,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         # contabil_sec.json + dados_fixos.json) - sem ROE (sem série trimestral em nenhuma fonte),
         # o selo fica limitado a Níveis 1/2; sem 4 trimestres de lucro pro ticker, devolve None e o
         # selo não aparece (nunca inventa). Ver limitação de ROE/Nível 3 no CLAUDE.md.
-        "seloFundamentos": _fundamentos_selo(f["lpa_sec"], dados_fixos, ticker_curto=curto, info=info),
+        "seloFundamentos": _fundamentos_selo(None if (f["lpa_sec"] or {}).get("origem") else f["lpa_sec"], dados_fixos, ticker_curto=curto, info=info),
         "backtest": {"5a": bt5, "max": btmax},
         "decisao": {"codigo": estado.codigo, "rotulo": estado.rotulo, "texto": estado.texto, "zona": estado.zona,
                     "validado": estado.validado, "alerta": estado.alerta},
