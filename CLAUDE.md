@@ -32,6 +32,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `calculos.py` | Cálculos de preço, médias, retornos, IFR, MM200 |
 | `tela/dados.py` | `montar()`: junta tudo num dict para a tela; decisões de Faixa (reexporta os módulos abaixo) |
 | `tela/series.py`, `tela/modos.py`, `tela/alerta_fundamentos.py` | Extraídos de `tela/dados.py`: séries do gráfico; modos Lynch/Simons, faixas e backtest; selo de fundamentos, inadimplência e alerta bancário |
+| `tela/saude.py` | Quadro "Fundamentos" e faixa de prejuízo do topo |
 | `tela/detalhe.*` | 1ª metade da tela (cabeçalho fixo, Faixa, Tendência, bloco de cada modo) |
 | `tela/detalhe/*.js` + `tela/montagem_js.py` | Seções do `detalhe.js` em fragmentos, incluídos de volta no lugar de cada `//@incluir`. Ler o JS sempre por `js_da_tela("detalhe")`, nunca o `detalhe.js` cru |
 | `tela/detalhe_fundo.*` | 2ª metade (Fundamentos, Indicadores) |
@@ -384,6 +385,15 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   demais taxas mostram a média de cada par de trimestres. Só lucro e dividendo aparecem somados.
 - Bloco "Por que está em alerta?" mostra só os critérios que realmente dispararam, com os mesmos
   números da decisão. Fonte: "SEC EDGAR" (EUA) ou "CVM" (B3), detectada pela forma do dado.
+
+- Quadro "Fundamentos" antes do gráfico (24/12/2026, pedido do usuário, `tela/saude.py`; Crescimento e Conservador): para empresa que
+  não é banco da B3 (esse segue no alerta próprio, `TRAVA_ALERTA.md`). Itens sempre à vista, com ✓, ↓, – ou "sem dado": lucro no trimestre,
+  receita no trimestre, lucro em 12 meses, dividendo e, na B3, dívida/caixa/margem/liquidez (CVM). Banco dos EUA: inadimplência no lugar
+  da receita. Cor pelo número de itens em queda (1, 2, 3+). Queda de dividendo é só informação: não conta (antecipações de dez/2025).
+- Prejuízo (24/12/2026, pedido do usuário): faixa vermelha no topo, nas 3 abas e para qualquer empresa, com LPA negativo em 12 meses;
+  laranja quando só o último trimestre foi de prejuízo. Sem dado nunca vira prejuízo nem lucro.
+- Estudo, etapa Crescimento, banco sem receita oficial (`semReceita`): lucro do trimestre maior que um ano antes e nenhum fundamento em
+  alerta. A inadimplência é citada, mas não entra na conta.
 
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.
