@@ -991,6 +991,12 @@ def painel(ticker: str):
         _retorno_bloco(dados, ticker)
     cotacao_viva(ticker, dados["data"], bool(dados.get("soBiblioteca")))
 
+def _zona_comparativo(p: dict) -> str:
+    """Zona em que o preço está, a mesma do badge do Conservador: Faixa de preço (âncora de 1 ano) ou, sem 1 ano de
+    histórico, a Faixa de 52 semanas."""
+    return ((p.get("conservadorFaixa") or {}).get("decisao") or p["decisao"])["zona"]
+
+
 def _preco_comparativo(p: dict, cot: dict) -> float | None:
     """Cotação do lote só se for do mesmo pregão do card (ou mais nova): depois do fechamento nos EUA o lote
     vem com o dia vazio e devolveria o preço do pregão anterior (ver calculos.completar_ultimo_pregao)."""
@@ -1116,7 +1122,7 @@ def resumo(tickers: list[str]):
             return {
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
-                "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
+                "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
                 "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
                 "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],

@@ -188,6 +188,13 @@ def test_comparativo_numero_de_acoes_e_o_mesmo_dos_indicadores():
     assert "Nº de ações" not in tab([{"Ticker": "X", "Nº de ações": None}]).data
 
 
+def test_comparativo_zona_e_a_do_conservador_ou_a_de_52_semanas():
+    f = _carregar_funcao("_zona_comparativo")
+    semanas = {"zona": "Faixa inferior"}
+    assert f({"conservadorFaixa": {"decisao": {"zona": "Zona neutra"}}, "decisao": semanas}) == "Zona neutra"   # CYRE3
+    assert f({"conservadorFaixa": None, "decisao": semanas}) == "Faixa inferior"
+
+
 def test_toque_no_ticker_do_comparativo():
     f = _carregar_funcao("_ticker_tocado")
     tickers = ["NVDA", "PETR4.SA"]
