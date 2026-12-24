@@ -148,6 +148,30 @@ def test_coluna_do_comparativo():
     assert f({"after": None}) is None
 
 
+def test_comparativo_ordena_pela_variacao_e_mostra_o_texto():
+    f = _carregar_funcao("_tabela_comparativo")
+    f.__globals__["pd"] = pd
+    linha = lambda t, texto, v: {"Ticker": t, "Preço": 1.0, "Fora do pregão": texto, "_variacao_fora": v}
+    tab = f([linha("ASML", "After 1.362,50 (-0,18%)", -0.18), linha("SPCX", "After 155,03 (+0,07%)", 0.07),
+             linha("SNDK", "After 86,07 (-1,43%)", -1.43), linha("XYZ", "After 9,00 (+0,07%)", 0.07),
+             linha("PETR4.SA", None, None), {"Ticker": "RUIM", "Zona": "Erro: x"}])
+    assert "_variacao_fora" not in tab.data
+    assert list(tab.data["Fora do pregão"].sort_values().index[:2]) == ["SNDK", "ASML"]
+    html = tab.to_html()
+    for texto in ("After 1.362,50 (-0,18%)", "After 155,03 (+0,07%)", "After 9,00 (+0,07%)"):
+        assert html.count(texto) == 1      # mesma variação em duas ações: cada uma com o seu texto
+    assert "Fora do pregão" not in f([linha("PETR4.SA", None, None), linha("VALE3.SA", None, None)]).data
+    assert "Fora do pregão" not in f([{"Ticker": "RUIM", "Zona": "Erro: x"}]).data
+
+
+def test_toque_no_ticker_do_comparativo():
+    f = _carregar_funcao("_ticker_tocado")
+    tickers = ["NVDA", "PETR4.SA"]
+    assert f({"cells": [(1, "Ticker")]}, tickers) == "PETR4.SA"
+    assert f({"cells": [(1, "Preço")]}, tickers) is None      # só a coluna Ticker abre a ação
+    assert f({"cells": []}, tickers) is None and f({"cells": [(7, "Ticker")]}, tickers) is None
+
+
 def test_comparativo_nao_volta_para_o_pregao_anterior():
     f = _carregar_funcao("_preco_comparativo")
     f.__globals__["dt"] = dt
