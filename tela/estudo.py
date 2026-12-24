@@ -6,7 +6,7 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
 - Conservador: preço na Faixa inferior (até 0,70 × âncora de 1 ano).
 - Crescimento: com PEG oficial, PEG < 1. Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
-- Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_das_minimas`), no último
+- Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_dos_extremos`), no último
   pregão fechado."""
 from __future__ import annotations
 

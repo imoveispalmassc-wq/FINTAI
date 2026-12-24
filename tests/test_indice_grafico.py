@@ -72,7 +72,7 @@ def test_sem_indice_a_linha_some():
 
 def test_indice_fica_no_bloco_proprio_e_so_no_quantitativo():
     js = js_da_tela("detalhe")
-    assert "const mostra = modo === 'simons' && (abaMin || (!!idx && tem(idx[n - 1])));" in js
+    assert "const mostra = modo === 'simons' && (!!abaExtra || (!!idx && tem(idx[n - 1])));" in js
     assert "['gbox', 'gvela', 'gvar', 'glegenda'].forEach(id => { $(id).hidden = mostra; });" in js   # sem índice, o de preço continua
 
 

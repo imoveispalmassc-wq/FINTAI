@@ -378,7 +378,7 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
         return dados
     blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado) or {}
     return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
-            "quedaDoTopo": blocos.get("topo"), "minimas": blocos.get("minimas")}
+            "quedaDoTopo": blocos.get("topo"), "minimas": blocos.get("minimas"), "maximas": blocos.get("maximas")}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
     dados = {t: {"preco": None, "variacao": None, "data": None, "erro": True} for t in tickers}

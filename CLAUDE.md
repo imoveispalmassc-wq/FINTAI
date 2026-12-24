@@ -273,18 +273,18 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    **Só os últimos 12 meses** (24/12/2026, pedido do usuário): itens 5 a 8 usam o mês atual + os 11 anteriores; nada de anos antigos.
 
 5. Bloco "Quedas e altas de 4% contra o índice" (23/12/2026, regra do usuário, `tela/quedas_indice.py`): pregões FECHADOS em que a ação
-   foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do dia somado de volta). Os dois lados à vista;
-   tocar num deles troca "O que veio depois" (5 e 20 pregões); a lista de dias saiu em 24/12/2026 (pedido do usuário: repetia o item 8), sempre ao lado de um dia qualquer; menos de 10 casos: some; menos de 30: avisa. Nunca vira sinal.
-6. Bloco "Quando o índice cai ou sobe 1% ou mais" (23/12/2026, pedido do usuário, mesmos critérios do item 5): número de dias, média
-   simples do índice e da ação, em quantos a ação foi além do índice e em quantos foi para o outro lado. Tocar num dos lados
-   mostra as datas, com o fechamento dos dois (fechadas por padrão). Ordem da aba: preço e
-   classificação, comparativo, item 5 (com o item 8 dentro), item 6, item 7.
+   foi 4 pontos ou mais pior (queda) ou melhor (alta) que o índice no mesmo dia (provento do dia somado de volta). Os dois cartões trocam
+   o lado: tabela do item 8, a linha do item 6 e "O que veio depois" (5 e 20 pregões, sempre ao lado de um dia qualquer; menos de 10 casos:
+   some; menos de 30: avisa). Sem lista de dias (24/12/2026, pedido do usuário). Nunca vira sinal.
+6. Dias em que o índice caiu ou subiu 1% ou mais: só uma linha no item 5, com o número de dias e a média simples do índice e da ação (o
+   bloco próprio saiu em 24/12/2026, pedido do usuário: repetia o item 8). Ordem da aba: preço e classificação, gráfico, item 5, item 7.
 7. Bloco "Queda desde o topo" (23/12/2026, pedido do usuário): distância de hoje até o maior FECHAMENTO de 52 semanas, ação e índice.
-8. Quadro "Média das mínimas de 12 meses" (24/12/2026, regra do usuário, `media_das_minimas`; substitui as 4 tarjas; fica dentro do bloco das quedas de 4%): em cada mês, o menor
+8. Quadro "Média das mínimas de 12 meses" e, nas altas, "Média das máximas" (24/12/2026, regra do usuário, `media_dos_extremos`; substitui as 4 tarjas; fica dentro do bloco das quedas de 4%): em cada mês, o menor
    fechamento da ação entre os dias 4 pontos ou mais piores que o índice (mês sem nenhum: 3, depois 2, depois 1; sem nenhum, o menor
    fechamento do mês) e o do índice entre os dias de queda de 1% ou mais (sem nenhum, o menor do mês). Sempre 12 números; a média é
-   simples. Tarja em cada mínima, na tabela; o gráfico
-   (0% = a média de cada um, um ponto por mínima) fica na aba "Mín." do gráfico do topo, só no Quantitativo. Critério do Quantitativo no Estudo: ação E índice
+   simples. Tarja em cada uma, na tabela (vermelha nas
+   mínimas, verde nas máximas). As máximas são a mesma regra ao contrário (maior fechamento nos dias de alta) e só informam. Gráficos (0% = a
+   média de cada um, um ponto por mês) nas abas "Mín.", a primeira, e "Alta", a última, só no Quantitativo. Critério do Quantitativo no Estudo: ação E índice
    abaixo da própria média no último pregão fechado. Menos de 12 meses de pregões: sem o bloco. Teste em 188 ações, 2023-2026, só com o
    que se sabia em cada dia: venceu o índice em 61% (3 meses), 55% (6) e 56% (12), contra 49%, 48% e 46% de um dia qualquer; poucos
    períodos de queda na amostra. É filtro de estudo, nunca sinal.

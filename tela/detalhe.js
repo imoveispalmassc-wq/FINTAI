@@ -453,7 +453,7 @@ function montar(root, d) {
       const porque = sm.classe === 'CARO' && sm.zona52 !== 'Faixa superior' ? ' Classificado na faixa superior por estar 15% ou mais acima da média.'
         : sm.classe === 'NEUTRO' && sm.zona52 === 'Faixa inferior' ? ' Classificado como neutro por estar mais de 5% acima da média.' : '';
       texto = `${mmTxt} ${zona}${porque}`;
-      // regra das mínimas (pedido do usuário, 24/12/2026, tela.quedas_indice.media_das_minimas): as duas respostas e se fechou
+      // regra das mínimas (pedido do usuário, 24/12/2026, tela.quedas_indice.media_dos_extremos): as duas respostas e se fechou
       const M = d.minimas;
       if (M) {
         const linha = (q, x, v) => `<li><span class="${x.abaixo ? 'sim' : 'nao'}">${x.abaixo ? '✓' : '✕'}</span><span><b>${q} abaixo da média? ${x.abaixo ? 'Sim' : 'Não'}</b><small>${v(x.hoje)}, média ${v(x.media)} (${sinal(x.dist, 1)})</small></span></li>`;
