@@ -57,7 +57,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from utils import base_acoes, isolamento, lpa_por_classe, lucro_do_comunicado
+from utils import base_acoes, isolamento, lpa_por_classe, lucro_do_comunicado, trava_acoes
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_AUTO = RAIZ / "utils" / "guidance_auto.json"
@@ -2038,7 +2038,7 @@ from utils.contabil_br_leitura import (  # noqa: E402,F401
 
 
 def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ticker, buscar_docs=documentos_cvm,
-                ler_pdf=texto_do_pdf, buscar_acoes=acoes_yahoo, registrar=None) -> dict:
+                ler_pdf=texto_do_pdf, buscar_acoes=acoes_yahoo, registrar=None, ler_csv=None) -> dict:
     """Lê o lucro do trimestre no release de cada um dos 4 últimos trimestres (documentos da CVM).
 
     Escreve no log uma linha por documento lido: "BBAS3 3T26: frase=... tabela=... divergência=... gravou=..."."""
@@ -2127,6 +2127,14 @@ def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ti
                 "lidos": {k: round(v["lucro"] / 1e9, 4) for k, v in sorted(lidos.items(), key=lambda x: fim_do_trimestre(x[0]))}}
     # número de ações: fonte oficial cadastrada (ex.: PETR4 ON+PN do ITR/6-K) ganha do Yahoo, que pode trazer só a PN
     acoes = cfg.get("acoes") or buscar_acoes(ticker)
+    if cfg.get("acoes") and lidos:
+        # TRAVA: o número fixo só vale para um balanço novo se o capital na CVM não mudou desde a data dele
+        velho = trava_acoes.motivo_para_nao_usar(empresa[0], cfg, max(fim_do_trimestre(t) for t in lidos), ler_csv or _csv_do_zip)
+        if velho:
+            registrar(f"{ticker}: contábil pendente ({velho})")
+            isolamento.falha(ticker, "contábil", "CVM", velho)
+            return {"status": "pendente", "motivo": velho,
+                    "lidos": {k: round(v["lucro"] / 1e9, 4) for k, v in sorted(lidos.items(), key=lambda x: fim_do_trimestre(x[0]))}}
     base = "ajustado" if RE_LINHA_AJUSTADA.search(linha) else "contábil"
     resultado = contabil_br_de_trimestres(list(lidos.values()), acoes, fonte, hoje, base=base)
     if cfg.get("acoes") and resultado.get("status") == "ok":

@@ -10,21 +10,25 @@
     "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
     "acoes": 12888732761,
     "fonte_acoes": "Petrobras, demonstrações financeiras 3T26 (6-K SEC, nota 26): ON 7.442.231.382 + PN 5.446.501.379 = 12.888.732.761 em 30/09/2026 (média ponderada igual, sem tesouraria)",
-    "url_acoes": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426005249/pbrfs3q26rs_6k.htm"
+    "url_acoes": "https://www.sec.gov/Archives/edgar/data/1119639/000129281426005249/pbrfs3q26rs_6k.htm",
+    "acoes_em": "30/09/2026"
   },
   "BBDC4": {
     "linha": "Lucro Líquido Contábil",
     "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
     "acoes": 10592012028,
     "fonte_acoes": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (CVM), Notas Explicativas, Nota 27(a) \"Composição do capital social em quantidade de ações\", linha Subtotal: ON 5.303.870.781 + PN 5.288.141.247 = 10.592.012.028 em 30/09/2026 (total emitido, sem Units, Bradesco não tem Units)",
-    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+    "acoes_em": "30/09/2026"
   },
   "ITUB4": {
     "linha": "Lucro Líquido",
     "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido (base: contábil)",
     "acoes": 11022000000,
     "fonte_acoes": "Itaú Unibanco, RAO 3T26 (CDN oficial do RI), \"Number of Total Shares at the end of the period\" (capital total emitido, líquido de tesouraria), 30/09/2026",
-    "url_acoes": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
+    "url_acoes": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388",
+    "acoes_em": "30/09/2026",
+    "acoes_sem_tesouraria": true
   },
   "SANB11": {
     "linha": "Lucro líquido contábil",
@@ -35,21 +39,26 @@
     "fonte": "Bradesco, Relatório de Análise Econômica e Financeira, Informações Selecionadas, Lucro Líquido Contábil",
     "acoes": 10592012028,
     "fonte_acoes": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (CVM), Notas Explicativas, Nota 27(a) \"Composição do capital social em quantidade de ações\", linha Subtotal: ON 5.303.870.781 + PN 5.288.141.247 = 10.592.012.028 em 30/09/2026 (total emitido, sem Units, Bradesco não tem Units)",
-    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1"
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
+    "acoes_em": "30/09/2026"
   },
   "BPAC11": {
     "linha": "Lucro Líquido Contábil",
     "fonte": "BTG Pactual, Earnings Release (CVM), Destaques e Principais Indicadores, linha \"Lucro líquido\" (contábil, não ajustado)",
     "acoes": 3862552000.0,
     "fonte_acoes": "BTG Pactual, Earnings Release 3T26 (CVM), Destaques e Principais Indicadores, linha \"Quantidade de Units (# em '000)\": 3.862.552 mil em 30/09/2026 - base de Units (não as 11.587.655 mil ações ON+PN subjacentes), porque o preço de mercado do BPAC11 é cotado por Unit (decisão do usuário, 05/12/2026)",
-    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1"
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588087&numSequencia=1112793&numVersao=1",
+    "acoes_em": "30/09/2026",
+    "acoes_sem_tesouraria": true
   },
   "BRSR6": {
     "linha": "Lucro Líquido Atribuível aos Acionistas Controladores",
     "fonte": "Banrisul, Demonstrações Financeiras (CVM/IPE), Demonstração do Resultado, linha \"Lucro Líquido Atribuível aos Acionistas Controladores\" (base Individual, contábil)",
     "acoes": 409107497,
     "fonte_acoes": "BRSR6 = Ação Preferencial B. \"acoes\" é um valor algébrico (lucro_12m da empresa ÷ LPA oficial da Ação Preferencial B = R$3,3266, Nota \"Lucro por Ação\" das Demonstrações Financeiras 3T2026), não a contagem real de ações PNB (202.536.545, mesma Nota) - decisão do usuário (05/12/2026): o Banrisul paga dividendo fixo preferencial de 6% a.a. + prêmio de 10% só para a Ação Preferencial A (Nota de Patrimônio Líquido), então o LPA da PNB difere do LPA médio ponderado das 3 classes (idêntico ao da Ação Ordinária em todos os períodos verificados); usar \"acoes\" derivado faz lucro_12m/acoes bater exatamente com o LPA oficial do PNB, mesmo princípio usado pro BPAC11 com Units.",
-    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1"
+    "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1588093&numSequencia=1112799&numVersao=1",
+    "acoes_em": "30/09/2026",
+    "acoes_derivadas": true
   },
   "INBR32": {}
 }

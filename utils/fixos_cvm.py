@@ -222,6 +222,9 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
 
     lucro = sum(q["val"] for q in quatro)
     if contabil:
+        ate = df._data((contabil.get("trimestres") or [{}])[-1].get("fim"))
+        if ate and ate.isoformat() != fim:                      # o número de ações salvo é de outro balanço
+            raise Fora(f"contábil salvo é do balanço de {ate:%d/%m/%Y}; o da CVM já é de {fim}")
         if abs(lucro / contabil["lucro_12m"] - 1) > 0.005:
             raise Fora(f"lucro da CVM ({lucro / 1e9:.3f} bi) diferente do contábil salvo ({contabil['lucro_12m'] / 1e9:.3f} bi)")
         acoes, prova = float(contabil["acoes"]), "mesmo total usado no LPA contábil"

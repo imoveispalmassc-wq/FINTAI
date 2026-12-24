@@ -1815,7 +1815,7 @@ PB_DATAS = {"4T25": "2026-03-05", "1T26": "2026-05-13", "2T26": "2026-08-06", "3
 def _contabil_pb(textos):
     docs = [{"data": PB_DATAS[t], "categoria": "Comunicado ao Mercado", "tipo": "Press-release",
              "assunto": f"Relatório de Desempenho {t}", "link": f"https://cvm/{t}.pdf"} for t in PB_TEXTOS]
-    return fg.contabil_br("PETR4", dt.date(2026, 11, 22), {"linha": PB_LINHA, "acoes": 12888732761, "fonte": "Petrobras"},
+    return fg.contabil_br("PETR4", dt.date(2026, 11, 22), {"linha": PB_LINHA, "acoes": 12888732761, "acoes_em": "30/09/2026", "fonte": "Petrobras"},
                           buscar_cnpj=lambda t, h: ("1", "PB"), buscar_docs=lambda c, h: docs,
                           ler_pdf=lambda link: (b"", textos[link.split("/")[-1][:4]]),
                           buscar_acoes=lambda t: 5446501379.0, registrar=lambda m: None)
