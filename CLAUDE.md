@@ -329,7 +329,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   arquivo gravado fica como a empresa publicou. Só EUA.
 - Sem cotação verificada, sem P/L (`pl_status = "cotação pendente"`).
 - Fonte, nesta ordem: release no RI > 8-K/6-K na SEC > CVM/ITR.
-- B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil).
+- B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil). Sem linha configurada
+  (24/12/2026, `tela.dados.lucro_12m_cvm`): lucro de 12 meses ÷ ações totais das tabelas ITR/DFP (`dados_fixos.json`, `origem`
+  `cvm_tabelas`); conta como P/L oficial para o PEG. Yahoo só quando não há esse registro, o balanço passou de 230 dias ou houve
+  desdobramento/bonificação depois dele.
   EUA: `utils/contabil_sec.json` (LPA diluído GAAP).
 - Todo registro leva `last_updated`, `updated_by`, `source_date`; nunca apagar essas marcações.
 - 5º trimestre (16/12/2026, `quinto_trimestre_sec`, só EUA): o registro da SEC guarda também
