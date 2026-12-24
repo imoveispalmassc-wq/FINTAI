@@ -125,7 +125,7 @@ function montar(root, d) {
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
     return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
   };
-  const ICONE_SAUDE = { ok: '✓', queda: '↓', neutro: '–', sem: '?' };
+  const ICONE_SAUDE = { ok: '✓', queda: '↓', info: '•', neutro: '–', sem: '?' };
   const saudeHtml = S => {
     const CLASSE = S.nivel ? `selo-fund-${S.nivel}` : '';
     const linhas = S.itens.map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');

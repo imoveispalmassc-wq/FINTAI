@@ -1,5 +1,6 @@
 """O preço se renova a cada volta de 60 s do painel; os dados lentos ficam à parte (23/12/2026)."""
 import re
+import textwrap
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,7 +24,7 @@ def test_preco_guardado_por_menos_tempo_que_a_volta_do_painel():
 
 
 class _Yahoo:
-    quarterly_income_stmt = income_stmt = "balanco"
+    quarterly_income_stmt = income_stmt = quarterly_balance_sheet = "balanco"
     earnings_estimate = revenue_estimate = growth_estimates = "estimativa"
 
     def __init__(self, erro=None):
@@ -40,14 +41,15 @@ class _Yahoo:
 
 def _rodar(yahoo, linha=lambda df, nomes: pd.Series([1.0])):
     arvore = FONTE[FONTE.index("def _dados_lentos("):FONTE.index("def dados_lentos(")]
-    ns = {"yf": SimpleNamespace(Ticker=lambda t: yahoo), "_linha": linha, "utils": SimpleNamespace(falha_passageira=utils.falha_passageira)}
+    ns = {"yf": SimpleNamespace(Ticker=lambda t: yahoo), "_linha": linha, "utils": SimpleNamespace(falha_passageira=utils.falha_passageira),
+          "tela": SimpleNamespace(saude=SimpleNamespace(divida_dos_balancos=lambda b, r: "divida"))}
     exec(arvore, ns)
     return ns["_dados_lentos"]("MU")
 
 
 def test_dados_lentos_completos():
     d = _rodar(_Yahoo())
-    assert set(d["intraday"]) == {"1s", "1m"} and d["est_lucro"] == "estimativa" and len(d["lpa_tri"]) == 1
+    assert set(d["intraday"]) == {"1s", "1m"} and d["est_lucro"] == "estimativa" and d["divida"] == "divida" and len(d["lpa_tri"]) == 1
 
 
 def test_erro_do_yahoo_nao_fica_guardado_mas_o_resto_aparece():
@@ -68,6 +70,19 @@ def test_tudo_vazio_nao_fica_guardado():
 def test_baixar_junta_preco_e_dados_lentos():
     corpo = FONTE[FONTE.index("def baixar("):FONTE.index("def baixar_indice(")]
     assert "dados_lentos(ticker)" in corpo and "income_stmt" not in corpo
+
+
+def test_ficha_pela_metade_usa_o_setor_salvo():
+    """24/12/2026: a ficha do JPM veio sem o setor e ele deixou de ser tratado como banco."""
+    corpo = FONTE[FONTE.index("def baixar("):FONTE.index("def baixar_indice(")]
+    trecho = corpo[corpo.index('    if not d["info"].get("industry")'):corpo.index("    # ficha recusada")]
+    def completar(info, cadastro):
+        ns = {"d": {"info": info}, "salvo": None, "ticker": "JPM", "fechamentos_salvos": lambda t: {"cadastro": cadastro}}
+        exec(textwrap.dedent(trecho), ns)
+        return ns["d"]["info"]
+    cadastro = {"industry": "Banks - Diversified", "longName": "JPMorgan"}
+    assert completar({"trailingPegRatio": None, "longName": "JP"}, cadastro) == {"industry": "Banks - Diversified", "longName": "JP"}
+    assert completar({}, None) == {} and completar({"industry": "Semiconductors"}, cadastro) == {"industry": "Semiconductors"}
 
 
 def test_so_a_cotacao_roda_de_tempo_em_tempo():

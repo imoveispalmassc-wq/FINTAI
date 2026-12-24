@@ -2,15 +2,21 @@
 outras empresas o que o banco já tem, a inadimplência e mais 3 itens).
 
 Antes só aparecia algo quando havia queda: sem alerta ou sem dado, a tela ficava igual. Aqui os itens aparecem sempre, cada um com
-o seu estado: "ok", "queda", "neutro" ou "sem" (sem dado). Usa só o que a tela já tem (SEC, CVM e o dividendo pago do Yahoo); não
+o seu estado: "ok", "queda", "info", "neutro" ou "sem" (sem dado). Usa só o que a tela já tem (SEC, CVM e o dividendo pago e os balanços do Yahoo); não
 busca nem calcula número novo. Banco da B3 continua no alerta próprio (TRAVA_ALERTA.md)."""
 from __future__ import annotations
+
+import datetime as dt
 
 NIVEIS = {0: None, 1: 1, 2: 2}        # 3 ou mais = 3 (mesmas cores da escada do banco)
 
 
 def _pct(v: float) -> str:
     return f"{v:+.1f}".replace(".", ",") + "%"
+
+
+def _um_ano(v: float) -> str:
+    return "igual a um ano antes" if abs(v) < 0.05 else f"{_pct(v)} em um ano"      # nunca "-0,0%" (BBSE3)
 
 
 def _item(nome: str, estado: str, texto: str) -> dict:
@@ -24,12 +30,12 @@ def _lucro(p: dict) -> dict:
     if lynch.get("trimestrePrejuizo") or (tri and tri[-1]["lpa"] < 0):
         return _item(nome, "queda", "prejuízo")
     v = lynch.get("lucroTrimestre")
-    if v is not None and v < 0:
-        return _item(nome, "queda", f"{_pct(v)} em um ano")
+    if v is not None and v <= -0.05:
+        return _item(nome, "queda", _um_ano(v))
     if dois:      # o último trimestre pode ter subido, mas a soma dos dois últimos caiu: vale o aviso que já existia
         return _item("Lucro, 2 trimestres", "queda", "menor que um ano antes" if dois.get("anoAnterior") else "menor que os 2 anteriores")
     if v is not None:
-        return _item(nome, "ok", f"{_pct(v)} em um ano")
+        return _item(nome, "ok", _um_ano(v))
     if (tri and tri[0].get("anoAntes")) or lynch.get("trimestrePrejuizo") is False and "prejuízo" in (lynch.get("trimestreMotivo") or ""):
         return _item(nome, "ok", "lucro; um ano antes, prejuízo")
     return _item(nome, "sem", "sem dado oficial")
@@ -38,7 +44,7 @@ def _lucro(p: dict) -> dict:
 def _receita(p: dict) -> dict:
     v = (p.get("lynch") or {}).get("receitaTrimestre")
     return _item("Receita no trimestre", "sem", "sem dado oficial") if v is None else \
-        _item("Receita no trimestre", "queda" if v < 0 else "ok", f"{_pct(v)} em um ano")
+        _item("Receita no trimestre", "queda" if v <= -0.05 else "ok", _um_ano(v))
 
 
 def _doze_meses(p: dict) -> dict:
@@ -57,7 +63,45 @@ def _dividendo(p: dict) -> dict:
         return _item(nome, "ok", "voltou ou começou a pagar")
     v = (agora / antes - 1) * 100
     # queda fica só como informação, sem contar: em dezembro/2025 muitas empresas anteciparam dividendo extraordinário (WEGE3: -83,7%)
-    return _item(nome, "neutro" if v < -5 else "ok", f"{_pct(v)} em um ano" if abs(v) >= 0.05 else "igual a um ano antes")
+    return _item(nome, "neutro" if v < -5 else "ok", _um_ano(v))
+
+
+def divida_dos_balancos(balanco, resultado, hoje: dt.date | None = None) -> dict | None:
+    """Dívida líquida ÷ EBITDA pelos balanços do Yahoo, na mesma conta da CVM (`utils.balanco_cvm`): dívida menos caixa e
+    equivalentes, sobre lucro operacional + depreciação dos 4 trimestres seguidos que terminam na data do balanço. Os dois lados
+    vêm na mesma moeda, então vale para empresa que publica em outra. Faltou uma parte (banco e seguradora não têm): None."""
+    if balanco is None or resultado is None or balanco.empty or resultado.empty:
+        return None
+    if not {"Total Debt", "Cash And Cash Equivalents"} <= set(balanco.index) or not {"Operating Income", "Reconciled Depreciation"} <= set(resultado.index):
+        return None
+    saldo = balanco.loc[["Total Debt", "Cash And Cash Equivalents"]].dropna(axis=1)
+    tri = resultado.loc[["Operating Income", "Reconciled Depreciation"]].dropna(axis=1).sort_index(axis=1, ascending=False)
+    hoje = hoje or dt.date.today()
+    for i, fim in enumerate(tri.columns):
+        quatro = list(tri.columns[i:i + 4])
+        if fim not in saldo.columns or len(quatro) < 4 or (hoje - fim.date()).days > 220:
+            continue
+        if not 255 <= (fim - quatro[-1]).days <= 290:       # falta um trimestre no meio
+            continue
+        ebitda = float(tri[quatro].to_numpy().sum())
+        liquida = float(saldo.at["Total Debt", fim] - saldo.at["Cash And Cash Equivalents", fim])
+        return {"liquida": liquida, "ebitda": ebitda, "vezes": liquida / ebitda if ebitda > 0 else None,
+                "ate": f"{fim:%d/%m/%Y}", "fonte": "Yahoo Finance"}
+    return None
+
+
+def _divida(p: dict, do_yahoo: dict | None) -> dict:
+    """Primeiro item de quem não é banco, no lugar da inadimplência (pedido do usuário, 24/12/2026). Só informação: não conta na
+    cor, porque energia e saneamento trabalham com dívida alta por natureza."""
+    nome, cvm = "Dívida líquida ÷ EBITDA", p.get("balanco12m") or {}
+    if cvm.get("dividaEbitda") is not None:
+        r = {"liquida": cvm["dividaLiquida"], "ebitda": cvm["ebitda"], "vezes": cvm["dividaEbitda"], "ate": cvm["ate"], "fonte": "CVM"}
+    elif do_yahoo:
+        r = do_yahoo
+    else:
+        return _item(nome, "sem", "sem dado")
+    texto = "caixa maior que a dívida" if r["liquida"] <= 0 else "EBITDA negativo" if r["ebitda"] <= 0 else f"{r['vezes']:.1f} vezes".replace(".", ",")
+    return {**_item(nome, "info", texto), "fonte": f"Dívida: {r['fonte']}, {r['ate']}"}
 
 
 def _balanco(risco: dict | None) -> list[dict]:
@@ -66,8 +110,8 @@ def _balanco(risco: dict | None) -> list[dict]:
         return []
     n = len(risco.get("motivos") or [])
     if risco.get("nivel") == "cinza":
-        return [_item("Dívida, caixa, margem e liquidez", "sem", "sem dado validado")]
-    return [_item("Dívida, caixa, margem e liquidez", "queda" if n else "ok", f"{n} de 4 fora do padrão" if n else "no padrão da empresa")]
+        return [_item("Balanço contra o histórico", "sem", "sem dado validado")]
+    return [_item("Balanço contra o histórico", "queda" if n else "ok", f"{n} de 4 fora do padrão" if n else "no padrão da empresa")]
 
 
 def prejuizo(p: dict) -> dict | None:
@@ -94,12 +138,12 @@ def prejuizo(p: dict) -> dict | None:
     return {"titulo": "Empresa com prejuízo em 12 meses" if doze else "Prejuízo no último trimestre", "texto": " ".join(partes), "doze": doze}
 
 
-def montar(p: dict, b3: bool) -> dict | None:
+def montar(p: dict, b3: bool, divida: dict | None = None) -> dict | None:
     banco = p.get("banco") is not None or bool((p.get("alertaBancario") or {}).get("cards"))
     if banco and b3:
         return None
-    itens = [_item("Inadimplência > 90 dias", "sem", "sem dado oficial")] if banco else []
-    itens += [_lucro(p)] + ([] if banco else [_receita(p)]) + [_doze_meses(p), _dividendo(p)] + _balanco(p.get("alertaRisco"))
+    itens = [_item("Inadimplência > 90 dias", "sem", "sem dado oficial")] if banco else [] if p.get("semReceita") else [_divida(p, divida)]
+    itens += [_lucro(p)] + ([] if banco or p.get("semReceita") else [_receita(p)]) + [_doze_meses(p), _dividendo(p)] + _balanco(p.get("alertaRisco"))
     ruins, sem = [i for i in itens if i["estado"] == "queda"], sum(i["estado"] == "sem" for i in itens)
     if len(ruins) == 1:
         titulo = "Observar: " + ruins[0]["nome"][:1].lower() + ruins[0]["nome"][1:]
@@ -108,4 +152,5 @@ def montar(p: dict, b3: bool) -> dict | None:
     else:
         titulo = "Fundamentos: sem dado" if sem == len(itens) else "Fundamentos: nenhum em queda"
     partes = ([f"{len(ruins)} de {len(itens)} em alerta"] if ruins else []) + ([f"{sem} sem dado"] if sem else [])
+    partes += [i["fonte"] for i in itens if i.get("fonte")]
     return {"nivel": NIVEIS.get(len(ruins), 3), "titulo": titulo, "subtexto": " · ".join(partes), "itens": itens}

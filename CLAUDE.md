@@ -387,8 +387,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   números da decisão. Fonte: "SEC EDGAR" (EUA) ou "CVM" (B3), detectada pela forma do dado.
 
 - Quadro "Fundamentos" antes do gráfico (24/12/2026, pedido do usuário, `tela/saude.py`; Crescimento e Conservador): para empresa que
-  não é banco da B3 (esse segue no alerta próprio, `TRAVA_ALERTA.md`). Itens sempre à vista, com ✓, ↓, – ou "sem dado": lucro no trimestre,
-  receita no trimestre, lucro em 12 meses, dividendo e, na B3, dívida/caixa/margem/liquidez (CVM). Banco dos EUA: inadimplência no lugar
+  não é banco da B3 (esse segue no alerta próprio, `TRAVA_ALERTA.md`). Itens sempre à vista, com ✓, ↓, •, – ou "sem dado": dívida
+  líquida ÷ EBITDA (1º item, no lugar da inadimplência, que é só de banco; CVM quando há `balanco12m`, senão balanços do Yahoo na mesma
+  conta, com a fonte escrita; só informação, não conta na cor), lucro no trimestre, receita no trimestre, lucro em 12 meses,
+  dividendo e, na B3, balanço contra o histórico (dívida, caixa, margem e liquidez, CVM). Banco dos EUA: inadimplência no lugar
   da receita. Cor pelo número de itens em queda (1, 2, 3+). Queda de dividendo é só informação: não conta (antecipações de dez/2025).
 - Prejuízo (24/12/2026, pedido do usuário): faixa vermelha no topo, nas 3 abas e para qualquer empresa, com LPA negativo em 12 meses;
   laranja quando só o último trimestre foi de prejuízo. Sem dado nunca vira prejuízo nem lucro.
