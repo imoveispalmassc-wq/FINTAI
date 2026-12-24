@@ -10,6 +10,8 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
 - Crescimento: com PEG oficial, PEG < 1 e lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda
   recente; VIVA3, 24/12/2026). Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
+  Lucro oscilante (24/12/2026, pedido do usuário): se na janela do PEG o lucro anual caiu 20% ou mais, ou houve ano de prejuízo, o PEG
+  depende do ano em que a conta começa (PETR4). Ele só informa, e quem decide é o trimestre, como nas ações sem PEG.
 - Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_dos_extremos`), no último
   pregão fechado."""
 from __future__ import annotations
@@ -32,13 +34,19 @@ def conservador(p: dict) -> tuple[bool | None, str]:
     return preco <= limite, f"preço em {_f(preco / ancora)} da âncora (limite 0,70)"
 
 
+def _peg_que_decide(lynch: dict) -> float | None:
+    """O PEG, ou None se ele não existe ou se o lucro oscilou no período (`utils.lynch.peg_realizado`, `oscilou`)."""
+    real = lynch.get("pegRealizado") or {}
+    return None if real.get("oscilou") else real.get("peg")
+
+
 def crescimento(p: dict) -> tuple[bool | None, str]:
     # pelo LPA, nunca pelo P/L: com prejuízo o P/L vem vazio (a HAPV3 passava por isso, 24/12/2026)
     if p.get("lpa") is not None and p["lpa"] <= 0:
         return False, f"prejuízo nos últimos 12 meses (lucro por ação {_f(p['lpa'])})"
     lynch = p.get("lynch") or {}
     real = lynch.get("pegRealizado") or {}
-    if real.get("peg") is not None:
+    if _peg_que_decide(lynch) is not None:
         aviso = "; atenção: " + real["avisos"][0][:1].lower() + real["avisos"][0][1:] if real.get("avisos") else ""
         texto, tri = f"PEG {_f(real['peg'])} (limite 1,00)", lynch.get("lucroTrimestre")
         if real["peg"] >= 1:
@@ -50,18 +58,19 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
         if tri <= -0.05:                       # menos que isso é "igual a um ano antes", como no quadro de fundamentos
             return False, texto + f", mas o lucro do trimestre caiu {_f(-tri, 1)}% em um ano" + aviso
         return True, texto + (f" e lucro do trimestre {_f(tri, 1, True)}% em um ano" if tri >= 0.05 else " e lucro do trimestre igual ao de um ano antes") + aviso
+    sem = "sem PEG" if real.get("peg") is None else f"PEG {_f(real['peg'])} não decide ({real['oscilou']})"
     lucro, receita, pl = lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre"), p.get("pl")
     if lynch.get("trimestrePrejuizo"):
-        return False, "sem PEG; prejuízo no último trimestre"
+        return False, sem + "; prejuízo no último trimestre"
     if lucro is not None and receita is None and p.get("semReceita"):
         # banco não divulga receita como as outras: lucro maior que um ano antes e nenhum fundamento em alerta (pedido do usuário)
         alerta = (p.get("saude") or p.get("alertaBancario") or {}).get("nivel")
-        texto = f"sem PEG; banco: lucro {_f(lucro, 1, True)}% em um ano e " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
+        texto = f"{sem}; banco: lucro {_f(lucro, 1, True)}% em um ano e " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
         return (lucro > 0 and not alerta) if p.get("lpa") is not None else None, texto + "; a inadimplência não entra na conta"
     if lucro is None or receita is None:
-        return None, "sem PEG; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
+        return None, sem + "; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
     nome = "lucro" if lynch.get("trimestreRotulo") else "lucro por ação"
-    texto = f"sem PEG; no trimestre, {nome} {_f(lucro, 1, True)}% e receita {_f(receita, 1, True)}% em um ano"
+    texto = f"{sem}; no trimestre, {nome} {_f(lucro, 1, True)}% e receita {_f(receita, 1, True)}% em um ano"
     card = lynch.get("cardFuturo") or {}
     ajustado = card.get("ajustado") or {}
     guia = card.get("plFuturo") if card.get("plFuturo") is not None else ajustado.get("plFuturo")
@@ -103,7 +112,7 @@ def falta(p: dict, modulo: str, passa: bool | None) -> str:
         acao, indice = (None if x["abaixo"] else _ate(x["hoje"], x["media"]) for x in (m["acao"], m["indice"]))
         return f"cair {acao}, índice {indice}" if acao and indice else f"preço cair {acao}" if acao else f"índice cair {indice}"
     lynch = p.get("lynch") or {}
-    peg, lucro, receita = (lynch.get("pegRealizado") or {}).get("peg"), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
+    peg, lucro, receita = _peg_que_decide(lynch), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
     if p.get("lpa") is not None and p["lpa"] <= 0:
         return "prejuízo 12m"
     if peg is not None and peg >= 1:

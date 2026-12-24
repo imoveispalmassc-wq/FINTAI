@@ -529,7 +529,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda recente: VIVA3; sem o dado do trimestre, vale o PEG
   e o texto avisa) ou, sem PEG, lucro por ação E receita do trimestre
   maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
-  índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
+  índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Lucro oscilante (24/12/2026, pedido do usuário): se na janela do
+  PEG o lucro anual caiu 20% ou mais, ou houve ano de prejuízo (`oscilou` em `peg_realizado`; crescer rápido sozinho não conta), o PEG
+  aparece mas não decide: vale a regra das ações sem PEG. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
   Coluna "Falta" (24/12/2026, `tela.estudo.falta`): na etapa em que parou, a queda até o limite (preço, ação, índice), o PEG até 1 ou o
   número que reprovou (lucro, receita, prejuízo); os mesmos números da regra, nunca previsão. Títulos 1º/2º/3º para caber no celular.
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba

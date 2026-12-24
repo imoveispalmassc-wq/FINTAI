@@ -1,6 +1,7 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
 from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, linhas_da_tabela, motivos, ordenar, quantitativo
 from tela.montagem_js import js_da_tela
+from utils.lynch import peg_realizado
 
 
 def _p(**k):
@@ -107,3 +108,24 @@ def test_tela_abre_no_crescimento_e_os_botoes_seguem_a_ordem():
     html = open("tela/detalhe.html", encoding="utf-8").read()
     assert html.index('data-modo="lynch"') < html.index('data-modo="graham"') < html.index('data-modo="simons"')
     assert all("getItem('fintai-modo') || 'lynch'" in js_da_tela(t) for t in ("detalhe", "detalhe_fundo"))
+
+
+def test_lucro_oscilante_quem_decide_e_o_trimestre():
+    """Pedido do usuário, 24/12/2026: na PETR4 o PEG depende do ano em que a conta começa."""
+    petr = peg_realizado(3.8, [(2021, 8.18), (2022, 14.44), (2023, 9.57), (2024, 2.84), (2025, 8.54)])
+    assert petr["peg"] > 1 and petr["oscilou"] == "lucro caiu 34% em 2023"
+    ok, texto = crescimento(_p(lynch={"pegRealizado": petr, "lucroTrimestre": 21.5, "receitaTrimestre": 32.4}))
+    assert ok is True and texto.startswith("PEG 3,") and "não decide (lucro caiu 34% em 2023); no trimestre, lucro por ação +21,5%" in texto
+    lren = peg_realizado(5.9, [(2021, .604), (2022, 1.206), (2023, .926), (2024, 1.138), (2025, 1.442)])
+    assert lren["peg"] < 1                                                                 # PEG baixo também não basta
+    a = avaliar(_p(lynch={"pegRealizado": lren, "lucroTrimestre": 5.0, "receitaTrimestre": -1.2}))
+    assert a["passa"] == 0 and a["falta"] == "receita caiu 1,2%"
+    assert crescimento(_p(lynch={"pegRealizado": lren}))[0] is None                        # sem o trimestre: sem dado, nunca "passa"
+    assert crescimento(_p(lynch={"pegRealizado": lren, "trimestrePrejuizo": True}))[0] is False
+
+
+def test_o_que_conta_como_lucro_oscilante():
+    assert peg_realizado(10.0, [(2023, 2.0), (2024, -1.0), (2025, 3.0), (2026, 4.0)])["oscilou"] == "prejuízo em 2024"
+    assert peg_realizado(10.0, [(2023, 2.0), (2024, 1.61), (2025, 3.0)])["oscilou"] == ""   # caiu 19,5%
+    rapido = peg_realizado(10.0, [(2023, 1.0), (2024, 1.6), (2025, 2.5)])                    # só cresceu rápido: o PEG continua decidindo
+    assert rapido["ciclica"] and rapido["oscilou"] == "" and crescimento(_p(lynch={"pegRealizado": rapido}))[0] is True
