@@ -435,9 +435,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   fica guardada na sessão. Só esconde/mostra; nenhum número, cálculo ou cor muda.
 
 ### 5.2 Comparativo (`resumo()` em `app.py`)
-- Colunas: Ticker, Preço, Âncora, Média 200d, P/L, Lucro a.a. %, Nº de ações, DY %, Ret. 1a/3a/5a %.
-  "Âncora" (preço médio de 1 ano, `conservadorFaixa.ancora1a`) e "Média 200d" são as da tela de detalhe. As colunas de Zona
-  e de limites saíram (pedido do usuário, 23/12/2026): a Zona fica só na tela de detalhe.
+- Colunas: Ticker, Preço, Zona, Âncora, Média 200d, P/L, Lucro a.a. %, Nº de ações, DY %, Ret. 1a/3a/5a %.
+  "Âncora" (preço médio de 1 ano, `conservadorFaixa.ancora1a`) e "Média 200d" são as da tela de detalhe. "Zona" é a
+  mesma do badge do Conservador; as colunas de limites saíram (pedido do usuário, 23/12/2026).
   "Lucro a.a. %" = o "Crescimento ao ano" do modo Crescimento (`pegRealizado`, LPA anual oficial), nunca recalculado; some se ninguém tem.
   "Nº de ações" = o mesmo de "Ações em circulação" dos Indicadores.
   "Fora do pregão" (depois de Preço) só existe quando algum ticker tem pré-mercado ou after.
