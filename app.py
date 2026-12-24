@@ -25,6 +25,7 @@ import calculos
 import components.lpa_chart
 import components.retorno_chart
 import tela.series
+import tela.estudo
 import tela.quedas_indice
 import tela.modos
 import tela.alerta_fundamentos
@@ -61,7 +62,7 @@ for _modulo in (utils.isolamento, utils.base_acoes, utils.falha_passageira, util
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -1118,6 +1119,20 @@ def mostrar_comparativo(linhas: list[dict]):
     abrir_aba(data=st.session_state.get("_aba_tocada", {}), key="abrir_aba")
 
 
+def mostrar_estudo(estudos: list[tuple[str, dict]]):
+    """Em quantos dos 3 módulos cada ação da lista passa (tela/estudo.py). Só fatos; nunca sinal."""
+    if not estudos:
+        return
+    nos_tres = sum(a["passa"] == 3 for _, a in estudos)
+    with st.expander(f"Estudo dos 3 módulos · {nos_tres} de {len(estudos)} {'passa' if nos_tres == 1 else 'passam'} nos três"):
+        st.caption("Conservador: preço na Faixa inferior. Crescimento: PEG abaixo de 1 ou, sem PEG, lucro e receita subindo. "
+                   "Quantitativo: queda igual ou maior que a típica da ação e 1 mês igual ou melhor que o índice. "
+                   "Sem dado não conta como passou.")
+        for bloco in tela.estudo.em_texto(estudos):
+            st.markdown(bloco)
+        st.caption("Filtro para escolher o que estudar. Passar nos três não indica que o preço vai subir.")
+
+
 def resumo(tickers: list[str]):
     if not tickers:
         return
@@ -1130,6 +1145,7 @@ def resumo(tickers: list[str]):
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             return {
+                "_estudo": tela.estudo.avaliar({**p, "preco": preco}),
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
@@ -1142,7 +1158,9 @@ def resumo(tickers: list[str]):
     with st.spinner("Calculando o comparativo..."):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
+    estudos = [(linha["Ticker"].removesuffix(".SA"), linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
     mostrar_comparativo(linhas)
+    mostrar_estudo(estudos)
     for linha in linhas:
         if linha.get("_erro"):
             st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")
