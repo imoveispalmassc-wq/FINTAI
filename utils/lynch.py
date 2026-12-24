@@ -76,10 +76,11 @@ def peg_realizado(pl: float | None, pontos: list[tuple[int, float]],
     `tela.modos.guidance_proximo_ano`); entra como último ponto da janela de 5.
     Até 1 ano de prejuízo na janela sai da conta (mesma ideia da regra 3.6); 2 ou mais: sem PEG.
     Devolve sempre o período usado e, quando não calcula, o motivo. `ciclica` + `avisos` marcam
-    lucro que oscila (o ano excluído conta como oscilação)."""
+    lucro que oscila (o ano excluído conta como oscilação). `oscilou` diz em que ano o lucro caiu 20% ou
+    mais ou virou prejuízo: aí o PEG não decide a etapa do Estudo (só crescer rápido não conta)."""
     p = sorted((int(a), float(v)) for a, v in pontos if v is not None and not math.isnan(float(v)))
     saida = {"peg": None, "crescimento": None, "anoIni": None, "anoFim": None, "anos": 0,
-             "lpaIni": None, "lpaFim": None, "ciclica": False, "avisos": [], "motivo": "",
+             "lpaIni": None, "lpaFim": None, "ciclica": False, "oscilou": "", "avisos": [], "motivo": "",
              "excluidos": [], "comGuidance": False, "serie": []}
     com_guia = bool(p and proximo and proximo[1] is not None and proximo[1] > 0 and int(proximo[0]) == p[-1][0] + 1)
     serie = (p + [(int(proximo[0]), float(proximo[1]))]) if com_guia else p
@@ -110,7 +111,8 @@ def peg_realizado(pl: float | None, pontos: list[tuple[int, float]],
     saida["crescimento"] = g
     if g is not None and g > CICLICA_CRESC:
         avisos.append(f"Crescimento médio acima de {CICLICA_CRESC:.0f}% ao ano: lucro saindo de base baixa ou no pico do ciclo")
-    saida.update(ciclica=bool(avisos), avisos=avisos)
+    saida.update(ciclica=bool(avisos), avisos=avisos,
+                 oscilou=f"prejuízo em {prejuizo[0]}" if prejuizo else f"lucro caiu {abs(quedas[0][1]):.0f}% em {quedas[0][0]}" if quedas else "")
     if g is None or g <= 0:
         return {**saida, "motivo": "Lucro não cresceu no período: PEG não se aplica"}
     if g > PEG_CRESC_MAX:
