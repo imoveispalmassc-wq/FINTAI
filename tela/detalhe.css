@@ -208,7 +208,15 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
    genérica var(--suave) (cinza-azulado) do card comum, não o vermelho-claro do próprio card de
    banco - mesmo bug já corrigido no bloco detalhado de baixo, `.card.alerta-vermelho .nota`). */
 /* margin: a .sub comum sobe 8px e deixa 14 embaixo (é subtítulo de seção); aqui a linha ficava por cima da anterior. */
+.saude b { font-size: 13px; }
+.prejuizo b { font-size: 15px; }
+.saude-item { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; font-size: 12.5px; line-height: 1.55; color: var(--texto); }
+.saude-item i, .saude-item em { font-style: normal; }
+.saude-item em { text-align: right; }
+.saude-item.ok i { color: var(--verde); } .saude-item.queda i, .saude-item.queda em { color: #ffbf7a; }
+.saude-item.sem, .saude-item.neutro { color: var(--suave); }
 .selo-fund-topo .sub { margin: 2px 0 0; font-size: 11px; line-height: 1.4; opacity: .9; color: inherit; }
+.prejuizo .sub { font-size: 12.5px; }
 
 /* Cards do bloco DETALHADO "Alerta - [Nome do Banco]" (tela/detalhe_fundo.js, só embaixo - 05/12,
    3ª revisão: bloco único, cada card com a sua cor). Reusa as mesmas cores de .selo-fund-1/2/3

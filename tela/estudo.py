@@ -40,6 +40,11 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
     lucro, receita, pl = lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre"), p.get("pl")
     if lynch.get("trimestrePrejuizo"):
         return False, "sem PEG; prejuízo no último trimestre"
+    if lucro is not None and receita is None and p.get("semReceita"):
+        # banco não divulga receita como as outras: lucro maior que um ano antes e nenhum fundamento em alerta (pedido do usuário)
+        alerta = (p.get("saude") or p.get("alertaBancario") or {}).get("nivel")
+        texto = f"sem PEG; banco: lucro {_f(lucro, 1, True)}% em um ano e " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
+        return (lucro > 0 and not alerta) if p.get("lpa") is not None else None, texto + "; a inadimplência não entra na conta"
     if lucro is None or receita is None:
         return None, "sem PEG; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
     nome = "lucro" if lynch.get("trimestreRotulo") else "lucro por ação"

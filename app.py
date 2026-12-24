@@ -26,6 +26,7 @@ import components.lpa_chart
 import components.retorno_chart
 import tela.series
 import tela.estudo
+import tela.saude
 import tela.quedas_indice
 import tela.modos
 import tela.alerta_fundamentos
@@ -63,7 +64,7 @@ for _modulo in (utils.isolamento, utils.base_acoes, utils.falha_passageira, util
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -665,6 +666,8 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # dos EUA, que nunca teria esse dado) ou sem registro ainda.
     dados = {**dados, "alertaRisco": (
         tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"]) if ticker.endswith(".SA") else None)}
+    # quadro de fundamentos das empresas que não são banco brasileiro: os itens sempre à vista, mesmo sem queda ou sem dado
+    dados = {**dados, "saude": tela.saude.montar(dados, ticker.endswith(".SA")), "prejuizo": tela.saude.prejuizo(dados)}
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.

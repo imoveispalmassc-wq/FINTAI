@@ -230,7 +230,15 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
    genérica var(--suave) (cinza-azulado) do card comum, não o vermelho-claro do próprio card de
    banco - mesmo bug já corrigido no bloco detalhado de baixo, `.card.alerta-vermelho .nota`). */
 /* margin: a .sub comum sobe 8px e deixa 14 embaixo (é subtítulo de seção); aqui a linha ficava por cima da anterior. */
+.saude b { font-size: 13px; }
+.prejuizo b { font-size: 15px; }
+.saude-item { display: grid; grid-template-columns: 16px 1fr auto; gap: 6px; font-size: 12.5px; line-height: 1.55; color: var(--texto); }
+.saude-item i, .saude-item em { font-style: normal; }
+.saude-item em { text-align: right; }
+.saude-item.ok i { color: var(--verde); } .saude-item.queda i, .saude-item.queda em { color: #ffbf7a; }
+.saude-item.sem, .saude-item.neutro { color: var(--suave); }
 .selo-fund-topo .sub { margin: 2px 0 0; font-size: 11px; line-height: 1.4; opacity: .9; color: inherit; }
+.prejuizo .sub { font-size: 12.5px; }
 
 /* Cards do bloco DETALHADO "Alerta - [Nome do Banco]" (tela/detalhe_fundo.js, só embaixo - 05/12,
    3ª revisão: bloco único, cada card com a sua cor). Reusa as mesmas cores de .selo-fund-1/2/3
@@ -658,8 +666,17 @@ function montar(root, d) {
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
     return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
   };
+  const ICONE_SAUDE = { ok: '✓', queda: '↓', neutro: '–', sem: '?' };
+  const saudeHtml = S => {
+    const CLASSE = S.nivel ? `selo-fund-${S.nivel}` : '';
+    const linhas = S.itens.map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
+    return `<div class="selo-fund-topo saude ${CLASSE}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${linhas}${S.subtexto ? `<span class="sub">${S.subtexto}</span>` : ''}</div>`;
+  };
+  // prejuízo: sempre no topo, nas 3 abas e para qualquer empresa
+  const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
   const topoAlertaHtml = () => {
     const A = d.alertaBancario;
+    if (d.saude) return modo === 'simons' ? '' : saudeHtml(d.saude);
     if (A && A.cards && A.cards.length) {
       if (modo === 'simons') return '';
       const html = resumoAlertaBancoHtml(A);
@@ -767,7 +784,7 @@ function montar(root, d) {
   const CLASSE_RISCO = { amarelo: 'selo-fund-1', vermelho: 'selo-fund-3', cinza: 'selo-fund-cinza' };
   const riscoTopoHtml = () => {
     const A = d.alertaRisco;
-    if (!A || !A.titulo || modo !== 'graham') return '';
+    if (!A || !A.titulo || modo !== 'graham' || (d.saude && A.nivel === 'cinza')) return '';   // sem dado: já dito no quadro de fundamentos
     const CLASSE = CLASSE_RISCO[A.nivel] || '';
     const ICONE = A.nivel === 'vermelho' ? '⛔' : A.nivel === 'cinza' ? 'ⓘ' : '⚠';
     const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
@@ -2082,7 +2099,7 @@ function montar(root, d) {
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
-    $('selo-fund-topo').innerHTML = topoAlertaHtml();
+    $('selo-fund-topo').innerHTML = prejuizoHtml() + topoAlertaHtml();
     $('alerta-risco-topo').innerHTML = riscoTopoHtml();
     $('prova-risco').innerHTML = provaRiscoHtml();
     $('contexto-pdf-risco').innerHTML = contextoPdfRiHtml();

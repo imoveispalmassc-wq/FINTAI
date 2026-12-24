@@ -125,8 +125,17 @@ function montar(root, d) {
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
     return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
   };
+  const ICONE_SAUDE = { ok: '✓', queda: '↓', neutro: '–', sem: '?' };
+  const saudeHtml = S => {
+    const CLASSE = S.nivel ? `selo-fund-${S.nivel}` : '';
+    const linhas = S.itens.map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
+    return `<div class="selo-fund-topo saude ${CLASSE}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${linhas}${S.subtexto ? `<span class="sub">${S.subtexto}</span>` : ''}</div>`;
+  };
+  // prejuízo: sempre no topo, nas 3 abas e para qualquer empresa
+  const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
   const topoAlertaHtml = () => {
     const A = d.alertaBancario;
+    if (d.saude) return modo === 'simons' ? '' : saudeHtml(d.saude);
     if (A && A.cards && A.cards.length) {
       if (modo === 'simons') return '';
       const html = resumoAlertaBancoHtml(A);
@@ -234,7 +243,7 @@ function montar(root, d) {
   const CLASSE_RISCO = { amarelo: 'selo-fund-1', vermelho: 'selo-fund-3', cinza: 'selo-fund-cinza' };
   const riscoTopoHtml = () => {
     const A = d.alertaRisco;
-    if (!A || !A.titulo || modo !== 'graham') return '';
+    if (!A || !A.titulo || modo !== 'graham' || (d.saude && A.nivel === 'cinza')) return '';   // sem dado: já dito no quadro de fundamentos
     const CLASSE = CLASSE_RISCO[A.nivel] || '';
     const ICONE = A.nivel === 'vermelho' ? '⛔' : A.nivel === 'cinza' ? 'ⓘ' : '⚠';
     const subHtml = A.subtexto ? `<span class="sub">${A.subtexto}</span>` : '';
@@ -525,7 +534,7 @@ function montar(root, d) {
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
-    $('selo-fund-topo').innerHTML = topoAlertaHtml();
+    $('selo-fund-topo').innerHTML = prejuizoHtml() + topoAlertaHtml();
     $('alerta-risco-topo').innerHTML = riscoTopoHtml();
     $('prova-risco').innerHTML = provaRiscoHtml();
     $('contexto-pdf-risco').innerHTML = contextoPdfRiHtml();
