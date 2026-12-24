@@ -7,12 +7,11 @@ name: Biblioteca própria - tickers novos (Issue)
 # TICKER" com a label "biblioteca-ticker" dispara este workflow na hora (issues: opened) e
 # processa SÓ aquele ticker - sem reprocessar o resto da lista.
 #
-# RESTRIÇÃO TÉCNICA REAL (documentada em CLAUDE.md): o GitHub Actions não garante cron menor que
-# ~5 minutos, então "atualizar a cada 2 min" não é um schedule confiável. O gatilho de Issue
+# O GitHub não cumpre agenda curta: marcado a cada 5 minutos, este robô saía de 4 a 6 vezes por dia
+# (17 a 23/12/2026). Por isso o schedule é só 2 vezes por dia. O gatilho de Issue
 # (issues: opened) é o mecanismo PRINCIPAL (dispara em segundos/poucos minutos, como já documentado
 # pra fila-tickers.yml); o schedule abaixo é só a rede de segurança, reprocessando a lista mestra
-# pra pegar casos em que o evento de Issue falhou. 5 minutos é o menor intervalo prático de cron
-# no GitHub Actions (abaixo disso não há garantia de disparo). Mesmo no schedule, não é "varrer
+# pra pegar casos em que o evento de Issue falhou. Mesmo no schedule, não é "varrer
 # tudo": cada ticker passa primeiro por `buscar_na_biblioteca` (utils/biblioteca.py), que só busca
 # de novo o que está faltando ou desatualizado (DIAS_DESATUALIZADO=120) - ticker já em dia não
 # gasta nenhuma chamada de API nesse passo.
@@ -24,7 +23,7 @@ name: Biblioteca própria - tickers novos (Issue)
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # rede de segurança - o gatilho de Issue abaixo é o mecanismo principal
+    - cron: "26 7,19 * * *"   # 2 vezes por dia: rede de segurança - o gatilho de Issue abaixo é o mecanismo principal
   workflow_dispatch: {}      # botão "Run workflow" para rodar na hora
   issues:
     types: [opened]          # dispara na hora quando uma Issue "Biblioteca: TICKER" abre
@@ -55,7 +54,7 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar dependências do robô
-        run: pip install -r requirements-guidance.txt pytest
+        run: pip install -r requirements.txt -r requirements-guidance.txt pytest   # as mesmas do testes.yml
 
       # mesma cautela da REGRA 6 (biblioteca-perplexity.yml): pytest antes de qualquer PR
       - name: Testes (python -m pytest)

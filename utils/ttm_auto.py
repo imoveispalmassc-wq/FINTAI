@@ -495,6 +495,8 @@ def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
     print(f"Catch-up: last_run={last_run.isoformat()} -> processando {', '.join(d.isoformat() for d in dias)} para {len(tickers)} tickers.")
     historico: list[dict]=ler_json(arq_saida, []); ultimo: dict[str, dict]={}
     for r in sorted(historico, key=lambda x: x["data"]): ultimo[r["ticker"]]=r
+    # balanço entregue no dia da última rodada, mas depois dela (EUA após o fechamento, CVM à noite): entra no primeiro dia desta
+    vistos={(r["ticker"], d.get("link")) for r in historico if r["data"]==last_run.isoformat() for d in r.get("documentos_novos") or []}
     novos: list[dict]=[]; erros: list[str]=[]; gerado_em=datetime.now(timezone.utc).isoformat(timespec="seconds")
     for dia in dias:
         try: usd=fontes.dolar(dia) or {}
@@ -503,6 +505,7 @@ def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
             if t in novos_hoje and prazo.esgotado(): avisos.append(f"{dia} {t}: prazo esgotado, fica para o próximo lote"); continue
             try:
                 docs=fontes.documentos_novos(t, dia); prev=ultimo.get(t)
+                if dia==dias[0]: docs=[d for d in fontes.documentos_novos(t, last_run) if (t, d.get("link")) not in vistos]+docs
                 if _precisa_recalcular(prev, docs):
                     ttm=fontes.calcular_ttm(t); _marcar_lag(ttm, docs)
                     if prev and ttm["status"].startswith("PENDENTE") and (prev.get("lpa_ttm") is not None or prev.get("lucro_ttm") is not None) and not _troca_mesmo_pendente(t, prev, ttm):

@@ -5,7 +5,7 @@ name: Biblioteca de fechamentos
 on:
   schedule:
     - cron: "47 22 * * 1-5"   # 19:47 em Brasília: B3 e EUA já fechados - grava o dia (provisório)
-    - cron: "17 11 * * 2-6"   # 08:17 em Brasília: confirma o dia anterior
+    - cron: "41 6 * * 2-6"    # 03:41 em Brasília: confirma o dia anterior
   workflow_dispatch:
 
 permissions:

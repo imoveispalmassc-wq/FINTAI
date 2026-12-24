@@ -2,7 +2,9 @@ name: TTM diário (catch-up automático)
 
 on:
   schedule:
-    - cron: "0 10 * * *"
+    # 00:23 em Brasília. O GitHub tem atrasado de 4 a 9 horas as tarefas marcadas (17 a 23/12/2026): saindo de madrugada, chega antes
+    # do pregão mesmo com atraso. O que saiu ontem depois da rodada entra pela sobreposição de um dia do ttm_auto.
+    - cron: "23 3 * * *"
   workflow_dispatch:
     inputs:
       hoje:

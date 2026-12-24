@@ -13,7 +13,7 @@ name: Processar fila pública de tickers novos
 
 on:
   schedule:
-    - cron: "0 */6 * * *"   # a cada 6 horas - fallback/backup, não só pra esvaziar a fila aos poucos
+    - cron: "19 1,7,13,19 * * *"   # a cada 6 horas - fallback/backup, não só pra esvaziar a fila aos poucos
   workflow_dispatch: {}     # botão "Run workflow" para rodar na hora
   issues:
     types: [opened]         # dispara na hora quando uma Issue "Fila: TICKER" abre
