@@ -149,6 +149,8 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none
 .marca span { color:#8c99b0; font-size:.95rem; }
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
 div[class*="st-key-lpa_evolucao_bloco"] { margin-top: -4.4rem; }
+/* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
+[data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
 """
 
@@ -1025,6 +1027,11 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
     return f"{'Pré' if a['tipo'] == 'pre' else 'After'} {numero(a['preco'])} ({numero(a['variacao'], '+')}%)"
 
 
+def _crescimento_comparativo(p: dict) -> float | None:
+    """O mesmo "Crescimento ao ano" do lucro por ação do modo Crescimento (LPA anual oficial), nunca recalculado."""
+    return ((p.get("lynch") or {}).get("pegRealizado") or {}).get("crescimento")
+
+
 def _tabela_comparativo(linhas: list[dict]):
     """Tabela do Comparativo. "Fora do pregão" guarda a variação em % e MOSTRA o texto do card, linha a linha:
     tocar no título da coluna ordena pela alta/queda (guardada como texto, a ordem saía por letra)."""
@@ -1036,9 +1043,12 @@ def _tabela_comparativo(linhas: list[dict]):
             df[coluna] = pd.to_numeric(df["_variacao_fora"])
         else:
             df = df.drop(columns=coluna)   # só B3 na lista: a coluna não aparece vazia
+    if "Lucro a.a. %" in df and df["Lucro a.a. %"].isna().all():
+        df = df.drop(columns="Lucro a.a. %")   # nenhuma ação com histórico anual oficial (ex.: só B3)
     df = df.drop(columns="_variacao_fora", errors="ignore").rename_axis(None)
     df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
     tabela = df.style.format(precision=2, na_rep="—")
+    tabela = tabela.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
     return tabela
@@ -1061,6 +1071,12 @@ def mostrar_comparativo(linhas: list[dict]):
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True)
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
+    # título comprido deixava a coluna com o dobro da largura do valor: aqui ele é curto e o nome inteiro fica na ajuda
+    for coluna, titulo in (("Faixa inferior até", "Inferior até"), ("Faixa superior acima de", "Superior de")):
+        colunas[coluna] = st.column_config.Column(titulo, help=coluna, alignment="center")
+    colunas["Lucro a.a. %"] = st.column_config.Column(
+        help="Crescimento ao ano do lucro por ação, nos anos fiscais oficiais (SEC): o mesmo do modo Crescimento. "
+             "Período e avisos ficam lá.", alignment="center")
     tickers = list(tabela.data.index)
 
     def tocou():
@@ -1068,7 +1084,7 @@ def mostrar_comparativo(linhas: list[dict]):
         if ticker:
             st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
 
-    st.dataframe(tabela, width="stretch", column_config=colunas, placeholder="—", hide_index=True,
+    st.dataframe(tabela, width="content", column_config=colunas, placeholder="—", hide_index=True,
                  key="comparativo", on_select=tocou, selection_mode="single-cell")
     abrir_aba(data=st.session_state.get("_aba_tocada", {}), key="abrir_aba")
 
@@ -1089,7 +1105,7 @@ def resumo(tickers: list[str]):
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"), "Zona": decisao["zona"],
                 "Faixa inferior até": oport_ate, "Faixa superior acima de": cara_acima,
-                "P/L": p["pl"], "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
+                "P/L": p["pl"], "Lucro a.a. %": _crescimento_comparativo(p), "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
         except Exception as e:
