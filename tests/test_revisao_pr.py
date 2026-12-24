@@ -1,5 +1,7 @@
 """Trava de segurança pros PRs do Automático (pedida pelo usuário, 28/11/2026): 4 travas, nenhuma
 pode falhar pra mergear. Ver utils/revisao_pr.py para a explicação de cada uma."""
+import pytest
+
 from utils.revisao_pr import (
     base_gaap_trocada_por_ajustada,
     fonte_oficial_rastreavel,
@@ -288,3 +290,30 @@ def test_trava3_link_apagado_ignora_trimestre_que_saiu_da_janela():
         {"fim": "25/10/2026", "lpa": 2.7, "url": ""}]}}
     v = revisar(antes, depois, arquivo="contabil_sec.json")
     assert "TRAVA 3 - link apagado" not in v["falhas"]
+
+
+def _com_ajustado(**troca):
+    tri = [{"fim": f"t{i}", "lpa": 1.0, "lpa_ajustado": 1.5, "url_ajustado": "https://www.sec.gov/x"} for i in range(4)]
+    return {"base": "GAAP", "trimestre_ref": "3T26", "lpa_12m": 4.0, "lpa_ajustado": 6.0, "url": "https://www.sec.gov/x", "trimestres": tri,
+            "correcao_ajustado": {"data": "24/12/2026", "motivo": "previsão no lugar do resultado", "de": 5.0, "para": 6.0}, **troca}
+
+
+def test_correcao_do_ajustado_com_fonte_oficial_passa():
+    from utils.revisao_pr import revisar
+    antes = {"VRT": {**_com_ajustado(lpa_ajustado=5.0), "correcao_ajustado": None}}
+    assert revisar(antes, {"VRT": _com_ajustado()})["passou"]
+
+
+@pytest.mark.parametrize("troca", [
+    {"correcao_ajustado": None},                                                                  # sem anotação
+    {"correcao_ajustado": {"data": "x", "de": 5.0, "para": 6.0}},                                 # sem motivo
+    {"correcao_ajustado": {"data": "x", "motivo": "x", "de": 4.0, "para": 6.0}},                  # anotação de outra troca
+    {"lpa_ajustado": 7.0, "correcao_ajustado": {"data": "x", "motivo": "x", "de": 5.0, "para": 7.0}},   # soma não bate
+    {"trimestres": [{"lpa_ajustado": 1.5, "url_ajustado": "https://www.sec.gov.exemplo.com/x"}] * 4},   # link não oficial
+    {"trimestres": [{"lpa_ajustado": 3.0, "url_ajustado": "https://www.sec.gov/x"}] * 2},         # faltam trimestres
+    {"lpa_12m": 4.5},                                                                             # o LPA oficial continua travado
+])
+def test_excecao_do_ajustado_nao_abre_mais_nada(troca):
+    from utils.revisao_pr import revisar
+    antes = {"VRT": {**_com_ajustado(lpa_ajustado=5.0), "correcao_ajustado": None}}
+    assert "TRAVA 2 - valor regredido" in revisar(antes, {"VRT": _com_ajustado(**troca)})["falhas"]
