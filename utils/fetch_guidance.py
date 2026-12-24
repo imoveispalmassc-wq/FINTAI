@@ -425,7 +425,8 @@ def cnpj_do_ticker(ticker: str, hoje: dt.date) -> tuple[str, str] | None:
         for linha in linhas:
             if _campo(linha, "codigo", "negociacao").upper() == ticker:
                 return _campo(linha, "cnpj"), _campo(linha, "nome") or _campo(linha, "denom")
-    return None
+    from utils.trimestre_cvm import EMPRESAS_SEM_CODIGO       # import aqui: aquele módulo depende deste
+    return EMPRESAS_SEM_CODIGO.get(ticker)                    # empresa que não preenche o código no FCA (MBRF3, CSNA3...)
 
 
 PALAVRAS_PROJECAO = re.compile(r"proje|guidance|estimativ|perspectiv", re.I)

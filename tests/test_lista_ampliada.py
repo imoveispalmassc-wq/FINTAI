@@ -148,3 +148,12 @@ def test_mu_entra_no_acompanhamento_como_novo():
     assert "MU" in TICKERS and TICKERS[177] == "MU"
     assert "MU" not in NAO_VALIDADOS
     assert SEC["MU"]["cik"] == "0000723125"
+
+
+def test_codigos_que_mudaram_e_busca_sem_o_ticker_no_cadastro(monkeypatch):
+    """24/12/2026: EMBR3 virou EMBJ3 e MRFG3 virou MBRF3 (os antigos não negociam mais). A MBRF3 não está no FCA."""
+    import utils.fetch_guidance as fg
+    assert {"EMBJ3", "MBRF3"} <= set(TICKERS) & set(CVM) and not {"EMBR3", "MRFG3"} & (set(TICKERS) | set(CVM))
+    monkeypatch.setattr(fg, "_csv_do_zip", lambda *a: [{"codigo_negociacao": "ADR", "cnpj_companhia": "1", "nome_empresarial": "X"}])
+    assert fg.cnpj_do_ticker("MBRF3", dt.date(2026, 12, 24)) == ("03853896000140", "MARFRIG")
+    assert fg.cnpj_do_ticker("ZZZZ3", dt.date(2026, 12, 24)) is None
