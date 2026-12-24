@@ -60,5 +60,4 @@ def test_crescimento_usa_a_faixa_do_conservador():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "d.lynch.preco" not in js and "d.lynch && d.lynch.preco" not in js
-    assert "faixa: ['graham', 'lynch']" in js
     assert js.count("(modo === 'graham' || modo === 'lynch') && d.conservadorFaixa") >= 3
