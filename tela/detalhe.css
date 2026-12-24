@@ -198,12 +198,13 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
    DETALHADO "Alerta - [Nome]" (4 cards grandes) é outra coisa, fica só embaixo. */
 #selo-fund-topo:empty, #alerta-risco-topo:empty { display: none; }
 .selo-fund-topo { width: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px;
-  margin: 2px 0 10px; padding: 7px 10px; border-radius: 8px; }
+  margin: 8px 0 10px; padding: 7px 10px; border-radius: 8px; }
 .selo-fund-topo b { font-size: 12px; }
 /* color: inherit (05/12/2026, 5ª revisão - achado real com BRSR6: sem isso, ".sub" herdava a cor
    genérica var(--suave) (cinza-azulado) do card comum, não o vermelho-claro do próprio card de
    banco - mesmo bug já corrigido no bloco detalhado de baixo, `.card.alerta-vermelho .nota`). */
-.selo-fund-topo .sub { font-size: 11px; opacity: .9; color: inherit; }
+/* margin: a .sub comum sobe 8px e deixa 14 embaixo (é subtítulo de seção); aqui a linha ficava por cima da anterior. */
+.selo-fund-topo .sub { margin: 2px 0 0; font-size: 11px; line-height: 1.4; opacity: .9; color: inherit; }
 
 /* Cards do bloco DETALHADO "Alerta - [Nome do Banco]" (tela/detalhe_fundo.js, só embaixo - 05/12,
    3ª revisão: bloco único, cada card com a sua cor). Reusa as mesmas cores de .selo-fund-1/2/3
