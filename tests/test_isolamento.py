@@ -267,7 +267,7 @@ def test_workflow_datas_rodam_sempre_e_guidance_travado_nao_derruba_a_rodada():
     ordem = [p.get("id") for p in _job()["steps"]]
     assert ordem.index("outlook") < ordem.index("datas") < ordem.index("pr_datas") < ordem.index("guidance")
     for i in ("datas", "pr_datas"):
-        assert passos[i]["if"] == "${{ !cancelled() }}"
+        assert passos[i]["if"] == "${{ !cancelled() && !inputs.so_lucro_eua }}"
     for i in ("outlook", "datas", "pr_datas", "guidance"):
         assert passos[i]["continue-on-error"] is True
     ultimo = _job()["steps"][-1]

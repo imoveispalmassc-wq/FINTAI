@@ -15,6 +15,7 @@ import pandas as pd
 from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil_ttm, media_no_periodo, pl_medio_12m, pl_medio_contabil,
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
                       teto_valuation_conservador)
+from utils import base_acoes
 from utils import dados_fixos as _df
 from utils.balanco_cvm import indicadores_12m as _balanco_12m
 from utils.balanco_cvm import indicadores_do_ticker as _indicadores_risco_cvm
@@ -212,6 +213,9 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None) -> dict:
     info, hist, lpa_tri = d["info"], _sem_fuso(d["hist"]), d["lpa_tri"]
     preco, fim = r.preco_atual, r.data_ultimo
     lpa, lpa_fonte, lpa_sec = contabil_12m(ticker, info.get("trailingEps") or info.get("epsTrailingTwelveMonths"))
+    if lpa_sec and lpa_sec.get("status") == "ok" and ticker and not ticker.upper().endswith(".SA"):
+        lpa_sec = base_acoes.na_base_de_hoje(lpa_sec, lpa_sec.get("data"), base_acoes.desdobramentos_do_preco(hist))
+        lpa, lpa_fonte = float(lpa_sec["lpa_12m"]), lpa_sec.get("fonte") or lpa_fonte
     pl = preco / lpa if lpa and lpa > 0 else None       # sempre preço ÷ LPA, para as contas baterem
     acoes, acoes_fonte = acoes_oficiais(info, lpa_sec, ticker)
     splits = hist["Stock Splits"] if "Stock Splits" in hist else None
@@ -504,6 +508,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     um_ano = series["1a"]
     agora = pd.Timestamp.now(tz="America/Sao_Paulo")
     ot_tri = outlook_trimestral_eua(ticker)
+    ot_tri = base_acoes.na_base_de_hoje(ot_tri, (ot_tri or {}).get("data"), base_acoes.desdobramentos_do_preco(hist))
     lynch["pegFuturoTri"] = _peg_tri_tela(ot_tri, f["lpa_sec"], f["pl"], f["lpa_fonte"])
     lynch["cardFuturo"] = com_proximo_resultado(card_futuro(ot_tri, f["lpa_sec"], r.preco_atual, f["pl"], f["lpa_fonte"]), ticker)
     return {

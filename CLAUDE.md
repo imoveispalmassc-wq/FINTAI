@@ -41,6 +41,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/ttm_auto.py` | TTM diário automático |
+| `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
 | `utils/lotes.py` | Regra comum dos robôs diários: atuais primeiro, lote de novos por dia, teto de chamadas pagas, prazo |
 | `utils/falha_passageira.py` | Falha momentânea da SEC/CVM não fica guardada por 24 h: a tela tenta de novo em 5 min |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
@@ -306,6 +307,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `REGRA_TTM` em `utils/ttm_auto.py`, que refaz cada ticker uma vez.
 - A janela de 4 trimestres NUNCA retrocede: se a fonte só tem trimestres mais antigos que o já
   salvo, tenta o press release do trimestre novo; sem achar, mantém o anterior.
+- Desdobramento DEPOIS do último documento da SEC (24/12/2026, caso SNDK 8:1): a tela divide os valores por ação pelo fator
+  do histórico de preço e diz isso na fonte (`utils/base_acoes.na_base_de_hoje`: LPA 12m, anual e guidance trimestral). O
+  arquivo gravado fica como a empresa publicou. Só EUA.
 - Sem cotação verificada, sem P/L (`pl_status = "cotação pendente"`).
 - Fonte, nesta ordem: release no RI > 8-K/6-K na SEC > CVM/ITR.
 - B3: `utils/contabil_br.json` (linha configurada em `contabil_br_config.json`, sempre a contábil).
@@ -532,6 +536,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (`FINTAI_TETO_PAGO`); passado o prazo (`FINTAI_PRAZO_MIN`), nenhum novo começa e o robô grava o
   que fez. Novo adiado não fica como "visto"; erro de ticker novo no TTM nunca trava os atuais.
 
+- **Lucro dos EUA (24/12/2026, `utils/lucro_eua.py`, passo da `update-guidance`)**: lê na SEC, sem chamada paga, o LPA de
+  12 meses de quem ainda não tem registro bom ou já deveria ter trimestre novo; sai no PR `ttm/contabil-revisar`. Botão
+  "Run workflow" com `so_lucro_eua` roda só ele. Sem LPA trimestral na SEC (ex.: quem só entrega 20-F): segue no Yahoo.
 - **Isolamento (22/12/2026, `utils/isolamento.py`, rodada `update-guidance`)**: fonte travada nunca cancela a rodada.
   Cada etapa de cada ticker tem limite próprio (`isolamento.rodar`; constantes `LIMITE_*`), host sem resposta 3 vezes
   seguidas é pulado no resto do passo, e cada passo do workflow tem `timeout-minutes` (a soma cabe no do job). Toda
