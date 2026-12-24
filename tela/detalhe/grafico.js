@@ -354,6 +354,8 @@
       raf = requestAnimationFrame(passo);
     }
     // ação x índice da bolsa dela, só no Quantitativo: bloco próprio, em %, fora do gráfico de preço (pedido do usuário, 23/12/2026)
+    // tarja do bloco, só quando acesa no último pregão fechado (pedido do usuário, 24/12/2026)
+    const tarja = (k, texto) => (d.tarjas && d.tarjas[k].acesa ? `<p class="tarja num"><b>Tarja em ${d.tarjas.data}</b>${texto(d.tarjas[k])}</p>` : '');
     const COR_INDICE = '#c084fc';
     function comparar() {
       const cx = $('gindice'), s = series[escala], idx = s.indice, n = s.c.length;
@@ -382,6 +384,7 @@
           return `<tr><td>${i === n - 1 ? 'Hoje' : i - (n - 1)}</td>${cel(s.c[i], a, minA)}${cel((s.indicePontos || [])[i], b, minI)}<td>${tem(dif) ? `<b style="color:${cor(dif)}">${sinal(dif, 2).replace('%', '')}</b>` : '-'}</td></tr>`; }).join('')}</tbody></table>
         <p class="nota">Em cima, o fechamento (${nome} em pontos); embaixo, a variação do dia. Hoje: último preço. Tarja vermelha: o fechamento mais baixo desses dias. Diferença: % de ${d.ticker} menos % do ${nome}.</p>`;
       cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, só preço</p>
+        ${tarja('minima', t => `${d.ticker} fechou na mínima de 10 pregões (${din(t.preco)})${t.indice ? `; o ${nome} também` : `; o ${nome} não`}.`)}
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b></div>
           <div><span>Diferença</span><b style="color:${cor(difFim)}">${pts(difFim)}</b></div></div>
@@ -424,6 +427,7 @@
       const nome = d.indiceGrafico;
       blocoIndice('gquedas', d.contraIndice, (B, Q, alta, E, ano) => `<h3>Quedas e altas de ${f(B.limite, 0)}% contra o ${nome}</h3>
         <p class="nota">Dias em que ${d.ticker} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}</p>
+        ${tarja('contra', t => `${d.ticker} foi ${f(Math.abs(t.dif))} pontos pior que o ${nome} no dia.`)}
         ${cartoes(B, 'gquedas')}
         ${listaDias(Q, E, `${alta ? 'Altas' : 'Quedas'} de ${ano}`)}
         ${Q.depois.length ? `<h4>O que veio depois das ${alta ? 'altas' : 'quedas'}, desde ${B.desde}</h4>
@@ -433,6 +437,7 @@
         <p class="nota">Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p>`);
       blocoIndice('gqindice', d.diasDoIndice, (B, Q, alta, E, ano) => { const h = Q.porAno[E.k]; return `<h3>Quando o ${nome} cai ou sobe ${f(B.limite, 0)}% ou mais</h3>
         <p class="nota">O que ${d.ticker} fez nesses dias, em média</p>
+        ${tarja('indice', t => `${nome} ${sinal(t.indice)} no dia; ${d.ticker} ${sinal(t.acao)}.`)}
         ${cartoes(B, 'gqindice', x => (x.dias ? `${nome} ${sinal(x.indice)}<br>${d.ticker} <strong>${sinal(x.acao)}</strong>` : '-'))}
         ${h.dias ? `<p class="nota">Nas ${alta ? 'altas' : 'quedas'} de ${ano}, ${d.ticker} foi ${alta ? 'melhor' : 'pior'} que o ${nome} em ${h.alem} de ${nd(h.dias)} e ${alta ? 'caiu' : 'subiu'} em ${h.contra}.</p>` : ''}
         ${listaDias(Q, E, `${nome} em ${alta ? 'alta' : 'queda'} em ${ano}`)}
@@ -450,6 +455,7 @@
       const volta = q => (!q ? '-' : tem(q.pregoes) ? `${q.pregoes}<small>${q.pregoes === 1 ? 'pregão' : 'pregões'}</small>` : 'Ainda não');
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Queda desde o topo</h3>
         <p class="nota">Abaixo do maior fechamento de 52 semanas, em ${T.ate}</p>
+        ${tarja('topo', t => `${sinal(t.acao)} desde o topo, ${f(Math.abs(t.dif), 1)} pontos pior que o ${nome} (${t.tipica ? `queda típica de ${d.ticker}` : 'mínimo para ação nova'}: ${sinal(t.limite, 1)}).`)}
         <div class="q-lados num"><div><b>${sn(A.pct)}</b><span>${d.ticker}<br>Topo ${din(A.topo)} em ${A.data}</span></div>
           <div><b>${sn(I.pct)}</b><span>${nome}<br>Topo ${f(I.topo)} em ${I.data}</span></div></div>
         <h4>Maior queda dentro de cada ano</h4>

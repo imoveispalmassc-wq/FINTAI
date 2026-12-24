@@ -282,6 +282,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 7. Bloco "Queda desde o topo" (23/12/2026, pedido do usuário, mesmo módulo): distância de hoje até o maior FECHAMENTO de 52
    semanas, ação e índice, e a maior queda do topo ao fundo dentro de cada ano (atual + 4), com as datas e os pregões que a
    ação levou do fundo até fechar de novo naquele topo ("Ainda não" se não voltou). Só preço, sem somar proventos.
+8. Tarjas (24/12/2026, pedido do usuário, `tela.quedas_indice.tarjas`), todas do último pregão FECHADO, acesas em vermelho no bloco
+   delas e resumidas no topo ("Tarjas: N de 4"): (a) fechamento na mínima de 10 pregões; (b) queda desde o topo de 52 semanas ≥
+   mediana da maior queda dos últimos 4 anos fechados (menos de 3 anos: 30%) E 20 pontos ou mais pior que a do índice; (c) 4 pontos ou
+   mais pior que o índice no dia; (d) índice caindo 1% ou mais. (a) e (b) são o critério do Quantitativo no Estudo; (c) e (d) só
+   informam. Sem 1 ano de pregões: sem tarjas. Teste em 187 ações, 2009-2026: 58% venceram o índice em 12 meses (dia qualquer: 52%), diferença
+   dentro da margem de erro: é filtro de estudo, nunca sinal.
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".
@@ -469,8 +475,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (só com 2+ tickers; não é um 4º modo da ação): tabela com ✓/✕/? por
   módulo, das que passam em mais para menos, e o motivo por ação embaixo. Diz em quantos dos 3 critérios
   cada ação passa e o motivo. Conservador = Faixa inferior; Crescimento = PEG < 1 ou, sem PEG, lucro por ação E receita do trimestre
-  maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = queda desde o topo ≥ mediana da maior
-  queda dos últimos 4 anos fechados (mín. 3) E 1M ≥ índice. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
+  maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = as duas
+  primeiras tarjas do item 8 da seção 3.4. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via

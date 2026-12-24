@@ -6,14 +6,12 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
 - Conservador: preço na Faixa inferior (até 0,70 × âncora de 1 ano).
 - Crescimento: com PEG oficial, PEG < 1. Sem PEG: lucro por ação E receita do trimestre maiores que os de um ano antes (SEC; na B3, CVM,
   com o lucro total) e, se houver P/L guidance, ele tem de ser menor que o P/L de 12 meses. O P/L sozinho não decide (não é justo entre setores).
-- Quantitativo: queda desde o topo de 52 semanas igual ou maior que a mediana da maior queda dos últimos 4 anos fechados
-  (mínimo 3) E ação igual ou melhor que o índice no 1M."""
+- Quantitativo: as duas tarjas que contam, no último pregão fechado (`tela.quedas_indice.tarjas`): fechamento na mínima de 10 pregões E
+  queda desde o topo de 52 semanas igual ou maior que a mediana da maior queda dos últimos 4 anos fechados (com menos de 3 anos: 30%)
+  e pelo menos 20 pontos pior que a do índice."""
 from __future__ import annotations
 
-from statistics import median
-
 MODULOS = ("Conservador", "Crescimento", "Quantitativo")
-MIN_ANOS = 3
 
 
 def _f(v: float, casas: int = 2, sinal: bool = False) -> str:
@@ -55,20 +53,15 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
 
 
 def quantitativo(p: dict) -> tuple[bool | None, str]:
-    topo = p.get("quedaDoTopo") or {}
-    hoje = ((topo.get("hoje") or {}).get("acao") or {}).get("pct")
-    mes = (p.get("series") or {}).get("1m") or {}
-    precos, indice = [x for x in mes.get("c") or [] if x is not None], mes.get("indice") or []
-    if hoje is None or len(precos) < 2 or not precos[0] or not indice or indice[-1] is None:
-        return None, "sem o índice para comparar"
-    ano_atual = max((x["ano"] for x in topo.get("porAno") or []), default=None)
-    quedas = [x["acao"]["pct"] for x in topo.get("porAno") or [] if x["ano"] != ano_atual and x.get("acao")]
-    if len(quedas) < MIN_ANOS:
-        return None, f"menos de {MIN_ANOS} anos fechados na bolsa para saber a queda típica"
-    tipica, acao = median(quedas), (precos[-1] / precos[0] - 1) * 100
-    return (hoje <= tipica and acao >= indice[-1],
-            f"{_f(hoje, 1)}% desde o topo (queda típica {_f(tipica, 1)}%); em 1 mês, {_f(acao, 1, True)}% "
-            f"x {_f(indice[-1], 1, True)}% do {p.get('indiceGrafico') or 'índice'}")
+    t, nome = p.get("tarjas"), p.get("indiceGrafico") or "índice"
+    if not t:
+        return None, "sem 1 ano de pregões ou sem o índice para comparar"
+    q, m = t["topo"], t["minima"]
+    pedida = f"queda típica {_f(q['limite'], 1)}%" if q["tipica"] else f"ação nova: mínimo {_f(q['limite'], 1)}%"
+    lado = "pior" if q["dif"] < 0 else "melhor"
+    return (q["acesa"] and m["acesa"],
+            f"no fechamento de {t['data']}, {'' if m['acesa'] else 'fora d'}{'na' if m['acesa'] else 'a'} mínima de 10 pregões; "
+            f"{_f(q['acao'], 1)}% desde o topo ({pedida}), {_f(abs(q['dif']), 1)} pontos {lado} que o {nome} (mínimo 20 pior)")
 
 
 def avaliar(p: dict) -> dict:

@@ -148,3 +148,37 @@ def test_dias_de_cada_ano_na_ordem_dos_anos():
     h, i = _par(quedas=[(790, -5.0), (500, -6.0)])
     r = blocos_do_indice(h, i, FECHADO)["contra"]["queda"]
     assert [len(x) for x in r["dias"]] == [x["dias"] for x in r["porAno"]] and sum(map(len, r["dias"])) == 2
+
+
+def _tarjas(**k):
+    return blocos_do_indice(*_par(**k), FECHADO)["tarjas"]
+
+
+def test_tarjas_do_ultimo_pregao_fechado():
+    r = _tarjas(quedas=[(100, -10.0), (300, -20.0), (790, -30.0), (799, -5.0)])
+    assert r["minima"]["acesa"] and r["minima"]["indice"] and r["topo"]["acesa"] and r["contra"]["acesa"] and not r["indice"]["acesa"]
+    assert r["acesas"] == 3 and r["topo"]["acao"] == -33.5 and r["topo"]["dif"] == -33.5
+    h, i = _par(quedas=[(790, -30.0), (799, -5.0)])                       # o pregão de hoje, aberto, não acende nada
+    aberto = blocos_do_indice(h, i, lambda dia: dia < h.index[-1].date())["tarjas"]
+    assert not aberto["contra"]["acesa"] and aberto["topo"]["acao"] == -30.0
+    assert not _tarjas(quedas=[(790, -40.0), (795, 5.0)])["minima"]["acesa"]
+
+
+def test_tarja_da_queda_compara_com_o_indice_e_com_a_queda_tipica():
+    h, i = _par(quedas=[(790, -35.0)])
+    assert blocos_do_indice(h, i, FECHADO)["tarjas"]["topo"]["acesa"]     # ação nova (menos de 3 anos fechados): 30% ou mais
+    i.iloc[790:] *= 0.80                                                  # índice caiu 20%: só 15 pontos de diferença
+    assert not blocos_do_indice(h, i, FECHADO)["tarjas"]["topo"]["acesa"]
+    ano = [(200, -50.0), (300, 100.0), (460, -50.0), (560, 100.0), (720, -50.0), (820, 100.0), (980, -50.0), (1040, 100.0)]
+    t = _tarjas(n=1300, quedas=ano + [(1290, -35.0)])["topo"]             # queda típica maior que 35%
+    assert t["tipica"] and t["limite"] < -35 and not t["acesa"]
+    assert _tarjas(n=200, quedas=[(190, -40.0)]) is None                  # menos de 1 ano de pregões
+
+
+def test_tarja_do_indice_e_textos_so_quando_acesa():
+    h, i = _par()
+    i.iloc[799:] *= 0.985
+    t = blocos_do_indice(h, i, FECHADO)["tarjas"]
+    assert t["indice"]["acesa"] and t["indice"]["indice"] == -1.5 and not t["contra"]["acesa"]
+    js = js_da_tela("detalhe")
+    assert "d.tarjas && d.tarjas[k].acesa ?" in js and "Tarjas: ${T.acesas} de 4" in js
