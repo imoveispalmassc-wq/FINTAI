@@ -1049,7 +1049,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 56, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
-LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Crescimento": 88, "Conservador": 87, "Quantitativo": 90}
+LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Falta": 146, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1171,8 +1171,12 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
     colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
+    colunas["Falta"] = st.column_config.Column(help="O que falta na etapa em que a ação parou: a queda até o limite ou o número que não atendeu.",
+                                               alignment="center", width=LARGURA_ESTUDO["Falta"])
+    for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a coluna Falta caber no celular
+        colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
-    st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
+    st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado · **Falta:** cair = queda que falta até o limite; caiu = o que reprovou, em um ano"
                + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
         st.markdown("1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, lucro e receita do trimestre maiores que um ano antes.\n"

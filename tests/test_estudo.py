@@ -31,6 +31,22 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     assert ok is None and "falta o lucro de 12 meses" in texto                              # Yahoo fora do ar não vira "passa"
 
 
+def test_coluna_falta_na_etapa_em_que_parou():
+    def f(**k):
+        return avaliar(_p(**k))["falta"]
+    assert f() is None and linhas_da_tabela([("AAAA3.SA", avaliar(_p()))])[0]["Falta"] == "nada"
+    assert f(preco=84.0) == "preço cair 16,7%" and f(preco=70.01) == "preço cair menos de 0,1%"
+    acima, m = {"hoje": 1040.0, "media": 1000.0, "dist": 4.0, "abaixo": False}, _p()["minimas"]
+    assert f(minimas={**m, "fecha": False, "indice": acima}) == "índice cair 3,8%"
+    assert f(minimas={**m, "fecha": False, "indice": acima, "acao": {**acima, "hoje": 1250.0}}) == "cair 20,0%, índice 3,8%"
+    assert f(minimas=None) == "sem dado" and f(lpa=-1.0) == "prejuízo 12m"
+    sem = {"pegRealizado": {"peg": None}, "lucroTrimestre": 5.0, "receitaTrimestre": 5.0}
+    casos = {"PEG 2,04 → 1": {"pegRealizado": {"peg": 2.04}}, "lucro caiu 39,5%": {"pegRealizado": {"peg": 0.3}, "lucroTrimestre": -39.5},
+             "receita caiu 4,0%": {**sem, "receitaTrimestre": -4.0}, "lucro caiu 8,0%": {**sem, "lucroTrimestre": -8.0},
+             "prejuízo no tri.": {**sem, "trimestrePrejuizo": True}, "P/L guidance": {**sem, "cardFuturo": {"plFuturo": 12.0}}}
+    assert {f(lynch=v) for v in casos.values()} == set(casos) and all(f(lynch=v) == k for k, v in casos.items())
+
+
 def test_linha_da_etapa_em_cada_aba():
     e = etapas(_p())
     assert [(k, v["n"], v["estado"], v["parou"]) for k, v in e.items()] == [("lynch", 1, "sim", None), ("graham", 2, "sim", None), ("simons", 3, "sim", None)]

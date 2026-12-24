@@ -82,18 +82,52 @@ def quantitativo(p: dict) -> tuple[bool | None, str]:
                         f"{nome} {lado(m['indice'])}; precisa dos dois abaixo")
 
 
+def _ate(hoje: float, alvo: float) -> str:
+    """Queda que levaria `hoje` até `alvo` (os dois critérios de preço pedem valor menor)."""
+    v = (1 - alvo / hoje) * 100
+    return f"{_f(v, 1)}%" if v >= 0.05 else "menos de 0,1%"
+
+
+def falta(p: dict, modulo: str, passa: bool | None) -> str:
+    """O que falta na etapa em que a ação parou (auditoria, 24/12/2026), curto, para a tabela. Só distância ou o dado que reprovou, com
+    os mesmos números da regra; nunca previsão. "cair" = o que falta; "caiu" = o que reprovou."""
+    if passa is None:
+        return "sem dado"
+    if modulo == "Conservador":
+        return "preço cair " + _ate(p["preco"], p["conservadorFaixa"]["oportunidadeAte"])
+    if modulo == "Quantitativo":
+        m = p["minimas"]
+        acao, indice = (None if x["abaixo"] else _ate(x["hoje"], x["media"]) for x in (m["acao"], m["indice"]))
+        return f"cair {acao}, índice {indice}" if acao and indice else f"preço cair {acao}" if acao else f"índice cair {indice}"
+    lynch = p.get("lynch") or {}
+    peg, lucro, receita = (lynch.get("pegRealizado") or {}).get("peg"), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
+    if p.get("lpa") is not None and p["lpa"] <= 0:
+        return "prejuízo 12m"
+    if peg is not None and peg >= 1:
+        return f"PEG {_f(peg)} → 1"
+    if lynch.get("trimestrePrejuizo"):
+        return "prejuízo no tri."
+    if lucro is not None and lucro <= 0:
+        return f"lucro caiu {_f(-lucro, 1)}%" if lucro <= -0.05 else "lucro não cresceu"
+    if peg is None and p.get("semReceita") and receita is None:
+        return "fundamentos"
+    if peg is None and receita is not None and receita <= 0:
+        return f"receita caiu {_f(-receita, 1)}%" if receita <= -0.05 else "receita não cresceu"
+    return "P/L guidance"
+
+
 def avaliar(p: dict) -> dict:
-    """{"passa": etapas passadas em sequência, "criterios": [{"modulo", "avaliado", "passa", "motivo"}], "alerta": título do selo de
+    """{"passa": etapas passadas em sequência, "falta": o que falta na etapa em que parou ou None, "criterios": [{"modulo", "avaliado", "passa", "motivo"}], "alerta": título do selo de
     fundamentos ou None}. Sem dado também para o funil."""
-    criterios, parou = [], None
+    criterios, parou, resta = [], None, None
     for modulo, regra in zip(MODULOS, (crescimento, conservador, quantitativo)):
         passa, motivo = regra(p) if parou is None else (None, f"parou no {parou}")
         criterios.append({"modulo": modulo, "avaliado": parou is None, "passa": passa, "motivo": motivo})
         if parou is None and passa is not True:
-            parou = modulo
+            parou, resta = modulo, falta(p, modulo, passa)
     selo = p.get("seloFundamentos") or {}
     alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
-    return {"passa": sum(c["passa"] is True for c in criterios), "criterios": criterios, "alerta": alerta}
+    return {"passa": sum(c["passa"] is True for c in criterios), "falta": resta, "criterios": criterios, "alerta": alerta}
 
 
 def etapas(p: dict) -> dict:
@@ -121,7 +155,7 @@ def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
 
 def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
     """1 = passa, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
-    return [{"Ticker": t, "Passa em": a["passa"], "_alerta": bool(a["alerta"]),
+    return [{"Ticker": t, "Passa em": a["passa"], "Falta": a["falta"] or "nada", "_alerta": bool(a["alerta"]),
              **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else int(c["passa"]) for c in a["criterios"]}} for t, a in avaliados]
 
 
