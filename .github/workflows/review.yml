@@ -32,7 +32,7 @@ env:
   ARQUIVOS_DADOS: >-
     utils/contabil_br.json utils/contabil_sec.json utils/dados_fixos.json utils/lucro_anual_br.json utils/trimestre_br.json utils/dados_usd.json
     utils/banco.json utils/banco_usd.json utils/biblioteca.json utils/guidance_auto.json
-    utils/guidance_inicial.json utils/contabil_br_config.json
+    utils/guidance_inicial.json utils/guidance_trimestral_eua.json utils/contabil_br_config.json
 
 jobs:
   revisao-gate:

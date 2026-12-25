@@ -622,6 +622,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     4. Dois tickers nunca com o MESMO link + MESMO valor (troca de ticker).
     5. Nenhum ticker que já era contábil/GAAP (campo `base`) vira ajustado/recorrente no mesmo campo.
 
+  Guidance trimestral (`guidance_trimestral_eua.json`, 25/12/2026): na trava 2 só passam acerto de unidade da receita no
+  mesmo documento (mil/milhão/bilhão exato, mínima e máxima juntas) e previsão revisada em documento da SEC mais novo.
+
   Falhou: corrigir de verdade (até 2 tentativas, cada uma aprendendo algo novo); só depois deixar
   em DRAFT e chamar o usuário fora do PR.
 - Biblioteca (Perplexity): só confirma número de fonte OFICIAL (RI, SEC, CVM, B3), sempre com
