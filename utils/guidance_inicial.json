@@ -67,6 +67,11 @@
       "travado": true
     }
   },
+  "CEG": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
   "CRWV": {
     "2026": {
       "status": "sem projeção inicial encontrada"
@@ -159,6 +164,11 @@
     }
   },
   "TSLA": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "TSM": {
     "2026": {
       "status": "sem projeção inicial encontrada"
     }
