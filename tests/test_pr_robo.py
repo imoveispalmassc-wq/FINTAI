@@ -182,3 +182,23 @@ def test_aviso_sem_numero_nao_exige_fonte_mas_numero_exige():
     assert revisar({}, aviso, arquivo="guidance_inicial.json")["passou"]
     assert not revisar({}, {"MU": {"2026": {"lpa_min": 1.0}}}, arquivo="guidance_inicial.json")["passou"]
     assert not revisar({}, {"MU": {"2026": {"status": "x", "lpa_min": 1.0}}}, arquivo="guidance_inicial.json")["passou"]
+
+
+# ------------------------------------------------------------ marcação de quem conferiu (caso MU, PR 370 de 25/12/2026)
+_MU = {"lpa_min": 42.15, "url": "https://www.sec.gov/mu", "trecho": "conferido", "atualizado_em": "18/12 17:30",
+       "last_updated": "18/12/2026 às 17:30", "updated_by": "revisor", "source_date": "17/12/2026"}
+_MU_RELIDA = {"lpa_min": 42.15, "url": "https://www.sec.gov/mu", "trecho": "outro recorte", "atualizado_em": "25/12 08:31"}
+
+
+def test_releitura_sem_marcacao_volta_ao_registro_conferido():
+    assert pr.sem_so_hora({"MU": _MU}, {"MU": _MU_RELIDA}) == {"MU": _MU}
+    # o PR aberto já sem as marcações não as apaga de novo: o registro conferido (da main) prevalece
+    assert pr.sem_so_hora({"MU": _MU_RELIDA}, {"MU": _MU}) == {"MU": _MU}
+
+
+def test_numero_novo_nao_e_releitura():
+    outro = {**_MU_RELIDA, "lpa_min": 50.0}
+    assert pr.sem_so_hora({"MU": _MU}, {"MU": outro}) == {"MU": outro}
+    # sem marcação, trecho diferente continua sendo mudança
+    a, b = {"X": {"lpa_min": 1.0, "trecho": "a"}}, {"X": {"lpa_min": 1.0, "trecho": "b"}}
+    assert pr.sem_so_hora(a, b) == b

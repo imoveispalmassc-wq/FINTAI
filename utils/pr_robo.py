@@ -51,13 +51,26 @@ def juntar(base, main, novo):
     return main
 
 
+MARCACOES = ("last_updated", "updated_by", "source_date", "correcao")     # quem conferiu e quando: nunca somem
+
+
+def releitura(salvo: dict, novo: dict) -> bool:
+    """`novo` é só a releitura do que já está salvo: fora a hora da consulta, tudo igual. Num registro com marcação de
+    revisão, o robô relê o mesmo documento sem as marcações e às vezes com outro recorte do trecho: também é releitura,
+    e vale o registro conferido."""
+    fora = {"atualizado_em"}
+    if any(c in salvo and c not in novo for c in MARCACOES):
+        fora |= {"trecho", *MARCACOES}
+    limpo = lambda r: {c: v for c, v in r.items() if c not in fora}  # noqa: E731
+    return limpo(salvo) == limpo(novo)
+
+
 def sem_so_hora(ref, novo):
-    """Registro em que só mudou a hora da consulta (`atualizado_em`) volta a ser o de `ref`: o robô relê os mesmos
-    documentos todo dia, e isso sozinho abriria um PR por dia sem nenhum dado novo."""
+    """Registro que é só releitura volta a ser o de `ref`: o robô relê os mesmos documentos todo dia, e isso sozinho
+    abriria um PR por dia sem nenhum dado novo (ou apagaria a marcação de quem conferiu, caso MU de 25/12/2026)."""
     if not (_tabela(ref) and _tabela(novo)):
         return novo
-    limpo = lambda r: {c: v for c, v in r.items() if c != "atualizado_em"}  # noqa: E731
-    return {k: ref[k] if k in ref and limpo(ref[k]) == limpo(v) else v for k, v in novo.items()}
+    return {k: ref[k] if k in ref and releitura(ref[k], v) else v for k, v in novo.items()}
 
 
 # ------------------------------------------------------------ git e gh

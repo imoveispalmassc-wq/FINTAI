@@ -1669,6 +1669,35 @@ def test_atualizar_outlook_trimestral_eua_grava_quando_acha(tmp_path, monkeypatc
     assert json.loads(arq.read_text(encoding="utf-8"))["MU"]["periodo"] == "1T FY2027"
 
 
+def test_outlook_nao_apaga_marcacao_de_quem_conferiu(tmp_path, monkeypatch):
+    """PR 370 (25/12/2026): a releitura do mesmo 8-K apagou last_updated/updated_by/source_date da MU."""
+    arq = tmp_path / "guidance_trimestral_eua.json"
+    monkeypatch.setattr(fg, "ARQ_OUTLOOK_TRI", arq)
+    monkeypatch.setattr("utils.proximo_resultado.ARQ", tmp_path / "proximo_resultado.json")
+    marcas = {"last_updated": "18/12/2026 às 17:30", "updated_by": "revisor", "source_date": "30/09/2026"}
+
+    def rodar(link="http://x", data="2026-09-30"):
+        return fg.atualizar_outlook_trimestral_eua(
+            tickers=["MU"], cabecalho=lambda: {"User-Agent": "x"},
+            buscar_cik=lambda t, cab: ("0000723125", "Micron Technology, Inc."),
+            buscar_docs=lambda cik, cab: [{"form": "8-K", "data": data, "acc": "1", "cik": cik}],
+            ler_anexo=lambda doc, cab: (link, TEXTO_OUTLOOK_MU), buscar_proximo_anuncio=lambda t: None,
+            agora=dt.datetime(2026, 12, 25, 8, 31, tzinfo=fg.BRASILIA))["MU"]
+
+    lido = rodar()
+    assert not set(marcas) & set(lido)                       # registro sem marcação continua sem
+    salvo = {**lido, "trecho": "trecho conferido", "atualizado_em": "18/12 17:30", **marcas}
+    arq.write_text(json.dumps({"MU": salvo}), encoding="utf-8")
+    assert rodar() == salvo                                  # mesmo documento, mesmos números: nada muda
+    arq.write_text(json.dumps({"MU": {**salvo, "lpa_min": -99.0}}), encoding="utf-8")
+    relido = rodar()                                         # número diferente no mesmo documento: entra, com as marcas
+    assert relido["lpa_min"] == lido["lpa_min"] and {c: relido[c] for c in marcas} == marcas
+    arq.write_text(json.dumps({"MU": salvo}), encoding="utf-8")
+    novo = rodar("http://novo", "2026-12-17")                # documento novo: marcação em dia, nunca a antiga
+    assert (novo["last_updated"], novo["updated_by"], novo["source_date"]) == (
+        "25/12/2026 às 08:31", "utils/fetch_guidance.py", "17/12/2026")
+
+
 def test_atualizar_outlook_trimestral_eua_inclui_travados_sem_guidance_anual(tmp_path, monkeypatch):
     """MU e AMD não têm guidance anual (ficam em queue_nao_validado.json) mas dão guidance
     trimestral - o robô precisa olhar os dois arquivos (cadastrados + travados), não só
