@@ -77,6 +77,19 @@ def test_busca_fora_do_ar_nao_impede_ticker():
     assert bn.resolver("xyzxyz", set(), lambda q: []) == {"ticker": None, "opcoes": [], "falhou": False}
 
 
+@pytest.mark.parametrize("entrada, esperado", [
+    ("PETR4 MU", ["PETR4", "MU"]), ("petr4  itub4.sa", ["petr4", "itub4.sa"]), ("PETR4 vale", ["PETR4", "vale"]),
+    ("PETR4 MU, AAPL", ["PETR4", "MU", "AAPL"]), ("MU MU", ["MU"]), (" , ", []),
+    ("Banco do Brasil", ["Banco do Brasil"]), ("Itaú Unibanco, MU", ["Itaú Unibanco", "MU"]), ("Banco Inter", ["Banco Inter"]),
+    ("PETR4 Petrobras", ["PETR4 Petrobras"]), ("rede dor", ["rede dor"])])
+def test_espaco_separa_ticker_mas_nunca_nome_de_empresa(entrada, esperado):
+    assert bn.separar(entrada, {"MU", "AAPL"}) == esperado
+
+
+def test_trocar_com_espaco():
+    assert bn.trocar("PETR4 vale MU", "vale", "VALE3", {"MU"}) == "PETR4, VALE3, MU"
+
+
 def test_trocar_so_o_nome_escolhido():
     assert bn.trocar("MU, Petrobras , AAPL", "Petrobras", "PETR4") == "MU, PETR4, AAPL"
     assert bn.trocar("PETR4, Petrobras", "Petrobras", "PETR4") == "PETR4"

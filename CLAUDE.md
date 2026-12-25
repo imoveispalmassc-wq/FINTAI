@@ -523,6 +523,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
+  Caixa de busca (24/12/2026): vírgula sempre separa; espaço só separa tickers, nunca nome de empresa (`busca_nome.separar`).
+  Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`); só entra na lista ao salvar.
   Menus e botões do Streamlit (só em inglês) são traduzidos em `tela/menu_portugues.js`.
   O menu da coluna mostra só as 2 ordenações (CSS em `app.py`).
   Colunas na largura do conteúdo (numéricas com px fixo em `LARGURA_COLUNA`): o ticker da B3 aparece sem ".SA".

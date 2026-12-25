@@ -1,0 +1,28 @@
+/* Com a lista salva aberta, a ação que a pessoa acabou de digitar abre na hora (default do st.tabs). Se a página se atualiza no
+   meio do carregamento, a aba some por um instante e o navegador pula para a vizinha: aqui ela volta para a digitada.
+   Vale só pelos primeiros segundos de cada digitação e para assim que a pessoa toca numa aba, numa tabela ou usa o teclado nas abas. */
+const DURACAO = 25000;
+const guarda = window.__fintaiManterAba || (window.__fintaiManterAba = { pedido: '', nome: '', ate: 0 });
+
+function conferir() {
+  if (Date.now() > guarda.ate) { clearInterval(guarda.relogio); guarda.relogio = null; return; }
+  const aba = [...document.querySelectorAll('[role="tab"]')].find((a) => a.textContent.trim() === guarda.nome);
+  if (aba && aba.getAttribute('aria-selected') !== 'true') aba.click();
+}
+
+if (!guarda.ouvindo) {
+  guarda.ouvindo = true;
+  const parar = (e) => {
+    if (e.isTrusted && e.target.closest && e.target.closest('[role="tablist"], [data-testid="stDataFrame"]')) guarda.ate = 0;
+  };
+  for (const tipo of ['pointerdown', 'click', 'keydown']) document.addEventListener(tipo, parar, true);
+}
+
+export default function (component) {
+  const { nome, pedido } = component.data || {};
+  if (pedido === guarda.pedido) return;       // a mesma digitação, em outra execução da página
+  guarda.pedido = pedido;
+  guarda.nome = nome;
+  guarda.ate = nome ? Date.now() + DURACAO : 0;
+  if (nome && !guarda.relogio) guarda.relogio = setInterval(conferir, 250);
+}
