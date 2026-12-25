@@ -9,6 +9,7 @@ import pytest
 
 import utils.fetch_guidance as fg
 from tela.modos import _data_br, _ttm_ano_antes, card_futuro
+from utils import base_acoes
 
 CONTABIL = json.loads((Path(__file__).resolve().parent.parent / "utils" / "contabil_sec.json").read_text(encoding="utf-8"))
 COM_ANT = sorted(t for t, v in CONTABIL.items() if isinstance(v, dict) and v.get("trimestres_anteriores"))
@@ -39,6 +40,19 @@ def test_robo_nao_completa_trimestre_que_falta():
     assert fg.trimestres_anteriores_sec(lpa, GAAP, "1") == []
 
 
+def test_trimestre_de_16_semanas_entra_e_trimestre_que_falta_nao():
+    """Calendário da Costco: 3 trimestres de 12 semanas e 1 de 16 (112 dias). Faltar um continua reprovado."""
+    fins = [(2024, 11, 24), (2025, 2, 16), (2025, 5, 11), (2025, 8, 31), (2025, 11, 23), (2026, 2, 15), (2026, 5, 10), (2026, 8, 30)]
+    datas = [dt.date(*f) for f in fins]
+    assert max((b - a).days for a, b in zip(datas, datas[1:])) == 112
+    ttm = {"status": "ok", "trimestres": [{"fim": f"{d:%d/%m/%Y}", "lpa": 5.0} for d in datas[4:]]}
+    ant = fg.trimestres_anteriores_sec(_lpa([(f, 4.0) for f in fins]), ttm, "0000000001")
+    assert [a["fim"] for a in ant] == [f"{d:%d/%m/%Y}" for d in datas[:4]]
+    assert _ttm_ano_antes({**ttm, "trimestres_anteriores": ant})[0]["lpa"] == 16.0
+    for i in range(1, 7):
+        assert not base_acoes.consecutivos(datas[:i] + datas[i + 1:])
+
+
 # ------------------------------------------------------------ dados gravados
 def test_dados_gravados():
     assert len(COM_ANT) >= 15
@@ -60,7 +74,7 @@ def test_8_trimestres_consecutivos_oficiais_e_coerentes(t):
     ant, tri = rec["trimestres_anteriores"], rec["trimestres"]
     assert len(ant) == 4 and all(a["tipo"] == "GAAP" and a["url"].startswith("https://www.sec.gov/") and a["accn"] for a in ant)
     fins = [_data_br(x["fim"]) for x in ant + tri]
-    assert all(80 <= (b - a).days <= 100 for a, b in zip(fins, fins[1:]))
+    assert base_acoes.consecutivos(fins)      # mesma regra do robô e da tela: COST e PEP têm um trimestre de 16 semanas
     antes, motivo = _ttm_ano_antes(rec)
     assert antes is not None, motivo
     if rec.get("trimestre_ano_antes"):
