@@ -317,3 +317,49 @@ def test_excecao_do_ajustado_nao_abre_mais_nada(troca):
     from utils.revisao_pr import revisar
     antes = {"VRT": {**_com_ajustado(lpa_ajustado=5.0), "correcao_ajustado": None}}
     assert "TRAVA 2 - valor regredido" in revisar(antes, {"VRT": _com_ajustado(**troca)})["falhas"]
+
+
+# ------------------------------------------------------------ guidance trimestral (25/12/2026): entra na checagem, com 2 exceções
+_G = {"periodo": "4T FY2026", "receita_min": 15.0, "receita_max": 16.0, "lpa_min": 0.1, "lpa_max": 0.2, "data": "29/10/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/50863/a.htm"}
+_BI = {"receita_min": 15e9, "receita_max": 16e9}
+_NOVO = {"url": "https://www.sec.gov/Archives/edgar/data/50863/b.htm", "data": "05/12/2026"}
+
+
+def _passa(muda, arquivo="guidance_trimestral_eua.json"):
+    return revisar({"INTC": _G}, {"INTC": {**_G, **muda}}, arquivo=arquivo)["passou"]
+
+
+def test_guidance_trimestral_esta_na_checagem_dos_prs():
+    from pathlib import Path
+    yml = (Path(__file__).resolve().parent.parent / ".github" / "workflows" / "review.yml").read_text(encoding="utf-8")
+    assert "utils/guidance_trimestral_eua.json" in yml.split("ARQUIVOS_DADOS: >-")[1].split("jobs:")[0]
+
+
+def test_guidance_trimestral_excecoes_aceitas():
+    assert _passa(_BI)                                                      # 1. acerto de unidade, mesmo documento
+    assert _passa({**_NOVO, "receita_min": 17.0, "lpa_min": 0.15})          # 2. previsão revisada em documento mais novo
+
+
+def test_guidance_trimestral_resto_continua_barrado():
+    for muda in (
+        {"receita_min": 17.0},                                              # outro número, mesmo documento
+        {"receita_min": 15e9},                                              # só um lado da faixa
+        {"receita_min": 15e9, "receita_max": 16e6},                         # fatores diferentes
+        {"receita_min": 15.1e9, "receita_max": 16e9},                       # não é só a unidade
+        {"receita_min": 0.015, "receita_max": 0.016},                       # diminuiu
+        {**_BI, "lpa_min": 0.15},                                           # LPA não entra no acerto de unidade
+        {"lpa_min": 0.1e3, "lpa_max": 0.2e3},
+        {**_NOVO, "data": "29/10/2026", "receita_min": 17.0},               # outro link, mesma data
+        {**_NOVO, "data": "01/10/2026", "receita_min": 17.0},               # documento mais antigo
+        {**_NOVO, "data": "", "receita_min": 17.0},
+        {**_NOVO, "url": "https://noticia.com/b", "receita_min": 17.0},     # fonte que não é a SEC
+    ):
+        assert not _passa(muda), muda
+    assert not _passa(_BI, "contabil_sec.json")                             # as exceções não valem em outro arquivo
+
+
+def test_guidance_trimestral_excecao_nao_libera_marcacao_nem_link():
+    marcado = {**_G, "updated_by": "revisor"}
+    assert not revisar({"INTC": marcado}, {"INTC": {**_G, **_BI}}, arquivo="guidance_trimestral_eua.json")["passou"]
+    assert not _passa({**_NOVO, "url": ""})

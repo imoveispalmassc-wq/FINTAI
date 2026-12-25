@@ -36,6 +36,8 @@ Travou em qualquer uma: a PR vira DRAFT (não é fechada, não é mergeada) e o 
 """
 from __future__ import annotations
 
+import datetime as dt
+
 FONTES_OFICIAIS_DOMINIOS = (
     "sec.gov", "cvm.gov.br", "rad.cvm.gov.br",
 )
@@ -176,6 +178,33 @@ def _diferenca_mesmo_periodo(ticker: str, campo: str | None, a: dict, d: dict) -
             out.append({"ticker": ticker, "campo": chave if not campo else f"{campo}.{chave}",
                         "antes": num_a[chave], "depois": num_d[chave], "periodo": periodo_a})
     return out
+
+
+ARQ_GUIDANCE_TRIMESTRAL = "guidance_trimestral_eua.json"
+
+
+def _data_doc(registro: dict) -> dt.date | None:
+    try:
+        return dt.datetime.strptime(str(registro.get("data") or ""), "%d/%m/%Y").date()
+    except ValueError:
+        return None
+
+
+def guidance_trimestral_legitimo(campo: str, antes: dict, depois: dict) -> bool:
+    """As 2 exceções da TRAVA 2 no guidance trimestral (25/12/2026, aprovadas pelo usuário), só para esse arquivo:
+    1. Acerto de unidade: mesmo documento, receita mínima E máxima multiplicadas pelo mesmo mil, milhão ou bilhão exato
+       (INTC, "Revenue ($B) $15.0 - $16.0" gravado como 15 e 16 dólares).
+    2. Previsão revisada pela empresa: documento da SEC mais novo que o salvo, para o mesmo trimestre."""
+    url_a, url_d = str(antes.get("url") or ""), str(depois.get("url") or "")
+    if not url_a or not url_d.startswith("https://www.sec.gov/"):
+        return False
+    if url_a != url_d:
+        data_a, data_d = _data_doc(antes), _data_doc(depois)
+        return bool(data_a and data_d and data_d > data_a)
+    receitas = ("receita_min", "receita_max")
+    if campo not in receitas or not all(isinstance(r.get(c), (int, float)) and r[c] > 0 for r in (antes, depois) for c in receitas):
+        return False
+    return any(all(depois[c] == antes[c] * fator for c in receitas) for fator in (1e3, 1e6, 1e9))
 
 
 def anos_alterados(antes: dict, depois: dict) -> list[dict]:
@@ -330,6 +359,8 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
     if removidos:
         falhas["TRAVA 1 - ticker apagado"] = removidos
     regredidos = valores_regredidos(antes, depois) + anos_alterados(antes, depois)
+    if arquivo == ARQ_GUIDANCE_TRIMESTRAL:
+        regredidos = [r for r in regredidos if not guidance_trimestral_legitimo(r["campo"], antes[r["ticker"]], depois[r["ticker"]])]
     if regredidos:
         falhas["TRAVA 2 - valor regredido"] = regredidos
     apagadas = marcacoes_apagadas(antes, depois)
