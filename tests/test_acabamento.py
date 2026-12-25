@@ -57,6 +57,6 @@ def test_rotulos_de_baixo_cabem_sem_cruzar_o_preco():
 
 def test_aba_sem_sa_e_diferenca_sem_negativo_duplo():
     app = (RAIZ / "app.py").read_text(encoding="utf-8")
-    assert "st.tabs([curto(t) for t in tickers])" in app
+    assert "st.tabs([curto(t) for t in tickers]," in app
     assert r"ticker.replace(/\.SA$/, '')" in (RAIZ / "tela" / "abrir_aba.js").read_text(encoding="utf-8")      # o toque na tabela acha a aba
     assert re.search(r'f"\{utils\.formato\.num\(abs\(dif\), casas\)\} pontos \{lado\} "', app)

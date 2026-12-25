@@ -51,6 +51,21 @@ def tipo(texto: str, sabidos: set[str]) -> str:
     return "duvida" if len(t) <= 5 else "nome"
 
 
+def separar(entrada: str, sabidos: set[str]) -> list[str]:
+    """Cada ação digitada na caixa. A vírgula sempre separa; o espaço só separa tickers ("PETR4 MU"), nunca nome de empresa
+    ("Banco do Brasil"). Com um ticker da B3 no meio, letras curtas também separam ("PETR4 vale")."""
+    out = []
+    for parte in (p.strip() for p in entrada.split(",")):
+        palavras = parte.split()
+        tipos = {tipo(p, sabidos) for p in palavras}
+        tem_b3 = any(re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}(\.SA)?", p.upper()) for p in palavras)
+        if len(palavras) > 1 and (tipos == {"ticker"} or (tem_b3 and "nome" not in tipos)):
+            out.extend(palavras)
+        elif parte:
+            out.append(parte)
+    return list(dict.fromkeys(out))
+
+
 def _opcoes(achados: list[dict]) -> list[dict]:
     out, vistos = [], set()
     for a in achados:
@@ -102,7 +117,7 @@ def resolver(texto: str, sabidos: set[str], procurar) -> dict:
     return {"ticker": None, "opcoes": (achadas or [])[:MAX_OPCOES], "falhou": achadas is None}
 
 
-def trocar(entrada: str, texto: str, ticker: str) -> str:
+def trocar(entrada: str, texto: str, ticker: str, sabidos: set[str] = frozenset()) -> str:
     """Troca o nome digitado pelo ticker escolhido, sem mexer no resto da caixa nem repetir ticker."""
-    novos = [ticker if p.strip() == texto else p.strip() for p in entrada.split(",") if p.strip()]
+    novos = [ticker if p == texto else p for p in separar(entrada, sabidos)]
     return ", ".join(dict.fromkeys(novos))

@@ -49,3 +49,11 @@ def test_ao_carregar_a_lista_abre_com_a_caixa_vazia():
     assert f("PETR4,MU,TSLA", lista) == (lista, "TSLA")
     assert f("MU", lista) == ([], "MU")             # link de uma ação só
     assert f("AAPL", []) == ([], "AAPL") and f("", []) == ([], "")
+
+
+def test_ticker_digitado_abre_na_frente_da_lista_sem_entrar_nela():
+    f, abertos = _carregar_funcao("ordem_das_abas"), ["PETR4.SA", "ITUB4.SA"]
+    assert f(["MU"], abertos) == (["MU", "PETR4.SA", "ITUB4.SA"], "MU") and abertos == ["PETR4.SA", "ITUB4.SA"]
+    assert f(["MU", "AAPL"], abertos)[1] == "AAPL"                   # o último digitado é o que abre
+    assert f(["ITUB4.SA"], abertos) == (["ITUB4.SA", "PETR4.SA"], "ITUB4.SA")
+    assert f([], abertos) == (abertos, None) and f(["MU", "AAPL"], []) == (["MU", "AAPL"], None)

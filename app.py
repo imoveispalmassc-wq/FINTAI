@@ -193,6 +193,8 @@ tela_detalhe_fundo = st.components.v2.component(
 
 tela_cotacao = st.components.v2.component("fintai_cotacao", html="<i hidden></i>",
                                          js=(_PASTA / "cotacao.js").read_text(encoding="utf-8"))
+manter_aba = st.components.v2.component("fintai_manter_aba", html="<i hidden></i>",
+                                        js=(_PASTA / "manter_aba.js").read_text(encoding="utf-8"))
 abrir_aba = st.components.v2.component("fintai_abrir_aba", html="<i hidden></i>",
                                        js=(_PASTA / "abrir_aba.js").read_text(encoding="utf-8"))
 menu_portugues = st.components.v2.component("fintai_menu_portugues", html="<i hidden></i>",
@@ -826,9 +828,18 @@ def buscar_nome(nome: str) -> list[dict] | None:
 def tickers_do_texto(texto: str) -> set[str]:
     return {t.strip().upper() for t in texto.split(",") if t.strip()}
 
+def tickers_conhecidos() -> set[str]:
+    return (utils.busca_nome.conhecidos() | st.session_state["_escolhidos"]
+            | {curto(t) for t in st.session_state["lista"]})
+
 def escolher_ticker(texto: str, ticker: str):
+    st.session_state["tickers"] = utils.busca_nome.trocar(st.session_state["tickers"], texto, ticker, tickers_conhecidos())
     st.session_state["_escolhidos"].add(ticker)
-    st.session_state["tickers"] = utils.busca_nome.trocar(st.session_state["tickers"], texto, ticker)
+
+def ordem_das_abas(digitados: list[str], abertos: list[str]) -> tuple[list[str], str | None]:
+    """(tickers na ordem das abas, aba que abre primeiro). Com a lista salva aberta, o que a pessoa digitou vem na frente e
+    já abre, sem mais um toque; só entra na lista quando ela salvar (pedido do usuário, 24/12/2026)."""
+    return list(dict.fromkeys(digitados + abertos)), digitados[-1] if digitados and abertos else None
 
 def mostrar_opcoes(texto: str, r: dict) -> None:
     if r["falhou"]:
@@ -1359,26 +1370,25 @@ with st.container():      # lugar fixo: solto, empurrava os botões de baixo e a
 
 entrada = st.text_input(
     "Ticker ou nome da empresa", key="tickers",
-    help="Digite o ticker ou o nome da empresa (Petrobras) e escolha a ação. Separe por vírgula. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
+    help="Digite o ticker ou o nome da empresa (Petrobras) e escolha a ação. Separe por vírgula ou espaço. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
     placeholder="Ex: PETR4, AAPL ou Petrobras", autocomplete="off",
     live="0.8s",      # abre sozinho quando a pessoa para de digitar, sem precisar do Enter/seta do teclado
 )
-_conhecidos = (utils.busca_nome.conhecidos() | st.session_state["_escolhidos"]
-               | {curto(t) for t in st.session_state["lista"]})
-tickers = list(st.session_state.setdefault("_abertos", []))
+_conhecidos = tickers_conhecidos()
+_digitados = []
 _nomes = st.empty()      # some na hora em que a pessoa escolhe, sem esperar a ação carregar
 _achados = {}
-for _texto in list(dict.fromkeys(t.strip() for t in entrada.split(",") if t.strip()))[:MAX_TICKERS + 1]:
+for _texto in utils.busca_nome.separar(entrada, _conhecidos)[:MAX_TICKERS + 1]:
     _achado = _achados[_texto] = utils.busca_nome.resolver(_texto, _conhecidos, buscar_nome)
     if _achado["ticker"]:
-        tickers.append(normalizar_ticker(_achado["ticker"]))
+        _digitados.append(normalizar_ticker(_achado["ticker"]))
 if any(a["opcoes"] or not a["ticker"] for a in _achados.values()):
     with _nomes.container():
         for _texto, _achado in _achados.items():
             mostrar_opcoes(_texto, _achado)
 else:
     _nomes.empty()
-tickers = list(dict.fromkeys(tickers))
+tickers, _abrir = ordem_das_abas(_digitados, st.session_state.setdefault("_abertos", []))
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
@@ -1417,7 +1427,9 @@ elif "_atualizado_as" in st.session_state:
 if len(tickers) > 1:
     resumo(tickers, _prontos)
 
-abas = st.tabs([curto(t) for t in tickers])
+manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}"}, key="manter_aba")
+# a chave muda com o que foi digitado: sem isso, a tela ficaria na aba em que a pessoa já estava
+abas = st.tabs([curto(t) for t in tickers], default=curto(_abrir) if _abrir in tickers else None, key=f"acoes_{_abrir or ''}")
 for aba, t in zip(abas, tickers):
     with aba:
         try:
