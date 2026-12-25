@@ -57,7 +57,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
 
-from utils import base_acoes, isolamento, lpa_por_classe, lucro_do_comunicado, trava_acoes
+from utils import base_acoes, isolamento, lpa_por_classe, lucro_do_comunicado, pr_robo, trava_acoes
 
 RAIZ = Path(__file__).resolve().parent.parent
 ARQ_AUTO = RAIZ / "utils" / "guidance_auto.json"
@@ -1092,6 +1092,21 @@ def atualizar_outlook_trimestral_eua(tickers: list[str] | None = None, *, cabeca
         _CACHE_EXECUCAO = cache_anterior
 
 
+def _manter_marcacoes_outlook(salvo: dict | None, novo: dict, agora: dt.datetime) -> dict:
+    """Registro com marcação de revisão (last_updated, updated_by, source_date, correcao) nunca a perde. Mesmo documento
+    e mesmos números: fica o registro conferido. Documento novo: as datas e o autor passam a ser os desta leitura."""
+    if not salvo or not any(c in salvo for c in CAMPOS_MARCACAO_MANUAL):
+        return novo
+    if pr_robo.releitura(salvo, novo):
+        return salvo
+    marcas = {c: salvo[c] for c in CAMPOS_MARCACAO_MANUAL if c in salvo}
+    if salvo.get("url") != novo.get("url"):
+        desta = {"last_updated": agora.astimezone(BRASILIA).strftime("%d/%m/%Y às %H:%M"),
+                 "updated_by": "utils/fetch_guidance.py", "source_date": novo.get("data")}
+        marcas = {c: desta.get(c) or v for c, v in marcas.items()}
+    return {**novo, **marcas}
+
+
 def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar_docs, ler_anexo, buscar_taxas,
                        buscar_proximo_anuncio, agora, max_docs) -> dict[str, dict]:
     from utils.lotes import Prazo
@@ -1156,6 +1171,8 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
             # ainda não há entrada de ticker+trimestre, e nunca sobrescreve uma já gravada
             from utils import proximo_resultado as _pr
             _pr.registrar_estimativa(t, achou.get("periodo") or "", _proximo_anuncio, hoje=agora.date())
+        if achou:
+            achou = _manter_marcacoes_outlook(tab.get(t), achou, agora)
         if achou and tab.get(t) != achou:
             tab[t] = achou
             mudou = True
