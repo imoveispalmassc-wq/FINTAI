@@ -157,6 +157,10 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
 /* abas Comparativo/Estudo: quem troca é a barra de baixo (tela/detalhe.js); só aparecem aqui quando não há barra na tela */
 html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
+/* duas telas (26/12/2026, pedido do usuário): a da lista mostra só a tabela, a da ação só a ação. Quem escolhe: a barra, o toque no ticker e o
+   que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some. */
+html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
+html[data-fintai-tela="lista"] .st-key-acoes_bloco { height:0; overflow:hidden; visibility:hidden; }
 html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
 .st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
 .st-key-abas_lista [role="tab"]::before, .st-key-abas_lista [role="tab"]::after,
@@ -1362,15 +1366,16 @@ def resumo(tickers: list[str], prontos: dict):
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
     estudos = [(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
-    with st.container(key="abas_lista"):       # o CSS desta chave dá às 2 abas o visual dos botões dos 3 modos
-        aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
-    with aba_comparativo:
-        mostrar_comparativo(linhas)
-    with aba_estudo:
-        mostrar_estudo(estudos)
-    for linha in linhas:
-        if linha.get("_erro"):
-            st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")
+    with st.container(key="lista_bloco"):
+        with st.container(key="abas_lista"):       # o CSS desta chave dá às 2 abas o visual dos botões dos 3 modos
+            aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
+        with aba_comparativo:
+            mostrar_comparativo(linhas)
+        with aba_estudo:
+            mostrar_estudo(estudos)
+        for linha in linhas:
+            if linha.get("_erro"):
+                st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")
 
 st.markdown(CSS, unsafe_allow_html=True)
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
@@ -1474,9 +1479,11 @@ elif "_atualizado_as" in st.session_state:
 if len(tickers) > 1:
     resumo(tickers, _prontos)
 
-manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}"}, key="manter_aba")
+manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
+           key="manter_aba")
 # a chave muda com o que foi digitado: sem isso, a tela ficaria na aba em que a pessoa já estava
-abas = st.tabs([curto(t) for t in tickers], default=curto(_abrir) if _abrir in tickers else None, key=f"acoes_{_abrir or ''}")
+with st.container(key="acoes_bloco"):
+    abas = st.tabs([curto(t) for t in tickers], default=curto(_abrir) if _abrir in tickers else None, key=f"acoes_{_abrir or ''}")
 for aba, t in zip(abas, tickers):
     with aba:
         try:

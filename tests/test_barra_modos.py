@@ -31,3 +31,12 @@ def test_abas_de_cima_voltam_quando_nao_ha_barra():
 def test_barra_desvia_dos_logos_do_streamlit_sem_esconder():
     assert ".barra-modos.com-logos .listas { padding-right: 117px; }" in CSS
     assert "viewerBadge" not in APP + CSS + js_da_tela("detalhe")
+
+
+def test_lista_e_acao_em_telas_separadas():
+    assert 'html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }' in APP
+    # a barra fica dentro dos painéis: com display:none ela sumiria junto
+    regra = re.search(r'html\[data-fintai-tela="lista"\] \.st-key-acoes_bloco \{([^}]*)\}', APP).group(1)
+    assert "visibility:hidden" in regra and "display" not in regra and "visibility: visible" in CSS
+    assert "fintaiTela = 'acao'" in (TELA / "abrir_aba.js").read_text(encoding="utf-8")
+    assert "fintaiTela = tela" in (TELA / "manter_aba.js").read_text(encoding="utf-8")

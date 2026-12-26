@@ -360,16 +360,15 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .modo-linha { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
 .modo-linha .visao-t { margin: 0; text-align: center; }
 /* barra de baixo: único lugar dos 3 modos e do Comparativo/Estudo (26/12/2026, pedido do usuário) */
-.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; flex-direction: column; gap: 4px;
+.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; flex-direction: column; gap: 4px; visibility: visible;
   background: var(--bg); border-top: 1px solid var(--borda); padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
 .barra-modos .linha-b { display: flex; gap: 6px; }
 .barra-modos .linha-b[hidden] { display: none; }
 .barra-modos button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--suave); white-space: nowrap; }
 .barra-modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); }
 .barra-modos button:disabled { opacity: .4; cursor: not-allowed; }
-/* a lista vale para todas as ações, não para o módulo: só o texto acende, para não haver dois botões cheios */
 .barra-modos .listas button { min-height: 36px; border: 1px solid var(--borda); }
-.barra-modos .listas button[aria-pressed="true"] { background: var(--card2); color: var(--texto); }
+.barra-modos .listas button[aria-pressed="true"] { border-color: var(--claro); }
 /* hospedagem gratuita do Streamlit: 2 logos fixos no canto de baixo à direita, que não dá para tirar. A linha de baixo termina antes deles */
 /* medidos no celular do usuário (print de 26/12/2026): 117 x 46 pontos */
 .barra-modos.com-logos { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
@@ -2158,9 +2157,11 @@ function montar(root, d) {
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
   // Crescimento abre direto nos números dele (24/12/2026): Faixa de preço e Tendência ficam só no Conservador
   const SECOES = { faixa: ['graham'], tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };
+  const naLista = () => document.documentElement.dataset.fintaiTela === 'lista' && !!document.querySelector('.st-key-abas_lista');
+  function acenderModulo() { root.querySelectorAll('button[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo && !naLista())); }
   function renderModo() {
     app.style.paddingBottom = modo === 'simons' ? '8px' : '';      // o espaço do fim é para os cards que vêm depois, que não existem no Quantitativo
-    root.querySelectorAll('button[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
+    acenderModulo();
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
@@ -2179,6 +2180,7 @@ function montar(root, d) {
     if (b.disabled) return;
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
+    document.documentElement.dataset.fintaiTela = 'acao';
     renderModo();
     irPara($('etapa'), (topoEl ? parseFloat(topoEl.style.top) || 0 : 0) + 50);   // cada módulo abre do começo dele, logo abaixo do cabeçalho rolado
   }; });
@@ -2186,7 +2188,7 @@ function montar(root, d) {
 
   /* Barra de baixo (26/12/2026, pedido do usuário): único lugar para trocar de módulo e para ir ao Comparativo/Estudo, que ficam em cima da
      página e só existem com 2+ ações. Enquanto há uma barra na tela, as abas de lá somem (html[data-fintai-barra], em app.py); se a ação
-     aberta falhou e não há barra, elas voltam. */
+     aberta falhou e não há barra, elas voltam. Duas telas: a da lista e a da ação (html[data-fintai-tela]); só o botão da tela atual acende. */
   function irPara(el, folga) { el.style.scrollMarginTop = `${folga}px`; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   const barra = $('barra-modos');
   if (barra) {
@@ -2200,14 +2202,24 @@ function montar(root, d) {
       visiveis[barra.getBoundingClientRect().width ? 'add' : 'delete'](barra);       // sem largura: aba de outra ação, escondida
       marcar();
       $('barra-listas').hidden = !lista();
-      botoes.forEach(b => { const a = aba(b.dataset.aba); b.setAttribute('aria-pressed', !!a && a.getAttribute('aria-selected') === 'true'); });
+      acenderModulo();
+      botoes.forEach(b => { const a = aba(b.dataset.aba); b.setAttribute('aria-pressed', naLista() && !!a && a.getAttribute('aria-selected') === 'true'); });
+      // cada ação tem a sua tela: ao abrir outra, ela entra no módulo em que a pessoa estava
+      let salvo = null;
+      try { salvo = sessionStorage.getItem('fintai-modo'); } catch (e) { /* sem armazenamento */ }
+      if (visiveis.has(barra) && salvo && salvo !== modo && !(salvo === 'lynch' && !crescimentoOk)) { modo = salvo; renderModo(); }
     };
     botoes.forEach(b => { b.onclick = () => {
       const a = aba(b.dataset.aba); if (!a) return;
+      document.documentElement.dataset.fintaiTela = 'lista';
       a.click();
       setTimeout(() => { conferir(); if (lista()) irPara(lista(), 70); }, 60);      // a troca de aba redesenha o bloco e apagaria a folga
     }; });
     conferir();
+    const olheiro = new MutationObserver(conferir), regua = new ResizeObserver(conferir);
+    olheiro.observe(document.documentElement, { attributes: true, attributeFilter: ['data-fintai-tela'] });
+    regua.observe(barra);
+    limpar.push(() => { olheiro.disconnect(); regua.disconnect(); });
     const relogio = setInterval(conferir, 1000);       // a lista pode chegar depois da ação ou sumir com ela aberta
     limpar.push(() => { clearInterval(relogio); visiveis.delete(barra); marcar(); });
   }

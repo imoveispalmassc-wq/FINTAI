@@ -19,9 +19,10 @@ if (!guarda.ouvindo) {
 }
 
 export default function (component) {
-  const { nome, pedido } = component.data || {};
+  const { nome, pedido, tela } = component.data || {};
   if (pedido === guarda.pedido) return;       // a mesma digitação, em outra execução da página
   guarda.pedido = pedido;
+  document.documentElement.dataset.fintaiTela = tela;       // digitou uma ação: abre nela; abriu a lista: abre na tabela
   guarda.nome = nome;
   guarda.ate = nome ? Date.now() + DURACAO : 0;
   if (nome && !guarda.relogio) guarda.relogio = setInterval(conferir, 250);
