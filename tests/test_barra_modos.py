@@ -29,5 +29,5 @@ def test_abas_de_cima_voltam_quando_nao_ha_barra():
 
 
 def test_barra_desvia_dos_logos_do_streamlit_sem_esconder():
-    assert ".barra-modos.com-logos .listas { padding-right: 106px; }" in CSS
+    assert ".barra-modos.com-logos .listas { padding-right: 117px; }" in CSS
     assert "viewerBadge" not in APP + CSS + js_da_tela("detalhe")
