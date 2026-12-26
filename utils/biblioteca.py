@@ -68,6 +68,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 import logging
 import os
 from pathlib import Path
@@ -125,6 +126,32 @@ def esta_desatualizado(registro: dict, hoje: dt.date | None = None, limite_dias:
 
 
 # ------------------------------------------------------------ leitura/gravação
+def _indice_tri(tri) -> int | None:
+    """"4T25" -> número que cresce 1 por trimestre (None fora do formato NTAA)."""
+    m = re.fullmatch(r"([1-4])T(\d{2})", str(tri or ""))
+    return int(m.group(2)) * 4 + int(m.group(1)) - 1 if m else None
+
+
+def ponto_com_fonte(ponto) -> bool:
+    """Trimestre da série com número e fonte + link + página próprios."""
+    return isinstance(ponto, dict) and isinstance(ponto.get("valor"), (int, float)) and not isinstance(ponto["valor"], bool) \
+        and ponto["valor"] == ponto["valor"] and all(str(ponto.get(c) or "").strip() for c in ("fonte", "link", "pagina"))
+
+
+def janela_4_trimestres(serie: dict | None) -> list[str]:
+    """Trimestres válidos entre os 4 SEGUIDOS que terminam no mais recente com fonte, do mais antigo ao mais novo. Se faltar algum
+    no meio, vem menos de 4 (nunca completa com um mais antigo). Substitui a janela fixa 4T25-3T26 (26/12/2026, pedido do usuário)."""
+    por_indice = {_indice_tri(t): t for t, p in (serie or {}).items() if _indice_tri(t) is not None and ponto_com_fonte(p)}
+    ultimo = max(por_indice, default=0)
+    return [por_indice[i] for i in range(ultimo - 3, ultimo + 1) if i in por_indice]
+
+
+def trimestre_mais_novo(a, b) -> bool:
+    """True se `a` é um trimestre depois de `b`; False quando algum dos dois não é trimestre."""
+    ia, ib = _indice_tri(a), _indice_tri(b)
+    return ia is not None and ib is not None and ia > ib
+
+
 def buscar_na_biblioteca(ticker: str, campo: str, hoje: dt.date | None = None, *,
                          dados: dict | None = None, caminho: Path = ARQ_BIBLIOTECA) -> dict | None:
     """Devolve o registro salvo ({"valor", "fonte", "data_hora", ...}) se existir e não estiver

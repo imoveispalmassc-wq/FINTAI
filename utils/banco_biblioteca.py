@@ -50,9 +50,7 @@ from __future__ import annotations
 import datetime as dt
 
 from utils.banco import eh_banco
-from utils.biblioteca import buscar_na_biblioteca
-
-ORDEM_TRIMESTRES = ("4T25", "1T26", "2T26", "3T26")  # mais antigo -> mais novo (série travada no pedido)
+from utils.biblioteca import buscar_na_biblioteca, janela_4_trimestres
 
 INDICADORES_GRUPO2 = (
     ("banco_custo_credito", "Custo do crédito"),
@@ -80,35 +78,26 @@ def _fonte_completa(reg: dict | None) -> bool:
         and bool(str((reg or {}).get("pagina") or "").strip())
 
 
-def _fonte_completa_ponto(ponto: dict) -> bool:
-    """Mesma regra de _fonte_completa, mas por PONTO da série (cada trimestre tem seu próprio
-    release/página - regra 2 da tarefa). Ponto no formato antigo (número solto) não é dict:
-    cai aqui como sem fonte, nunca usa fallback."""
-    return isinstance(ponto, dict) and bool(str(ponto.get("fonte") or "").strip()) \
-        and bool(str(ponto.get("link") or "").strip()) and bool(str(ponto.get("pagina") or "").strip())
-
-
 def _serie_em_ordem(valor: dict | None) -> list[tuple[str, float, str, str, str, str | None]]:
-    """Devolve [(trimestre, valor, fonte, link, pagina, moeda), ...] na ordem travada
-    (ORDEM_TRIMESTRES), só com os pontos que existem de verdade na série salva E têm fonte+link+
+    """Devolve [(trimestre, valor, fonte, link, pagina, moeda), ...] dos 4 trimestres
+    seguidos mais recentes (`janela_4_trimestres`), só com os pontos que existem de verdade na série salva E têm fonte+link+
     página completos - nunca completa um trimestre faltante nem usa a fonte de outro trimestre.
     `moeda` (05/12/2026, fix de moeda pro Nubank/ROXO34 - CLAUDE.md 2.1): campo opcional por ponto
     em biblioteca.json ("USD" quando a fonte é em US$); ausente = None, mesmo comportamento de
     sempre (símbolo "R$", igual a todo banco já cadastrado)."""
     serie = (valor or {}).get("serie") or {}
     pontos = []
-    for tri in ORDEM_TRIMESTRES:
-        ponto = serie.get(tri)
-        if _fonte_completa_ponto(ponto) and _numero(ponto.get("valor")):
-            moeda = ponto.get("moeda")
-            pontos.append((tri, ponto["valor"], str(ponto["fonte"]), str(ponto["link"]), str(ponto["pagina"]),
-                          str(moeda) if moeda else None))
+    for tri in janela_4_trimestres(serie):
+        ponto = serie[tri]
+        moeda = ponto.get("moeda")
+        pontos.append((tri, ponto["valor"], str(ponto["fonte"]), str(ponto["link"]), str(ponto["pagina"]),
+                      str(moeda) if moeda else None))
     return pontos
 
 
 def _tendencia(pontos: list[tuple[str, float]]) -> dict | None:
-    """2 trimestres mais recentes vs 2 anteriores - precisa dos 4 pontos da série travada
-    (ORDEM_TRIMESTRES); com menos que isso, não dá pra comparar tendência (devolve None, nunca
+    """2 trimestres mais recentes vs 2 anteriores - precisa dos 4 pontos da janela
+    (`janela_4_trimestres`); com menos que isso, não dá pra comparar tendência (devolve None, nunca
     inventa). Mesma filosofia de `tela.dados._tendencia_detalhe`, replicada aqui de forma mínima
     porque este módulo é independente do Selo de Fundamentos (decisão do usuário)."""
     if len(pontos) < 4:
