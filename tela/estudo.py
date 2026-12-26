@@ -33,7 +33,13 @@ def conservador(p: dict) -> tuple[bool | None, str]:
     ancora, limite = faixa.get("ancora1a"), faixa.get("oportunidadeAte")
     if not ancora or limite is None or preco is None:
         return None, "sem 1 ano de histórico de preço"
-    return preco <= limite, f"preço em {_f(preco / ancora)} da âncora (limite 0,70)"
+    # os nomes e o valor da régua e do gráfico, nunca os múltiplos da âncora (0,70), que são conta interna (25/12/2026, pedido do usuário)
+    dist = round((preco / ancora - 1) * 100)
+    media = "igual ao preço médio de 1 ano" if not dist else f"{abs(dist)}% {'abaixo' if dist < 0 else 'acima'} do preço médio de 1 ano"
+    if preco <= limite:
+        return True, f"preço na Faixa inferior (até {_f(limite)}), {media}"
+    zona = "Faixa superior" if preco > (faixa.get("caroAcima") or ancora * 1.30) else "Zona neutra"
+    return False, f"preço na {zona}, {media}; a Faixa inferior vai até {_f(limite)}"
 
 
 def _peg_que_decide(lynch: dict) -> float | None:
