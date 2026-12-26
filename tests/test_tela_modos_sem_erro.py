@@ -9,7 +9,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 
 def test_conservador_define_rg_antes_de_usar():
     js = (RAIZ / "tela" / "detalhe" / "bloco_modo.js").read_text(encoding="utf-8")   # bloco de cada modo
-    graham = js[js.index("if (modo === 'graham') {"):js.index("} else if (modo === 'lynch') {")]
+    graham = js[js.index("const lucroPorAcao = () => {"):js.index("if (modo === 'graham') {")]
     assert "const rg = d.regra" in graham and graham.index("const rg = d.regra") < graham.index("rg.status")
 
 
@@ -47,16 +47,15 @@ def test_os_3_modos_abrem_sem_erro_de_js(tmp_path):
 def test_ultimos_trimestres_so_diz_receita_quando_tem_receita():
     """Print do usuário (NVDA, 16/12/2026): cabeçalho "LPA · Receita" sem nenhuma receita na lista.
     O rótulo acompanha o dado: sem receita gravada, só "LPA"."""
-    js = (RAIZ / "tela" / "detalhe" / "bloco_modo.js").read_text(encoding="utf-8")
-    card = js[js.index("Últimos trimestres"):]
-    card = card[:card.index("</div>`).join('')")]
-    assert "<b class=\"nota\">LPA · Receita</b>" not in card
-    assert "L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'" in card
+    from components.lpa_chart import pontos_por_trimestre
+    tri = [{"fim": "31/07/2026", "lpa": -0.4, "receita": None}, {"fim": "31/10/2026", "lpa": 2.7, "receita": None}]
+    assert pontos_por_trimestre({"lynch": {"trimestres5": tri}}) == ([{"ano": "jul/26", "valor": -0.4}, {"ano": "out/26", "valor": 2.7}], [], "milhões")
+    tri[1]["receita"] = 115.8e9
+    assert pontos_por_trimestre({"lynch": {"trimestres5": tri}})[1:] == ([{"ano": "out/26", "valor": 115.8}], "bilhões")
 
 
 def test_crescimento_usa_a_faixa_do_conservador():
-    """Pedido do usuário (16/12/2026, print da NVDA): o gráfico do Crescimento com as zonas pela MM200
-    ficava espremido e confuso; o Crescimento passa a usar a MESMA faixa do Conservador."""
+    """As zonas pela MM200 não voltam (16/12/2026); desde 26/12/2026 o Crescimento não mostra gráfico nem zona de preço."""
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "d.lynch.preco" not in js and "d.lynch && d.lynch.preco" not in js

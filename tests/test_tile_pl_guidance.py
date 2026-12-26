@@ -180,41 +180,19 @@ def test_sexta_linha_previsao_no_card_ultimos_trimestres():
     'Últimos trimestres', só previsão; não entra no TTM."""
     c = _mu()
     assert c["regra"] == 1 and c["lpaGuia"] == 43.15 and c["receitaGuia"] is not None
-    js = js_da_tela("detalhe")
-    assert "previsão, não entra na soma" in js and "${previsaoTri}" in js
+    from components.lpa_chart import pontos_por_trimestre
+    lpa, receita, _ = pontos_por_trimestre({"lynch": {"cardFuturo": c, "trimestres5": [{"fim": "31/08/2026", "lpa": 20.0, "receita": 30e9}]}})
+    assert lpa[-1]["valor"] == 43.15 and "previsão" in lpa[-1]["ano"] and "previsão" in receita[-1]["ano"]
     sec = {"status": "ok", "lpa_12m": 8.6, "trimestres": [
         {"fim": f, "lpa": v, "tipo": "GAAP"} for f, v in
         zip(("30/11/2025", "28/02/2026", "31/05/2026", "31/08/2026"), (2.0, 2.1, 2.2, 2.3))]}
     assert td.card_futuro(None, sec, 172.0, 20.0, "SEC 10-Q")["receitaGuia"] is None
 
 
-def test_js_indicadores_esconde_pl_e_lpa_so_no_crescimento():
-    """19/12/2026 (pedido do usuário): a grade do Crescimento mantém LPA 12 meses | P/L; em Indicadores esses dois
-    cards somem só na aba Crescimento."""
-    js = js_da_tela("detalhe_fundo")
-    assert "data-dup-crescimento" in js and "modo === 'lynch' ? 'none' : ''" in js
-    assert "r === 'P/L atual'" in js and "r === 'LPA (12 meses)'" in js
-    # a grade do Crescimento continua com os dois tiles
+def test_pl_e_lpa_na_grade_do_crescimento():
+    """A grade do Crescimento mantém LPA 12 meses | P/L; os Indicadores ficam só no Conservador (26/12/2026)."""
     assert "mini('LPA 12 meses'" in js_da_tela("detalhe") and "mini('P/L'" in js_da_tela("detalhe")
-
-
-@pytest.mark.parametrize("modo,visivel", [("lynch", False), ("graham", True)])
-def test_tela_indicadores_pl_lpa_por_aba(modo, visivel, tmp_path):
-    sync_api = pytest.importorskip("playwright.sync_api")
-    card = _mu()
-    url = _pagina_com(card, tmp_path, round(PRECO_REF / card["lpaTtm"], 4), card["lpaTtm"])
-    with sync_api.sync_playwright() as pw:
-        nav = _browser(pw)
-        p = nav.new_page()
-        erros = []
-        p.on("pageerror", lambda e: erros.append(str(e)))
-        p.add_init_script(f"try {{ sessionStorage.setItem('fintai-modo', '{modo}'); }} catch (e) {{}}")
-        p.goto(url)
-        p.wait_for_timeout(500)
-        achados = p.eval_on_selector_all("[data-dup-crescimento]", "els => els.map(e => getComputedStyle(e).display !== 'none')")
-        nav.close()
-    assert not erros
-    assert len(achados) == 2 and all(a == visivel for a in achados)
+    assert "indicadores: ['graham']" in js_da_tela("detalhe_fundo")
 
 
 # ---- 19/12/2026: bolinha no LPA 12 MESES, "Próximo resultado" no tile do guidance, biblioteca gravada ----

@@ -1,7 +1,7 @@
   /* ---------------- bloco de cada modo */
   function renderBloco() {
     const el = $('modo-bloco');
-    // Guidance trimestral (informativo) no fim do bloco do Conservador, logo abaixo de "Lucro por ação".
+    // Guidance trimestral (informativo) no fim do bloco do Crescimento, logo abaixo de "Lucro por ação".
     const OT = d.outlookTrimestral;
     const cambioOT = OT && OT.moedaOriginal === 'EUR' && tem(OT.taxaCambio)
       ? ` Convertido de euro pelo câmbio EUR→USD de ${OT.taxaCambioData} (Yahoo Finance): ${f(OT.taxaCambio, 4)}.` : '';
@@ -17,7 +17,8 @@
         ${bolaAtualizacao(OT.atualizacao)}
         <div class="nota" style="margin-top:8px">Fonte: ${OT.fonte ? `<a class="link" href="" target="_blank" rel="noopener" id="ot-fonte"></a>` : '<span id="ot-fonte"></span>'} (${OT.data})${cambioOT}</div>
       </div>` : '';
-    if (modo === 'graham') {
+    // "Lucro por ação" e o guidance são do Crescimento (26/12/2026, pedido do usuário); o Conservador fica só com o preço pelo lucro longo
+    const lucroPorAcao = () => {
       const rg = d.regra, anos = d.lpaAnos;
       const destaque = rg.status === 'ok' ? `Média de ${anos.length} ${anos.length === 1 ? 'ano' : 'anos'}: ${din(rg.media)}`
         : rg.status === 'excluido' ? 'Ano de prejuízo excluído' : rg.status === 'recorrente' ? rg.mensagem : INDISP;
@@ -85,34 +86,17 @@
         tem(d.lpaMedia5a) ? `<div>Média 5 anos<b>${din(d.lpaMedia5a)}</b></div>` : null,
         tem(d.lpaMedia10a) ? `<div>Média 10 anos<b>${din(d.lpaMedia10a)}</b></div>` : null,
       ].filter(Boolean);
-      const grupoConservador = [
-        tem(d.plConservador) ? `<div>P/L Conservador<b>${f(d.plConservador)}</b></div>` : null,
-        tem(d.tetoConservador) ? `<div>Preço teto conservador<b>${din(d.tetoConservador)}</b></div>` : null,
-      ].filter(Boolean);
-      const linhasLongas = grupo5e10.join('') + grupoConservador.join('');
+      const linhasLongas = grupo5e10.join('');
       // ITEM 6 (27/11/2026, versão definitiva): a nota "Sem histórico de 5/10 anos..." foi removida
       // de vez, a pedido do usuário - sem dado, as linhas de média 5/10 anos simplesmente somem
       // (linhasLongas fica vazio), sem nenhuma frase explicando a ausência.
       const avisoAnualHtml = d.avisoGuidanceAnual ? `<div class="aviso" style="margin-bottom:10px">${d.avisoGuidanceAnual}</div>` : '';
-      // Últimos 4 trimestres do TTM (28/11/2026, pedido do usuário após a confusão do GOOGL
-      // 19,16 x 19,03): mostra DE ONDE vem o TTM, mesmo estilo/posição do card "Lucro por ação"
-      // logo abaixo - d.ultimosTrimestres já vem pronto de app._pontos_trimestres_ttm (nenhuma
-      // conta aqui, só leitura) e é null quando não há trimestre utilizável (card não aparece).
-      const UT = d.ultimosTrimestres;
-      const ultimosTrimestresHtml = UT && UT.linhas && UT.linhas.length ? `<div class="card" style="margin-bottom:10px">
-        <div class="destaque">Últimos 4 trimestres (TTM)</div>
-        <div class="lista-v num" style="margin-top:10px">
-          ${UT.linhas.map(l => `<div style="opacity:.7">${l.label}<b>${din(l.valor)}</b></div>`).join('')}
-          <div style="border-top:1px solid var(--borda); margin-top:4px; padding-top:8px"><strong style="display:flex; justify-content:space-between; width:100%; font-weight:900 !important; font-size:17px; color:#fff !important">Total TTM<span>${din(UT.total)}</span></strong></div>
-        </div>
-      </div>` : '';
       // texto completo da projeção (consenso/variação/base recalculada/dividendo) - usado só quando
       // NÃO há guidance oficial (consenso do Yahoo, caso `!G`, ver #g-nota-proj); com guidance
       // oficial, o resumoGuidance (2 linhas) já basta - sem botão nem conta por extenso (ver acima).
       const textoProjecaoCompleto = anoProj ? `${tem(proj) ? `Projeção ${anoProj}: ${consenso}${tem(varProj) ? `; ${sinal(varProj, 0)} sobre ${anos.length ? anos[anos.length - 1].ano : ''}${G && G.porLpa ? ' (o guidance é LPA ajustado; o ano anterior é o LPA contábil do Yahoo, bases diferentes)' : ''}` : ''}.${divG}${baseG} Não entra na média.${G ? ' O guidance oficial substitui o consenso dos analistas do Yahoo.' : ''}` : `Sem estimativa no Yahoo para ${anoProj}.`}` : '';
-      el.innerHTML = `<h2>Lucro por ação <small>últimos 3 anos${anoProj ? ` + projeção ${anoProj}` : ''}</small></h2>
+      const html = `<h2>Lucro por ação <small>últimos 3 anos${anoProj ? ` + projeção ${anoProj}` : ''}</small></h2>
         ${avisoAnualHtml}
-        ${ultimosTrimestresHtml}
         <div class="card">${G ? `<div style="margin-bottom:10px">
           <span class="selo ok">GUIDANCE OFICIAL · ${G.data}</span>
           ${resumoGuidance.length ? `<div class="nota num" style="margin-top:6px">${resumoGuidance.join('<br>')}</div>` : ''}
@@ -120,12 +104,22 @@
           <div class="destaque" style="${rg.status === 'recorrente' ? 'color:var(--vermelho)' : ''}">${destaque}</div>
           ${linhasLongas ? `<div class="lista-v num" style="margin-top:10px">${linhasLongas}</div>` : ''}
           <div class="nota" id="g-nota"></div>${!G ? `<div class="nota" id="g-nota-proj" style="margin-top:4px"></div>` : ''}</div>${outlookHtml}`;
-      el.querySelector('#g-nota').textContent = nota;
-      if (!G) { const gp = el.querySelector('#g-nota-proj'); if (gp) gp.textContent = textoProjecaoCompleto; }
+      return { html, preencher() {
+        el.querySelector('#g-nota').textContent = nota;
+        if (!G) { const gp = el.querySelector('#g-nota-proj'); if (gp) gp.textContent = textoProjecaoCompleto; }
+      } };
+    };
+    if (modo === 'graham') {
+      const linhas = [
+        tem(d.plConservador) ? `<div>P/L Conservador<b>${f(d.plConservador)}</b></div>` : null,
+        tem(d.tetoConservador) ? `<div>Preço teto conservador<b>${din(d.tetoConservador)}</b></div>` : null,
+      ].filter(Boolean);
+      const L = crescimentoOk ? null : lucroPorAcao();
+      el.innerHTML = (linhas.length ? `<h2>Preço pelo lucro <small>média de 10 anos</small></h2>
+        <div class="card"><div class="lista-v num" style="margin-bottom:0">${linhas.join('')}</div></div>` : '') + (L ? L.html : '');
+      if (L) L.preencher();
     } else if (modo === 'lynch') {
       const L = d.lynch, F = L.futuro;
-      const MESES_TRI = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-      const mesAno = fim => { const [, m, a] = (fim || '').split('/'); return m && a ? `${MESES_TRI[+m - 1]}/${a.slice(2)}` : fim; };
       const mini = (r, val, extra = '') => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span>${extra}</div>`;
       const anos = d.lpaAnos;
       const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
@@ -145,10 +139,6 @@
       const linha = (rot, val) => `<div>${rot}<b style="white-space:nowrap">${val}</b></div>`;
       const bigNum = (txt, cor = 'inherit') => `<div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${cor}">${txt}</div>`;
       let pegTriHtml;
-      // 6ª linha (pedido do usuário, 19/12/2026): guidance do próximo trimestre (ponto médio, valores prontos em
-      // card_futuro), só como previsão - fora da soma do TTM e dos 4+1 trimestres reais
-      const previsaoTri = C.regra === 1 && tem(C.lpaGuia)
-        ? `<div style="opacity:.75"><span>${C.periodo} <span class="nota">(previsão, não entra na soma)</span></span><b>${din(C.lpaGuia)}${tem(C.receitaGuia) ? ` · ${din(C.receitaGuia / 1e9, 1)} bi` : ''}</b></div>` : '';
       // Grade em fileiras (pedido do usuário, 19/12/2026): 1) realizado - "LPA 12 meses" (o mesmo LPA do P/L) |
       // P/L; 2) futuro, SÓ com guidance GAAP válido (regra 1 de card_futuro) - "LPA c/ guidance" (LPA pro-forma,
       // C.lpaProForma) | "P/L guidance" (C.plFuturo); depois PEG e crescimento. Nenhuma conta aqui: só os
@@ -198,6 +188,9 @@
       // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, logo abaixo das fileiras do futuro (2 e 3)
       const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
+      const LA = lucroPorAcao();
+      // o trimestre contra o do ano anterior já está no quadro Fundamentos; os 2 quadrinhos ficam só para quem não tem o quadro (banco da B3).
+      // Os trimestres, um a um, são o gráfico nativo logo abaixo (app.py)
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         ${fileira1}${fileira2}${fileira3}
         ${linhaPegFuturo}${notaAjuste}
@@ -205,7 +198,7 @@
         <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
-        ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
+        ${!d.saude && (tem(L.receitaTrimestre) || tem(L.lucroTrimestre)) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini(L.trimestreRotulo || 'Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
         <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
@@ -216,12 +209,11 @@
           <div class="card"><span class="rot">Passado</span><div class="nota">Lucro por ação de cada ano fiscal${anosPeg ? `, ${serieP[0].ano} a ${serieP[serieP.length - 1].ano}` : ''}</div>
             ${anosPeg ? `<div class="lista-v num" style="margin-bottom:0">${anosPeg}</div>` : lpas ? `<div class="lista-v num" style="margin-bottom:0">${lpas}</div>` : `<div class="nota" style="margin-top:8px">Sem dado</div>`}
           </div>
-          ${(L.trimestres5 || []).length ? `<div class="card"><span class="rot">Últimos trimestres</span><div class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'Lucro por ação e receita' : 'Lucro por ação'} de cada trimestre · SEC</div>
-            <div class="lista-v num" style="margin-bottom:0"><div><span class="nota">Fim do trimestre</span><b class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'}</b></div>${L.trimestres5.map(t => `<div>${mesAno(t.fim)}${t.anoAntes ? ' (ano anterior)' : ''}<b style="color:${tem(t.lpa) && t.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(t.lpa)}${tem(t.receita) ? ` · ${din(t.receita / 1e9, 1)} bi` : ''}</b></div>`).join('')}${previsaoTri}</div>
-          </div>` : ''}
         </div>
         ${pegTriHtml}
-        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>`;
+        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>
+        ${LA.html.replace('<h2>', '<h2 style="margin-top:28px">')}`;
+      LA.preencher();
       if (notaAjuste) { const aj = el.querySelector('#aj-fonte'); aj.textContent = J.fonteGuia; aj.href = J.urlGuia || ''; }
     } else {
       el.innerHTML = '';                       // Quantitativo: os blocos dele ficam em detalhe/grafico.js

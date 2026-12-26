@@ -148,7 +148,12 @@ CSS = """
 .block-container { padding-top: 2.2rem; max-width: 1150px; }
 /* Quantitativo sem os gráficos que já estão nas outras abas; quem marca a aba ativa é tela/detalhe_fundo.js */
 html[data-fintai-modo="simons"] [class*="st-key-lpa_evolucao_bloco_"],
-html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none; }
+html[data-fintai-modo="simons"] [class*="st-key-trimestres_bloco_"],
+html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"],
+/* lucro só no Crescimento, retorno só no Conservador (26/12/2026, pedido do usuário) */
+html[data-fintai-modo="graham"] [class*="st-key-lpa_evolucao_bloco_"],
+html[data-fintai-modo="graham"] [class*="st-key-trimestres_bloco_"],
+html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
 .marca { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:.4rem; }
@@ -1147,6 +1152,18 @@ def painel(ticker: str):
     if aviso:
         dados = {**dados, "avisoGuidanceAnual": aviso}
     tela_detalhe(data={"dados": com_fora_do_pregao(ticker, dados)}, key=f"tela_{ticker}")
+    lpa_tri, receita_tri, unidade = components.lpa_chart.pontos_por_trimestre(dados)
+    if lpa_tri:
+        with st.container(key=f"trimestres_bloco_{curto(ticker)}"):
+            st.subheader("Trimestre a trimestre")
+            st.caption(f"Lucro por ação ({dados['moeda']})")
+            components.lpa_chart.render_lpa_chart(lpa_tri)
+            if receita_tri:
+                st.caption(f"Receita ({dados['moeda']} {unidade})")
+                components.lpa_chart.render_lpa_chart(receita_tri)
+            lynch = dados.get("lynch") or {}
+            if lynch.get("trimestreFim") and lynch.get("trimestreFonte"):
+                st.caption(f"Último trimestre: até {lynch['trimestreFim']}. Fonte: {lynch['trimestreFonte']}.")
     pontos_lpa = _pontos_lpa_grafico(dados)
     if pontos_lpa:
         with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):

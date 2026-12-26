@@ -150,7 +150,7 @@ def test_aba_crescimento_abre_sem_peg_e_so_fecha_sem_lucro():
     # 2ª metade segue a mesma regra, com o mesmo dado
     from pathlib import Path
     fundo = (Path(__file__).resolve().parents[1] / "tela" / "detalhe_fundo.js").read_text(encoding="utf-8")
-    assert "modoInicial === 'lynch' && !temNum(d.pl) && !temNum(d.lpa)" in fundo
+    assert "modoInicial === 'lynch' && !crescimentoOk" in fundo
     html = (Path(__file__).resolve().parents[1] / "tela" / "detalhe.html").read_text(encoding="utf-8")
     assert 'id="modo-aviso" hidden' in html
 

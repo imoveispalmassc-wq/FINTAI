@@ -74,7 +74,7 @@ def test_prejuizo_no_ano_anterior_nao_vira_porcentagem():
 def test_quadrinhos_somem_sem_dado():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    assert "${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ?" in js
+    assert "${!d.saude && (tem(L.receitaTrimestre) || tem(L.lucroTrimestre)) ?" in js
     assert "Lucro por ação no trimestre" in js and "Fonte: ${L.trimestreFonte}" in js
 
 
@@ -84,8 +84,9 @@ def test_card_ultimos_trimestres():
     assert [x["fim"] for x in t5] == ["26/10/2025", "25/01/2026", "26/04/2026", "26/07/2026", "25/10/2026"]
     assert t5[0]["anoAntes"] and t5[0]["lpa"] == 1.30 and t5[0]["receita"] == 57.0e9
     assert t5[1]["receita"] == 68.0e9 and not t5[-1]["anoAntes"]
-    from tela.montagem_js import js_da_tela
-    assert "Últimos trimestres" in js_da_tela("detalhe")
+    from components.lpa_chart import pontos_por_trimestre
+    lpa, receita, _ = pontos_por_trimestre({"lynch": {"trimestres5": t5}})
+    assert [x["ano"] for x in lpa] == ["out/25", "jan/26", "abr/26", "jul/26", "out/26"] and len(receita) == 5
 
 
 def test_card_sem_quinto_trimestre_mostra_so_os_4():
