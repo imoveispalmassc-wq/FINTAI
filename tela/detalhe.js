@@ -142,7 +142,7 @@ function montar(root, d) {
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const R = { sim: '✓ Atendida', nao: '✕ Não atendida', sem: '? Sem dado' }[E.estado];
     return `<div class="etapa ${E.estado}"><div class="etapa-t"><b>Etapa ${E.n} de 3 · ${E.modulo}</b><em>${R}</em></div>
-      <div>${esc(E.motivo)}.</div>${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
+      <div>${esc(E.motivo)}.</div>${E.nota ? `<div>${esc(E.nota)}</div>` : ''}${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
   };
   // prejuízo: sempre no topo, nas 3 abas e para qualquer empresa
   const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;

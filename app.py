@@ -403,7 +403,7 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
         series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday, fechado, simbolo == "^BVSP")
     except Exception:
         return dados
-    blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado) or {}
+    blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado, simbolo == "^BVSP") or {}
     return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
             "quedaDoTopo": blocos.get("topo"), "minimas": blocos.get("minimas"), "maximas": blocos.get("maximas")}
 

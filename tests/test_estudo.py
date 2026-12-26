@@ -223,3 +223,12 @@ def test_tabela_uma_informacao_por_coluna():
     assert f(minimas={**m, "fecha": False, "acao": acima}) == (2, "Preço 3,8% · Quantitativo")
     assert f(minimas={**m, "fecha": False, "acao": acima, "indice": acima}) == (2, "Preço e índice · Quantitativo")
     assert f(minimas=None) == (2, "Sem dado")
+
+
+def test_nota_do_dividendo_so_na_etapa_3():
+    m = _p()["minimas"]
+    e = etapas(_p(minimas={**m, "comDividendos": {"dist": 3.5}}))
+    assert e["simons"]["nota"] == "Com os dividendos, a ação está 3,5% acima da média." and e["simons"]["estado"] == "sim"
+    assert e["lynch"]["nota"] is None and e["graham"]["nota"] is None and etapas(_p())["simons"]["nota"] is None
+    assert etapas(_p(minimas={**m, "comDividendos": {"dist": 0.0}}))["simons"]["nota"] == "Com os dividendos, a ação está na média."
+    assert "E.nota" in js_da_tela("detalhe")

@@ -298,6 +298,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    que se sabia em cada dia: venceu o índice em 61% (3 meses), 55% (6) e 56% (12), contra 49%, 48% e 46% de um dia qualquer; poucos
    períodos de queda na amostra. No histórico longo a vantagem encolhe: 12 meses depois, 56% x 54% (2007-2016) e 52% x 49%
    (2017-2025), só com ações que existem hoje; 13 fórmulas alternativas não foram claramente melhores. É filtro de estudo, nunca sinal.
+   Dividendos (26/12/2026, pedido do usuário, só B3): a regra segue no preço da tela. Se com o preço ajustado a ação não ficaria abaixo
+   da média, a etapa 3 mostra uma linha a mais ("Com os dividendos, a ação está X% acima da média."), que só informa. Não virou regra: na
+   B3, 2020-2025, 12 meses depois, venceu o Ibovespa em 49,4% (preço) x 48,8% (com dividendos).
 
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".

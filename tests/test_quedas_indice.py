@@ -193,3 +193,19 @@ def test_uma_janela_so_e_ordem_das_abas():
     js = js_da_tela("detalhe")
     assert "gqindice" not in js and "listaDias" not in js and "ou mais (${I.dias}" in js
     assert js.index('data-e="min"') < js.index("${ESCALAS.map(([k, r])") < js.index('data-e="alta"')
+
+
+def test_avisa_quando_so_fica_abaixo_da_media_por_causa_do_dividendo():
+    # 20 de dividendo no fim: o preço vai de 100 a 80, e o ajustado (80 antes também) fica parado
+    h, i = _par(quedas=[(795, -20.0)], prov={795: 20.0})
+    h["Adj Close"] = 80.0
+    m = blocos_do_indice(h, i, FECHADO, True)["minimas"]
+    assert m["acao"]["abaixo"] and m["comDividendos"] == {"dist": 0.0}
+    assert "comDividendos" not in blocos_do_indice(h, i, FECHADO)["minimas"]                  # índice sem dividendos (EUA): não compara
+    regra = {k: v for k, v in m.items() if k != "comDividendos"}
+    assert regra == blocos_do_indice(h, i, FECHADO)["minimas"]                                # só informa: a regra não muda
+    # queda de verdade: com o preço ajustado também fica abaixo, sem aviso
+    h, i = _par(quedas=[(795, -20.0)])
+    h["Adj Close"] = h["Close"]
+    assert "comDividendos" not in blocos_do_indice(h, i, FECHADO, True)["minimas"]
+    assert "comDividendos" not in blocos_do_indice(h.drop(columns="Adj Close"), i, FECHADO, True)["minimas"]
