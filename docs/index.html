@@ -359,21 +359,21 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .app { padding-bottom: 24px; }
 .modo-linha { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
 .modo-linha .visao-t { margin: 0; text-align: center; }
-.modos { display: flex; gap: 10px; width: 100%; }
-.modos button { flex: 1; padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--suave); background: var(--card); border: 1px solid var(--borda); }
-.modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); font-weight: 700; border-color: var(--claro); }
-.modos button:disabled { opacity: .4; cursor: not-allowed; border-style: dashed; }
-/* os mesmos 3 modos presos embaixo quando os de cima saem da tela (26/12/2026, pedido do usuário) */
-.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; gap: 4px;
-  background: var(--bg); border-top: 1px solid var(--borda); padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
-.barra-modos[hidden], .barra-modos [hidden] { display: none; }
-.menu-lista { position: absolute; bottom: calc(100% + 8px); left: 10px; display: flex; flex-direction: column; min-width: 170px; padding: 6px;
-  background: var(--card2); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 8px 24px #0008; }
-.barra-modos .menu-lista button { min-height: 44px; padding: 0 12px; text-align: left; font-size: 14px; color: var(--texto); }
-.barra-modos #barra-lista[aria-expanded="true"] { color: var(--texto); background: var(--card2); }
-.barra-modos button { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--suave); white-space: nowrap; }
+/* barra de baixo: único lugar dos 3 modos e do Comparativo/Estudo (26/12/2026, pedido do usuário) */
+.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; flex-direction: column; gap: 4px;
+  background: var(--bg); border-top: 1px solid var(--borda); padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+.barra-modos .linha-b { display: flex; gap: 6px; }
+.barra-modos .linha-b[hidden] { display: none; }
+.barra-modos button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--suave); white-space: nowrap; }
 .barra-modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); }
 .barra-modos button:disabled { opacity: .4; cursor: not-allowed; }
+/* a lista vale para todas as ações, não para o módulo: só o texto acende, para não haver dois botões cheios */
+.barra-modos .listas button { min-height: 36px; border: 1px solid var(--borda); }
+.barra-modos .listas button[aria-pressed="true"] { background: var(--card2); color: var(--texto); }
+/* hospedagem gratuita do Streamlit: 2 logos fixos no canto de baixo à direita, que não dá para tirar. A linha de baixo termina antes deles */
+.barra-modos.com-logos { padding-bottom: 46px; }
+.barra-modos.com-logos:has(.listas:not([hidden])) { padding-bottom: 4px; }
+.barra-modos.com-logos .listas { padding-right: 106px; }
 .modo-aviso { margin: -2px 0 0; text-align: center; max-width: 520px; }
 .fonte-rodape { color: var(--suave); font-size: 12px; text-align: center; margin: 28px 0 0; }
 .duas-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -465,10 +465,6 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
   /* cabeçalho fixo ocupa a largura toda da tela: sem isto o nome encostava na borda, desalinhado
      da coluna (o conteúdo tem a margem do Streamlit/página, o fixo não herda) */
   .topo.rolou { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  /* os 3 modos cabem na coluna (antes "QUANTITATIVO" empurrava a fila 16px além da margem) e o
-     toque fica com 38px de altura */
-  .modos { gap: 8px; }
-  .modos button { min-width: 0; padding: 11px 4px; font-size: 11.5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .escalas .e { padding: 9px 0; }
   /* ritmo das seções: mesmo respiro entre todas; subtítulo do título numa linha própria */
   .sec { margin-top: 28px; }
@@ -513,11 +509,6 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
   <div id="t-topo-espaco"></div>
   <div class="modo-linha">
     <h2 class="visao-t">Visão geral</h2>
-    <div class="modos" role="group" aria-label="Modo de análise">
-      <button data-modo="lynch" aria-pressed="true">CRESCIMENTO</button>
-      <button data-modo="graham" aria-pressed="false">CONSERVADOR</button>
-      <button data-modo="simons" aria-pressed="false">QUANTITATIVO</button>
-    </div>
     <div class="nota modo-aviso" id="modo-aviso" hidden></div>
   </div>
   <div id="etapa"></div>
@@ -534,15 +525,16 @@ body { margin: 0; background: var(--bg); font-family: var(--corpo); }
     <section class="sec" id="minmax"></section>
     <section class="sec" id="modo-bloco"></section>
   </main>
-  <nav class="barra-modos" id="barra-modos" aria-label="Trocar de módulo" hidden>
-    <button id="barra-lista" aria-expanded="false" aria-controls="menu-lista" hidden>Lista</button>
-    <div class="menu-lista" id="menu-lista" hidden>
-      <button data-aba="Comparativo">Comparativo</button>
-      <button data-aba="Estudo">Estudo</button>
+  <nav class="barra-modos" id="barra-modos" aria-label="Módulos e listas">
+    <div class="linha-b" role="group" aria-label="Modo de análise">
+      <button data-modo="lynch" aria-pressed="true">Crescimento</button>
+      <button data-modo="graham" aria-pressed="false">Conservador</button>
+      <button data-modo="simons" aria-pressed="false">Quantitativo</button>
     </div>
-    <button data-modo="lynch" aria-pressed="true">Crescimento</button>
-    <button data-modo="graham" aria-pressed="false">Conservador</button>
-    <button data-modo="simons" aria-pressed="false">Quantitativo</button>
+    <div class="linha-b listas" id="barra-listas" role="group" aria-label="Minha lista" hidden>
+      <button data-aba="Comparativo" aria-pressed="false">Comparativo</button>
+      <button data-aba="Estudo" aria-pressed="false">Estudo</button>
+    </div>
   </nav>
   <div class="fundo" id="fundo" hidden><div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t">
     <div class="cab"><h3 id="folha-t"></h3><button class="x" id="folha-x" aria-label="Fechar">×</button></div>
@@ -2184,48 +2176,39 @@ function montar(root, d) {
   }
   root.querySelectorAll('button[data-modo]').forEach(b => { b.onclick = () => {
     if (b.disabled) return;
-    const daBarra = !!b.closest('.barra-modos');
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
     renderModo();
-    if (daBarra) irPara($('etapa'), (topoEl ? topoEl.getBoundingClientRect().bottom : 0) + 4);   // cada módulo abre do começo dele
+    irPara($('etapa'), (topoEl ? parseFloat(topoEl.style.top) || 0 : 0) + 50);   // cada módulo abre do começo dele, logo abaixo do cabeçalho rolado
   }; });
   renderModo();
 
-  /* Barra de baixo (26/12/2026, pedido do usuário): aparece quando os 3 botões de cima passam para trás do cabeçalho fixo, então nunca
-     há os dois na tela. "Lista" abre as opções Comparativo e Estudo, que ficam em cima da página, e só existe quando há lista (2+ ações). */
+  /* Barra de baixo (26/12/2026, pedido do usuário): único lugar para trocar de módulo e para ir ao Comparativo/Estudo, que ficam em cima da
+     página e só existem com 2+ ações. Enquanto há uma barra na tela, as abas de lá somem (html[data-fintai-barra], em app.py); se a ação
+     aberta falhou e não há barra, elas voltam. */
   function irPara(el, folga) { el.style.scrollMarginTop = `${folga}px`; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  const barra = $('barra-modos'), botoesModo = root.querySelector('.modos');
-  if (barra && botoesModo && typeof IntersectionObserver === 'function') {
-    const abasDaLista = () => document.querySelector('.st-key-abas_lista');
-    const abrirMenu = aberto => { $('menu-lista').hidden = !aberto; $('barra-lista').setAttribute('aria-expanded', aberto); };
-    $('barra-lista').onclick = () => abrirMenu($('menu-lista').hidden);
-    $('menu-lista').querySelectorAll('button').forEach(b => { b.onclick = () => {
-      abrirMenu(false);
-      const l = abasDaLista(), aba = l && [...l.querySelectorAll('[role="tab"]')].find(a => a.textContent.trim() === b.dataset.aba);
-      if (!aba) return;
-      aba.click();
-      setTimeout(() => irPara(l, 70), 60);      // a troca de aba redesenha o bloco e apagaria a folga
-    }; });
-    const fecharFora = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.composedPath().some(x => x === $('menu-lista') || x === $('barra-lista'))) abrirMenu(false); };
-    ['pointerdown', 'keydown'].forEach(t => { document.addEventListener(t, fecharFora); limpar.push(() => document.removeEventListener(t, fecharFora)); });
-    // cabeçalho parado é mais alto que o rolado: a sobra garante a barra na tela logo depois de trocar de módulo
-    const atrasDoTopo = topoEl ? (parseFloat(topoEl.style.top) || 0) + Math.max(topoEl.offsetHeight, 64) : 0;
-    const posicionarBarra = () => {
-      const r = botoesModo.getBoundingClientRect();
-      if (!r.width) return;                                          // aba de outro ticker, escondida
-      const esconder = r.bottom > atrasDoTopo;
-      if (esconder === barra.hidden) return;
-      barra.hidden = esconder;
-      $('barra-lista').hidden = !abasDaLista();
-      if (esconder) abrirMenu(false);
+  const barra = $('barra-modos');
+  if (barra) {
+    if (/\.streamlit\.app$/.test(location.hostname)) barra.classList.add('com-logos');
+    const lista = () => document.querySelector('.st-key-abas_lista');
+    const aba = nome => [...document.querySelectorAll('.st-key-abas_lista [role="tab"]')].find(a => a.textContent.trim() === nome);
+    const botoes = [...barra.querySelectorAll('button[data-aba]')];
+    const visiveis = window.__fintaiBarras || (window.__fintaiBarras = new Set());
+    const marcar = () => document.documentElement.toggleAttribute('data-fintai-barra', visiveis.size > 0);
+    const conferir = () => {
+      visiveis[barra.getBoundingClientRect().width ? 'add' : 'delete'](barra);       // sem largura: aba de outra ação, escondida
+      marcar();
+      $('barra-listas').hidden = !lista();
+      botoes.forEach(b => { const a = aba(b.dataset.aba); b.setAttribute('aria-pressed', !!a && a.getAttribute('aria-selected') === 'true'); });
     };
-    // o observador cobre a página que muda de tamanho; a rolagem cobre o salto que passa pelos botões sem mostrá-los (ele não avisa)
-    const ioBarra = new IntersectionObserver(posicionarBarra, { threshold: [0], rootMargin: `-${atrasDoTopo}px 0px 0px 0px` });
-    ioBarra.observe(botoesModo);
-    document.addEventListener('scroll', posicionarBarra, { capture: true, passive: true });
-    limpar.push(() => document.removeEventListener('scroll', posicionarBarra, { capture: true }));
-    limpar.push(() => ioBarra.disconnect());
+    botoes.forEach(b => { b.onclick = () => {
+      const a = aba(b.dataset.aba); if (!a) return;
+      a.click();
+      setTimeout(() => { conferir(); if (lista()) irPara(lista(), 70); }, 60);      // a troca de aba redesenha o bloco e apagaria a folga
+    }; });
+    conferir();
+    const relogio = setInterval(conferir, 1000);       // a lista pode chegar depois da ação ou sumir com ela aberta
+    limpar.push(() => { clearInterval(relogio); visiveis.delete(barra); marcar(); });
   }
 
   // cotação viva (tela/cotacao.js, a cada 60 s): troca só preço, variação, pré/after e zona, sem refazer a tela

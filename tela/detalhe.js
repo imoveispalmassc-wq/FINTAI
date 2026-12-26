@@ -562,48 +562,39 @@ function montar(root, d) {
   }
   root.querySelectorAll('button[data-modo]').forEach(b => { b.onclick = () => {
     if (b.disabled) return;
-    const daBarra = !!b.closest('.barra-modos');
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
     renderModo();
-    if (daBarra) irPara($('etapa'), (topoEl ? topoEl.getBoundingClientRect().bottom : 0) + 4);   // cada módulo abre do começo dele
+    irPara($('etapa'), (topoEl ? parseFloat(topoEl.style.top) || 0 : 0) + 50);   // cada módulo abre do começo dele, logo abaixo do cabeçalho rolado
   }; });
   renderModo();
 
-  /* Barra de baixo (26/12/2026, pedido do usuário): aparece quando os 3 botões de cima passam para trás do cabeçalho fixo, então nunca
-     há os dois na tela. "Lista" abre as opções Comparativo e Estudo, que ficam em cima da página, e só existe quando há lista (2+ ações). */
+  /* Barra de baixo (26/12/2026, pedido do usuário): único lugar para trocar de módulo e para ir ao Comparativo/Estudo, que ficam em cima da
+     página e só existem com 2+ ações. Enquanto há uma barra na tela, as abas de lá somem (html[data-fintai-barra], em app.py); se a ação
+     aberta falhou e não há barra, elas voltam. */
   function irPara(el, folga) { el.style.scrollMarginTop = `${folga}px`; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
-  const barra = $('barra-modos'), botoesModo = root.querySelector('.modos');
-  if (barra && botoesModo && typeof IntersectionObserver === 'function') {
-    const abasDaLista = () => document.querySelector('.st-key-abas_lista');
-    const abrirMenu = aberto => { $('menu-lista').hidden = !aberto; $('barra-lista').setAttribute('aria-expanded', aberto); };
-    $('barra-lista').onclick = () => abrirMenu($('menu-lista').hidden);
-    $('menu-lista').querySelectorAll('button').forEach(b => { b.onclick = () => {
-      abrirMenu(false);
-      const l = abasDaLista(), aba = l && [...l.querySelectorAll('[role="tab"]')].find(a => a.textContent.trim() === b.dataset.aba);
-      if (!aba) return;
-      aba.click();
-      setTimeout(() => irPara(l, 70), 60);      // a troca de aba redesenha o bloco e apagaria a folga
-    }; });
-    const fecharFora = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.composedPath().some(x => x === $('menu-lista') || x === $('barra-lista'))) abrirMenu(false); };
-    ['pointerdown', 'keydown'].forEach(t => { document.addEventListener(t, fecharFora); limpar.push(() => document.removeEventListener(t, fecharFora)); });
-    // cabeçalho parado é mais alto que o rolado: a sobra garante a barra na tela logo depois de trocar de módulo
-    const atrasDoTopo = topoEl ? (parseFloat(topoEl.style.top) || 0) + Math.max(topoEl.offsetHeight, 64) : 0;
-    const posicionarBarra = () => {
-      const r = botoesModo.getBoundingClientRect();
-      if (!r.width) return;                                          // aba de outro ticker, escondida
-      const esconder = r.bottom > atrasDoTopo;
-      if (esconder === barra.hidden) return;
-      barra.hidden = esconder;
-      $('barra-lista').hidden = !abasDaLista();
-      if (esconder) abrirMenu(false);
+  const barra = $('barra-modos');
+  if (barra) {
+    if (/\.streamlit\.app$/.test(location.hostname)) barra.classList.add('com-logos');
+    const lista = () => document.querySelector('.st-key-abas_lista');
+    const aba = nome => [...document.querySelectorAll('.st-key-abas_lista [role="tab"]')].find(a => a.textContent.trim() === nome);
+    const botoes = [...barra.querySelectorAll('button[data-aba]')];
+    const visiveis = window.__fintaiBarras || (window.__fintaiBarras = new Set());
+    const marcar = () => document.documentElement.toggleAttribute('data-fintai-barra', visiveis.size > 0);
+    const conferir = () => {
+      visiveis[barra.getBoundingClientRect().width ? 'add' : 'delete'](barra);       // sem largura: aba de outra ação, escondida
+      marcar();
+      $('barra-listas').hidden = !lista();
+      botoes.forEach(b => { const a = aba(b.dataset.aba); b.setAttribute('aria-pressed', !!a && a.getAttribute('aria-selected') === 'true'); });
     };
-    // o observador cobre a página que muda de tamanho; a rolagem cobre o salto que passa pelos botões sem mostrá-los (ele não avisa)
-    const ioBarra = new IntersectionObserver(posicionarBarra, { threshold: [0], rootMargin: `-${atrasDoTopo}px 0px 0px 0px` });
-    ioBarra.observe(botoesModo);
-    document.addEventListener('scroll', posicionarBarra, { capture: true, passive: true });
-    limpar.push(() => document.removeEventListener('scroll', posicionarBarra, { capture: true }));
-    limpar.push(() => ioBarra.disconnect());
+    botoes.forEach(b => { b.onclick = () => {
+      const a = aba(b.dataset.aba); if (!a) return;
+      a.click();
+      setTimeout(() => { conferir(); if (lista()) irPara(lista(), 70); }, 60);      // a troca de aba redesenha o bloco e apagaria a folga
+    }; });
+    conferir();
+    const relogio = setInterval(conferir, 1000);       // a lista pode chegar depois da ação ou sumir com ela aberta
+    limpar.push(() => { clearInterval(relogio); visiveis.delete(barra); marcar(); });
   }
 
   // cotação viva (tela/cotacao.js, a cada 60 s): troca só preço, variação, pré/after e zona, sem refazer a tela

@@ -1,30 +1,33 @@
-"""Barra de baixo com os 3 módulos (26/12/2026, pedido do usuário)."""
+"""Barra de baixo: único lugar dos 3 módulos e do Comparativo/Estudo (26/12/2026, pedido do usuário)."""
 import re
 from pathlib import Path
 
 from tela.montagem_js import js_da_tela
 
 TELA = Path(__file__).resolve().parent.parent / "tela"
+HTML = (TELA / "detalhe.html").read_text(encoding="utf-8")
+CSS = (TELA / "detalhe.css").read_text(encoding="utf-8")
+APP = (TELA.parent / "app.py").read_text(encoding="utf-8")
 
 
-def test_barra_tem_os_mesmos_modulos_na_mesma_ordem_e_comeca_escondida():
-    html = (TELA / "detalhe.html").read_text(encoding="utf-8")
-    topo, barra = html.split('<nav class="barra-modos"')
-    assert re.findall(r'data-modo="(\w+)"', barra) == re.findall(r'data-modo="(\w+)"', topo) == ["lynch", "graham", "simons"]
-    assert "hidden>" in barra.split("\n")[0] and re.search(r'id="barra-lista"[^>]* hidden>', barra) and re.search(r'id="menu-lista" hidden>', barra)
+def test_modulos_so_na_barra_e_na_ordem():
+    antes, barra = HTML.split('<nav class="barra-modos"')
+    assert "data-modo" not in antes and "hidden" not in barra.split("\n")[0]
+    assert re.findall(r'data-modo="(\w+)"', barra) == ["lynch", "graham", "simons"]
 
 
-def test_os_dois_grupos_de_botoes_trocam_e_travam_juntos():
+def test_comparativo_e_estudo_pelo_nome_da_aba_e_escondidos_sem_lista():
+    assert re.findall(r'data-aba="(\w+)"', HTML) == ["Comparativo", "Estudo"] and 'st.tabs(["Comparativo", "Estudo"])' in APP
+    assert re.search(r'id="barra-listas"[^>]* hidden>', HTML)
     js = js_da_tela("detalhe")
-    assert ".modos button'" not in js and "querySelector('.modos button" not in js      # só o grupo de cima ficaria marcado ou travado
-    assert js.count("root.querySelectorAll('button[data-modo]')") == 2
-    assert "root.querySelectorAll('button[data-modo=\"lynch\"]')" in js
+    assert "$('barra-listas').hidden = !lista()" in js and 'key="abas_lista"' in APP
 
 
-def test_lista_so_aparece_com_o_comparativo_na_pagina():
-    js, app = js_da_tela("detalhe"), (TELA.parent / "app.py").read_text(encoding="utf-8")
-    assert "$('barra-lista').hidden = !abasDaLista()" in js
-    assert ".st-key-abas_lista" in js and 'key="abas_lista"' in app
-    html = (TELA / "detalhe.html").read_text(encoding="utf-8")
-    nomes = re.findall(r'data-aba="(\w+)"', html)       # o toque acha a aba pelo nome: tem que ser o mesmo do app.py
-    assert nomes == ["Comparativo", "Estudo"] and 'st.tabs(["Comparativo", "Estudo"])' in app
+def test_abas_de_cima_voltam_quando_nao_ha_barra():
+    assert 'html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }' in APP
+    assert "toggleAttribute('data-fintai-barra', visiveis.size > 0)" in js_da_tela("detalhe")
+
+
+def test_barra_desvia_dos_logos_do_streamlit_sem_esconder():
+    assert ".barra-modos.com-logos .listas { padding-right: 106px; }" in CSS
+    assert "viewerBadge" not in APP + CSS + js_da_tela("detalhe")

@@ -155,8 +155,9 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"] { display: none
 .marca img { height:2.8rem; width:2.8rem; border-radius:22%; }
 .marca span { color:#8c99b0; font-size:.95rem; }
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
-/* abas Comparativo/Estudo com o mesmo visual dos botões dos 3 modos (.modos em tela/detalhe.css) */
-.st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
+/* abas Comparativo/Estudo: quem troca é a barra de baixo (tela/detalhe.js); só aparecem aqui quando não há barra na tela */
+html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
+html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
 .st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
 .st-key-abas_lista [role="tab"]::before, .st-key-abas_lista [role="tab"]::after,
 .st-key-abas_lista [role="tab"] > :empty, .st-key-abas_lista .react-aria-SelectionIndicator { display:none; }
