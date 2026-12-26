@@ -404,7 +404,8 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     except Exception:
         return dados
     blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado) or {}
-    return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
+    forca = tentar(tela.quedas_indice.forca_12_meses, d["hist"], diario, fechado, simbolo == "^BVSP")
+    return {**dados, "series": series, "indiceGrafico": nome, "forca12m": forca, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
             "quedaDoTopo": blocos.get("topo"), "minimas": blocos.get("minimas"), "maximas": blocos.get("maximas")}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
@@ -1145,7 +1146,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
-LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Falta": 146, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
+LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Falta": 146, "12 meses": 66, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1254,7 +1255,9 @@ def _tabela_estudo(linhas: list[dict]):
     marcas, cores = {1: "✓", 0.5: "✓*", 0: "✕", -1: "?", -2: "–"}, {1: "color: #34d399; font-weight: 700", 0.5: "color: #fbbf24; font-weight: 700", **dict.fromkeys((0, -1, -2), "color: #8c99b0")}
     modulos = list(tela.estudo.MODULOS)
     tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"]).format("{} de 3", subset=["Passa em"])
-              .format(marcas.get, subset=modulos).map(cores.get, subset=modulos))
+              .format(marcas.get, subset=modulos).map(cores.get, subset=modulos)
+              .format(lambda v: tela.estudo._f(v, 1, True) if pd.notna(v) else "–", subset=["12 meses"])
+              .map(lambda v: "color: #8c99b0" if pd.isna(v) or v == 0 else f"color: {'#34d399' if v > 0 else '#f87171'}", subset=["12 meses"]))
     for ticker in df["Ticker"][alerta.values]:
         tabela = tabela.format("{} de 3 ⚠", subset=pd.IndexSlice[[ticker], ["Passa em"]])
     return tabela
@@ -1275,10 +1278,13 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
     colunas["Falta"] = st.column_config.Column(help="O que falta na etapa em que a ação parou: a queda até o limite ou o número que não atendeu.",
                                                alignment="center", width=LARGURA_ESTUDO["Falta"])
+    colunas["12 meses"] = st.column_config.Column(help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação em 12 meses. Só informa: não conta nas etapas.",
+                                                  alignment="center", width=LARGURA_ESTUDO["12 meses"])
     for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a coluna Falta caber no celular
         colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
     st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado · **Falta:** cair = queda que falta até o limite; caiu = o que reprovou, em um ano"
+               " · **12 meses:** pontos acima ou abaixo do índice (Ibovespa, Nasdaq ou S&P 500); só informa"
                + (" · **✓*** passa só com ganho pontual no lucro, veja no motivo" if any(a["ganhoPontual"] for _, a in estudos) else "")
                + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
