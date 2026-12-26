@@ -277,7 +277,7 @@ def _dados_lentos(ticker: str) -> dict:
     def trimestres(tk):
         return {"lucro_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Net Income", "Net Income Common Stockholders"])),
                 "receita_tri": tentar(lambda: _linha(tk.quarterly_income_stmt, ["Total Revenue", "Operating Revenue"])),
-                "divida": tentar(lambda: tela.saude.divida_dos_balancos(tk.quarterly_balance_sheet, tk.quarterly_income_stmt))}
+                "divida": tentar(lambda: tela.saude.divida_dos_balancos(tk.quarterly_balance_sheet, tk.quarterly_income_stmt, aplicacoes=not ticker.endswith(".SA")))}
     def anos(tk):
         return {"lpa_anual": tentar(lambda: _linha(tk.income_stmt, ["Basic EPS", "Diluted EPS"])),
                 "receita_anual": tentar(lambda: _linha(tk.income_stmt, ["Total Revenue", "Operating Revenue"]))}
@@ -700,7 +700,9 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "alertaRisco": (
         tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"]) if ticker.endswith(".SA") else None)}
     # quadro de fundamentos das empresas que não são banco brasileiro: os itens sempre à vista, mesmo sem queda ou sem dado
-    dados = {**dados, "saude": tela.saude.montar(dados, ticker.endswith(".SA"), d.get("divida")), "prejuizo": tela.saude.prejuizo(dados)}
+    b3 = ticker.endswith(".SA")
+    divida = d.get("divida") if b3 else tela.saude.divida_mais_nova(d.get("divida"), d.get("info") or {})
+    dados = {**dados, "saude": tela.saude.montar(dados, b3, divida), "prejuizo": tela.saude.prejuizo(dados)}
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.

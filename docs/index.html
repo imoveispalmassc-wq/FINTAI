@@ -1444,7 +1444,7 @@ function montar(root, d) {
       if (falta > 0) { const m = falta / 2 * (M.acao.dist >= M.indice.dist ? 1 : -1); ya -= m; yi += m; }
       const fim = (v, y, c) => `<path d="M${X(n - 1)} ${Y(v)}L${W - dir + 7} ${y}" stroke="${c}" stroke-opacity=".6" fill="none"/><text x="${W - dir + 9}" y="${y + 4}" fill="${c}" font-weight="700" font-size="11">${sinal(v, 1)}</text>`;
       return `<div class="card comp-indice"><h3>${d.ticker} x ${nome}: ${alta ? 'máximas nas altas' : 'mínimas nas quedas'}</h3>
-        <p class="nota">Linha tracejada: a média das 12 ${alta ? 'máximas' : 'mínimas'} de cada um (0%). Pontos ${alta ? 'verdes: a máxima' : 'vermelhos: a mínima'} de cada mês.</p>
+        <p class="nota">Linha tracejada: a média das 12 ${alta ? 'máximas' : 'mínimas'} de cada um (0%). Pontos ${alta ? 'verdes: a máxima' : 'vermelhos: a mínima'} de cada mês entre os dias de ${alta ? 'alta' : 'queda'} forte, por isso o ${alta ? 'topo' : 'fundo'} do mês pode ficar sem ponto.</p>
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}, média</span><b>${din(M.acao.media)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}, média</span><b>${f(M.indice.media)}</b></div></div>
         <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.ticker} ${sinal(M.acao.dist, 1)} e ${nome} ${sinal(M.indice.dist, 1)} em relação à média">

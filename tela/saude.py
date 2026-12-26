@@ -10,6 +10,7 @@ import datetime as dt
 
 from utils.formato import pct
 
+CAIXA_E_APLICACOES = "Cash Cash Equivalents And Short Term Investments"
 NIVEIS = {0: None, 1: 1, 2: 2}        # 3 ou mais = 3 (mesmas cores da escada do banco)
 
 
@@ -68,10 +69,11 @@ def _dividendo(p: dict) -> dict:
     return _item(nome, "neutro" if v < -5 else "ok", _um_ano(v))
 
 
-def divida_dos_balancos(balanco, resultado, hoje: dt.date | None = None) -> dict | None:
+def divida_dos_balancos(balanco, resultado, hoje: dt.date | None = None, aplicacoes: bool = False) -> dict | None:
     """Dívida líquida ÷ EBITDA pelos balanços do Yahoo, na mesma conta da CVM (`utils.balanco_cvm`): dívida menos caixa e
     equivalentes, sobre lucro operacional + depreciação dos 4 trimestres seguidos que terminam na data do balanço. Os dois lados
-    vêm na mesma moeda, então vale para empresa que publica em outra. Faltou uma parte (banco e seguradora não têm): None."""
+    vêm na mesma moeda, então vale para empresa que publica em outra. Faltou uma parte (banco e seguradora não têm): None.
+    `aplicacoes` (fora da B3, 26/12/2026): o caixa inclui as aplicações de curto prazo; sem elas, a NVDA aparecia com dívida líquida."""
     if balanco is None or resultado is None or balanco.empty or resultado.empty:
         return None
     if not {"Total Debt", "Cash And Cash Equivalents"} <= set(balanco.index) or not {"Operating Income", "Reconciled Depreciation"} <= set(resultado.index):
@@ -86,10 +88,26 @@ def divida_dos_balancos(balanco, resultado, hoje: dt.date | None = None) -> dict
         if not 255 <= (fim - quatro[-1]).days <= 290:       # falta um trimestre no meio
             continue
         ebitda = float(tri[quatro].to_numpy().sum())
-        liquida = float(saldo.at["Total Debt", fim] - saldo.at["Cash And Cash Equivalents", fim])
+        com_aplicacoes = balanco.at[CAIXA_E_APLICACOES, fim] if aplicacoes and CAIXA_E_APLICACOES in balanco.index else None
+        caixa = saldo.at["Cash And Cash Equivalents", fim] if com_aplicacoes is None or com_aplicacoes != com_aplicacoes else com_aplicacoes
+        liquida = float(saldo.at["Total Debt", fim] - caixa)
         return {"liquida": liquida, "ebitda": ebitda, "vezes": liquida / ebitda if ebitda > 0 else None,
                 "ate": f"{fim:%d/%m/%Y}", "fonte": "Yahoo Finance"}
     return None
+
+
+def divida_mais_nova(dos_balancos: dict | None, info: dict) -> dict | None:
+    """Fora da B3: o resumo do Yahoo (`info`: dívida, caixa com aplicações e EBITDA de 12 meses) costuma sair semanas antes do balanço
+    completo dele. Vale só quando é de um trimestre mais novo e está inteiro; quem não tem balanço completo continua sem dado."""
+    partes = [info.get(k) for k in ("totalDebt", "totalCash", "ebitda", "mostRecentQuarter")]
+    if not dos_balancos or any(x is None for x in partes):
+        return dos_balancos
+    divida, caixa, ebitda, fim = partes
+    fim = dt.datetime.fromtimestamp(fim, dt.timezone.utc).date()
+    if (fim - dt.datetime.strptime(dos_balancos["ate"], "%d/%m/%Y").date()).days <= 45:      # o mesmo trimestre, com outra data de corte
+        return dos_balancos
+    return {"liquida": float(divida - caixa), "ebitda": float(ebitda), "vezes": (divida - caixa) / ebitda if ebitda > 0 else None,
+            "ate": f"{fim:%d/%m/%Y}", "fonte": "Yahoo Finance"}
 
 
 def _divida(p: dict, do_yahoo: dict | None) -> dict:

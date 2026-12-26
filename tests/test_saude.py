@@ -4,7 +4,7 @@ import datetime as dt
 import pandas as pd
 
 from tela.estudo import crescimento
-from tela.saude import divida_dos_balancos, montar, prejuizo
+from tela.saude import CAIXA_E_APLICACOES, divida_dos_balancos, divida_mais_nova, montar, prejuizo
 
 
 def _p(**k):
@@ -99,3 +99,25 @@ def test_divida_e_o_primeiro_item_so_de_quem_nao_e_banco_e_nao_muda_a_cor():
     assert montar(_p(), False, {**y, "ebitda": -5.0, "vezes": None})["itens"][0]["texto"] == "EBITDA negativo"
     for banco in ({"banco": {}}, {"semReceita": True}):
         assert all("Dívida" not in i["nome"] for i in montar(_p(**banco), False, y)["itens"])
+
+
+def test_fora_da_b3_o_caixa_inclui_aplicacoes():
+    """NVDA (26/12/2026): US$ 38 bi de dívida, 22 bi de caixa e 40 bi aplicados apareciam como dívida líquida de 0,1 vez o EBITDA."""
+    hoje, (b, i) = dt.date(2026, 12, 24), _balancos()
+    b.loc[CAIXA_E_APLICACOES] = b.loc["Cash And Cash Equivalents"] + 500.0
+    r = divida_dos_balancos(b, i, hoje, aplicacoes=True)
+    assert r["liquida"] == -300.0 and montar(_p(), False, r)["itens"][0]["texto"] == "caixa maior que a dívida"
+    assert divida_dos_balancos(b, i, hoje)["liquida"] == 200.0                                # B3: a mesma conta da CVM
+    b.loc[CAIXA_E_APLICACOES] = float("nan")
+    assert divida_dos_balancos(b, i, hoje, aplicacoes=True)["liquida"] == 200.0               # sem a linha, só o caixa
+
+
+def test_resumo_do_yahoo_so_quando_e_de_trimestre_mais_novo():
+    velho = {"liquida": 200.0, "ebitda": 100.0, "vezes": 2.0, "ate": "31/07/2026", "fonte": "Yahoo Finance"}
+    def info(ano, mes, dia, **k):
+        return {"totalDebt": 40.0, "totalCash": 80.0, "ebitda": 100.0, "mostRecentQuarter": int(dt.datetime(ano, mes, dia, tzinfo=dt.timezone.utc).timestamp()), **k}
+    r = divida_mais_nova(velho, info(2026, 10, 25))
+    assert (r["liquida"], r["vezes"], r["ate"]) == (-40.0, -0.4, "25/10/2026")
+    assert divida_mais_nova(velho, info(2026, 7, 26)) is velho and divida_mais_nova(velho, info(2026, 10, 25, ebitda=None)) is velho
+    assert divida_mais_nova(velho, {}) is velho and divida_mais_nova(None, info(2026, 10, 25)) is None      # banco segue sem dado
+    assert divida_mais_nova(velho, info(2026, 10, 25, ebitda=-5.0))["vezes"] is None
