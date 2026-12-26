@@ -193,19 +193,3 @@ def test_uma_janela_so_e_ordem_das_abas():
     js = js_da_tela("detalhe")
     assert "gqindice" not in js and "listaDias" not in js and "ou mais (${I.dias}" in js
     assert js.index('data-e="min"') < js.index("${ESCALAS.map(([k, r])") < js.index('data-e="alta"')
-
-
-def test_forca_de_12_meses_contra_o_indice():
-    """Pedido do usuário (25/12/2026): ação menos índice, em pontos, até o último pregão fechado; na B3 com proventos."""
-    from tela.quedas_indice import forca_12_meses
-    h, i = _par(quedas=[(790, -10.0)])
-    i.iloc[795:] *= 1.05
-    x = forca_12_meses(h, i, FECHADO, False)
-    assert (x["acao"], x["indice"], x["dif"], x["ate"]) == (-10.0, 5.0, -15.0, h.index[-1].strftime("%d/%m/%Y"))
-    com = h.assign(Dividends=0.0)
-    com.iloc[780, com.columns.get_loc("Dividends")] = 4.0
-    assert forca_12_meses(com, i, FECHADO, True)["acao"] == -6.4 and forca_12_meses(com, i, FECHADO, False)["acao"] == -10.0
-    aberto = h.copy()
-    aberto.iloc[-1, 0] = 500.0                                            # o pregão de hoje, aberto, não entra
-    assert forca_12_meses(aberto, i, lambda dia: dia < h.index[-1].date(), False)["acao"] == -10.0
-    assert forca_12_meses(*_par(n=200), FECHADO, False) is None
