@@ -667,6 +667,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   seguidas é pulado no resto do passo, e cada passo do workflow tem `timeout-minutes` (a soma cabe no do job). Toda
   falha vai ao "Relatório da rodada" (`isolamento.falha`), junto do que foi lido no RI e na SEC para as datas. Etapa
   interrompida nunca grava valor pela metade nem marca documento como visto.
+- **Sem releitura na B3 (26/12/2026, `contabil_br` e `planejar_inicial`)**: com os 4 trimestres gravados ("ok"), o robô só
+  abre documento de trimestre novo ou entregue depois do gravado (reapresentação); o gravado entra igual na soma e as travas
+  (coluna, ações) continuam. Documento lido até o fim sem o número fica em `.guidance_cache/sem_numero.json` e não é
+  reaberto; o que não abriu ou foi interrompido é tentado de novo. Mudou o código do leitor ou a linha: a memória zera.
 
 - **Pregão que o Yahoo não manda (23/12/2026, `utils.fechamentos.pregoes_que_faltam`)**: dia útil sem barra entre as últimas
   volta pela biblioteca (mesma escala de preço) ou pelo fechamento anterior oficial do Yahoo (só a véspera). Sem prova, nada
