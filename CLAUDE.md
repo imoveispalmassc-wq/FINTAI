@@ -418,6 +418,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Bloco "Por que está em alerta?" mostra só os critérios que realmente dispararam, com os mesmos
   números da decisão. Fonte: "SEC EDGAR" (EUA) ou "CVM" (B3), detectada pela forma do dado.
 
+- Alerta de banco (25/12/2026, pedido do usuário, `TRAVA_ALERTA.md`): conta 4 itens, e a inadimplência é o 1º; ela só conta EM ALTA (média
+  dos 2 últimos trimestres 5% ou mais acima da dos 2 anteriores). Estável, em queda ou sem 4 trimestres: só informa, nunca "alta".
 - Quadro "Fundamentos" antes do gráfico (24/12/2026, pedido do usuário, `tela/saude.py`; Crescimento e Conservador): para empresa que
   não é banco da B3 (esse segue no alerta próprio, `TRAVA_ALERTA.md`). Itens sempre à vista, com ✓, ↓, •, – ou "sem dado": dívida
   líquida ÷ EBITDA (1º item, no lugar da inadimplência, que é só de banco; CVM quando há `balanco12m`, senão balanços do Yahoo na mesma

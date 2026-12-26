@@ -100,7 +100,9 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
     voltou = lucro is None and bool(lynch.get("saiuDePrejuizo"))
     if lucro is not None and receita is None and p.get("semReceita"):
         # banco não divulga receita como as outras: lucro maior que um ano antes e nenhum fundamento em alerta (pedido do usuário)
-        alerta = (p.get("saude") or p.get("alertaBancario") or {}).get("nivel")
+        # no alerta bancário a inadimplência em alta conta (25/12/2026); aqui não, então lê só lucro, ROE e dividendo
+        quadro = p.get("saude") or p.get("alertaBancario") or {}
+        alerta = quadro.get("fundamentosEmAlerta", quadro.get("nivel"))
         texto = f"{sem}; banco: lucro {_f(lucro, 1, True)}% em um ano e " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
         return (lucro > 0 and not alerta) if p.get("lpa") is not None else None, texto + "; a inadimplência não entra na conta"
     if (lucro is None and not voltou) or receita is None:

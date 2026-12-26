@@ -31,7 +31,7 @@ class _FakeCtx:
 
 # app.py tem código de UI no nível do módulo (st.text_input/st.tabs) - precisa desses stubs pra
 # importar sem precisar de `streamlit run` (mesma técnica usada pra debugar com dado real).
-st.tabs = lambda labels: [_FakeCtx() for _ in labels]
+st.tabs = lambda labels, **_k: [_FakeCtx() for _ in labels]
 st.text_input = lambda *a, **k: ""
 
 import app as appmod  # noqa: E402
@@ -52,35 +52,30 @@ def _conferir(ticker: str, A: dict | None) -> list[str]:
         return erros
     if not A.get("titulo"):
         erros.append("tem cards mas titulo é None")
+    # regra em TRAVA_ALERTA.md: Inadimplência em alta + Lucro, ROE e Dividendo em queda
+    inad = next((c for c in cards if c.get("chave") == "inadimplencia"), {})
     fundamentos = [c for c in cards if c.get("chave") != "inadimplencia"]
-    afetados = len(fundamentos)
-    cores_fund = {c.get("cor") for c in fundamentos}
-    if len(cores_fund) > 1:
-        erros.append(f"cards de fundamentos com cores diferentes: {cores_fund}")
-    if afetados == 0:
-        if A.get("nivel") is not None:
-            erros.append(f"0 de 3 fundamentos mas nivel={A['nivel']!r} (devia ser None)")
-        if (A.get("titulo") or "").startswith("Observar:"):
-            erros.append('0 de 3 fundamentos mas titulo começa com "Observar:" (Inadimplência não conta na escada)')
-        inad = next((c for c in cards if c.get("chave") == "inadimplencia"), None)
-        if inad and inad.get("cor") is not None:
-            erros.append(f"0 de 3 fundamentos mas o card de Inadimplência tem cor={inad['cor']!r} (devia ser None)")
-    elif afetados == 1:
-        if A.get("nivel") != 1:
-            erros.append(f"1 de 3 fundamentos mas nivel={A.get('nivel')!r} (devia ser 1)")
-        if not (A.get("titulo") or "").startswith("Observar:"):
-            erros.append(f'1 de 3 fundamentos mas titulo não começa com "Observar:": {A.get("titulo")!r}')
-        if A.get("subtexto") != "1 fundamento em alerta":
-            erros.append(f'1 de 3 fundamentos mas subtexto={A.get("subtexto")!r} (devia ser "1 fundamento em alerta")')
-    else:
-        nivel_esperado = 2 if afetados == 2 else 3
-        if A.get("nivel") != nivel_esperado:
-            erros.append(f"{afetados} de 3 fundamentos mas nivel={A.get('nivel')!r} (devia ser {nivel_esperado})")
-        if A.get("titulo") != "Fundamentos em alerta":
-            erros.append(f'titulo={A.get("titulo")!r} (devia ser "Fundamentos em alerta")')
-        esperado = f"{afetados} fundamentos em alerta"
-        if A.get("subtexto") != esperado:
-            erros.append(f"subtexto={A.get('subtexto')!r} (devia ser {esperado!r})")
+    pontos = [x["valor"] for x in inad.get("pontos") or []]
+    comparavel = len(pontos) == 4
+    subiu = comparavel and round(sum(pontos[2:]) / sum(pontos[:2]), 8) >= 1.05
+    afetados = len(fundamentos) + int(subiu)
+    if A.get("fundamentosEmAlerta") != len(fundamentos):
+        erros.append(f"fundamentosEmAlerta={A.get('fundamentosEmAlerta')!r} (devia ser {len(fundamentos)})")
+    if ("em alta" in (inad.get("linha") or "")) != subiu:
+        erros.append(f"linha da Inadimplência não bate com a série {pontos}: {inad.get('linha')!r}")
+    nivel, cor = {0: (None, None), 1: (1, "amarelo"), 2: (2, "laranja")}.get(afetados, (3, "vermelho"))
+    if A.get("nivel") != nivel:
+        erros.append(f"{afetados} em alerta mas nivel={A.get('nivel')!r} (devia ser {nivel})")
+    cores = {c.get("cor") for c in cards if c.get("valorUnico") is not None or c.get("pontos") or c.get("chave") != "inadimplencia"}
+    if cores - {cor}:
+        erros.append(f"cores {cores} (devia ser só {cor!r})")
+    titulo = A.get("titulo") or ""
+    if (afetados == 1) != titulo.startswith("Observar:") or (afetados >= 2 and titulo != "Fundamentos em alerta"):
+        erros.append(f"{afetados} em alerta mas titulo={titulo!r}")
+    esperado = (f"{afetados} de 4 em alerta" if comparavel
+                else f"Lucro, ROE e dividendo: {afetados} de 3 em alerta. A inadimplência ainda não tem 4 trimestres para comparar.")
+    if afetados and A.get("subtexto") != esperado:
+        erros.append(f"subtexto={A.get('subtexto')!r} (devia ser {esperado!r})")
     return erros
 
 
@@ -98,11 +93,11 @@ def main(tickers: list[str]) -> int:
                 print(f"     - {e}")
             continue
         if A is None:
-            print(f"✅ {t.ljust(largura)}  sem card (sem dado de Inadimplência e 0 de 3 fundamentos)")
+            print(f"✅ {t.ljust(largura)}  sem card (sem dado de Inadimplência e nada em alerta)")
             continue
         cards = A.get("cards") or []
         bullets = " | ".join(m.get("resumoLinha") or "" for m in (A.get("motivos") or []) if m.get("resumoLinha"))
-        cor = next((c.get("cor") for c in cards if c.get("chave") != "inadimplencia"), None) or "neutro"
+        cor = cards[0].get("cor") or "neutro"
         print(f"✅ {t.ljust(largura)}  nivel={A.get('nivel')!r:>5}  cor={cor:<9}  titulo={A.get('titulo')!r}")
         print(f"   {' ' * largura}  subtexto={A.get('subtexto')!r}")
         print(f"   {' ' * largura}  bullets: {bullets}")
