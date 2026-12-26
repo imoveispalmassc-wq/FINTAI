@@ -120,12 +120,27 @@ def media_dos_extremos(d: pd.DataFrame, alta: bool) -> dict | None:
     return r if alta else {**r, "fecha": r["acao"]["abaixo"] and r["indice"]["abaixo"]}
 
 
-def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
-    """Os blocos do índice no Quantitativo, todos dos últimos 12 meses (pedidos do usuário, 23 e 24/12/2026)."""
+def _so_pelo_dividendo(minimas: dict | None, hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
+    """Aviso (26/12/2026, pedido do usuário): a ação está abaixo da média das mínimas, mas com os dividendos somados não estaria.
+    `dist`: distância da média com o preço ajustado. Só informa; a regra (`fecha`) continua no preço da tela."""
+    if not minimas or not minimas["acao"]["abaixo"] or "Adj Close" not in hist:
+        return None
+    base = _pregoes(hist.assign(Close=hist["Adj Close"], Dividends=0.0), ind_hist, dia_fechado)
+    com = base and media_dos_extremos(base[0], False)
+    return {"dist": com["acao"]["dist"]} if com and not com["acao"]["abaixo"] else None
+
+
+def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool = False) -> dict | None:
+    """Os blocos do índice no Quantitativo, todos dos últimos 12 meses (pedidos do usuário, 23 e 24/12/2026).
+    `proventos`: o índice é o Ibovespa, que já inclui dividendos; aí a média das mínimas avisa quando a ação só passa por causa deles."""
     base = _pregoes(hist, ind_hist, dia_fechado)
     if base is None:
         return None
     d, info = base
     blocos = {nome: {**info, "limite": limite, "queda": conta(d, False), "alta": conta(d, True)}
               for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
-    return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": media_dos_extremos(d, False), "maximas": media_dos_extremos(d, True)}
+    minimas = media_dos_extremos(d, False)
+    aviso = _so_pelo_dividendo(minimas, hist, ind_hist, dia_fechado) if proventos else None
+    if aviso:
+        minimas["comDividendos"] = aviso
+    return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": minimas, "maximas": media_dos_extremos(d, True)}

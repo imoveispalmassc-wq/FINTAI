@@ -204,8 +204,10 @@ def etapas(p: dict) -> dict:
         if modo == "simons" and m:             # curto: os números completos estão no card do preço, logo abaixo
             lado = lambda x: f"{_f(abs(x['dist']), 1)}% {'abaixo' if x['abaixo'] else 'acima'}"      # noqa: E731
             motivo = f"ação {lado(m['acao'])} e {p.get('indiceGrafico') or 'índice'} {lado(m['indice'])} da média das mínimas (precisa dos dois abaixo)"
+        com = m.get("comDividendos") if modo == "simons" and m else None
         saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
                        "motivo": motivo[:1].upper() + motivo[1:],
+                       "nota": com and f"Com os dividendos, a ação está {f'{_f(com['dist'], 1)}% acima da' if com['dist'] else 'na'} média.",
                        "parou": f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou else None}
         if parou is None and passa is not True:
             parou = (n, modulo)
