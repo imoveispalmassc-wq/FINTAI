@@ -124,6 +124,7 @@
       "2T26": 3.175,
       "3T26": 1.216
     },
+    "ultima_tentativa": "EtapaTravada: passou do limite de 300s e foi interrompida",
     "atualizado_em": "23/12 14:58",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
@@ -333,7 +334,7 @@
       }
     ],
     "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
-    "ultima_tentativa": "só 0 trimestre(s) lidos dos releases"
+    "ultima_tentativa": "EtapaTravada: sem tempo restante na rodada"
   },
   "PETR4": {
     "status": "ok",
@@ -379,7 +380,7 @@
     "data": "10/11/2026",
     "lucro_ajustado_12m": 153104000000.0,
     "lpa_ajustado": 11.8789,
-    "ultima_tentativa": "coluna suspeita (comparativo não bate): 2T25: release do 2T25 diz 26.65 bi, comparativo no release do 3T25 diz 4.73 bi; 3T25: release do 3T25 diz 6.03 bi, comparativo no release do 4T25 diz 32.70 bi; 4T25: release do 4T25 diz 15.56 bi, comparativo no release do 1T26 diz 0.18 bi"
+    "ultima_tentativa": "EtapaTravada: passou do limite de 300s e foi interrompida"
   },
   "SANB11": {
     "status": "ok",
