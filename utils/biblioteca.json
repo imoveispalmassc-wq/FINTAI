@@ -856,10 +856,10 @@
   },
   "INBR32": {
     "banco_inadimplencia_90d": {
-      "data_hora": "05/12/2026 21:03",
-      "fonte": "CVM (IPE), releases oficiais (1T26) - robô automático",
-      "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
-      "pagina": "p. 5",
+      "data_hora": "26/12/2026 19:00",
+      "fonte": "Inter & Co, releases oficiais (4T25/1T26/2T26/3T26) - ver fonte/página por trimestre em valor.serie",
+      "link": "https://www.sec.gov/Archives/edgar/data/1864163/000186416326000089/a1-interco3q26earningsre.htm",
+      "pagina": "p. 7",
       "valor": {
         "periodoAtual": "3T26",
         "serie": {
@@ -868,6 +868,24 @@
             "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1519588&numSequencia=1044294&numVersao=1",
             "pagina": "p. 5",
             "valor": 5.1
+          },
+          "2T26": {
+            "fonte": "Inter & Co, Earnings Release 2Q26 (Form 6-K), NPL > 90 days, carteira de crédito bruta; o banco cita efeito não recorrente de 0,30 ponto pela mudança na baixa do cartão, sem dizer o sentido",
+            "link": "https://www.sec.gov/Archives/edgar/data/1864163/000186416326000065/interco2q26earningsrelea.htm",
+            "pagina": "p. 8",
+            "valor": 5.3
+          },
+          "3T26": {
+            "fonte": "Inter & Co, Earnings Release 3Q26 (Form 6-K), NPL > 90 days, carteira de crédito bruta; na carteira expandida, que o banco destaca, 5,3%",
+            "link": "https://www.sec.gov/Archives/edgar/data/1864163/000186416326000089/a1-interco3q26earningsre.htm",
+            "pagina": "p. 7",
+            "valor": 5.5
+          },
+          "4T25": {
+            "fonte": "Inter & Co, Earnings Release 4Q25 (Form 6-K), NPL > 90 days, carteira de crédito bruta",
+            "link": "https://www.sec.gov/Archives/edgar/data/1864163/000186416326000029/interco4q25earningsrelea.htm",
+            "pagina": "p. 4",
+            "valor": 4.7
           }
         }
       }
