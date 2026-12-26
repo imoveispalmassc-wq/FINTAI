@@ -500,7 +500,7 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
     br = brasil_ou_parcial(f"{fim:%Y-%m-%d}") if b3 else dict.fromkeys(("cdi", "selic", "ipca", "poupanca"), [None, None, None])
     arred = lambda lista: [None if v is None else round(v, 2) for v in lista]
     todos = {
-        "nasdaq": {"nome": "Nasdaq", "curto": "Nasdaq", "artigo": "do índice", "moeda": "US$", "v": do_indice(("^IXIC",)), "conta": pontos_indice(("^IXIC",))},
+        "nasdaq": {"nome": "Nasdaq", "curto": "Nasdaq", "artigo": "do índice", "moeda": "US$", "v": do_indice(("^XCMP", "^IXIC")), "conta": pontos_indice(("^XCMP", "^IXIC"))},
         "sp500": {"nome": "S&P 500", "curto": "S&P", "artigo": "do índice", "moeda": "US$", "v": do_indice(("^SP500TR", "^GSPC")), "conta": pontos_indice(("^SP500TR", "^GSPC"))},
         "ibov": {"nome": "Ibovespa", "curto": "Ibovespa", "artigo": "do índice", "moeda": "R$", "v": do_indice(("^BVSP",)), "conta": pontos_indice(("^BVSP",))},
         "cdi": {"nome": "CDI", "curto": "CDI", "artigo": "do CDI", "moeda": "R$", "v": arred(br["cdi"]), "conta": br.get("periodos", {}).get("cdi", [None, None, None]), "taxaAno": br.get("taxas", {}).get("cdi")},
@@ -508,8 +508,12 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
         "ipca": {"nome": "IPCA", "curto": "IPCA", "artigo": "do IPCA", "moeda": "R$", "v": arred(br["ipca"]), "conta": br.get("periodos", {}).get("ipca", [None, None, None])},
         "poupanca": {"nome": "Poupança", "curto": "Poupança", "artigo": "da poupança", "moeda": "R$", "v": arred(br["poupanca"]), "conta": br.get("periodos", {}).get("poupanca", [None, None, None])},
     }
-    if usados.get("^SP500TR") == "^GSPC":
-        todos["sp500"]["nome"] = "S&P 500 (sem dividendos)"
+    # a ação entra com dividendos reinvestidos; o índice também (Ibovespa já é de retorno total). Só na falta dele, o de preço, dito no nome
+    for chave, total, so_preco in (("sp500", "^SP500TR", "^GSPC"), ("nasdaq", "^XCMP", "^IXIC"), ("ibov", "^BVSP", None)):
+        if so_preco and usados.get(total) == so_preco:
+            todos[chave]["nome"] += " (sem dividendos)"
+        else:
+            todos[chave]["comDividendos"] = True
     if ticker.endswith(".SA"):
         ordem = ["ibov", "ipca", "poupanca"]
     else:
@@ -969,6 +973,7 @@ def _pontos_lpa_grafico(dados: dict) -> list[dict]:
     return pontos
 
 _NOME_CURTO_COMPARADOR = {"S&P 500": "S&P", "S&P 500 (sem dividendos)": "S&P s/div",
+                          "Nasdaq (sem dividendos)": "Nasdaq s/div",
                           "Ibovespa": "Ibov", "Poupança": "Poup."}
 
 def _ret_fmt(v) -> str:
@@ -1053,6 +1058,8 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
                 st.markdown(f"{cab}  \n{comp.get('nome')}: {_ret_fmt(comp_v)} | Diferença: "
                             f"{utils.formato.num(abs(dif), casas)} pontos {lado} "
                             f"{comp.get('artigo', '')}")
+                if not reinveste and comp.get("comDividendos"):
+                    st.caption(f"O {comp.get('nome')} já inclui dividendos; aqui a ação está só com o preço.")
                 with st.popover("O que são pontos percentuais?"):
                     st.caption(f"p.p. = pontos percentuais. É só a conta: {utils.formato.num(v_sel, 1)}% - "
                                f"{utils.formato.num(comp_v, 1)}% = {utils.formato.num(abs(dif), casas)} pontos. "
