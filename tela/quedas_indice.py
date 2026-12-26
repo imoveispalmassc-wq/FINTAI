@@ -91,6 +91,27 @@ def queda_do_topo(hist: pd.DataFrame, ind_hist) -> dict | None:
     return {"ate": f"{d.index[-1]:%d/%m/%Y}", "hoje": hoje}
 
 
+def forca_12_meses(hist: pd.DataFrame, ind_hist, dia_fechado, com_provento: bool) -> dict | None:
+    """Quanto a ação e o índice variaram em 12 meses, até o último pregão fechado, e a diferença em pontos (pedido do usuário, 25/12/2026).
+    `com_provento`: o Ibovespa já inclui os proventos, então na B3 os da ação também entram; nos EUA, só preço dos dois lados.
+    None sem 12 meses de pregões nos dois. Só informa: não decide etapa nenhuma do Estudo."""
+    h, ind = _sem_fuso(hist).dropna(subset=["Close"]), _fechamentos(ind_hist)
+    if h.empty or ind.empty:
+        return None
+    h.index, ind.index = h.index.normalize(), ind.index.normalize()
+    h, ind = h[~h.index.duplicated(keep="last")], ind[~ind.index.duplicated(keep="last")]
+    prov = h["Dividends"].fillna(0) if com_provento and "Dividends" in h else 0
+    d = pd.DataFrame({"a": (1 + ((h["Close"] + prov) / h["Close"].shift(1) - 1).fillna(0)).cumprod(), "i": ind}).dropna()
+    d = d[pd.Series([dia_fechado(x.date()) for x in d.index], d.index, dtype=bool)]
+    if d.empty:
+        return None
+    antes = d[d.index <= d.index[-1] - pd.DateOffset(years=1)]
+    if antes.empty:
+        return None
+    acao, indice = (round((d[c].iloc[-1] / antes[c].iloc[-1] - 1) * 100, 1) for c in ("a", "i"))
+    return {"acao": _n(acao, 1), "indice": _n(indice, 1), "dif": _n(acao - indice, 1), "ate": f"{d.index[-1]:%d/%m/%Y}", "provento": com_provento}
+
+
 def _extremo(mes: pd.DataFrame, dias: pd.Index, preco: str, var: str, degraus: tuple, alta: bool) -> dict:
     """Menor (ou, na `alta`, maior) fechamento do mês entre os dias do primeiro degrau que existir; sem nenhum, o do mês inteiro."""
     for grau in degraus:

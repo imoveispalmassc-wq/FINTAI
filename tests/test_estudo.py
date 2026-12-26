@@ -196,3 +196,15 @@ def test_lucro_que_so_subiu_pelo_imposto_leva_a_marca():
     tri = lambda *fins: {"trimestres": [{"fim": f} for f in fins]}        # noqa: E731
     assert avisos_lucro("PANW", tri("31/07/2026", "31/10/2026"))[0]["variacaoAntesImposto"] == -94
     assert "variacaoAntesImposto" not in avisos_lucro("PANW", tri("31/10/2026", "31/01/2027"))[0]
+
+
+def test_forca_12_meses_so_informa():
+    """Coluna "12 meses" (25/12/2026): não muda etapa nem ordem; sem dado, vazia."""
+    f = {"acao": -20.5, "indice": 3.6, "dif": -24.1, "ate": "23/12/2026", "provento": True}
+    com, sem = avaliar(_p(forca12m=f, indiceGrafico="Ibovespa")), avaliar(_p())
+    assert com["passa"] == sem["passa"] == 3 and com["criterios"][:2] == sem["criterios"][:2]
+    linhas = linhas_da_tabela([("A", com), ("B", sem)])
+    assert linhas[0]["12 meses"] == -24.1 and linhas[1]["12 meses"] is None
+    (_, texto), (_, outro) = motivos([("A", com), ("B", sem)])
+    assert "12 meses (só informa): 24,1 pontos abaixo do Ibovespa (ação -20,5%, Ibovespa +3,6%), até 23/12/2026, com proventos" in texto
+    assert "só informa" not in outro

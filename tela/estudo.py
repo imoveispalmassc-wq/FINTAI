@@ -166,6 +166,17 @@ def falta(p: dict, modulo: str, passa: bool | None) -> str:
     return "P/L guidance"
 
 
+def forca(p: dict) -> dict | None:
+    """Ação contra o índice em 12 meses (`tela.quedas_indice.forca_12_meses`), com o texto do motivo. Só informa, não conta como etapa."""
+    x = p.get("forca12m")
+    if not x or x.get("dif") is None:
+        return None
+    lado = "igual ao" if not x["dif"] else f"{_f(abs(x['dif']), 1)} {'ponto' if abs(x['dif']) < 2 else 'pontos'} {'acima' if x['dif'] > 0 else 'abaixo'} do"
+    nome = p.get("indiceGrafico") or "índice"
+    return {**x, "texto": f"{lado} {nome} (ação {_f(x['acao'], 1, True)}%, {nome} {_f(x['indice'], 1, True)}%), até {x['ate']}, "
+                          + ("com proventos" if x["provento"] else "só preço")}
+
+
 def avaliar(p: dict) -> dict:
     """{"passa": etapas passadas em sequência, "falta": o que falta na etapa em que parou ou None, "criterios": [{"modulo", "avaliado", "passa", "motivo"}], "alerta": título do selo de
     fundamentos ou None}. Sem dado também para o funil."""
@@ -177,7 +188,8 @@ def avaliar(p: dict) -> dict:
             parou, resta = modulo, falta(p, modulo, passa)
     selo = p.get("seloFundamentos") or {}
     alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
-    return {"passa": sum(c["passa"] is True for c in criterios), "ganhoPontual": criterios[0]["passa"] is True and bool(so_com_ganho(p)), "falta": resta, "criterios": criterios, "alerta": alerta}
+    return {"passa": sum(c["passa"] is True for c in criterios), "ganhoPontual": criterios[0]["passa"] is True and bool(so_com_ganho(p)), "falta": resta, "criterios": criterios, "alerta": alerta,
+            "forca": forca(p)}
 
 
 def etapas(p: dict) -> dict:
@@ -205,7 +217,7 @@ def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
 
 def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
     """1 = passa, 0,5 = passa só com ganho pontual, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
-    return [{"Ticker": t, "Passa em": a["passa"], "Falta": a["falta"] or "nada", "_alerta": bool(a["alerta"]),
+    return [{"Ticker": t, "Passa em": a["passa"], "Falta": a["falta"] or "nada", "12 meses": (a.get("forca") or {}).get("dif"), "_alerta": bool(a["alerta"]),
              **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else 0.5 if a.get("ganhoPontual") and c["modulo"] == "Crescimento" else int(c["passa"])
                 for c in a["criterios"]}} for t, a in avaliados]
 
@@ -216,6 +228,8 @@ def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
     saida = []
     for ticker, a in avaliados:
         linhas = [f"- {marca[c['passa']] if c['avaliado'] else ':material/remove: Não avaliado'} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
+        if a.get("forca"):
+            linhas.append(f"- :material/info: 12 meses (só informa): {a['forca']['texto']}")
         titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
         saida.append((titulo, "\n".join(linhas).replace("$", "\\$")))
     return saida
