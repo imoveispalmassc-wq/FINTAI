@@ -115,6 +115,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .comp-indice .tres span { display: flex; align-items: center; gap: 5px; color: var(--suave); font-size: 11.5px; }
 .comp-indice .tres i { width: 8px; height: 8px; border-radius: 2px; }
 .comp-indice .tres b { display: block; margin-top: 2px; font-size: 15px; white-space: nowrap; }
+.comp-indice .tres small { display: block; margin-top: 3px; color: var(--suave); font-size: 11px; line-height: 1.35; }
 .comp-indice svg { display: block; max-width: 100%; }
 .comp-indice table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12px; }
 .comp-indice th { color: var(--suave); font-weight: 500; font-size: 11px; }
@@ -1384,6 +1385,7 @@ function montar(root, d) {
       const pts = v => `${sinal(v, cs).replace('%', '')} pontos`, fimA = acao[n - 1], fimI = idx[n - 1];
       const arr = v => Number(v.toFixed(cs)), difFim = arr(fimA) - arr(fimI);   // diferença dos números escritos, para a conta bater na tela
       const W = Math.max(260, el.clientWidth - 30), H = 200, esq = 24, dir = Math.max(62, 20 + 7 * Math.max(sinal(fimA, cs).length, sinal(fimI, cs).length)), topo = 10, pe = 20, vs = [0, ...acao, ...idx].filter(tem);
+      const ini = Math.max(0, s.t.findIndex(t => t >= s.t[n - 1] - 366 * 864e5)), medias = mediasNaEscala(s, fimA, fimI, vs, (n - 1 - ini) / n > 0.08);
       const mn = Math.min(...vs), mx = Math.max(...vs), X = i => esq + (W - dir - esq) * (n === 1 ? 0 : i / (n - 1)), Y = v => topo + (mx - v) / ((mx - mn) || 1) * (H - topo - pe);
       const linha = a => { let solto = true; return a.map((v, i) => { if (!tem(v)) { solto = true; return ''; } const c = solto ? 'M' : 'L'; solto = false; return `${c}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`; }).join(''); };
       // a linha termina no valor real; só o texto se afasta quando os dois finais ficam perto, com um traço ligando
@@ -1391,18 +1393,42 @@ function montar(root, d) {
       if (falta > 0) { const m = falta / 2 * (fimA >= fimI ? 1 : -1); ya -= m; yi += m; }
       const vaza = Math.max(0, Math.max(ya, yi) - (H - pe)) - Math.max(0, 6 - Math.min(ya, yi)); ya -= vaza; yi -= vaza;
       const fim = (v, y, c) => `<path d="M${X(n - 1)} ${Y(v)}L${W - dir + 9} ${y}" stroke="${c}" stroke-opacity=".6" fill="none"/><circle cx="${X(n - 1)}" cy="${Y(v)}" r="3" fill="${c}"/><text x="${W - dir + 12}" y="${y + 4}" fill="${c}" font-weight="700" font-size="11.5">${sinal(v, cs)}</text>`;
+      // média das mínimas: tracejada na cor de cada um, na altura real, só sobre os 12 meses dela; só o nome se afasta
+      const dentro = medias.filter(m => m.cabe), xm = X(ini);
+      dentro.sort((p, q) => q.pct - p.pct).forEach((m, k) => { m.y = Y(m.pct) - 5; if (m.y < 11 || k && m.y - dentro[k - 1].y < 13) m.y = Y(m.pct) + 12; });
+      const tracos = dentro.map(m => `<path d="M${xm} ${Y(m.pct)}H${W - dir}" stroke="${m.cor}" stroke-width="1.2" stroke-dasharray="5 4" fill="none"/>`).join('');
+      const nomesM = dentro.map(m => `<text x="${ini ? xm - 4 : xm + 3}" y="${ini ? Y(m.pct) + 3.5 : m.y}" text-anchor="${ini ? 'end' : 'start'}" fill="${m.cor}" font-size="10" stroke="var(--card)" stroke-width="3" paint-order="stroke">Média ${m.nome}</text>`).join('');
+      const media = l => { const m = medias.find(x => x.lado === l); return m ? `<small>Média ${m.valor}<br>${f(Math.abs(m.dist), 1)}% ${m.dist < 0 ? 'abaixo' : 'acima'}</small>` : ''; };
+      const fora = medias.filter(m => !m.cabe);
+      const notaM = !medias.length ? '' : `<p class="nota">${dentro.length ? 'Tracejado: a' : 'Média: a'} média das 12 mínimas, a mesma da aba Mín.${
+        fora.length ? ` ${fora.length > 1 ? 'As duas ficam' : `A de ${fora[0].nome} fica`} fora desta escala.` : ''}${s.acao ? ' Vale para o preço de hoje, sem dividendos.' : ''}</p>`;
       const eixo = [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
       cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, ${s.acao ? 'com dividendos nos dois' : 'só preço'}</p>
-        <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b></div>
-          <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b></div>
+        <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b>${media('acao')}</div>
+          <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b>${media('indice')}</div>
           <div><span>Diferença</span><b style="color:${cor(difFim)}">${pts(difFim)}</b></div></div>
         <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.ticker} ${sinal(fimA, cs)} e ${nome} ${sinal(fimI, cs)}">
           <path d="M${esq} ${Y(0)}H${W - dir}" stroke="#8c99b0" stroke-opacity=".6" stroke-dasharray="3 4"/>
           <path d="${linha(idx)}" fill="none" stroke="${COR_INDICE}" stroke-width="1.8" stroke-linejoin="round"/><path d="${linha(acao)}" fill="none" stroke="var(--azul)" stroke-width="1.8" stroke-linejoin="round"/>
           <text x="0" y="${Y(0) + 3.5}" fill="#8c99b0" font-size="10">0%</text>
-          ${fim(fimI, yi, COR_INDICE)}${fim(fimA, ya, 'var(--azul)')}
+          ${tracos}${nomesM}${fim(fimI, yi, COR_INDICE)}${fim(fimA, ya, 'var(--azul)')}
           ${eixo.map(([i, r], k) => `<text x="${X(i)}" y="${H - 4}" fill="#8c99b0" font-size="10" text-anchor="${k ? i === n - 1 ? 'end' : 'middle' : 'start'}">${r}</text>`).join('')}
-        </svg></div>`;
+        </svg>${notaM}</div>`;
+    }
+    // a média das 12 mínimas (aba "Mín.") na escala de cada período (pedido do usuário, 26/12/2026). Longe demais das linhas, elas virariam
+    // uma reta, e no Máx. os 12 meses são só um ponto (`visivel`): aí a média fica só escrita, nunca desenhada fora do lugar.
+    function mediasNaEscala(s, fimA, fimI, vs, visivel) {
+      const M = d.minimas; if (!M) return [];
+      const lista = [['acao', d.ticker, 'var(--azul)', fimA, s.c[s.c.length - 1], din], ['indice', d.indiceGrafico, COR_INDICE, fimI, s.indiceFim, f]]
+        .filter(([l, , , , agora]) => tem(agora) && M[l].media > 0)
+        .map(([lado, nome, c, fim, agora, fmt]) => ({ lado, nome, cor: c, valor: fmt(M[lado].media), dist: (agora / M[lado].media - 1) * 100,
+          pct: ((1 + fim / 100) * M[lado].media / agora - 1) * 100 }));
+      const alcance = Math.max(...vs) - Math.min(...vs);
+      lista.sort((p, q) => Math.abs(p.pct) - Math.abs(q.pct)).forEach(m => {
+        m.cabe = visivel && Math.max(...vs, m.pct) - Math.min(...vs, m.pct) <= 1.8 * alcance;
+        if (m.cabe) vs.push(m.pct);
+      });
+      return lista;
     }
     // bloco único das quedas e altas (pedido do usuário, 24/12/2026); os dois cartões escolhem o lado mostrado
     let lado = 'queda';
@@ -1448,7 +1474,8 @@ function montar(root, d) {
       return `<div class="card comp-indice"><h3>${d.ticker} x ${nome}: ${alta ? 'máximas nas altas' : 'mínimas nas quedas'}</h3>
         <p class="nota">Linha tracejada: a média das 12 ${alta ? 'máximas' : 'mínimas'} de cada um (0%). Pontos ${alta ? 'verdes: a máxima' : 'vermelhos: a mínima'} de cada mês entre os dias de ${alta ? 'alta' : 'queda'} forte, por isso o ${alta ? 'topo' : 'fundo'} do mês pode ficar sem ponto.</p>
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}, média</span><b>${din(M.acao.media)}</b></div>
-          <div><span><i style="background:${COR_INDICE}"></i>${nome}, média</span><b>${f(M.indice.media)}</b></div></div>
+          <div><span><i style="background:${COR_INDICE}"></i>${nome}, média</span><b>${f(M.indice.media)}</b></div>
+          <div><span>Diferença</span><b>${sinal(Number((M.acao.dist - M.indice.dist).toFixed(1)), 1).replace('%', '')} pontos</b></div></div>
         <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.ticker} ${sinal(M.acao.dist, 1)} e ${nome} ${sinal(M.indice.dist, 1)} em relação à média">
           <path d="M2 ${Y(0)}H${W - dir}" stroke="#e3e7ee" stroke-opacity=".75" stroke-dasharray="4 4"/><text x="4" y="${Y(0) - 5}" fill="#e3e7ee" font-size="10">Média</text>
           ${lados2.map(([l, c]) => `<path d="${M.serie[l].map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`).join('')}

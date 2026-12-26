@@ -122,6 +122,7 @@ def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: 
 
     Só preço nos dois lados. Cada ponto usa o último fechamento do índice até aquele instante, com limite de
     idade: sem índice recente o ponto fica None. Sem o ponto de partida, o período inteiro fica sem a linha.
+    `indiceFim`: o último nível do índice, em pontos, para pôr a média das mínimas na mesma escala.
     `dia_fechado(data)`: pregão encerrado usa o fechamento oficial do índice, nunca o último preço de 5 minutos.
     `proventos` (Ibovespa, 26/12/2026): o índice é de retorno total, então o ticker também ganha `acao`, a variação % com
     dividendos reinvestidos. S&P 500 e Nasdaq são índices de preço: ficam só preço nos dois lados."""
@@ -151,7 +152,7 @@ def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: 
         p = v.iloc[0] if partida is None else partida()
         if p is None or pd.isna(p) or p <= 0:
             return s
-        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v], **com_proventos(chave, s)}
+        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v], "indiceFim": _n(v.iloc[-1], 4), **com_proventos(chave, s)}
 
     def com_proventos(chave, s):
         if fator is None:
