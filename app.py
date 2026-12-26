@@ -1146,7 +1146,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
-LARGURA_ESTUDO = {"Ticker": 62, "Passa em": 68, "Falta": 146, "12 meses": 66, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
+LARGURA_ESTUDO = {"Ticker": 58, "Passa em": 67, "Falta cair": 162, "12 meses": 83, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1254,9 +1254,9 @@ def _tabela_estudo(linhas: list[dict]):
     df = df.rename_axis(None)
     marcas, cores = {1: "✓", 0.5: "✓*", 0: "✕", -1: "?", -2: "–"}, {1: "color: #34d399; font-weight: 700", 0.5: "color: #fbbf24; font-weight: 700", **dict.fromkeys((0, -1, -2), "color: #8c99b0")}
     modulos = list(tela.estudo.MODULOS)
-    tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"]).format("{} de 3", subset=["Passa em"])
-              .format(marcas.get, subset=modulos).map(cores.get, subset=modulos)
-              .format(lambda v: tela.estudo._f(v, 1, True) if pd.notna(v) else "–", subset=["12 meses"])
+    tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
+              .format("{} de 3", subset=["Passa em"]).format(marcas.get, subset=modulos).map(cores.get, subset=modulos)
+              .format(lambda v: f"{tela.estudo._f(v, 1, True)} pts" if pd.notna(v) else "–", subset=["12 meses"])
               .map(lambda v: "color: #8c99b0" if pd.isna(v) or v == 0 else f"color: {'#34d399' if v > 0 else '#f87171'}", subset=["12 meses"]))
     for ticker in df["Ticker"][alerta.values]:
         tabela = tabela.format("{} de 3 ⚠", subset=pd.IndexSlice[[ticker], ["Passa em"]])
@@ -1276,18 +1276,20 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
     colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
-    colunas["Falta"] = st.column_config.Column(help="O que falta na etapa em que a ação parou: a queda até o limite ou o número que não atendeu.",
-                                               alignment="center", width=LARGURA_ESTUDO["Falta"])
-    colunas["12 meses"] = st.column_config.Column(help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação em 12 meses. Só informa: não conta nas etapas.",
+    colunas["Falta cair"] = st.column_config.Column(help="Quanto o preço da ação, ou o índice, precisa cair para ela cumprir a etapa em que parou.",
+                                                    alignment="center", width=LARGURA_ESTUDO["Falta cair"])
+    colunas["12 meses"] = st.column_config.Column("12m x índice", help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação em 12 meses. Só informa: não conta nas etapas.",
                                                   alignment="center", width=LARGURA_ESTUDO["12 meses"])
-    for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a coluna Falta caber no celular
+    for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a tabela caber no celular
         colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
-    st.caption("✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado · **Falta:** cair = queda que falta até o limite; caiu = o que reprovou, em um ano"
-               " · **12 meses:** pontos acima ou abaixo do índice (Ibovespa, Nasdaq ou S&P 500); só informa"
-               + (" · **✓*** passa só com ganho pontual no lucro, veja no motivo" if any(a["ganhoPontual"] for _, a in estudos) else "")
-               + (" · ⚠ alerta de fundamentos, veja no motivo" if any(a["alerta"] for _, a in estudos) else ""))
+    st.caption("**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
+               "– = parou no Crescimento, não depende de queda.  \n"
+               "**12m x índice:** quanto ela rendeu a mais ou a menos que o índice em 12 meses. Só informa."
+               + ("  \n⚠ alerta de fundamentos, veja no motivo." if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
+        st.markdown("Nas colunas 1º, 2º e 3º: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
+                    + (" · ✓\\* passa só com ganho pontual no lucro, veja no motivo" if any(a["ganhoPontual"] for _, a in estudos) else ""))
         st.markdown("1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
                     "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.")
