@@ -131,3 +131,17 @@ def test_sem_ajustado_continua_so_preco_e_a_tela_diz_qual_e():
     assert "acao" not in indice_nas_series(series_do_grafico(acao, {}), acao, _df([1000.0] * 300), {}, proventos=True)["1a"]
     js = js_da_tela("detalhe")
     assert "s.acao ? 'com dividendos nos dois' : 'só preço'" in js and "const acao = s.acao || " in js
+
+
+def test_nivel_final_do_indice_vai_junto_para_a_media_das_minimas():
+    acao = _df([100.0] * 300)
+    s = indice_nas_series(series_do_grafico(acao, {}), acao, _df([1000.0] * 299 + [1100.0]), {})["1a"]
+    assert s["indiceFim"] == 1100 and s["indice"][-1] == 10
+
+
+def test_media_das_minimas_em_todas_as_abas_e_diferenca_nas_abas_de_extremos():
+    from tela.montagem_js import js_da_tela
+    js = js_da_tela("detalhe")
+    assert "mediasNaEscala(s, fimA, fimI, vs," in js and "fora desta escala" in js
+    extremos = js.split("function extremosGrafico")[1].split("function quedaDoTopo")[0]
+    assert "Diferença" in extremos and "cor(" not in extremos

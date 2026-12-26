@@ -278,6 +278,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    reinvestidos em todos os períodos (`s.acao`, pelo Adj Close, igual ao "Ret. 5a %"); S&P 500 e Nasdaq são só preço, e a ação também;
    a aba 10D e a tabela por dia saíram em 24/12/2026 (pedido do usuário): o Quantitativo abre na "Mín." e, sem os 12 meses, no 1M.
    A diferença sai dos números escritos na tela.
+   Média das mínimas em todas as abas (26/12/2026, pedido do usuário, `mediasNaEscala`): a do item 8, escrita sob a ação e o índice com a
+   distância de hoje, e tracejada na altura real, só sobre os últimos 12 meses. Longe demais da escala (Hoje, 1S) ou no Máx.: só escrita, com
+   aviso. Na "Mín." e na "Alta" há a diferença em pontos entre as duas distâncias, sem cor: não é ganho nem perda contra o índice.
    O último ponto de Hoje/1S/1M é o preço do card; pregão encerrado usa o fechamento OFICIAL do índice, nunca o último de 5 min
    (sem o leilão: Ibovespa de 23/12/2026 saía 166.430 em vez de 166.987).
 
