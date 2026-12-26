@@ -439,7 +439,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   laranja quando só o último trimestre foi de prejuízo. Sem dado nunca vira prejuízo nem lucro.
 - Estudo, etapa Crescimento, banco sem receita oficial (`semReceita`): lucro do trimestre maior que um ano antes e nenhum fundamento em
   alerta. Inadimplência de qualquer banco (26/12/2026): em alta (mesma regra do alerta), só avisa no motivo e marca ✓* na tabela, nunca
-  tira da etapa; sem 4 trimestres oficiais, o motivo diz isso. ✓* também marca quem só passa com ganho pontual.
+  tira da etapa; sem 4 trimestres oficiais, o motivo diz isso. Banco dos EUA:
+  nunca gravar "nonaccrual" nem atraso só do cartão como inadimplência de 90 dias (contas diferentes); o motivo diz que não é comparável. ✓* também marca quem só passa com ganho pontual.
 
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.

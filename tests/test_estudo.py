@@ -247,3 +247,6 @@ def test_inadimplencia_do_banco_so_avisa():
     assert "inadimplência em alta, 4,60% no 3T26, contra 4,10% no 4T25" in texto[0]
     assert "Inadimplência estável, 2,00% no 3T26" in texto[1] and "Sem inadimplência oficial" in texto[2]
     assert "nadimplência" not in avaliar(_p())["criterios"][0]["motivo"]                      # quem não é banco
+    assert "nadimplência" not in avaliar(_p(semReceita=True))["criterios"][0]["motivo"]       # corretora também não
+    eua = avaliar({**banco((), False), "sedeEua": True})["criterios"][0]["motivo"]            # JPM, WFC
+    assert "Sem inadimplência comparável à dos bancos brasileiros" in eua
