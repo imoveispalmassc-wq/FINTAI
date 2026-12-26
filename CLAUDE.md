@@ -68,7 +68,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/busca_nome.py` + `utils/codigos_antigos.json` | Busca pelo nome; código que mudou (TRPL4 → ISAE4) oferece os atuais da MESMA empresa (mesmo CNPJ no FCA da CVM), nunca troca sozinho. Empresa comprada por outra fica fora |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
-| `utils/trimestre_bancos.py` + `trimestre_bancos_visto.json` | Robô (dias úteis) que acrescenta o trimestre novo aos bancos já cadastrados, em PR rascunho |
+| `utils/trimestre_bancos.py` + `trimestre_bancos_visto.json` | Robô (dias úteis) que acrescenta o trimestre novo aos bancos já cadastrados e à aba "Banco", em PR |
 | `utils/fetch_banco_usd.py` | Mesmo robô, mas pra banco/fintech que reporta em moeda estrangeira (BDR cotado em R$) - grava só em `dados_usd.json`/`banco_usd.json` |
 | `tools/gerar_demo.py` → `docs/index.html` | Página de exemplo estática (GitHub Pages) |
 | `.github/workflows/` | Robôs (guidance, TTM, fila de tickers, biblioteca, divergência, resumo semanal) |
@@ -487,10 +487,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   BBAS3/BBDC4/ITUB4 (`banco.json`, `biblioteca.json`, `contabil_br.json`, `contabil_br_config.json`,
   `dados_fixos.json`), abre PR (branch `banco/<ticker>-auto-<data>`) e fecha a Issue avisando o
   link do PR — merge só pelas condições A/B da seção 6.3. Ticker que já tem banco.json cadastrado não é reprocessado.
-  O trimestre seguinte dele vem de `utils/trimestre_bancos.py` (26/12/2026, só bancos com 4+ trimestres de inadimplência gravados):
-  checagem grátis no índice da CVM; relatório novo = 2 leituras pagas; só grava com trecho literal na página E o valor que o app já
+  O trimestre seguinte dele vem de `utils/trimestre_bancos.py` (26/12/2026, bancos com 4+ trimestres de inadimplência ou aba "Banco" com fonte da CVM):
+  checagem grátis no índice da CVM; relatório novo = 2 leitores diferentes (outro modelo e outra instrução); só grava com trecho literal na página E o valor que o app já
   tem do trimestre anterior (ou de um ano antes) repetido na mesma linha do relatório, para nunca trocar de medida. Não confirmou:
-  vai para o relatório do PR, nunca é estimado. Trimestre já gravado não muda. Não toca em `banco.json`.
+  vai para o relatório do PR, nunca é estimado. Trimestre já gravado não muda. Em `banco.json` o valor novo confirmado troca o antigo.
+  O PR dele não é rascunho (pedido do usuário, 26/12/2026): só traz o que os 2 leitores confirmaram, então pode ser mergeado pela
+  condição B da seção 6.3 (checks do PR + 5 travas). Os testes de PR de robô só rodam depois que o usuário os libera no GitHub.
   Revisão cruzada: 2 chamadas independentes da API do Claude por documento; só grava um campo se
   as duas concordarem E o trecho citado existir literalmente no documento (mesma trava de
   `ler_com_claude`/`_confere`). Discordância ou campo sem confirmação: fica fora do PR, nunca
@@ -504,7 +506,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   sem campo de moeda). Antes de abrir o PR, roda as 5 travas de `utils/revisao_pr.py` (chamada
   direta da função `revisar()`, comparando `origin/main` com o arquivo recém-gravado) e inclui o
   veredito no corpo do PR - trava falhou não impede o PR de abrir (sempre DRAFT de qualquer forma),
-  só destaca pra revisão humana. Todo PR automático de banco (CVM ou US$) abre SEMPRE em DRAFT
+  só destaca pra revisão humana. Todo PR automático de banco novo (CVM ou US$) abre SEMPRE em DRAFT
   (`-F draft=true`) - nunca auto-aprovado; só é mergeado pelas condições A/B da seção 6.3.
 
 ---

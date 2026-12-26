@@ -126,8 +126,7 @@ def trazer(ramo: str, arquivos: list[str]) -> bool:
     return True
 
 
-def abrir(ramo: str, titulo: str, arquivos: list[str], extra: str = "", hoje: dt.date | None = None, *,
-          rascunho: bool = False) -> str:
+def abrir(ramo: str, titulo: str, arquivos: list[str], extra: str = "", hoje: dt.date | None = None) -> str:
     """Devolve "sem mudança", "igual" (o PR aberto já tem tudo), "aberto" ou "atualizado"."""
     _tentar("git", "fetch", "origin", "main")
     antes = {a: _ler("origin/main", a) for a in arquivos}
@@ -166,7 +165,7 @@ def abrir(ramo: str, titulo: str, arquivos: list[str], extra: str = "", hoje: dt
             _rodar("git", "worktree", "remove", "--force", str(wt))
         if pr is None:
             print(_rodar("gh", "pr", "create", "--base", "main", "--head", ramo, "--title", titulo,
-                         "--body-file", str(corpo), *(["--draft"] if rascunho else [])).strip())
+                         "--body-file", str(corpo)).strip())
             return "aberto"
         _rodar("gh", "pr", "edit", str(pr), "--title", titulo, "--body-file", str(corpo))
         print(f"PR {pr} atualizado.")
@@ -244,13 +243,12 @@ def main(argv: list[str] | None = None) -> int:
         if nome == "abrir":
             s.add_argument("--titulo", required=True)
             s.add_argument("--extra", default=None, help="arquivo com texto a mais para o corpo do PR (opcional)")
-            s.add_argument("--rascunho", action="store_true", help="PR novo nasce em rascunho")
     a = p.parse_args(argv)
     if a.cmd == "trazer":
         trazer(a.ramo, a.arquivos)
     else:
         extra = Path(a.extra).read_text(encoding="utf-8") if a.extra and Path(a.extra).exists() else ""
-        abrir(a.ramo, a.titulo, a.arquivos, extra, rascunho=a.rascunho)
+        abrir(a.ramo, a.titulo, a.arquivos, extra)
     return 0
 
 

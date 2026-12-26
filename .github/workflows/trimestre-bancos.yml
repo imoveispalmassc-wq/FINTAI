@@ -1,7 +1,7 @@
 name: Trimestre novo dos bancos (CVM)
 
-# Pedido do usuário em 26/12/2026: inadimplência, lucro, ROE e dividendo dos bancos já cadastrados. Regras: utils/trimestre_bancos.py.
-# Sem relatório novo na CVM, não gasta nada. NUNCA grava na main: abre ou atualiza um PR em rascunho.
+# Pedido do usuário em 26/12/2026: inadimplência, lucro, ROE e dividendo dos bancos já cadastrados + aba "Banco". Regras: utils/trimestre_bancos.py.
+# Sem relatório novo na CVM, não gasta nada. NUNCA grava na main: abre ou atualiza um PR só com o que os 2 leitores confirmaram.
 on:
   schedule:
     - cron: "52 8 * * 1-5"   # 05:52 em Brasília, dias úteis
@@ -42,7 +42,7 @@ jobs:
       - name: Trazer o que espera aprovação
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python -m utils.pr_robo trazer --ramo bancos/trimestre utils/biblioteca.json utils/trimestre_bancos_visto.json
+        run: python -m utils.pr_robo trazer --ramo bancos/trimestre utils/biblioteca.json utils/banco.json utils/trimestre_bancos_visto.json
 
       - name: Procurar e ler o trimestre novo
         timeout-minutes: 45
@@ -58,5 +58,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python -m utils.pr_robo abrir --ramo bancos/trimestre --titulo "Trimestre novo dos bancos" --rascunho \
-            --extra /tmp/bancos.md utils/biblioteca.json utils/trimestre_bancos_visto.json
+          python -m utils.pr_robo abrir --ramo bancos/trimestre --titulo "Trimestre novo dos bancos" \
+            --extra /tmp/bancos.md utils/biblioteca.json utils/banco.json utils/trimestre_bancos_visto.json
