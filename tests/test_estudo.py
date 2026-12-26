@@ -145,12 +145,12 @@ def test_marca_quem_so_passa_com_ganho_pontual():
     """PSSA3, 24/12/2026: lucro oficial +0,8%, mas 14% menor sem os ganhos pontuais. Continua passando, só que marcada."""
     com = {"avisosLucro": [{"texto": "x"}, {"variacaoSemGanho": -14}]}
     a = avaliar(_p(**com))
-    assert a["passa"] == 3 and a["ganhoPontual"] and "14% menor" in a["criterios"][0]["motivo"]
+    assert a["passa"] == 3 and a["ressalva"] and "14% menor" in a["criterios"][0]["motivo"]
     assert linhas_da_tabela([("AAAA3.SA", a)])[0]["Crescimento"] == 0.5
-    assert not avaliar(_p())["ganhoPontual"] and linhas_da_tabela([("A", avaliar(_p()))])[0]["Crescimento"] == 1
-    assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ganhoPontual"]
+    assert not avaliar(_p())["ressalva"] and linhas_da_tabela([("A", avaliar(_p()))])[0]["Crescimento"] == 1
+    assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ressalva"]
     ja_nao_passa = avaliar(_p(lpa=-1.0, **com))
-    assert not ja_nao_passa["ganhoPontual"] and "pontuais" not in ja_nao_passa["criterios"][0]["motivo"]
+    assert not ja_nao_passa["ressalva"] and "pontuais" not in ja_nao_passa["criterios"][0]["motivo"]
 
 
 def test_saiu_de_prejuizo_para_lucro_conta_como_alta():
@@ -180,7 +180,7 @@ def test_quando_marca_que_saiu_de_prejuizo():
 def test_lucro_que_so_existe_pelo_ganho_pontual_leva_a_marca():
     """IONQ (24/12/2026): a operação teve prejuízo e o lucro veio do valor dos bônus de subscrição. Passa, só que marcada."""
     a = avaliar(_p(avisosLucro=[{"texto": "x"}, {"operacaoPrejuizo": True}]))
-    assert a["ganhoPontual"] and "a operação da empresa teve prejuízo no trimestre" in a["criterios"][0]["motivo"]
+    assert a["ressalva"] and "a operação da empresa teve prejuízo no trimestre" in a["criterios"][0]["motivo"]
     from tela.dados import avisos_lucro
     tri = lambda *fins: {"trimestres": [{"fim": f} for f in fins]}        # noqa: E731
     assert avisos_lucro("IONQ", tri("30/06/2026", "30/09/2026"))[0]["operacaoPrejuizo"]
@@ -190,8 +190,8 @@ def test_lucro_que_so_existe_pelo_ganho_pontual_leva_a_marca():
 def test_lucro_que_so_subiu_pelo_imposto_leva_a_marca():
     """PANW (24/12/2026): antes do imposto o lucro caiu 94%; o benefício de imposto fez o lucro oficial subir."""
     a = avaliar(_p(avisosLucro=[{"variacaoAntesImposto": -94}]))
-    assert a["ganhoPontual"] and "antes do imposto, o lucro do trimestre caiu 94%" in a["criterios"][0]["motivo"]
-    assert not avaliar(_p(avisosLucro=[{"variacaoAntesImposto": 10}]))["ganhoPontual"]
+    assert a["ressalva"] and "antes do imposto, o lucro do trimestre caiu 94%" in a["criterios"][0]["motivo"]
+    assert not avaliar(_p(avisosLucro=[{"variacaoAntesImposto": 10}]))["ressalva"]
     from tela.dados import avisos_lucro
     tri = lambda *fins: {"trimestres": [{"fim": f} for f in fins]}        # noqa: E731
     assert avisos_lucro("PANW", tri("31/07/2026", "31/10/2026"))[0]["variacaoAntesImposto"] == -94
@@ -232,3 +232,18 @@ def test_nota_do_dividendo_so_na_etapa_3():
     assert e["lynch"]["nota"] is None and e["graham"]["nota"] is None and etapas(_p())["simons"]["nota"] is None
     assert etapas(_p(minimas={**m, "comDividendos": {"dist": 0.0}}))["simons"]["nota"] == "Com os dividendos, a ação está na média."
     assert "E.nota" in js_da_tela("detalhe")
+
+
+def test_inadimplencia_do_banco_so_avisa():
+    """26/12/2026, pedido do usuário: em alta não tira da etapa, só marca (BBDC4: 4,1% -> 4,6%)."""
+    def banco(valores, alerta):
+        pontos = [{"label": t, "valor": v} for t, v in zip(("4T25", "1T26", "2T26", "3T26"), valores)]
+        return _p(alertaBancario={"inadimplencia": {"pontos": pontos or None, "comparavel": bool(pontos), "emAlerta": alerta}})
+    sobe, estavel, sem = (avaliar(banco(*x)) for x in (((4.1, 4.2, 4.3, 4.6), True), ((1.9, 1.9, 1.9, 2.0), False), ((), False)))
+    assert [a["passa"] for a in (sobe, estavel, sem)] == [avaliar(_p())["passa"]] * 3
+    assert [a["ressalva"] for a in (sobe, estavel, sem)] == [True, False, False]
+    assert linhas_da_tabela([("A", sobe)])[0]["Crescimento"] == 0.5 and linhas_da_tabela([("A", sem)])[0]["Crescimento"] == 1
+    texto = [a["criterios"][0]["motivo"] for a in (sobe, estavel, sem)]
+    assert "inadimplência em alta, 4,60% no 3T26, contra 4,10% no 4T25" in texto[0]
+    assert "Inadimplência estável, 2,00% no 3T26" in texto[1] and "Sem inadimplência oficial" in texto[2]
+    assert "nadimplência" not in avaliar(_p())["criterios"][0]["motivo"]                      # quem não é banco

@@ -438,7 +438,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Prejuízo (24/12/2026, pedido do usuário): faixa vermelha no topo, nas 3 abas e para qualquer empresa, com LPA negativo em 12 meses;
   laranja quando só o último trimestre foi de prejuízo. Sem dado nunca vira prejuízo nem lucro.
 - Estudo, etapa Crescimento, banco sem receita oficial (`semReceita`): lucro do trimestre maior que um ano antes e nenhum fundamento em
-  alerta. A inadimplência é citada, mas não entra na conta.
+  alerta. Inadimplência de qualquer banco (26/12/2026): em alta (mesma regra do alerta), só avisa no motivo e marca ✓* na tabela, nunca
+  tira da etapa; sem 4 trimestres oficiais, o motivo diz isso. ✓* também marca quem só passa com ganho pontual.
 
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.
