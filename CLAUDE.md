@@ -271,7 +271,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    do gráfico de preço (que só volta sem índice).
    Limpeza (23/12/2026, pedido do usuário): MM200 e classificação só no texto do topo; "Tendência", "Mínima e máxima"
    e a régua fixa não aparecem no Quantitativo.
-   B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos (só preço);
+   B3 → Ibovespa; Nasdaq → Nasdaq; NYSE/AMEX → S&P 500; outra bolsa ou sem dado: o bloco some. Mostra as duas variações % desde o MESMO começo do período e a diferença em pontos.
+   Dividendos (26/12/2026, pedido do usuário): o Ibovespa é índice de retorno total (B3), então contra ele a ação entra com dividendos
+   reinvestidos em todos os períodos (`s.acao`, pelo Adj Close, igual ao "Ret. 5a %"); S&P 500 e Nasdaq são só preço, e a ação também;
    a aba 10D e a tabela por dia saíram em 24/12/2026 (pedido do usuário): o Quantitativo abre na "Mín." e, sem os 12 meses, no 1M.
    A diferença sai dos números escritos na tela.
    O último ponto de Hoje/1S/1M é o preço do card; pregão encerrado usa o fechamento OFICIAL do índice, nunca o último de 5 min

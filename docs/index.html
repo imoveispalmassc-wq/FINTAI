@@ -1378,7 +1378,9 @@ function montar(root, d) {
       ['gbox', 'gvela', 'gvar', 'glegenda'].forEach(id => { $(id).hidden = mostra; });
       if (!mostra) { cx.innerHTML = ''; return; }
       if (abaExtra) { cx.innerHTML = extremosGrafico(abaExtra === 'alta'); return; }
-      const cs = Math.max(...s.c.map(v => Math.abs(v / base(s) - 1))) > 10 ? 0 : s.casas ?? 2, nome = d.indiceGrafico, acao = s.c.map(v => (v / base(s) - 1) * 100);
+      // contra o Ibovespa (índice de retorno total) a ação vem com dividendos reinvestidos, `s.acao` (26/12/2026)
+      const acao = s.acao || s.c.map(v => (v / base(s) - 1) * 100);
+      const cs = Math.max(...acao.map(Math.abs)) > 1000 ? 0 : s.casas ?? 2, nome = d.indiceGrafico;
       const pts = v => `${sinal(v, cs).replace('%', '')} pontos`, fimA = acao[n - 1], fimI = idx[n - 1];
       const arr = v => Number(v.toFixed(cs)), difFim = arr(fimA) - arr(fimI);   // diferença dos números escritos, para a conta bater na tela
       const W = Math.max(260, el.clientWidth - 30), H = 200, esq = 24, dir = Math.max(62, 20 + 7 * Math.max(sinal(fimA, cs).length, sinal(fimI, cs).length)), topo = 10, pe = 20, vs = [0, ...acao, ...idx].filter(tem);
@@ -1390,7 +1392,7 @@ function montar(root, d) {
       const vaza = Math.max(0, Math.max(ya, yi) - (H - pe)) - Math.max(0, 6 - Math.min(ya, yi)); ya -= vaza; yi -= vaza;
       const fim = (v, y, c) => `<path d="M${X(n - 1)} ${Y(v)}L${W - dir + 9} ${y}" stroke="${c}" stroke-opacity=".6" fill="none"/><circle cx="${X(n - 1)}" cy="${Y(v)}" r="3" fill="${c}"/><text x="${W - dir + 12}" y="${y + 4}" fill="${c}" font-weight="700" font-size="11.5">${sinal(v, cs)}</text>`;
       const eixo = [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
-      cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, só preço</p>
+      cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, ${s.acao ? 'com dividendos nos dois' : 'só preço'}</p>
         <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b></div>
           <div><span>Diferença</span><b style="color:${cor(difFim)}">${pts(difFim)}</b></div></div>

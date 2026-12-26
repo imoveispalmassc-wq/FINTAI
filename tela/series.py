@@ -105,12 +105,27 @@ def _fechamentos(df) -> pd.Series:
     return _sem_fuso(df)["Close"].dropna()
 
 
-def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: dict, dia_fechado=None) -> dict:
+def _fator_proventos(hist: pd.DataFrame) -> pd.Series | None:
+    """Por dia, quanto do fechamento sobra no ajustado (Adj Close ÷ Close): o mesmo ajuste do Retorno com dividendos."""
+    if "Adj Close" not in hist:
+        return None
+    h = _sem_fuso(hist).dropna(subset=["Close", "Adj Close"])
+    fator = h["Adj Close"] / h["Close"]
+    fator.index = fator.index.normalize()
+    fator = fator[~fator.index.duplicated(keep="last")]
+    return fator if len(fator) and (fator > 0).all() else None
+
+
+def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: dict, dia_fechado=None,
+                      proventos: bool = False) -> dict:
     """Junta a cada período `indice`: variação % do índice desde o MESMO começo da variação do ticker.
 
     Só preço nos dois lados. Cada ponto usa o último fechamento do índice até aquele instante, com limite de
     idade: sem índice recente o ponto fica None. Sem o ponto de partida, o período inteiro fica sem a linha.
-    `dia_fechado(data)`: pregão encerrado usa o fechamento oficial do índice, nunca o último preço de 5 minutos."""
+    `dia_fechado(data)`: pregão encerrado usa o fechamento oficial do índice, nunca o último preço de 5 minutos.
+    `proventos` (Ibovespa, 26/12/2026): o índice é de retorno total, então o ticker também ganha `acao`, a variação % com
+    dividendos reinvestidos. S&P 500 e Nasdaq são índices de preço: ficam só preço nos dois lados."""
+    fator = _fator_proventos(hist) if proventos else None
     dia, intra = _fechamentos(ind_hist), {k: _fechamentos(v) for k, v in (ind_intraday or {}).items()}
     dia.index = dia.index.normalize()
     dia = dia[~dia.index.duplicated(keep="last")]
@@ -136,7 +151,26 @@ def indice_nas_series(series: dict, hist: pd.DataFrame, ind_hist, ind_intraday: 
         p = v.iloc[0] if partida is None else partida()
         if p is None or pd.isna(p) or p <= 0:
             return s
-        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v]}
+        return {**s, "indice": [_n((x / p - 1) * 100, 4) for x in v], **com_proventos(chave, s)}
+
+    def com_proventos(chave, s):
+        if fator is None:
+            return {}
+        t = pd.to_datetime(s["t"], unit="ms").normalize()
+        # o ponto mensal leva a data do dia 1, mas o fechamento é o do fim do mês
+        fs = fator.resample("MS").last().reindex(t) if chave == "max" else fator.reindex(t, method="ffill")
+        base, fb = s["base"], None
+        if base is None:
+            base, fb = s["c"][0], fs.iloc[0]
+        elif chave == "hoje":
+            antes = fator[fator.index < t[-1]]
+            fb = antes.iloc[-1] if len(antes) else None
+        else:
+            antes = fator[fator.index <= datas[-1] - pd.DateOffset(years=5)]
+            fb = antes.iloc[-1] if len(antes) else fator.iloc[0]
+        if not base or fb is None or pd.isna(fb) or fs.isna().any():
+            return {}
+        return {"acao": [_n((c * f / (base * fb) - 1) * 100, 4) for c, f in zip(s["c"], fs)]}
 
     def base_5a():
         antes = datas[datas <= datas[-1] - pd.DateOffset(years=5)]
