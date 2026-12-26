@@ -447,7 +447,6 @@ from tela.alerta_fundamentos import (  # noqa: E402,F401
     _roe_trimestral,
     _roe_texto,
     _eh_banco_ou_tem_inadimplencia,
-    ORDEM_TRIMESTRES_INADIMPLENCIA,
     _cor_escada,
     _inadimplencia_variacao,
     _inadimplencia_valor_atual,

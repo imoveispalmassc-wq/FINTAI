@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 
 from utils.banco import eh_banco
-from utils.biblioteca import buscar_na_biblioteca
+from utils.biblioteca import buscar_na_biblioteca, janela_4_trimestres, trimestre_mais_novo
 from utils.signals import TOLERANCIA, avaliar_fundamentos
 
 
@@ -115,10 +115,6 @@ def _eh_banco_ou_tem_inadimplencia(ticker_curto: str | None, info: dict | None, 
     return bool(reg) and all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina"))
 
 
-ORDEM_TRIMESTRES_INADIMPLENCIA = ("4T25", "1T26", "2T26", "3T26")  # mesma janela travada de
-# `utils/banco_biblioteca.py` (Lucro/ROE/Dividendo) - mais antigo -> mais novo.
-
-
 # Escada do alerta bancário (25/12/2026, pedido do usuário: "para bancos a inadimplência é o primeiro alerta de todos"; substitui a
 # regra de 05/12, em que ela aparecia mas não contava): quantos dos 4 itens (Inadimplência em alta, Lucro, ROE e Dividendo em queda)
 # estão em alerta no resultado FINAL (Selo + bancoAlerta fundidos - nunca só o que o Selo via sozinho, bug real do SANB11).
@@ -152,8 +148,8 @@ def _inadimplencia_valor_atual(ticker_curto: str | None, info: dict | None, *,
     "sem dado" em vez de esconder a linha inteira.
 
     Aceita os 2 formatos já salvos em `utils/biblioteca.json`: campo plano `valor.valor` (prioridade,
-    formato do BBAS3/BBDC4) OU, sem ele, o trimestre mais recente de `valor.serie` na janela travada
-    `ORDEM_TRIMESTRES_INADIMPLENCIA` (formato do ITUB4/SANB11) - nunca mistura trimestre com fonte de
+    formato do BBAS3/BBDC4) OU, sem ele ou com a série já em trimestre mais novo, o trimestre mais recente
+    de `valor.serie` (formato do ITUB4/SANB11) - nunca mistura trimestre com fonte de
     outro. Sem fonte+link+página completos (no registro, ou no ponto da série usado), cai na mesma
     sentinela de "sem dado"."""
     if not ticker_curto or not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, dados=dados):
@@ -163,28 +159,23 @@ def _inadimplencia_valor_atual(ticker_curto: str | None, info: dict | None, *,
     if not reg:
         return sem_dado
     v = reg.get("valor") or {}
+    serie = v.get("serie") or {}
+    janela = janela_4_trimestres(serie)
     valor = v.get("valor")
     if isinstance(valor, (int, float)) and not isinstance(valor, bool) \
+            and not (janela and trimestre_mais_novo(janela[-1], v.get("periodo"))) \
             and all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
         return {"valor": float(valor), "periodo": v.get("periodo") or None,
                 "fonte": str(reg["fonte"]), "link": str(reg["link"]), "pagina": str(reg["pagina"])}
-    serie = v.get("serie") or {}
-    for tri in reversed(ORDEM_TRIMESTRES_INADIMPLENCIA):
-        ponto = serie.get(tri)
-        if not isinstance(ponto, dict):
-            continue
-        valor_p = ponto.get("valor")
-        if not isinstance(valor_p, (int, float)) or isinstance(valor_p, bool):
-            continue
-        if not all(str(ponto.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
-            continue
-        return {"valor": float(valor_p), "periodo": tri, "fonte": str(ponto["fonte"]),
-               "link": str(ponto["link"]), "pagina": str(ponto["pagina"])}
-    return sem_dado
+    if not janela:
+        return sem_dado
+    ponto = serie[janela[-1]]
+    return {"valor": float(ponto["valor"]), "periodo": janela[-1], "fonte": str(ponto["fonte"]),
+            "link": str(ponto["link"]), "pagina": str(ponto["pagina"])}
 
 
 def _inadimplencia_pontos_serie(ticker_curto: str | None, *, dados: dict | None = None) -> list[dict]:
-    """4 pontos (janela travada `ORDEM_TRIMESTRES_INADIMPLENCIA`) de `banco_inadimplencia_90d.
+    """4 pontos (os 4 trimestres seguidos mais recentes, `janela_4_trimestres`) de `banco_inadimplencia_90d.
     valor.serie`, cada um com fonte própria completa - pros 4 gráficos de evolução (05/12/2026,
     pedido do usuário: Inadimplência também com barras, igual Lucro/ROE/Dividendo). Mesma regra de
     `utils/banco_biblioteca.py._serie_em_ordem` (um ponto sem fonte+link+página próprios nunca usa
@@ -195,18 +186,8 @@ def _inadimplencia_pontos_serie(ticker_curto: str | None, *, dados: dict | None 
         return []
     reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
     serie = ((reg or {}).get("valor") or {}).get("serie") or {}
-    pontos = []
-    for tri in ORDEM_TRIMESTRES_INADIMPLENCIA:
-        ponto = serie.get(tri)
-        if not isinstance(ponto, dict):
-            continue
-        valor = ponto.get("valor")
-        if not isinstance(valor, (int, float)) or isinstance(valor, bool):
-            continue
-        if not all(str(ponto.get(c) or "").strip() for c in ("fonte", "link", "pagina")):
-            continue
-        pontos.append({"tri": tri, "valor": float(valor), "fonte": str(ponto["fonte"]),
-                       "link": str(ponto["link"]), "pagina": str(ponto["pagina"])})
+    pontos = [{"tri": tri, "valor": float(serie[tri]["valor"]), "fonte": str(serie[tri]["fonte"]),
+               "link": str(serie[tri]["link"]), "pagina": str(serie[tri]["pagina"])} for tri in janela_4_trimestres(serie)]
     return pontos if len(pontos) == 4 else []
 
 
