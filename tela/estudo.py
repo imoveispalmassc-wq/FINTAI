@@ -69,10 +69,12 @@ def inadimplencia(p: dict) -> tuple[bool, str]:
     """(está em alta, texto) do banco; (False, "") para as outras empresas. "Em alta" é a mesma regra do alerta da tela
     (`tela.alerta_fundamentos`). Só avisa, nunca tira a ação da etapa (26/12/2026, pedido do usuário): poucos bancos têm a série oficial."""
     m = (p.get("alertaBancario") or {}).get("inadimplencia")
-    if not m and not p.get("semReceita"):
+    if not m:                                  # corretora e gestora também vêm sem receita, mas não são banco (HOOD, 26/12/2026)
         return False, ""
-    pontos = (m or {}).get("pontos") or []
-    if not (m or {}).get("comparavel") or not pontos:
+    pontos = m.get("pontos") or []
+    if not m.get("comparavel") or not pontos:
+        if p.get("sedeEua"):                   # JPM e WFC não publicam atraso de 90 dias sobre a carteira total (SEC, 26/12/2026)
+            return False, "Sem inadimplência comparável à dos bancos brasileiros"
         return False, "Sem inadimplência oficial de 4 trimestres para comparar"
     antes, hoje = pontos[0], pontos[-1]
     numeros = f"{_f(hoje['valor'])}% no {hoje['label']}, contra {_f(antes['valor'])}% no {antes['label']}"
