@@ -658,8 +658,8 @@ function montar(root, d) {
   // os 2 ao mesmo tempo - `topoAlertaHtml` escolhe 1 só): 1 card só, título/subtexto do Selo
   // (`A.titulo`/`A.subtexto`, mesmo texto de sempre - "Fundamentos em alerta"/"Preço baixo não
   // significa barato." no nível 2), 1 bullet por motivo (`resumoLinha` - já traz o valor real
-  // quando existe, "Inadimplência alta (4,74%)"/"ROE em queda (11,7%)"), cor ÚNICA da escada
-  // (`cards[0].cor` - mesma cor de `_NIVEIS_INADIMPLENCIA`, igual o bloco detalhado de baixo,
+  // quando existe, "Inadimplência em alta (4,60%)"/"ROE em queda (11,7%)"), cor ÚNICA da escada
+  // (`cards[0].cor` - mesma cor de `_cor_escada`, igual o bloco detalhado de baixo,
   // nunca o nível do Selo - evita a mesma inconsistência já corrigida nos cards de baixo).
   // Reusa as classes .selo-fund-1/2/3 do badge geral (mesmas cores). Ícone sempre ⚠ (pedido do
   // usuário - não troca pra ⛔ no nível vermelho, diferente do badge geral). Regra travada
