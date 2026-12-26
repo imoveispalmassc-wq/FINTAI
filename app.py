@@ -400,7 +400,7 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     def fechado(dia):
         return utils.fechamentos.dia_fechado(dia, fuso, agora)
     try:
-        series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday, fechado)
+        series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday, fechado, simbolo == "^BVSP")
     except Exception:
         return dados
     blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado) or {}

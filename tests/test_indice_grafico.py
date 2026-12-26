@@ -86,3 +86,48 @@ def test_pregao_encerrado_usa_o_fechamento_oficial_dos_dois():
     assert s["hoje"]["indice"][-1] == 5.0 and s["1a"]["indice"][-1] == 5.0
     aberto = indice_nas_series(ser, acao, ind, cinco([1010, 1020, 1030]), lambda dia: False)
     assert aberto["1a"]["indice"][-1] == 3.0            # pregão aberto: o de 5 min é o mais novo
+
+
+def _com_provento(n, dia, valor, preco=100.0):
+    """Preço parado; no dia ex cai o valor do provento. Ajustado do Yahoo: tudo antes do dia ex é multiplicado."""
+    d = _df([preco] * dia + [preco - valor] * (n - dia), tz="America/Sao_Paulo")
+    d["Adj Close"] = d["Close"]
+    d.iloc[:dia, d.columns.get_loc("Adj Close")] *= (preco - valor) / preco
+    return d
+
+
+def test_contra_o_ibovespa_a_acao_entra_com_dividendos():
+    """Pedido do usuário (26/12/2026, PETR4 5A): o Ibovespa inclui dividendos; a ação só preço parecia perder dele."""
+    acao, ind = _com_provento(1600, 1500, 10), _df([1000.0] * 1600, tz="America/Sao_Paulo")
+    ser = series_do_grafico(acao, {})
+    s = indice_nas_series(ser, acao, ind, {}, proventos=True)
+    for k in ("1a", "5a", "max"):
+        assert ser[k]["c"][-1] / (ser[k]["base"] or ser[k]["c"][0]) == pytest.approx(0.9)
+        assert s[k]["acao"][-1] == pytest.approx(0, abs=1e-6) and len(s[k]["acao"]) == len(s[k]["c"])
+        assert s[k]["c"] == ser[k]["c"]                     # o preço gravado não muda
+    assert all("acao" not in v for v in indice_nas_series(ser, acao, ind, {}).values() if v)      # S&P 500 e Nasdaq: só preço
+
+
+def test_cinco_anos_com_dividendos_e_igual_ao_retorno_do_app():
+    from calculos import retorno_periodo
+    acao = _com_provento(1600, 900, 7)
+    acao["Close"] += pd.Series(_dias(1600, 0, 0.02), acao.index)
+    acao["Adj Close"] = acao["Close"] * ([0.93] * 900 + [1.0] * 700)
+    s = indice_nas_series(series_do_grafico(acao, {}), acao, _df([1000.0] * 1600, tz="America/Sao_Paulo"), {}, proventos=True)
+    assert s["5a"]["acao"][-1] == pytest.approx(retorno_periodo(acao["Adj Close"], 5), abs=0.01)
+    assert s["1a"]["acao"][-1] == pytest.approx(retorno_periodo(acao["Adj Close"], 1), abs=0.01)
+
+
+def test_dia_ex_soma_o_provento_no_periodo_curto():
+    acao, ind = _com_provento(30, 29, 5), _df([1000.0] * 30, tz="America/Sao_Paulo")
+    hoje = lambda v: _df(v, fim="2026-12-22 11:00", freq="5min", tz="America/Sao_Paulo")
+    ser = series_do_grafico(acao, {"hoje": hoje([95, 95, 95])})
+    s = indice_nas_series(ser, acao, ind, {"hoje": hoje([1000, 1000, 1000])}, proventos=True)
+    assert ser["hoje"]["base"] == 100 and s["hoje"]["acao"] == [0, 0, 0]
+
+
+def test_sem_ajustado_continua_so_preco_e_a_tela_diz_qual_e():
+    acao = _df([100.0] * 300)
+    assert "acao" not in indice_nas_series(series_do_grafico(acao, {}), acao, _df([1000.0] * 300), {}, proventos=True)["1a"]
+    js = js_da_tela("detalhe")
+    assert "s.acao ? 'com dividendos nos dois' : 'só preço'" in js and "const acao = s.acao || " in js
