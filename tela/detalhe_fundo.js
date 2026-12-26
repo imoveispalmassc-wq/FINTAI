@@ -221,15 +221,12 @@ function montar(root, d) {
         `Dívida menos caixa, dividida pela geração de resultado de 12 meses. Conta: ${f(B12.dividaLiquida / 1e9, 2)} bi ÷ ${f(B12.ebitda / 1e9, 2)} bi = ${f(B12.dividaEbitda, 2)}. EBITDA aproximado (lucro operacional + depreciação), não é o ajustado da empresa. Desconta só caixa e equivalentes, sem outras aplicações. Fonte: CVM, balanço de ${B12.ate}.`) : null,
     ].filter(Boolean);
     const todosCartoes = [...cartoes, ...cartoesExtra];
-    // (19/12/2026, pedido do usuário) "P/L atual" e "LPA (12 meses)" também estão na grade do Crescimento (tela/detalhe/
-    // bloco_modo.js, mesmos valores): nessa aba, somem daqui para não repetir (aplicarModo). Só esconde; o valor é o mesmo.
-    const dupCrescimento = r => (r === 'P/L atual' || (r === 'LPA (12 meses)' && tem(d.lpa))) ? ' data-dup-crescimento="1"' : '';
     el.innerHTML = `<h2>Indicadores</h2>
       <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · <button class="link" data-folha="ind">Ver como calculamos</button></div>
       ${avisoHtml}
       <div class="grade2">${todosCartoes.map(([r, v, s, dica]) => v === null
-        ? `<div class="ind"${dupCrescimento(r)}><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
-        : `<button class="ind"${dupCrescimento(r)} aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
+        ? `<div class="ind"><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
+        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
     el.querySelectorAll('button.ind').forEach(b => { b.onclick = () => {
       const abrir = b.getAttribute('aria-expanded') !== 'true';
       el.querySelectorAll('button.ind').forEach(o => o.setAttribute('aria-expanded', 'false')); b.setAttribute('aria-expanded', abrir);
@@ -316,8 +313,10 @@ function montar(root, d) {
     aplicar();
   });
 
-  const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], 'banco-alerta': ['graham', 'lynch'],
-    banco: ['graham', 'lynch'] };
+  // cada aba com o seu assunto (26/12/2026, pedido do usuário): P/L, dividendos e indicadores no Conservador; o negócio do banco no Crescimento
+  const temNum = x => x !== null && x !== undefined;
+  const crescimentoOk = temNum(d.pl) || temNum(d.lpa), doNegocio = crescimentoOk ? ['lynch'] : ['graham'];
+  const SECOES_FUNDO = { fundamentos: ['graham'], indicadores: ['graham'], 'banco-alerta': doNegocio, banco: doNegocio };
   // 'banco-alerta': d.alertaBancario pode existir com motivos mas SEM cards (ex. Selo de uma
   // empresa que não é banco - sem bancoAlerta, nunca tem card detalhado) - a seção só conta como
   // "tem dado" quando há card de verdade pra mostrar (mesma condição de BancoAlerta() acima).
@@ -331,15 +330,12 @@ function montar(root, d) {
       const dado = DADO_DA_SECAO[id];
       if (el) el.hidden = !modos.includes(modo) || (dado && !dado());
     });
-    // Indicadores: sem os cards que a grade do Crescimento já mostra (P/L atual e LPA 12 meses)
-    root.querySelectorAll('[data-dup-crescimento]').forEach(c => { c.style.display = modo === 'lynch' ? 'none' : ''; });
   }
   let modoInicial = 'lynch';
   try { modoInicial = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'lynch';
   // mesma regra da 1ª metade (tela/detalhe.js): a aba Crescimento só fecha sem P/L e sem LPA
-  const temNum = x => x !== null && x !== undefined;
-  if (modoInicial === 'lynch' && !temNum(d.pl) && !temNum(d.lpa)) modoInicial = 'graham';
+  if (modoInicial === 'lynch' && !crescimentoOk) modoInicial = 'graham';
   aplicarModo(modoInicial);
   const aoMudarModo = e => aplicarModo(e.detail.modo);
   document.addEventListener('fintai-modo-mudou', aoMudarModo);

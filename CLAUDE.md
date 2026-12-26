@@ -15,8 +15,10 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 - É ferramenta de estudo, nunca recomendação de investimento. O app mostra POSIÇÃO de preço e
   FATOS dos fundamentos, nunca "compre", "venda" ou "espere".
 - 3 modos na tela de detalhe, nesta ordem (24/12/2026, pedido do usuário: lucro, preço e só depois a queda):
-    - **Crescimento** (Lynch; o que abre primeiro, sem P/L e LPA abre o Conservador): Faixa de preço do Conservador + crescimento/PEG.
-    - **Conservador**: Faixa de preço por valuation (preço médio de 1 ano).
+    - **Crescimento** (Lynch; o que abre primeiro, sem P/L e LPA abre o Conservador): o negócio: fundamentos, crescimento/PEG, lucro por trimestre e por ano, guidance e bloco Banco.
+    - **Conservador**: o preço: Faixa por valuation (preço médio de 1 ano), tendência, P/L, dividendos, indicadores e retorno.
+    - Um assunto por aba (26/12/2026, pedido do usuário): o que é de uma não se repete na outra. No Conservador, fundamento em queda vira
+      uma linha com os nomes; o prejuízo continua inteiro nas 3. Ação sem a aba Crescimento (sem P/L e LPA) mostra o que é dela no Conservador.
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
 - Tela inicial abre VAZIA (nenhum ticker fixo). Com 2+ tickers aparece o **Comparativo**.
 - A caixa aceita ticker ou nome da empresa (23/12/2026, `utils/busca_nome.py`): "Petrobras" mostra as opções (B3 primeiro) e a
@@ -194,10 +196,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Função: `utils.signals.decidir_estado_conservador`; dados em `d.conservadorFaixa`.
 
 ### 3.3 Lynch (Crescimento)
-- Posição de preço (16/12/2026, pedido do usuário): a MESMA Faixa do Conservador (3.2) no badge
-  e no gráfico - nada próprio do Crescimento. Os blocos "Faixa de preço" e "Tendência e força" aparecem só no Conservador
-  (24/12/2026): no Crescimento, os números de crescimento vêm logo abaixo do preço. As zonas pela MM200
-  (`utils.lynch.preco_lynch`: < −10% / −10% a +5% / +5% a +15% / ≥ +15%) não aparecem mais na tela.
+- Sem gráfico nem zona de preço no Crescimento (26/12/2026, pedido do usuário): a Faixa é assunto do Conservador (3.2). As zonas pela MM200
+  (`utils.lynch.preco_lynch`) não aparecem na tela. Os trimestres são o gráfico nativo "Trimestre a trimestre" (`components.lpa_chart.pontos_por_trimestre`):
+  LPA e receita dos 5 trimestres (SEC) ou LPA dos 4 do TTM (B3); o guidance contábil entra por último, marcado "previsão".
 - PEG (16/12/2026): SÓ dado oficial, nunca Yahoo nem analista. PEG = P/L contábil TTM ÷ CAGR do
   LPA anual oficial (SEC 10-K/20-F; CVM na B3) dos últimos 5 anos fiscais (mín. 3 com lucro).
   1 ano de prejuízo na janela sai da conta (avisado); 2+: sem PEG. Próximo ano fiscal entra como
@@ -363,8 +364,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `trimestre_ano_antes` (LPA GAAP do mesmo trimestre do ano anterior ao último) e `receita_trimestres`
   (5 trimestres de receita), cada um com link do filing. NUNCA entram no TTM. Servem só para os
   quadrinhos "Receita/Lucro por ação no trimestre" (último x mesmo do ano anterior), que nunca usam o
-  Yahoo: sem o dado oficial, somem. Card "Últimos trimestres" (pedido do usuário): os 5 trimestres (o do
-  ano anterior marcado + os 4 do TTM), com LPA e receita de cada um, só números; sem o 5º, mostra os 4.
+  Yahoo: sem o dado oficial, somem. Gráfico "Trimestre a trimestre" (3.3): os 5 trimestres (o do
+  ano anterior + os 4 do TTM), com LPA e receita de cada um; sem o 5º, mostra os 4.
 - Trimestre x mesmo trimestre do ano anterior na B3 (24/12/2026, pedido do usuário, `utils/trimestre_cvm.py` → `trimestre_br.json`,
   mesma rodada `fixos-cvm.yml`, por PR): lucro da controladora em R$ TOTAIS e receita (conta 3.01), as duas colunas do MESMO ITR
   (4º tri = DFP − 9 meses). Banco vem em IFRS (o `contabil_br.json` segue outra norma): serve só para esta comparação, nunca entra
@@ -532,7 +533,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   tabela. Só o botão da tela atual acende, e o módulo escolhido vale para a próxima ação aberta. Os painéis nunca levam `display:none`: a barra mora neles.
 - Gráficos de barra: SÓ `components/lpa_chart.py` e `components/retorno_chart.py` (Altair nativo).
   Proibido desenhar barra com div/CSS, altura em pixel ou barras empilhadas.
-- Resumo do topo: logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em
+- Resumo do topo (Conservador e Quantitativo): logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em
   `tela/detalhe.js`), com os MESMOS valores do card "Indicadores"; item sem dado não entra.
 - Seções recolhíveis (Fundamentos, Indicadores, Banco): tocar no título abre/fecha. No celular
   (até 640px) começam fechadas, mostrando só título + subtítulo; no computador, abertas. A escolha
@@ -615,7 +616,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
   lista de tickers. Não banco (ex.: PETR4, B3SA3): `d.banco = None`, nada aparece.
-- Fica logo abaixo de "Indicadores", nos modos Conservador e Crescimento (some no Quantitativo).
+- Fica no fim do Crescimento (26/12/2026); some no Conservador e no Quantitativo.
 - Ordem fixa: Inadimplência 90 dias → PDD / Provisão → Custo do crédito → Índice de cobertura →
   Carteira de crédito (total e por segmento) → Margem financeira → Índice de Basileia → Capital principal.
 - Valores só de `utils/banco.json` (o módulo não busca na rede nem calcula). Cada linha exige

@@ -148,6 +148,13 @@ function montar(root, d) {
   const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
   const topoAlertaHtml = () => {
     const A = d.alertaBancario;
+    // Conservador: o quadro inteiro é do Crescimento; aqui só uma linha, e só quando algo está em queda
+    if (modo === 'graham' && crescimentoOk) {
+      const S = d.saude || A;
+      if (!S || !S.nivel || !S.titulo) return '';
+      const quais = d.saude ? S.itens.filter(i => i.estado === 'queda').map(i => i.nome) : (S.motivos || []).map(m => m.resumoLinha || m.tituloCurto).filter(Boolean);
+      return `<div class="selo-fund-topo selo-fund-${S.nivel}"><b>⚠ ${S.titulo}</b><span class="sub">${quais.length > 1 ? `${quais.join(' · ')}. ` : ''}Detalhes na aba Crescimento.</span></div>`;
+    }
     if (d.saude) return modo === 'simons' ? '' : saudeHtml(d.saude);
     if (A && A.cards && A.cards.length) {
       if (modo === 'simons') return '';
@@ -413,7 +420,7 @@ function montar(root, d) {
      os MESMOS valores do card "Indicadores" (d.pl, DY sobre Declarado/CVM quando existe senão
      Pago/Yahoo, d.lpa), nenhuma conta nova além da base do DY. Item sem dado simplesmente não
      entra; sem nenhum, a linha não aparece. */
-  function resumoTopo() {
+  function resumoTopo(soAvisos) {
     // mesma base do card "Indicadores" (ver tela/detalhe_fundo.js): Declarado (CVM,
     // `dadosFixos.dividendo12m`) quando o ticker TEM dados_fixos oficiais calculados, senão Pago
     // (Yahoo) - bug achado em produção no BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo
@@ -431,7 +438,7 @@ function montar(root, d) {
     ].filter(Boolean);
     // valor extraordinário dentro do lucro oficial (utils/avisos_lucro.json): fica junto do P/L e do LPA que ele afeta
     const avisos = (d.avisosLucro || []).map(a => `<div class="aviso aviso-lucro">${a.texto} <a href="${a.link}" target="_blank" rel="noopener">${a.fonte}, página ${a.pagina}</a></div>`).join('');
-    return (itens.length ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '') + avisos;
+    return (itens.length && !soAvisos ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '') + avisos;
   }
 
   // P/L e DY do topo ficam com o preço de quando a tela abriu, igual ao resto dela (Indicadores, tiles)
@@ -445,7 +452,7 @@ function montar(root, d) {
     // repetia a mesma zona embaixo do badge foi removida por ficar redundante com o próprio rótulo.
     let rotulo, classe = '', texto, extra = '';
     if (modo === 'graham' || modo === 'lynch') {
-      // Crescimento usa a MESMA faixa do Conservador (pedido do usuário, 16/12/2026)
+      // Crescimento não mostra zona de preço (26/12/2026, pedido do usuário): a Faixa é assunto do Conservador
       const C = d.conservadorFaixa;
       if (C) {
         // Faixa de preço por valuation (âncora = preço médio de 1 ano), não a faixa histórica
@@ -460,8 +467,7 @@ function montar(root, d) {
       // só informação (pedido do usuário, 16/12/2026): nenhum juízo sobre o crescimento - a zona
       // do preço vem no badge de cima e o PEG aparece com a conta, sem juízo
       const PR = d.lynch.pegRealizado || {};
-      extra = `<div class="lynch-linha">
-        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : '<div class="nota" style="margin-top:8px">Sem PEG realizado com dado oficial.</div>'}</div>`;
+      extra = !tem(PR.peg) ? '' : `<div class="lynch-linha"><div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div></div>`;
       }
     } else {
       const sm = d.simons;
@@ -491,13 +497,12 @@ function montar(root, d) {
       <div class="linha"><span class="preco num">${din(d.preco)}</span>
         ${tem(d.varDia) ? `<span class="var num" style="color:${cor(d.varDia)}">${seta(d.varDia)} ${sinal(d.varDia)} no dia</span>` : ''}</div>
       ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">${d.after.rotulo}: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora} (Brasília)` : ''}</div>` : ''}
-      <div><span class="badge ${classe}" id="d-rotulo"></span></div>
-      <div class="ponto" id="d-texto"></div>
-      ${resumoTopo()}
+      ${modo === 'lynch' ? '' : '<div><span class="badge" id="d-rotulo"></span></div><div class="ponto" id="d-texto"></div>'}
+      ${resumoTopo(modo === 'lynch')}
       ${extra}
     </div>`;
     el.firstElementChild.insertBefore(nome, el.firstElementChild.children[1]);
-    $('d-rotulo').textContent = rotulo; $('d-texto').textContent = texto;
+    if (modo !== 'lynch') { $('d-rotulo').textContent = rotulo; if (classe) $('d-rotulo').classList.add(classe); $('d-texto').textContent = texto; }
   }
 
   //@incluir detalhe/grafico.js
@@ -542,7 +547,11 @@ function montar(root, d) {
   // fundamentos/indicadores/retorno saíram daqui (tela/detalhe_fundo.js, componente separado,
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
   // Crescimento abre direto nos números dele (24/12/2026): Faixa de preço e Tendência ficam só no Conservador
-  const SECOES = { faixa: ['graham'], tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };
+  // Cada aba com o seu assunto (26/12/2026, pedido do usuário): Crescimento = o negócio, Conservador = o preço; o gráfico de preço não se repete.
+  // Sem a aba Crescimento (ação sem P/L e sem LPA), o que é dela aparece no Conservador.
+  const doNegocio = crescimentoOk ? ['lynch'] : ['graham'];
+  const SECOES = { grafico: ['graham', 'simons'], faixa: ['graham'], tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'],
+    'prova-fundamento': [...doNegocio, 'simons'] };
   const naLista = () => document.documentElement.dataset.fintaiTela === 'lista' && !!document.querySelector('.st-key-abas_lista');
   function acenderModulo() { root.querySelectorAll('button[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo && !naLista())); }
   function renderModo() {

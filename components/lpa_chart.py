@@ -21,6 +21,29 @@ from utils.formato import EIXO, num as _num
 ALTURA_PX = 220
 
 
+_MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
+
+
+def pontos_por_trimestre(dados: dict) -> tuple[list[dict], list[dict], str]:
+    """(LPA, receita, unidade da receita) de cada trimestre para os gráficos do Crescimento. Só o que já está gravado: os 5 trimestres da
+    SEC (o do ano anterior + os 4 do TTM) ou, na B3, os 4 do TTM. O guidance contábil entra por último, marcado como previsão."""
+    lynch = dados.get("lynch") or {}
+    cinco, futuro = lynch.get("trimestres5") or [], lynch.get("cardFuturo") or {}
+    if not cinco:
+        return [{"ano": f"{l['label'][1]}T{l['label'][-2:]}", "valor": l["valor"]} for l in (dados.get("ultimosTrimestres") or {}).get("linhas") or []], [], ""
+    def rotulo(t):
+        _, mes, ano = t["fim"].split("/")
+        return f"{_MESES[int(mes) - 1]}/{ano[2:]}"
+    lpa = [{"ano": rotulo(t), "valor": t["lpa"]} for t in cinco if t.get("lpa") is not None]
+    receita = [{"ano": rotulo(t), "valor": t["receita"]} for t in cinco if t.get("receita") is not None]
+    if futuro.get("regra") == 1:
+        previsao = f"{futuro.get('periodo') or 'Próximo'}\nprevisão"
+        lpa += [{"ano": previsao, "valor": futuro["lpaGuia"]}] if futuro.get("lpaGuia") is not None else []
+        receita += [{"ano": previsao, "valor": futuro["receitaGuia"]}] if receita and futuro.get("receitaGuia") is not None else []
+    escala, unidade = (1e9, "bilhões") if max((abs(r["valor"]) for r in receita), default=0) >= 1e9 else (1e6, "milhões")
+    return lpa, [{**r, "valor": r["valor"] / escala} for r in receita], unidade
+
+
 def render_lpa_chart(dados):
     """
     Regra única para todos os ativos.

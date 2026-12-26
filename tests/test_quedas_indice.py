@@ -83,7 +83,7 @@ def test_so_no_quantitativo():
 
 def test_quantitativo_nao_repete_blocos_das_outras_abas():
     js = js_da_tela("detalhe")
-    assert "tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };" in js
+    assert "tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch']," in js
     assert "régua fixa" not in js.lower() and "Média de 200 dias e classificação" not in js
     assert "da média de 200 dias (${din(sm.mm200)})" in js                 # continua no texto do topo
 
@@ -102,7 +102,7 @@ def test_dias_em_que_o_indice_caiu_um_por_cento():
 
 def test_quantitativo_esconde_os_graficos_das_outras_abas():
     app = open("app.py", encoding="utf-8").read()
-    for bloco in ("lpa_evolucao_bloco_", "retorno_bloco_"):
+    for bloco in ("lpa_evolucao_bloco_", "trimestres_bloco_", "retorno_bloco_"):
         assert f'html[data-fintai-modo="simons"] [class*="st-key-{bloco}"]' in app and f'key=f"{bloco}' in app
     assert "setAttribute('data-fintai-modo', modo)" in js_da_tela("detalhe_fundo")
 

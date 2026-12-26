@@ -710,6 +710,13 @@ function montar(root, d) {
   const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
   const topoAlertaHtml = () => {
     const A = d.alertaBancario;
+    // Conservador: o quadro inteiro é do Crescimento; aqui só uma linha, e só quando algo está em queda
+    if (modo === 'graham' && crescimentoOk) {
+      const S = d.saude || A;
+      if (!S || !S.nivel || !S.titulo) return '';
+      const quais = d.saude ? S.itens.filter(i => i.estado === 'queda').map(i => i.nome) : (S.motivos || []).map(m => m.resumoLinha || m.tituloCurto).filter(Boolean);
+      return `<div class="selo-fund-topo selo-fund-${S.nivel}"><b>⚠ ${S.titulo}</b><span class="sub">${quais.length > 1 ? `${quais.join(' · ')}. ` : ''}Detalhes na aba Crescimento.</span></div>`;
+    }
     if (d.saude) return modo === 'simons' ? '' : saudeHtml(d.saude);
     if (A && A.cards && A.cards.length) {
       if (modo === 'simons') return '';
@@ -975,7 +982,7 @@ function montar(root, d) {
      os MESMOS valores do card "Indicadores" (d.pl, DY sobre Declarado/CVM quando existe senão
      Pago/Yahoo, d.lpa), nenhuma conta nova além da base do DY. Item sem dado simplesmente não
      entra; sem nenhum, a linha não aparece. */
-  function resumoTopo() {
+  function resumoTopo(soAvisos) {
     // mesma base do card "Indicadores" (ver tela/detalhe_fundo.js): Declarado (CVM,
     // `dadosFixos.dividendo12m`) quando o ticker TEM dados_fixos oficiais calculados, senão Pago
     // (Yahoo) - bug achado em produção no BBDC3/BBDC4, resumoTopo recalculava sobre o Pago mesmo
@@ -993,7 +1000,7 @@ function montar(root, d) {
     ].filter(Boolean);
     // valor extraordinário dentro do lucro oficial (utils/avisos_lucro.json): fica junto do P/L e do LPA que ele afeta
     const avisos = (d.avisosLucro || []).map(a => `<div class="aviso aviso-lucro">${a.texto} <a href="${a.link}" target="_blank" rel="noopener">${a.fonte}, página ${a.pagina}</a></div>`).join('');
-    return (itens.length ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '') + avisos;
+    return (itens.length && !soAvisos ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '') + avisos;
   }
 
   // P/L e DY do topo ficam com o preço de quando a tela abriu, igual ao resto dela (Indicadores, tiles)
@@ -1007,7 +1014,7 @@ function montar(root, d) {
     // repetia a mesma zona embaixo do badge foi removida por ficar redundante com o próprio rótulo.
     let rotulo, classe = '', texto, extra = '';
     if (modo === 'graham' || modo === 'lynch') {
-      // Crescimento usa a MESMA faixa do Conservador (pedido do usuário, 16/12/2026)
+      // Crescimento não mostra zona de preço (26/12/2026, pedido do usuário): a Faixa é assunto do Conservador
       const C = d.conservadorFaixa;
       if (C) {
         // Faixa de preço por valuation (âncora = preço médio de 1 ano), não a faixa histórica
@@ -1022,8 +1029,7 @@ function montar(root, d) {
       // só informação (pedido do usuário, 16/12/2026): nenhum juízo sobre o crescimento - a zona
       // do preço vem no badge de cima e o PEG aparece com a conta, sem juízo
       const PR = d.lynch.pegRealizado || {};
-      extra = `<div class="lynch-linha">
-        ${tem(PR.peg) ? `<div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div>` : '<div class="nota" style="margin-top:8px">Sem PEG realizado com dado oficial.</div>'}</div>`;
+      extra = !tem(PR.peg) ? '' : `<div class="lynch-linha"><div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div></div>`;
       }
     } else {
       const sm = d.simons;
@@ -1053,13 +1059,12 @@ function montar(root, d) {
       <div class="linha"><span class="preco num">${din(d.preco)}</span>
         ${tem(d.varDia) ? `<span class="var num" style="color:${cor(d.varDia)}">${seta(d.varDia)} ${sinal(d.varDia)} no dia</span>` : ''}</div>
       ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">${d.after.rotulo}: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora} (Brasília)` : ''}</div>` : ''}
-      <div><span class="badge ${classe}" id="d-rotulo"></span></div>
-      <div class="ponto" id="d-texto"></div>
-      ${resumoTopo()}
+      ${modo === 'lynch' ? '' : '<div><span class="badge" id="d-rotulo"></span></div><div class="ponto" id="d-texto"></div>'}
+      ${resumoTopo(modo === 'lynch')}
       ${extra}
     </div>`;
     el.firstElementChild.insertBefore(nome, el.firstElementChild.children[1]);
-    $('d-rotulo').textContent = rotulo; $('d-texto').textContent = texto;
+    if (modo !== 'lynch') { $('d-rotulo').textContent = rotulo; if (classe) $('d-rotulo').classList.add(classe); $('d-texto').textContent = texto; }
   }
 
   /* ---------------- gráfico */
@@ -1925,7 +1930,7 @@ function montar(root, d) {
   /* ---------------- bloco de cada modo */
   function renderBloco() {
     const el = $('modo-bloco');
-    // Guidance trimestral (informativo) no fim do bloco do Conservador, logo abaixo de "Lucro por ação".
+    // Guidance trimestral (informativo) no fim do bloco do Crescimento, logo abaixo de "Lucro por ação".
     const OT = d.outlookTrimestral;
     const cambioOT = OT && OT.moedaOriginal === 'EUR' && tem(OT.taxaCambio)
       ? ` Convertido de euro pelo câmbio EUR→USD de ${OT.taxaCambioData} (Yahoo Finance): ${f(OT.taxaCambio, 4)}.` : '';
@@ -1941,7 +1946,8 @@ function montar(root, d) {
         ${bolaAtualizacao(OT.atualizacao)}
         <div class="nota" style="margin-top:8px">Fonte: ${OT.fonte ? `<a class="link" href="" target="_blank" rel="noopener" id="ot-fonte"></a>` : '<span id="ot-fonte"></span>'} (${OT.data})${cambioOT}</div>
       </div>` : '';
-    if (modo === 'graham') {
+    // "Lucro por ação" e o guidance são do Crescimento (26/12/2026, pedido do usuário); o Conservador fica só com o preço pelo lucro longo
+    const lucroPorAcao = () => {
       const rg = d.regra, anos = d.lpaAnos;
       const destaque = rg.status === 'ok' ? `Média de ${anos.length} ${anos.length === 1 ? 'ano' : 'anos'}: ${din(rg.media)}`
         : rg.status === 'excluido' ? 'Ano de prejuízo excluído' : rg.status === 'recorrente' ? rg.mensagem : INDISP;
@@ -2009,34 +2015,17 @@ function montar(root, d) {
         tem(d.lpaMedia5a) ? `<div>Média 5 anos<b>${din(d.lpaMedia5a)}</b></div>` : null,
         tem(d.lpaMedia10a) ? `<div>Média 10 anos<b>${din(d.lpaMedia10a)}</b></div>` : null,
       ].filter(Boolean);
-      const grupoConservador = [
-        tem(d.plConservador) ? `<div>P/L Conservador<b>${f(d.plConservador)}</b></div>` : null,
-        tem(d.tetoConservador) ? `<div>Preço teto conservador<b>${din(d.tetoConservador)}</b></div>` : null,
-      ].filter(Boolean);
-      const linhasLongas = grupo5e10.join('') + grupoConservador.join('');
+      const linhasLongas = grupo5e10.join('');
       // ITEM 6 (27/11/2026, versão definitiva): a nota "Sem histórico de 5/10 anos..." foi removida
       // de vez, a pedido do usuário - sem dado, as linhas de média 5/10 anos simplesmente somem
       // (linhasLongas fica vazio), sem nenhuma frase explicando a ausência.
       const avisoAnualHtml = d.avisoGuidanceAnual ? `<div class="aviso" style="margin-bottom:10px">${d.avisoGuidanceAnual}</div>` : '';
-      // Últimos 4 trimestres do TTM (28/11/2026, pedido do usuário após a confusão do GOOGL
-      // 19,16 x 19,03): mostra DE ONDE vem o TTM, mesmo estilo/posição do card "Lucro por ação"
-      // logo abaixo - d.ultimosTrimestres já vem pronto de app._pontos_trimestres_ttm (nenhuma
-      // conta aqui, só leitura) e é null quando não há trimestre utilizável (card não aparece).
-      const UT = d.ultimosTrimestres;
-      const ultimosTrimestresHtml = UT && UT.linhas && UT.linhas.length ? `<div class="card" style="margin-bottom:10px">
-        <div class="destaque">Últimos 4 trimestres (TTM)</div>
-        <div class="lista-v num" style="margin-top:10px">
-          ${UT.linhas.map(l => `<div style="opacity:.7">${l.label}<b>${din(l.valor)}</b></div>`).join('')}
-          <div style="border-top:1px solid var(--borda); margin-top:4px; padding-top:8px"><strong style="display:flex; justify-content:space-between; width:100%; font-weight:900 !important; font-size:17px; color:#fff !important">Total TTM<span>${din(UT.total)}</span></strong></div>
-        </div>
-      </div>` : '';
       // texto completo da projeção (consenso/variação/base recalculada/dividendo) - usado só quando
       // NÃO há guidance oficial (consenso do Yahoo, caso `!G`, ver #g-nota-proj); com guidance
       // oficial, o resumoGuidance (2 linhas) já basta - sem botão nem conta por extenso (ver acima).
       const textoProjecaoCompleto = anoProj ? `${tem(proj) ? `Projeção ${anoProj}: ${consenso}${tem(varProj) ? `; ${sinal(varProj, 0)} sobre ${anos.length ? anos[anos.length - 1].ano : ''}${G && G.porLpa ? ' (o guidance é LPA ajustado; o ano anterior é o LPA contábil do Yahoo, bases diferentes)' : ''}` : ''}.${divG}${baseG} Não entra na média.${G ? ' O guidance oficial substitui o consenso dos analistas do Yahoo.' : ''}` : `Sem estimativa no Yahoo para ${anoProj}.`}` : '';
-      el.innerHTML = `<h2>Lucro por ação <small>últimos 3 anos${anoProj ? ` + projeção ${anoProj}` : ''}</small></h2>
+      const html = `<h2>Lucro por ação <small>últimos 3 anos${anoProj ? ` + projeção ${anoProj}` : ''}</small></h2>
         ${avisoAnualHtml}
-        ${ultimosTrimestresHtml}
         <div class="card">${G ? `<div style="margin-bottom:10px">
           <span class="selo ok">GUIDANCE OFICIAL · ${G.data}</span>
           ${resumoGuidance.length ? `<div class="nota num" style="margin-top:6px">${resumoGuidance.join('<br>')}</div>` : ''}
@@ -2044,12 +2033,22 @@ function montar(root, d) {
           <div class="destaque" style="${rg.status === 'recorrente' ? 'color:var(--vermelho)' : ''}">${destaque}</div>
           ${linhasLongas ? `<div class="lista-v num" style="margin-top:10px">${linhasLongas}</div>` : ''}
           <div class="nota" id="g-nota"></div>${!G ? `<div class="nota" id="g-nota-proj" style="margin-top:4px"></div>` : ''}</div>${outlookHtml}`;
-      el.querySelector('#g-nota').textContent = nota;
-      if (!G) { const gp = el.querySelector('#g-nota-proj'); if (gp) gp.textContent = textoProjecaoCompleto; }
+      return { html, preencher() {
+        el.querySelector('#g-nota').textContent = nota;
+        if (!G) { const gp = el.querySelector('#g-nota-proj'); if (gp) gp.textContent = textoProjecaoCompleto; }
+      } };
+    };
+    if (modo === 'graham') {
+      const linhas = [
+        tem(d.plConservador) ? `<div>P/L Conservador<b>${f(d.plConservador)}</b></div>` : null,
+        tem(d.tetoConservador) ? `<div>Preço teto conservador<b>${din(d.tetoConservador)}</b></div>` : null,
+      ].filter(Boolean);
+      const L = crescimentoOk ? null : lucroPorAcao();
+      el.innerHTML = (linhas.length ? `<h2>Preço pelo lucro <small>média de 10 anos</small></h2>
+        <div class="card"><div class="lista-v num" style="margin-bottom:0">${linhas.join('')}</div></div>` : '') + (L ? L.html : '');
+      if (L) L.preencher();
     } else if (modo === 'lynch') {
       const L = d.lynch, F = L.futuro;
-      const MESES_TRI = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-      const mesAno = fim => { const [, m, a] = (fim || '').split('/'); return m && a ? `${MESES_TRI[+m - 1]}/${a.slice(2)}` : fim; };
       const mini = (r, val, extra = '') => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span>${extra}</div>`;
       const anos = d.lpaAnos;
       const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
@@ -2069,10 +2068,6 @@ function montar(root, d) {
       const linha = (rot, val) => `<div>${rot}<b style="white-space:nowrap">${val}</b></div>`;
       const bigNum = (txt, cor = 'inherit') => `<div class="num" style="font-size:26px;font-weight:700;margin:6px 0 2px;color:${cor}">${txt}</div>`;
       let pegTriHtml;
-      // 6ª linha (pedido do usuário, 19/12/2026): guidance do próximo trimestre (ponto médio, valores prontos em
-      // card_futuro), só como previsão - fora da soma do TTM e dos 4+1 trimestres reais
-      const previsaoTri = C.regra === 1 && tem(C.lpaGuia)
-        ? `<div style="opacity:.75"><span>${C.periodo} <span class="nota">(previsão, não entra na soma)</span></span><b>${din(C.lpaGuia)}${tem(C.receitaGuia) ? ` · ${din(C.receitaGuia / 1e9, 1)} bi` : ''}</b></div>` : '';
       // Grade em fileiras (pedido do usuário, 19/12/2026): 1) realizado - "LPA 12 meses" (o mesmo LPA do P/L) |
       // P/L; 2) futuro, SÓ com guidance GAAP válido (regra 1 de card_futuro) - "LPA c/ guidance" (LPA pro-forma,
       // C.lpaProForma) | "P/L guidance" (C.plFuturo); depois PEG e crescimento. Nenhuma conta aqui: só os
@@ -2122,6 +2117,9 @@ function montar(root, d) {
       // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, logo abaixo das fileiras do futuro (2 e 3)
       const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
+      const LA = lucroPorAcao();
+      // o trimestre contra o do ano anterior já está no quadro Fundamentos; os 2 quadrinhos ficam só para quem não tem o quadro (banco da B3).
+      // Os trimestres, um a um, são o gráfico nativo logo abaixo (app.py)
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         ${fileira1}${fileira2}${fileira3}
         ${linhaPegFuturo}${notaAjuste}
@@ -2129,7 +2127,7 @@ function montar(root, d) {
         <div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">
           ${mini(`Crescimento do lucro${tem(P.anoIni) ? ` ${P.anoIni} → ${P.anoFim}` : ''}`, tem(vezesP) ? `${f(vezesP, 2)}x` : '—')}${mini('Crescimento ao ano', tem(P.crescimento) ? `${f(P.crescimento, 1)}%` : '—')}
         </div>
-        ${tem(L.receitaTrimestre) || tem(L.lucroTrimestre) ? `<div class="grade2" style="margin-top:10px">
+        ${!d.saude && (tem(L.receitaTrimestre) || tem(L.lucroTrimestre)) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini(L.trimestreRotulo || 'Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
         <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
@@ -2140,12 +2138,11 @@ function montar(root, d) {
           <div class="card"><span class="rot">Passado</span><div class="nota">Lucro por ação de cada ano fiscal${anosPeg ? `, ${serieP[0].ano} a ${serieP[serieP.length - 1].ano}` : ''}</div>
             ${anosPeg ? `<div class="lista-v num" style="margin-bottom:0">${anosPeg}</div>` : lpas ? `<div class="lista-v num" style="margin-bottom:0">${lpas}</div>` : `<div class="nota" style="margin-top:8px">Sem dado</div>`}
           </div>
-          ${(L.trimestres5 || []).length ? `<div class="card"><span class="rot">Últimos trimestres</span><div class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'Lucro por ação e receita' : 'Lucro por ação'} de cada trimestre · SEC</div>
-            <div class="lista-v num" style="margin-bottom:0"><div><span class="nota">Fim do trimestre</span><b class="nota">${L.trimestres5.some(t => tem(t.receita)) ? 'LPA · Receita' : 'LPA'}</b></div>${L.trimestres5.map(t => `<div>${mesAno(t.fim)}${t.anoAntes ? ' (ano anterior)' : ''}<b style="color:${tem(t.lpa) && t.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(t.lpa)}${tem(t.receita) ? ` · ${din(t.receita / 1e9, 1)} bi` : ''}</b></div>`).join('')}${previsaoTri}</div>
-          </div>` : ''}
         </div>
         ${pegTriHtml}
-        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>`;
+        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>
+        ${LA.html.replace('<h2>', '<h2 style="margin-top:28px">')}`;
+      LA.preencher();
       if (notaAjuste) { const aj = el.querySelector('#aj-fonte'); aj.textContent = J.fonteGuia; aj.href = J.urlGuia || ''; }
     } else {
       el.innerHTML = '';                       // Quantitativo: os blocos dele ficam em detalhe/grafico.js
@@ -2156,7 +2153,11 @@ function montar(root, d) {
   // fundamentos/indicadores/retorno saíram daqui (tela/detalhe_fundo.js, componente separado,
   // 27/11/2026) - SECOES agora só cobre o que ainda está nesta metade.
   // Crescimento abre direto nos números dele (24/12/2026): Faixa de preço e Tendência ficam só no Conservador
-  const SECOES = { faixa: ['graham'], tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };
+  // Cada aba com o seu assunto (26/12/2026, pedido do usuário): Crescimento = o negócio, Conservador = o preço; o gráfico de preço não se repete.
+  // Sem a aba Crescimento (ação sem P/L e sem LPA), o que é dela aparece no Conservador.
+  const doNegocio = crescimentoOk ? ['lynch'] : ['graham'];
+  const SECOES = { grafico: ['graham', 'simons'], faixa: ['graham'], tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'],
+    'prova-fundamento': [...doNegocio, 'simons'] };
   const naLista = () => document.documentElement.dataset.fintaiTela === 'lista' && !!document.querySelector('.st-key-abas_lista');
   function acenderModulo() { root.querySelectorAll('button[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo && !naLista())); }
   function renderModo() {
@@ -2465,15 +2466,12 @@ function montar(root, d) {
         `Dívida menos caixa, dividida pela geração de resultado de 12 meses. Conta: ${f(B12.dividaLiquida / 1e9, 2)} bi ÷ ${f(B12.ebitda / 1e9, 2)} bi = ${f(B12.dividaEbitda, 2)}. EBITDA aproximado (lucro operacional + depreciação), não é o ajustado da empresa. Desconta só caixa e equivalentes, sem outras aplicações. Fonte: CVM, balanço de ${B12.ate}.`) : null,
     ].filter(Boolean);
     const todosCartoes = [...cartoes, ...cartoesExtra];
-    // (19/12/2026, pedido do usuário) "P/L atual" e "LPA (12 meses)" também estão na grade do Crescimento (tela/detalhe/
-    // bloco_modo.js, mesmos valores): nessa aba, somem daqui para não repetir (aplicarModo). Só esconde; o valor é o mesmo.
-    const dupCrescimento = r => (r === 'P/L atual' || (r === 'LPA (12 meses)' && tem(d.lpa))) ? ' data-dup-crescimento="1"' : '';
     el.innerHTML = `<h2>Indicadores</h2>
       <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · <button class="link" data-folha="ind">Ver como calculamos</button></div>
       ${avisoHtml}
       <div class="grade2">${todosCartoes.map(([r, v, s, dica]) => v === null
-        ? `<div class="ind"${dupCrescimento(r)}><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
-        : `<button class="ind"${dupCrescimento(r)} aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
+        ? `<div class="ind"><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
+        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
     el.querySelectorAll('button.ind').forEach(b => { b.onclick = () => {
       const abrir = b.getAttribute('aria-expanded') !== 'true';
       el.querySelectorAll('button.ind').forEach(o => o.setAttribute('aria-expanded', 'false')); b.setAttribute('aria-expanded', abrir);
@@ -2560,8 +2558,10 @@ function montar(root, d) {
     aplicar();
   });
 
-  const SECOES_FUNDO = { fundamentos: ['graham', 'lynch'], indicadores: ['graham', 'lynch'], 'banco-alerta': ['graham', 'lynch'],
-    banco: ['graham', 'lynch'] };
+  // cada aba com o seu assunto (26/12/2026, pedido do usuário): P/L, dividendos e indicadores no Conservador; o negócio do banco no Crescimento
+  const temNum = x => x !== null && x !== undefined;
+  const crescimentoOk = temNum(d.pl) || temNum(d.lpa), doNegocio = crescimentoOk ? ['lynch'] : ['graham'];
+  const SECOES_FUNDO = { fundamentos: ['graham'], indicadores: ['graham'], 'banco-alerta': doNegocio, banco: doNegocio };
   // 'banco-alerta': d.alertaBancario pode existir com motivos mas SEM cards (ex. Selo de uma
   // empresa que não é banco - sem bancoAlerta, nunca tem card detalhado) - a seção só conta como
   // "tem dado" quando há card de verdade pra mostrar (mesma condição de BancoAlerta() acima).
@@ -2575,15 +2575,12 @@ function montar(root, d) {
       const dado = DADO_DA_SECAO[id];
       if (el) el.hidden = !modos.includes(modo) || (dado && !dado());
     });
-    // Indicadores: sem os cards que a grade do Crescimento já mostra (P/L atual e LPA 12 meses)
-    root.querySelectorAll('[data-dup-crescimento]').forEach(c => { c.style.display = modo === 'lynch' ? 'none' : ''; });
   }
   let modoInicial = 'lynch';
   try { modoInicial = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modoInicial)) modoInicial = 'lynch';
   // mesma regra da 1ª metade (tela/detalhe.js): a aba Crescimento só fecha sem P/L e sem LPA
-  const temNum = x => x !== null && x !== undefined;
-  if (modoInicial === 'lynch' && !temNum(d.pl) && !temNum(d.lpa)) modoInicial = 'graham';
+  if (modoInicial === 'lynch' && !crescimentoOk) modoInicial = 'graham';
   aplicarModo(modoInicial);
   const aoMudarModo = e => aplicarModo(e.detail.modo);
   document.addEventListener('fintai-modo-mudou', aoMudarModo);
