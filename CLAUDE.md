@@ -523,9 +523,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - O modo ativo passa da 1ª para a 2ª metade pelo evento `fintai-modo-mudou` + `sessionStorage`.
 - Cabeçalho fixo: estado normal mostra nome + bolsa, no lugar dele (nunca fixo antes de rolar: cobria o logo); rolado mostra ticker + cotação (com moeda) +
   variação. Usa sentinela + `IntersectionObserver` (não evento de scroll) e desconta a barra do Streamlit.
-- Barra de baixo (26/12/2026, pedido do usuário, `.barra-modos`): os mesmos 3 módulos fixos no pé da tela, só quando os de cima saem dela
-  (nunca os dois juntos). O toque troca o módulo e abre do começo dele. "Lista" abre as opções Comparativo e Estudo (sobe até a escolhida) e só existe com 2+ ações;
-  Comparativo e Estudo continuam em cima da tabela, porque falam da lista inteira, não de uma ação.
+- Barra de baixo (26/12/2026, pedido do usuário, `.barra-modos`): único lugar dos 3 módulos e, com 2+ ações, do Comparativo e do Estudo;
+  não há mais botões dentro da página. O toque num módulo troca e abre do começo dele; Comparativo/Estudo sobem até a tabela. As abas do
+  Streamlit só reaparecem se não houver barra na tela (ação que falhou). A hospedagem gratuita do Streamlit põe 2 logos fixos no canto de
+  baixo à direita, sem forma oficial de tirar: a barra termina antes deles (`.com-logos`), nunca se esconde o logo por código.
 - Gráficos de barra: SÓ `components/lpa_chart.py` e `components/retorno_chart.py` (Altair nativo).
   Proibido desenhar barra com div/CSS, altura em pixel ou barras empilhadas.
 - Resumo do topo: logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em

@@ -13,11 +13,6 @@
   <div id="t-topo-espaco"></div>
   <div class="modo-linha">
     <h2 class="visao-t">Visão geral</h2>
-    <div class="modos" role="group" aria-label="Modo de análise">
-      <button data-modo="lynch" aria-pressed="true">CRESCIMENTO</button>
-      <button data-modo="graham" aria-pressed="false">CONSERVADOR</button>
-      <button data-modo="simons" aria-pressed="false">QUANTITATIVO</button>
-    </div>
     <div class="nota modo-aviso" id="modo-aviso" hidden></div>
   </div>
   <div id="etapa"></div>
@@ -34,15 +29,16 @@
     <section class="sec" id="minmax"></section>
     <section class="sec" id="modo-bloco"></section>
   </main>
-  <nav class="barra-modos" id="barra-modos" aria-label="Trocar de módulo" hidden>
-    <button id="barra-lista" aria-expanded="false" aria-controls="menu-lista" hidden>Lista</button>
-    <div class="menu-lista" id="menu-lista" hidden>
-      <button data-aba="Comparativo">Comparativo</button>
-      <button data-aba="Estudo">Estudo</button>
+  <nav class="barra-modos" id="barra-modos" aria-label="Módulos e listas">
+    <div class="linha-b" role="group" aria-label="Modo de análise">
+      <button data-modo="lynch" aria-pressed="true">Crescimento</button>
+      <button data-modo="graham" aria-pressed="false">Conservador</button>
+      <button data-modo="simons" aria-pressed="false">Quantitativo</button>
     </div>
-    <button data-modo="lynch" aria-pressed="true">Crescimento</button>
-    <button data-modo="graham" aria-pressed="false">Conservador</button>
-    <button data-modo="simons" aria-pressed="false">Quantitativo</button>
+    <div class="linha-b listas" id="barra-listas" role="group" aria-label="Minha lista" hidden>
+      <button data-aba="Comparativo" aria-pressed="false">Comparativo</button>
+      <button data-aba="Estudo" aria-pressed="false">Estudo</button>
+    </div>
   </nav>
   <div class="fundo" id="fundo" hidden><div class="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t">
     <div class="cab"><h3 id="folha-t"></h3><button class="x" id="folha-x" aria-label="Fechar">×</button></div>

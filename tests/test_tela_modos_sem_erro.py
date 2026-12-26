@@ -31,7 +31,7 @@ def test_os_3_modos_abrem_sem_erro_de_js(tmp_path):
                 p.goto(pagina)
                 p.wait_for_timeout(500)
                 for m in ("graham", "lynch", "simons"):
-                    bt = p.locator(f'.modos button[data-modo="{m}"]')
+                    bt = p.locator(f'.barra-modos button[data-modo="{m}"]')
                     if bt.is_enabled():
                         bt.click()
                         p.wait_for_timeout(100)

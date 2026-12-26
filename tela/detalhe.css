@@ -337,21 +337,21 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .app { padding-bottom: 24px; }
 .modo-linha { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
 .modo-linha .visao-t { margin: 0; text-align: center; }
-.modos { display: flex; gap: 10px; width: 100%; }
-.modos button { flex: 1; padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 600; letter-spacing: .04em; color: var(--suave); background: var(--card); border: 1px solid var(--borda); }
-.modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); font-weight: 700; border-color: var(--claro); }
-.modos button:disabled { opacity: .4; cursor: not-allowed; border-style: dashed; }
-/* os mesmos 3 modos presos embaixo quando os de cima saem da tela (26/12/2026, pedido do usuário) */
-.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; gap: 4px;
-  background: var(--bg); border-top: 1px solid var(--borda); padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
-.barra-modos[hidden], .barra-modos [hidden] { display: none; }
-.menu-lista { position: absolute; bottom: calc(100% + 8px); left: 10px; display: flex; flex-direction: column; min-width: 170px; padding: 6px;
-  background: var(--card2); border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 8px 24px #0008; }
-.barra-modos .menu-lista button { min-height: 44px; padding: 0 12px; text-align: left; font-size: 14px; color: var(--texto); }
-.barra-modos #barra-lista[aria-expanded="true"] { color: var(--texto); background: var(--card2); }
-.barra-modos button { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 0 6px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--suave); white-space: nowrap; }
+/* barra de baixo: único lugar dos 3 modos e do Comparativo/Estudo (26/12/2026, pedido do usuário) */
+.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; flex-direction: column; gap: 4px;
+  background: var(--bg); border-top: 1px solid var(--borda); padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+.barra-modos .linha-b { display: flex; gap: 6px; }
+.barra-modos .linha-b[hidden] { display: none; }
+.barra-modos button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--suave); white-space: nowrap; }
 .barra-modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); }
 .barra-modos button:disabled { opacity: .4; cursor: not-allowed; }
+/* a lista vale para todas as ações, não para o módulo: só o texto acende, para não haver dois botões cheios */
+.barra-modos .listas button { min-height: 36px; border: 1px solid var(--borda); }
+.barra-modos .listas button[aria-pressed="true"] { background: var(--card2); color: var(--texto); }
+/* hospedagem gratuita do Streamlit: 2 logos fixos no canto de baixo à direita, que não dá para tirar. A linha de baixo termina antes deles */
+.barra-modos.com-logos { padding-bottom: 46px; }
+.barra-modos.com-logos:has(.listas:not([hidden])) { padding-bottom: 4px; }
+.barra-modos.com-logos .listas { padding-right: 106px; }
 .modo-aviso { margin: -2px 0 0; text-align: center; max-width: 520px; }
 .fonte-rodape { color: var(--suave); font-size: 12px; text-align: center; margin: 28px 0 0; }
 .duas-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -443,10 +443,6 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
   /* cabeçalho fixo ocupa a largura toda da tela: sem isto o nome encostava na borda, desalinhado
      da coluna (o conteúdo tem a margem do Streamlit/página, o fixo não herda) */
   .topo.rolou { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-  /* os 3 modos cabem na coluna (antes "QUANTITATIVO" empurrava a fila 16px além da margem) e o
-     toque fica com 38px de altura */
-  .modos { gap: 8px; }
-  .modos button { min-width: 0; padding: 11px 4px; font-size: 11.5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .escalas .e { padding: 9px 0; }
   /* ritmo das seções: mesmo respiro entre todas; subtítulo do título numa linha própria */
   .sec { margin-top: 28px; }
