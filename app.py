@@ -10,6 +10,7 @@ import datetime as dt
 import hashlib
 import importlib
 import json
+import logging
 import subprocess
 import time
 import uuid
@@ -847,8 +848,18 @@ def ordem_das_abas(digitados: list[str], abertos: list[str]) -> tuple[list[str],
     já abre, sem mais um toque; só entra na lista quando ela salvar (pedido do usuário, 24/12/2026)."""
     return list(dict.fromkeys(digitados + abertos)), digitados[-1] if digitados and abertos else None
 
+def mostrar_codigo_antigo(antigo: dict, ao_tocar, argumento: str, acao: str = "abrir") -> None:
+    """Código que mudou (TRPL4 -> ISAE4): diz o que houve e oferece os códigos atuais da mesma empresa."""
+    st.caption(f"{antigo['ticker']} não negocia mais. A empresa ({antigo['nome']}) hoje negocia com outro código. Toque para {acao}:")
+    with st.container(horizontal=True):
+        for o in antigo["opcoes"]:
+            st.button(f"{o['ticker']} · {o['bolsa']}", key=f"antigo_{argumento}_{o['ticker']}",
+                      on_click=ao_tocar, args=(argumento, o["ticker"]))
+
 def mostrar_opcoes(texto: str, r: dict) -> None:
-    if r["falhou"]:
+    if r.get("antigo"):
+        mostrar_codigo_antigo(r["antigo"], escolher_ticker, texto)
+    elif r["falhou"]:
         st.warning(f"A busca por nome está indisponível agora. Digite o ticker de {texto} (ex.: PETR4, AAPL).")
     elif not r["opcoes"] and not r["ticker"]:
         st.warning(f"Nenhuma ação encontrada para {texto}. Confira o nome ou digite o ticker (ex.: PETR4, AAPL).")
@@ -870,6 +881,10 @@ def alternar_lista(ticker: str):
         lista.remove(ticker)
     else:
         lista.append(ticker)
+    marcar_lista(lista)
+
+def marcar_lista(lista: list[str]):
+    """Endereço e cookie com a lista nova (o cookie é gravado depois, fora do callback)."""
     valor = ",".join(curto(t) for t in lista)
     if valor:
         st.query_params["w"] = valor
@@ -902,6 +917,13 @@ def endereco_do_app() -> str:
         return st.context.url.split("?")[0]
     except Exception:
         return ""
+
+def trocar_na_lista(antigo: str, novo: str):
+    """Código que mudou: a ação nova entra no lugar da antiga na lista salva e nas abas abertas, sem repetir."""
+    novo = normalizar_ticker(novo)
+    for chave in ("lista", "_abertos"):
+        st.session_state[chave] = list(dict.fromkeys(novo if t == antigo else t for t in st.session_state.get(chave, [])))
+    marcar_lista(st.session_state["lista"])
 
 def excluir_da_lista(ticker: str):
     """Tira da lista salva. Quem já saiu (toque repetido) não volta: `alternar_lista` salvaria de novo."""
@@ -1105,7 +1127,13 @@ def painel(ticker: str):
     # o clique em "Salvar na lista" só reroda este fragmento: grava o cookie aqui também
     gravar_cookie_pendente()
     with st.spinner(f"Buscando {ticker}..."):
-        dados = dados_da_tela(ticker)
+        try:
+            dados = dados_da_tela(ticker)
+        except Exception as e:      # dentro do fragmento, o erro que sobe vira um bloco de código na tela da pessoa
+            logging.getLogger("fintai").warning("%s não abriu", ticker, exc_info=True)
+            st.warning(f"Não encontrei dados para {curto(ticker)}. Confira o código ou tente de novo em instantes."
+                       if isinstance(e, ValueError) else f"Não consegui carregar {curto(ticker)} agora. Tente de novo em instantes.")
+            return
     barra_de_acoes(ticker)
     if dados.get("soBiblioteca"):
         st.info(f"O Yahoo Finance não respondeu agora. Preço de fechamento salvo em {dados['data']}.",
@@ -1403,7 +1431,10 @@ if any(a["opcoes"] or not a["ticker"] for a in _achados.values()):
             mostrar_opcoes(_texto, _achado)
 else:
     _nomes.empty()
-tickers, _abrir = ordem_das_abas(_digitados, st.session_state.setdefault("_abertos", []))
+_antigos = {t: a for t in st.session_state.setdefault("_abertos", []) if (a := utils.busca_nome.codigo_antigo(t))}
+for _t, _antigo in _antigos.items():
+    mostrar_codigo_antigo(_antigo, trocar_na_lista, _t, "trocar na sua lista")
+tickers, _abrir = ordem_das_abas(_digitados, [t for t in st.session_state["_abertos"] if t not in _antigos])
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
@@ -1422,7 +1453,7 @@ if st.session_state["lista"]:
                           on_click=excluir_da_lista, args=(_t,), width="stretch")
 
 if not tickers:
-    if not entrada.strip(" ,"):
+    if not entrada.strip(" ,") and not _antigos:
         st.info("Digite o ticker ou o nome da empresa.")
     st.stop()
 

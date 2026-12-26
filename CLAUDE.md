@@ -65,6 +65,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/data_oficial_resultado.py` + `utils/ri_dominios.json` | Robô que troca a data estimada do próximo resultado pela oficial (anúncio da empresa na SEC) |
 | `utils/proximo_resultado.py` + `.json` | Biblioteca gravada da data do próximo resultado (ticker+trimestre, estimada/oficial); única fonte da tela para essa data |
 | `utils/override.py` | Guidance cadastrado manualmente (com fonte) |
+| `utils/busca_nome.py` + `utils/codigos_antigos.json` | Busca pelo nome; código que mudou (TRPL4 → ISAE4) oferece os atuais da MESMA empresa (mesmo CNPJ no FCA da CVM), nunca troca sozinho. Empresa comprada por outra fica fora |
 | `utils/banco.py` + `utils/banco.json` | Bloco "Banco" (só bancos; só valores com fonte oficial + página) |
 | `utils/fetch_banco.py` | Robô que preenche banco/biblioteca/contábil/dados fixos sozinho p/ banco novo da fila e abre PR |
 | `utils/fetch_banco_usd.py` | Mesmo robô, mas pra banco/fintech que reporta em moeda estrangeira (BDR cotado em R$) - grava só em `dados_usd.json`/`banco_usd.json` |

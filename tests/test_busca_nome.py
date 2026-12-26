@@ -1,4 +1,7 @@
 """Busca pelo nome da empresa na caixa de tickers (23/12/2026)."""
+import json
+import re
+
 import pytest
 
 from utils import busca_nome as bn
@@ -94,3 +97,24 @@ def test_trocar_so_o_nome_escolhido():
     assert bn.trocar("MU, Petrobras , AAPL", "Petrobras", "PETR4") == "MU, PETR4, AAPL"
     assert bn.trocar("PETR4, Petrobras", "Petrobras", "PETR4") == "PETR4"
     assert bn.trocar("VALE", "VALE", "VALE3") == "VALE3"
+
+
+def test_codigo_que_mudou_oferece_o_atual_da_mesma_empresa_e_nao_abre_sozinho():
+    """26/12/2026: TRPL4 virou ISAE4 (mesmo CNPJ na CVM). Digitar o antigo dava só erro."""
+    sem_busca = lambda nome: pytest.fail("não precisa da busca")  # noqa: E731
+    r = bn.resolver("trpl4", set(), sem_busca)
+    assert r["ticker"] is None and [o["ticker"] for o in r["opcoes"]] == ["ISAE4", "ISAE3"]          # a mesma classe primeiro
+    assert r["opcoes"][0]["bolsa"] == "B3, PN" and "ISA" in r["antigo"]["nome"]
+    assert bn.resolver("TRPL4.SA", {"TRPL4"}, sem_busca)["antigo"]["ticker"] == "TRPL4"              # nem salvo na lista abre
+    assert bn.resolver("ISAE4", set(), sem_busca) == {"ticker": "ISAE4", "opcoes": [], "falhou": False}
+    assert bn.codigo_antigo("PETR4") is None and bn.codigo_antigo("MU") is None
+
+
+def test_mapa_de_codigos_antigos_e_coerente():
+    d = json.loads((bn.PASTA / "codigos_antigos.json").read_text(encoding="utf-8"))
+    antigos = [a for e in d["empresas"].values() for a in e["antigos"]]
+    atuais = {n for e in d["empresas"].values() for n in e["atuais"]}
+    assert d["link"].startswith("https://dados.cvm.gov.br/") and d["conferido_em"] and len(antigos) == len(set(antigos))
+    assert not set(antigos) & (atuais | bn.conhecidos())              # código que o app acompanha nunca é tratado como antigo
+    assert all(re.fullmatch(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}", c) and e["nome"] and e["atuais"] for c, e in d["empresas"].items())
+    assert not {"BRFS3", "LAME4", "NTCO3", "JBSS3"} & set(antigos)    # compradas por outra empresa: o código novo não é da mesma

@@ -8,7 +8,9 @@ from tests.test_app import _carregar_funcao
 def _estado(*tickers):
     st = SimpleNamespace(session_state={"lista": list(tickers)}, query_params={"w": "x"})
     alternar, excluir = _carregar_funcao("alternar_lista"), _carregar_funcao("excluir_da_lista")
-    alternar.__globals__.update(st=st, curto=lambda t: t.removesuffix(".SA"))
+    marcar = _carregar_funcao("marcar_lista")
+    marcar.__globals__.update(st=st, curto=lambda t: t.removesuffix(".SA"))
+    alternar.__globals__.update(st=st, marcar_lista=marcar)
     excluir.__globals__.update(st=st, alternar_lista=alternar)
     return st, excluir
 
@@ -38,6 +40,19 @@ def test_excluir_tambem_fecha_a_aberta_pela_lista():
     st.session_state["_abertos"] = ["PETR4.SA", "MU"]
     excluir("MU")
     assert st.session_state["_abertos"] == ["PETR4.SA"]
+
+
+def test_codigo_que_mudou_troca_no_mesmo_lugar_da_lista_e_das_abas():
+    st, _ = _estado("PETR4.SA", "TRPL4.SA", "MU")
+    st.session_state["_abertos"] = ["TRPL4.SA", "MU"]
+    trocar, marcar = _carregar_funcao("trocar_na_lista"), _carregar_funcao("marcar_lista")
+    marcar.__globals__.update(st=st, curto=lambda t: t.removesuffix(".SA"))
+    trocar.__globals__.update(st=st, normalizar_ticker=normalizar_ticker, marcar_lista=marcar)
+    trocar("TRPL4.SA", "ISAE4")
+    assert st.session_state == {"lista": ["PETR4.SA", "ISAE4.SA", "MU"], "_abertos": ["ISAE4.SA", "MU"],
+                                "_cookie_pendente": "PETR4,ISAE4,MU"}
+    trocar("MU", "ISAE4")                                             # o novo já estava na lista: não repete
+    assert st.session_state["lista"] == ["PETR4.SA", "ISAE4.SA"]
 
 
 def test_ao_carregar_a_lista_abre_com_a_caixa_vazia():
