@@ -142,7 +142,7 @@ def test_aba_crescimento_abre_sem_peg_e_so_fecha_sem_lucro():
     js = js_da_tela("detalhe")
     assert "if (modo === 'lynch' && !crescimentoOk) modo = 'graham';" in js
     assert "const crescimentoOk = temNum(d.pl) || temNum(d.lpa);" in js
-    assert "bCresc.disabled = true" in js and "if (b.disabled) return;" in js
+    assert "b.disabled = true" in js and "if (b.disabled) return;" in js
     assert "Sem PEG${P.motivo ? `: ${P.motivo}` : ''}." in js
     # a escolha salva não é apagada (o próximo ticker com PEG abre em Crescimento)
     trecho = js.split("const crescimentoOk")[1].split("let aoMudarModo")[0]

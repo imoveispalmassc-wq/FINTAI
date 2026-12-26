@@ -403,8 +403,7 @@ function montar(root, d) {
   if (modo === 'lynch' && !crescimentoOk) modo = 'graham';
   if (!crescimentoOk) {
     const motivoSemLucro = 'Crescimento indisponível: sem lucro por ação deste ativo.';
-    const bCresc = root.querySelector('.modos button[data-modo="lynch"]');
-    if (bCresc) { bCresc.disabled = true; bCresc.setAttribute('aria-disabled', 'true'); bCresc.title = motivoSemLucro; }
+    root.querySelectorAll('button[data-modo="lynch"]').forEach(b => { b.disabled = true; b.setAttribute('aria-disabled', 'true'); b.title = motivoSemLucro; });
     const avisoModo = $('modo-aviso');
     if (avisoModo) { avisoModo.textContent = motivoSemLucro; avisoModo.hidden = false; }
   }
@@ -546,7 +545,7 @@ function montar(root, d) {
   const SECOES = { faixa: ['graham'], tendencia: ['graham'], minmax: ['graham'], 'modo-bloco': ['graham', 'lynch'] };
   function renderModo() {
     app.style.paddingBottom = modo === 'simons' ? '8px' : '';      // o espaço do fim é para os cards que vêm depois, que não existem no Quantitativo
-    root.querySelectorAll('.modos button').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
+    root.querySelectorAll('button[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo));
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
@@ -561,13 +560,51 @@ function montar(root, d) {
     // `document`, não em `root`, porque atravessa a fronteira entre os 2 componentes.
     document.dispatchEvent(new CustomEvent('fintai-modo-mudou', { detail: { modo } }));
   }
-  root.querySelectorAll('.modos button').forEach(b => { b.onclick = () => {
+  root.querySelectorAll('button[data-modo]').forEach(b => { b.onclick = () => {
     if (b.disabled) return;
+    const daBarra = !!b.closest('.barra-modos');
     modo = b.dataset.modo;
     try { sessionStorage.setItem('fintai-modo', modo); } catch (e) { /* sem armazenamento */ }
     renderModo();
+    if (daBarra) irPara($('etapa'), (topoEl ? topoEl.getBoundingClientRect().bottom : 0) + 4);   // cada módulo abre do começo dele
   }; });
   renderModo();
+
+  /* Barra de baixo (26/12/2026, pedido do usuário): aparece quando os 3 botões de cima passam para trás do cabeçalho fixo, então nunca
+     há os dois na tela. "Lista" abre as opções Comparativo e Estudo, que ficam em cima da página, e só existe quando há lista (2+ ações). */
+  function irPara(el, folga) { el.style.scrollMarginTop = `${folga}px`; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  const barra = $('barra-modos'), botoesModo = root.querySelector('.modos');
+  if (barra && botoesModo && typeof IntersectionObserver === 'function') {
+    const abasDaLista = () => document.querySelector('.st-key-abas_lista');
+    const abrirMenu = aberto => { $('menu-lista').hidden = !aberto; $('barra-lista').setAttribute('aria-expanded', aberto); };
+    $('barra-lista').onclick = () => abrirMenu($('menu-lista').hidden);
+    $('menu-lista').querySelectorAll('button').forEach(b => { b.onclick = () => {
+      abrirMenu(false);
+      const l = abasDaLista(), aba = l && [...l.querySelectorAll('[role="tab"]')].find(a => a.textContent.trim() === b.dataset.aba);
+      if (!aba) return;
+      aba.click();
+      setTimeout(() => irPara(l, 70), 60);      // a troca de aba redesenha o bloco e apagaria a folga
+    }; });
+    const fecharFora = e => { if (e.type === 'keydown' ? e.key === 'Escape' : !e.composedPath().some(x => x === $('menu-lista') || x === $('barra-lista'))) abrirMenu(false); };
+    ['pointerdown', 'keydown'].forEach(t => { document.addEventListener(t, fecharFora); limpar.push(() => document.removeEventListener(t, fecharFora)); });
+    // cabeçalho parado é mais alto que o rolado: a sobra garante a barra na tela logo depois de trocar de módulo
+    const atrasDoTopo = topoEl ? (parseFloat(topoEl.style.top) || 0) + Math.max(topoEl.offsetHeight, 64) : 0;
+    const posicionarBarra = () => {
+      const r = botoesModo.getBoundingClientRect();
+      if (!r.width) return;                                          // aba de outro ticker, escondida
+      const esconder = r.bottom > atrasDoTopo;
+      if (esconder === barra.hidden) return;
+      barra.hidden = esconder;
+      $('barra-lista').hidden = !abasDaLista();
+      if (esconder) abrirMenu(false);
+    };
+    // o observador cobre a página que muda de tamanho; a rolagem cobre o salto que passa pelos botões sem mostrá-los (ele não avisa)
+    const ioBarra = new IntersectionObserver(posicionarBarra, { threshold: [0], rootMargin: `-${atrasDoTopo}px 0px 0px 0px` });
+    ioBarra.observe(botoesModo);
+    document.addEventListener('scroll', posicionarBarra, { capture: true, passive: true });
+    limpar.push(() => document.removeEventListener('scroll', posicionarBarra, { capture: true }));
+    limpar.push(() => ioBarra.disconnect());
+  }
 
   // cotação viva (tela/cotacao.js, a cada 60 s): troca só preço, variação, pré/after e zona, sem refazer a tela
   const aoCotar = e => {
