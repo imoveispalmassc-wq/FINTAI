@@ -547,11 +547,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   aparece mas não decide: vale a regra das ações sem PEG. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
   Coluna "Falta" (24/12/2026, `tela.estudo.falta`): na etapa em que parou, a queda até o limite (preço, ação, índice), o PEG até 1 ou o
   número que reprovou (lucro, receita, prejuízo); os mesmos números da regra, nunca previsão. Títulos 1º/2º/3º para caber no celular.
-  Coluna "12 meses" (25/12/2026, pedido do usuário, `tela.quedas_indice.forca_12_meses`): variação da ação menos a do índice em 12 meses, em
-  pontos, até o último pregão fechado; na B3 com proventos (o Ibovespa já os inclui), nos EUA só preço. Só informa: não conta como etapa
-  nem muda a ordem. Sem 12 meses de pregões: "–".
+  Coluna "x índice" (26/12/2026, pedido do usuário, `tela.estudo.forca`; substitui a "12 meses"): distância da ação até a média das
+  mínimas dela menos a do índice até a dele, em pontos; os mesmos números do Quantitativo. Só informa: não conta como etapa nem muda a
+  ordem. Sem o dado: "–".
   Tabela com UMA informação por coluna (26/12/2026, pedido do usuário): "Passa em" (N de 3), "Falta cair" (só o preço ou o índice,
-  quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo") e "12m x índice". Lucro, receita e PEG que reprovaram ficam em "Motivo por ação", nunca misturados com queda de preço na tabela.
+  quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo") e "x índice". Lucro, receita e PEG que reprovaram ficam em "Motivo por ação", nunca misturados com queda de preço na tabela.
   O texto de `falta` segue inteiro no registro diário (`dados-estudo`).
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.

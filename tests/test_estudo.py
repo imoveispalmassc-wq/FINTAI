@@ -198,15 +198,16 @@ def test_lucro_que_so_subiu_pelo_imposto_leva_a_marca():
     assert "variacaoAntesImposto" not in avisos_lucro("PANW", tri("31/10/2026", "31/01/2027"))[0]
 
 
-def test_forca_12_meses_so_informa():
-    """Coluna "12 meses" (25/12/2026): não muda etapa nem ordem; sem dado, vazia."""
-    f = {"acao": -20.5, "indice": 3.6, "dif": -24.1, "ate": "23/12/2026", "provento": True}
-    com, sem = avaliar(_p(forca12m=f, indiceGrafico="Ibovespa")), avaliar(_p())
-    assert com["passa"] == sem["passa"] == 3 and com["criterios"][:2] == sem["criterios"][:2]
+def test_acao_x_indice_so_informa():
+    """Caso NVDA (26/12/2026): 23,4% abaixo da própria média e o Nasdaq 5,1% acima = -28,5 pontos. Não muda etapa; sem dado, vazia."""
+    m = {"data": "24/12", "fecha": False, "acao": {"hoje": 141.83, "media": 185.12, "dist": -23.4, "abaixo": True},
+         "indice": {"hoje": 25187.0, "media": 23971.02, "dist": 5.1, "abaixo": False}}
+    com, sem = avaliar(_p(minimas=m)), avaliar(_p(minimas=None))
+    assert com["passa"] == sem["passa"] == 2 and avaliar(_p())["passa"] == 3
     linhas = linhas_da_tabela([("A", com), ("B", sem)])
-    assert linhas[0]["12 meses"] == -24.1 and linhas[1]["12 meses"] is None
+    assert linhas[0]["Ação x índice"] == -28.5 and linhas[1]["Ação x índice"] is None
     (_, texto), (_, outro) = motivos([("A", com), ("B", sem)])
-    assert "12 meses (só informa): 24,1 pontos abaixo do Ibovespa (ação -20,5%, Ibovespa +3,6%), até 23/12/2026, com proventos" in texto
+    assert "Ação x índice (só informa): 28,5 pontos abaixo do Nasdaq (cada um contra a própria média das mínimas: ação -23,4%, Nasdaq +5,1%), no fechamento de 24/12" in texto
     assert "só informa" not in outro
 
 

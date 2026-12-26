@@ -167,14 +167,16 @@ def falta(p: dict, modulo: str, passa: bool | None) -> str:
 
 
 def forca(p: dict) -> dict | None:
-    """Ação contra o índice em 12 meses (`tela.quedas_indice.forca_12_meses`), com o texto do motivo. Só informa, não conta como etapa."""
-    x = p.get("forca12m")
-    if not x or x.get("dif") is None:
+    """Ação contra o índice (26/12/2026, pedido do usuário; antes era a variação de 12 meses de cada um): a distância da ação até a média das
+    12 mínimas dela menos a do índice até a dele, em pontos. Os mesmos números do Quantitativo. Só informa, não conta como etapa."""
+    m, nome = p.get("minimas"), p.get("indiceGrafico") or "índice"
+    if not m:
         return None
-    lado = "igual ao" if not x["dif"] else f"{_f(abs(x['dif']), 1)} {'ponto' if abs(x['dif']) < 2 else 'pontos'} {'acima' if x['dif'] > 0 else 'abaixo'} do"
-    nome = p.get("indiceGrafico") or "índice"
-    return {**x, "texto": f"{lado} {nome} (ação {_f(x['acao'], 1, True)}%, {nome} {_f(x['indice'], 1, True)}%), até {x['ate']}, "
-                          + ("com proventos" if x["provento"] else "só preço")}
+    a, i = m["acao"]["dist"], m["indice"]["dist"]
+    dif = round(a - i, 1) + 0.0
+    lado = "igual ao" if not dif else f"{_f(abs(dif), 1)} {'ponto' if abs(dif) < 2 else 'pontos'} {'acima' if dif > 0 else 'abaixo'} do"
+    return {"dif": dif, "texto": f"{lado} {nome} (cada um contra a própria média das mínimas: ação {_f(a, 1, True)}%, {nome} {_f(i, 1, True)}%), "
+                                 f"no fechamento de {m['data']}"}
 
 
 def avaliar(p: dict) -> dict:
@@ -233,7 +235,7 @@ def falta_cair(a: dict) -> str:
 
 def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
     """1 = passa, 0,5 = passa só com ganho pontual, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
-    return [{"Ticker": t, "Passa em": a["passa"], "Falta cair": falta_cair(a), "12 meses": (a.get("forca") or {}).get("dif"), "_alerta": bool(a["alerta"]),
+    return [{"Ticker": t, "Passa em": a["passa"], "Falta cair": falta_cair(a), "Ação x índice": (a.get("forca") or {}).get("dif"), "_alerta": bool(a["alerta"]),
              **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else 0.5 if a.get("ganhoPontual") and c["modulo"] == "Crescimento" else int(c["passa"])
                 for c in a["criterios"]}} for t, a in avaliados]
 
@@ -245,7 +247,7 @@ def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
     for ticker, a in avaliados:
         linhas = [f"- {marca[c['passa']] if c['avaliado'] else ':material/remove: Não avaliado'} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
         if a.get("forca"):
-            linhas.append(f"- :material/info: 12 meses (só informa): {a['forca']['texto']}")
+            linhas.append(f"- :material/info: Ação x índice (só informa): {a['forca']['texto']}")
         titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
         saida.append((titulo, "\n".join(linhas).replace("$", "\\$")))
     return saida

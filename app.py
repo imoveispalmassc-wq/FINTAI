@@ -404,8 +404,7 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     except Exception:
         return dados
     blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado) or {}
-    forca = tentar(tela.quedas_indice.forca_12_meses, d["hist"], diario, fechado, simbolo == "^BVSP")
-    return {**dados, "series": series, "indiceGrafico": nome, "forca12m": forca, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
+    return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
             "quedaDoTopo": blocos.get("topo"), "minimas": blocos.get("minimas"), "maximas": blocos.get("maximas")}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
@@ -1148,7 +1147,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
-LARGURA_ESTUDO = {"Ticker": 58, "Passa em": 67, "Falta cair": 162, "12 meses": 83, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
+LARGURA_ESTUDO = {"Ticker": 58, "Passa em": 67, "Falta cair": 162, "Ação x índice": 83, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1258,8 +1257,8 @@ def _tabela_estudo(linhas: list[dict]):
     modulos = list(tela.estudo.MODULOS)
     tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
               .format("{} de 3", subset=["Passa em"]).format(marcas.get, subset=modulos).map(cores.get, subset=modulos)
-              .format(lambda v: f"{tela.estudo._f(v, 1, True)} pts" if pd.notna(v) else "–", subset=["12 meses"])
-              .map(lambda v: "color: #8c99b0" if pd.isna(v) or v == 0 else f"color: {'#34d399' if v > 0 else '#f87171'}", subset=["12 meses"]))
+              .format(lambda v: f"{tela.estudo._f(v, 1, True)} pts" if pd.notna(v) else "–", subset=["Ação x índice"])
+              .map(lambda v: "color: #8c99b0" if pd.isna(v) or v == 0 else f"color: {'#34d399' if v > 0 else '#f87171'}", subset=["Ação x índice"]))
     for ticker in df["Ticker"][alerta.values]:
         tabela = tabela.format("{} de 3 ⚠", subset=pd.IndexSlice[[ticker], ["Passa em"]])
     return tabela
@@ -1280,14 +1279,14 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
     colunas["Falta cair"] = st.column_config.Column(help="Quanto o preço da ação, ou o índice, precisa cair para ela cumprir a etapa em que parou.",
                                                     alignment="center", width=LARGURA_ESTUDO["Falta cair"])
-    colunas["12 meses"] = st.column_config.Column("12m x índice", help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação em 12 meses. Só informa: não conta nas etapas.",
-                                                  alignment="center", width=LARGURA_ESTUDO["12 meses"])
+    colunas["Ação x índice"] = st.column_config.Column("x índice", help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação, cada um contra a própria média das mínimas de 12 meses. Só informa: não conta nas etapas.",
+                                                  alignment="center", width=LARGURA_ESTUDO["Ação x índice"])
     for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a tabela caber no celular
         colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
     st.caption("**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
                "– = parou no Crescimento, não depende de queda.  \n"
-               "**12m x índice:** quanto ela rendeu a mais ou a menos que o índice em 12 meses. Só informa."
+               "**x índice:** pontos acima ou abaixo do índice, cada um contra a própria média das mínimas. Só informa."
                + ("  \n⚠ alerta de fundamentos, veja no motivo." if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
         st.markdown("Nas colunas 1º, 2º e 3º: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
