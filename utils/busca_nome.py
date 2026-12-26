@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
 
 PASTA = Path(__file__).resolve().parent
@@ -37,6 +38,26 @@ def conhecidos() -> set[str]:
         return {str(t).upper() for t in lista}
     except (OSError, ValueError):
         return set()
+
+
+@lru_cache(maxsize=1)
+def codigos_antigos() -> dict[str, dict]:
+    """{"TRPL4": {"nome", "atuais"}}: códigos que não negociam mais e os atuais da MESMA empresa (mesmo CNPJ no cadastro da
+    CVM). Empresa comprada por outra fica fora: lá o código novo é de outra companhia."""
+    try:
+        empresas = json.loads((PASTA / "codigos_antigos.json").read_text(encoding="utf-8"))["empresas"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    return {a: {"nome": e["nome"], "atuais": e["atuais"]} for e in empresas.values() for a in e["antigos"]}
+
+
+def codigo_antigo(ticker: str) -> dict | None:
+    """{"ticker", "nome", "opcoes"} se o código mudou; None nos demais. A pessoa escolhe o novo, o app nunca troca sozinho."""
+    t = ticker.strip().upper().removesuffix(".SA")
+    achado = codigos_antigos().get(t)
+    return achado and {"ticker": t, "nome": achado["nome"], "opcoes": [
+        {"ticker": n, "nome": "", "bolsa": "B3" + (f", {c}" if (c := CLASSES.get(n[4:])) else "")} 
+        for n in sorted(achado["atuais"], key=lambda n: n[4:] != t[4:])]}         # a mesma classe da antiga vem na frente
 
 
 def tipo(texto: str, sabidos: set[str]) -> str:
@@ -104,6 +125,8 @@ def resolver(texto: str, sabidos: set[str], procurar) -> dict:
     """`sabidos`: tickers da lista do app, da lista da pessoa e os já escolhidos nesta visita.
     {"ticker": abre este ou None, "opcoes": [...], "falhou": bool}. `procurar(texto)` = `buscar` com memória, ou None
     quando a busca está fora do ar."""
+    if antigo := codigo_antigo(texto):
+        return {"ticker": None, "opcoes": antigo["opcoes"], "falhou": False, "antigo": antigo}
     t, qual = texto.strip().upper(), tipo(texto, sabidos)
     if qual == "ticker":
         return {"ticker": t, "opcoes": [], "falhou": False}
