@@ -18,6 +18,16 @@ def test_passa_nos_tres_e_limites():
     assert crescimento(_p(lynch={"pegRealizado": {"peg": 1.0}}))[0] is False
 
 
+def test_conservador_fala_a_lingua_da_regua():
+    """Pedido do usuário (25/12/2026, BBAS3): "0,68 da âncora (limite 0,70)" era conta interna. Mesmos nomes e valor do gráfico."""
+    bbas = {"conservadorFaixa": {"ancora1a": 21.13, "oportunidadeAte": 14.79, "caroAcima": 27.46}}
+    assert conservador(_p(preco=14.44, **bbas)) == (True, "preço na Faixa inferior (até 14,79), 32% abaixo do preço médio de 1 ano")
+    assert conservador(_p(preco=20.0, **bbas)) == (False, "preço na Zona neutra, 5% abaixo do preço médio de 1 ano; a Faixa inferior vai até 14,79")
+    assert conservador(_p(preco=21.13, **bbas))[1].startswith("preço na Zona neutra, igual ao preço médio de 1 ano;")
+    assert conservador(_p(preco=27.46, **bbas))[1].startswith("preço na Zona neutra, 30% acima")
+    assert conservador(_p(preco=28.0, **bbas))[1].startswith("preço na Faixa superior, 33% acima")
+
+
 def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
     sem = {"pegRealizado": {"peg": None, "motivo": "x"}}
     assert crescimento(_p(pl=2.0, lynch=sem))[0] is None                                   # P/L baixo não basta
