@@ -10,6 +10,8 @@ devolve exatamente 1 "pacote" de alerta (ou nenhum) e 1 aba Banco (ou nenhuma) -
 testes de `test_layout_banco.py` (que provam que cada um só é desenhado 1x no código-fonte), isso
 prova a contagem real na tela.
 """
+import datetime as dt
+
 import utils.banco as banco
 import utils.banco_biblioteca as bb
 from tela.dados import _alerta_bancario, _tendencia_detalhe
@@ -20,10 +22,14 @@ INFO_NAO_BANCO = {"industry": "Oil & Gas Integrated"}
 
 def test_bbdc4_tem_1_inadimplencia_sem_duplicar_metrica_e_1_aba_banco():
     """3ª revisão (05/12/2026, decisão travada do usuário: "bloco único, sem duplicar"): a
-    Inadimplência agora é o PRIMEIRO item de `motivos`/`cards` (lucro/ROE/dividendo reais do
-    Bradesco não estão em queda, então `bancoAlerta` é None e ela é o único item) - aparece 1x só,
+    Inadimplência agora é o PRIMEIRO item de `motivos`/`cards` (lucro/ROE/dividendo
+    subindo, com valores fixos aqui, então `bancoAlerta` é None e ela é o único item) - aparece 1x só,
     nunca duplicada."""
-    banco_alerta = bb.montar_alerta("BBDC4", "Bradesco", None)
+    fonte = {"fonte": "f", "link": "https://x", "pagina": "p"}
+    lucro = {t: {**fonte, "valor": v} for t, v in zip(("4T25", "1T26", "2T26", "3T26"), (6.5e9, 6.8e9, 7.0e9, 7.109e9))}
+    dados = {"BBDC4": {"banco_inadimplencia_90d": {**fonte, "data_hora": "04/12/2026 00:00", "valor": {"valor": 4.6, "periodo": "3T26"}},
+                       "banco_lucro_trimestral": {**fonte, "data_hora": "04/12/2026 00:00", "valor": {"serie": lucro}}}}
+    banco_alerta = bb.montar_alerta("BBDC4", "Bradesco", None, dt.date(2026, 12, 4), dados)
     assert banco_alerta is None
     selo = {"nivel": None, "titulo": None, "motivos": [], "subtexto": None,
            "inadimplencia": {"valor": 4.6, "periodo": "3T26", "fonte": "f", "link": "https://x",

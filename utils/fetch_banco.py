@@ -186,7 +186,7 @@ def _para_valor(campo: str, bruto):
         return None
 
 
-def _chamar_claude(conteudo: list[dict], chamar=None):
+def _chamar_claude(conteudo: list[dict], chamar=None, *, esquema: dict | None = None):
     if chamar is None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             log.info("  sem ANTHROPIC_API_KEY: robô de banco automático desligado")
@@ -200,7 +200,7 @@ def _chamar_claude(conteudo: list[dict], chamar=None):
                 resposta = client.beta.messages.create(
                     model=MODELO, max_tokens=8000,
                     betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-                    output_config={"format": {"type": "json_schema", "schema": _ESQUEMA_BANCO}},
+                    output_config={"format": {"type": "json_schema", "schema": esquema or _ESQUEMA_BANCO}},
                     messages=[{"role": "user", "content": c}],
                 )
             except Exception as e:  # noqa: BLE001

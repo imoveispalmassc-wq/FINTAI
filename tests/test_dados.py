@@ -850,14 +850,19 @@ def test_inadimplencia_valor_atual_sem_dado_na_biblioteca_mostra_sentinela_sem_d
 
 def test_inadimplencia_valor_atual_bbdc4_real_pega_campo_plano_com_info_vazio():
     """BBDC4 (04/12/2026, PR de layout): lê o utils/biblioteca.json REAL (não mockado) - prova que
-    o campo plano salvo (4,6% no 3T26) aparece, e que info={} (bug de produção do Yahoo) não
+    o trimestre mais recente salvo aparece (sem número fixo: o robô traz um novo por trimestre), e que info={} (bug de produção do Yahoo) não
     derruba a detecção de banco."""
     import json as _json
     from pathlib import Path as _Path
     from tela.dados import _inadimplencia_valor_atual
     biblioteca = _json.loads((_Path(__file__).parent.parent / "utils" / "biblioteca.json").read_text(encoding="utf-8"))
+    reg = biblioteca["BBDC4"]["banco_inadimplencia_90d"]
+    import datetime as dt
+    reg["data_hora"] = f"{dt.date.today():%d/%m/%Y} 00:00"
+    from utils.biblioteca import janela_4_trimestres
+    ultimo = janela_4_trimestres(reg["valor"]["serie"])[-1]
     s = _inadimplencia_valor_atual("BBDC4", {}, dados=biblioteca)
-    assert s is not None and s["valor"] == 4.6
+    assert s is not None and (s["valor"], s["periodo"]) == (reg["valor"]["serie"][ultimo]["valor"], ultimo)
 
 
 # ---------------- _alerta_bancario (04/12/2026, padronização do alerta - pedido do usuário:
