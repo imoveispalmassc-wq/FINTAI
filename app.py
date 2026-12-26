@@ -1324,7 +1324,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
                + ("  \n⚠ alerta de fundamentos, veja no motivo." if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
         st.markdown("Nas colunas 1º, 2º e 3º: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
-                    + (" · ✓\\* passa só com ganho pontual no lucro, veja no motivo" if any(a["ganhoPontual"] for _, a in estudos) else ""))
+                    + (" · ✓\\* passa com ressalva (ganho pontual no lucro ou inadimplência em alta), veja no motivo" if any(a["ressalva"] for _, a in estudos) else ""))
         st.markdown("1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
                     "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.")

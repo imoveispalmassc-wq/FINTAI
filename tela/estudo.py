@@ -65,11 +65,28 @@ def so_com_ganho(p: dict) -> str:
     return "" if queda is None else f"Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
 
 
+def inadimplencia(p: dict) -> tuple[bool, str]:
+    """(está em alta, texto) do banco; (False, "") para as outras empresas. "Em alta" é a mesma regra do alerta da tela
+    (`tela.alerta_fundamentos`). Só avisa, nunca tira a ação da etapa (26/12/2026, pedido do usuário): poucos bancos têm a série oficial."""
+    m = (p.get("alertaBancario") or {}).get("inadimplencia")
+    if not m and not p.get("semReceita"):
+        return False, ""
+    pontos = (m or {}).get("pontos") or []
+    if not (m or {}).get("comparavel") or not pontos:
+        return False, "Sem inadimplência oficial de 4 trimestres para comparar"
+    antes, hoje = pontos[0], pontos[-1]
+    numeros = f"{_f(hoje['valor'])}% no {hoje['label']}, contra {_f(antes['valor'])}% no {antes['label']}"
+    if m["emAlerta"]:
+        return True, f"Atenção: inadimplência em alta, {numeros}"
+    return False, f"Inadimplência {'em queda' if ' em queda' in (m.get('linha') or '') else 'estável'}, {numeros}"
+
+
 def crescimento(p: dict) -> tuple[bool | None, str]:
-    """A regra usa o lucro oficial; quem só passa com ganho pontual continua passando, com a ressalva no motivo e a marca na tabela."""
+    """A regra usa o lucro oficial; quem só passa com ganho pontual, ou é banco com inadimplência em alta, continua passando, com a
+    ressalva no motivo e a marca na tabela."""
     passa, motivo = _crescimento(p)
-    if passa and so_com_ganho(p):
-        motivo += ". " + so_com_ganho(p)
+    if passa:
+        motivo = ". ".join(t for t in (motivo, so_com_ganho(p), inadimplencia(p)[1]) if t)
     return passa, motivo
 
 
@@ -100,11 +117,11 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
     voltou = lucro is None and bool(lynch.get("saiuDePrejuizo"))
     if lucro is not None and receita is None and p.get("semReceita"):
         # banco não divulga receita como as outras: lucro maior que um ano antes e nenhum fundamento em alerta (pedido do usuário)
-        # no alerta bancário a inadimplência em alta conta (25/12/2026); aqui não, então lê só lucro, ROE e dividendo
+        # no alerta bancário a inadimplência em alta conta (25/12/2026); aqui ela só avisa (`inadimplencia`), então lê só lucro, ROE e dividendo
         quadro = p.get("saude") or p.get("alertaBancario") or {}
         alerta = quadro.get("fundamentosEmAlerta", quadro.get("nivel"))
         texto = f"{sem}; banco: lucro {_f(lucro, 1, True)}% em um ano e " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
-        return (lucro > 0 and not alerta) if p.get("lpa") is not None else None, texto + "; a inadimplência não entra na conta"
+        return (lucro > 0 and not alerta) if p.get("lpa") is not None else None, texto
     if (lucro is None and not voltou) or receita is None:
         return None, sem + "; " + (lynch.get("trimestreMotivo") or "sem lucro e receita oficiais do mesmo trimestre do ano anterior")
     nome = "lucro" if lynch.get("trimestreRotulo") else "lucro por ação"
@@ -190,7 +207,7 @@ def avaliar(p: dict) -> dict:
             parou, resta = modulo, falta(p, modulo, passa)
     selo = p.get("seloFundamentos") or {}
     alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
-    return {"passa": sum(c["passa"] is True for c in criterios), "ganhoPontual": criterios[0]["passa"] is True and bool(so_com_ganho(p)), "falta": resta, "criterios": criterios, "alerta": alerta,
+    return {"passa": sum(c["passa"] is True for c in criterios), "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "falta": resta, "criterios": criterios, "alerta": alerta,
             "forca": forca(p)}
 
 
@@ -236,9 +253,9 @@ def falta_cair(a: dict) -> str:
 
 
 def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
-    """1 = passa, 0,5 = passa só com ganho pontual, 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
+    """1 = passa, 0,5 = passa com ressalva (ganho pontual ou inadimplência em alta), 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
     return [{"Ticker": t, "Passa em": a["passa"], "Falta cair": falta_cair(a), "Ação x índice": (a.get("forca") or {}).get("dif"), "_alerta": bool(a["alerta"]),
-             **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else 0.5 if a.get("ganhoPontual") and c["modulo"] == "Crescimento" else int(c["passa"])
+             **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else 0.5 if a.get("ressalva") and c["modulo"] == "Crescimento" else int(c["passa"])
                 for c in a["criterios"]}} for t, a in avaliados]
 
 

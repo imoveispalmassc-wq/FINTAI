@@ -64,7 +64,7 @@ def test_estudo_de_banco_usa_lucro_e_alerta():
     p = _p(semReceita=True, banco={}, lynch={"receitaTrimestre": None})
     p["saude"] = montar(p, False)
     ok, texto = crescimento(p)
-    assert ok is True and "nenhum fundamento em alerta" in texto and "inadimplência não entra" in texto
+    assert ok is True and "nenhum fundamento em alerta" in texto and "Sem inadimplência oficial" in texto
     assert crescimento({**p, "saude": {"nivel": 1}})[0] is False and crescimento({**p, "lpa": None, "saude": None})[0] is None
     assert crescimento({**p, "semReceita": False})[0] is None
 
