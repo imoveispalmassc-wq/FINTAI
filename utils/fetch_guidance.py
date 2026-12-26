@@ -45,6 +45,7 @@ import argparse
 import base64
 import csv
 import datetime as dt
+import hashlib
 import io
 import json
 import logging
@@ -1993,6 +1994,8 @@ def aplicar_contabil_br(plano: list[dict], agora: dt.datetime | None = None) -> 
         atual = tab.get(i["ticker"]) or {}
         if c.get("status") == "ok":
             novo = _preservar_marcacoes(atual, carimbo_atualizacao(c, agora))
+        elif c.get("status") == "sem_novidade":                # nada novo na CVM: só tira o erro de uma tentativa antiga
+            novo = {k: v for k, v in atual.items() if k != "ultima_tentativa"}
         elif atual.get("status") != "ok":
             novo = c
         else:
@@ -2054,9 +2057,22 @@ from utils.contabil_br_leitura import (  # noqa: E402,F401
 )
 
 
+def _trimestres_gravados(anterior: dict | None) -> dict[str, dict]:
+    """Os 4 trimestres seguidos de um registro "ok" da B3, por nome ("3T26"); {} = lê tudo do zero."""
+    tris = [dict(x) for x in (anterior or {}).get("trimestres") or [] if x.get("tri") and x.get("lucro") is not None]
+    if (anterior or {}).get("status") != "ok" or len(tris) != 4 or any(tri_anterior(b["tri"]) != a["tri"] for a, b in zip(tris, tris[1:])):
+        return {}
+    return {x["tri"]: x for x in tris}
+
+
 def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ticker, buscar_docs=documentos_cvm,
-                ler_pdf=texto_do_pdf, buscar_acoes=acoes_yahoo, registrar=None, ler_csv=None) -> dict:
+                ler_pdf=texto_do_pdf, buscar_acoes=acoes_yahoo, registrar=None, ler_csv=None,
+                anterior: dict | None = None, sem_numero: set | None = None) -> dict:
     """Lê o lucro do trimestre no release de cada um dos 4 últimos trimestres (documentos da CVM).
+
+    `anterior` (registro já gravado, 26/12/2026): trimestre gravado não é relido; só abre documento de trimestre novo ou
+    entregue DEPOIS da data gravada (reapresentação). Nada novo -> "sem_novidade" e o registro fica como está.
+    `sem_numero`: links já lidos até o fim sem o lucro; não são reabertos e o conjunto é completado aqui.
 
     Escreve no log uma linha por documento lido: "BBAS3 3T26: frase=... tabela=... divergência=... gravou=..."."""
     registrar = registrar or (lambda msg: (log.info(msg), print(msg, flush=True) if os.environ.get("GITHUB_ACTIONS") else None))
@@ -2072,20 +2088,31 @@ def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ti
     # na mesma data, o release de resultados vem antes de fato relevante, ITR etc.
     prioridade = re.compile(r"resultado|desempenho|release|press", re.I)
     docs = sorted(docs, key=lambda d: (d["data"], bool(prioridade.search(f"{d.get('categoria','')} {d.get('tipo','')} {d.get('assunto','')}"))), reverse=True)
-    lidos, textos_lidos = {}, []
+    gravados = _trimestres_gravados(anterior)
+    lidos, textos_lidos, novos, falhou_novo = dict(gravados), [], set(), None
+    sem_numero = set() if sem_numero is None else sem_numero
     for doc in docs:                                           # do mais novo para o mais antigo
         d = _data(doc["data"])
         if not d:
             continue
         tri = trimestre_do_documento(d)
-        if tri in lidos:
+        if tri in novos or doc["link"] in sem_numero:
             continue
+        if gravados:
+            if tri in gravados:
+                entregue = _data(gravados[tri].get("data") or "")
+                if not entregue or d <= entregue:
+                    continue
+            elif fim_do_trimestre(tri) < max(map(fim_do_trimestre, gravados)):
+                continue                                       # mais velho que a janela gravada
         nome_doc = f"{_data_br(doc['data'])} {doc.get('categoria', '')} / {doc.get('tipo', '')} / {doc.get('assunto', '')}".strip()
         try:
             _, texto = ler_pdf(doc["link"])
         except Exception as e:  # noqa: BLE001
             registrar(f"{ticker} {tri}: doc={nome_doc} link={doc['link']} gravou=não motivo=não abriu ({e.__class__.__name__})")
             isolamento.falha(ticker, "contábil", "CVM", f"não abriu documento de {_data_br(doc['data'])} ({e.__class__.__name__})")
+            if tri not in gravados:
+                falhou_novo = tri
             continue
         relatorio = bool(RE_RELATORIO.search(f"{doc.get('categoria', '')} {doc.get('tipo', '')} {doc.get('assunto', '')}"))
         if relatorio:
@@ -2096,7 +2123,9 @@ def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ti
         registrar(f"{ticker} {tri}: frase={bi(r['frase'])} tabela={bi(r['tabela'])} divergência={div} "
                   f"gravou={'sim' if r['valor'] is not None else 'não'} motivo={r['motivo']} doc={nome_doc} link={doc['link']}")
         if r["valor"] is None:
+            sem_numero.add(doc["link"])
             continue
+        novos.add(tri)
         lidos[tri] = {"tri": tri, "fim": f"{fim_do_trimestre(tri):%d/%m/%Y}", "lucro": r["valor"], "fonte": fonte,
                       "data": _data_br(doc["data"]), "url": doc["link"], "leitura": r["motivo"]}
         # comparativo do trimestre anterior no MESMO documento: confere com o que o release anterior disse (issue #26)
@@ -2110,6 +2139,11 @@ def contabil_br(ticker: str, hoje: dt.date, cfg: dict, *, buscar_cnpj=cnpj_do_ti
         ordem = sorted(lidos, key=fim_do_trimestre)
         if len(ordem) >= 4 and all(tri_anterior(b) == a for a, b in zip(ordem[-4:], ordem[-3:])):
             break
+    if gravados and not novos:
+        if falhou_novo:
+            return {"status": "pendente", "motivo": f"documento do {falhou_novo} não abriu na CVM"}
+        registrar(f"{ticker}: nenhum documento novo com lucro; mantido o gravado até {max(gravados, key=fim_do_trimestre)}")
+        return {"status": "sem_novidade", "motivo": "nenhum documento novo com lucro na CVM"}
     if lidos:
         alvo = [max(lidos, key=fim_do_trimestre)]
         while len(alvo) < 4:
@@ -2235,8 +2269,10 @@ def buscar_inicial_eua(ticker: str, ano: str, *, cabecalho=cabecalho_sec, buscar
 
 
 def buscar_inicial_br(ticker: str, ano: str, *, buscar_cnpj=cnpj_do_ticker, buscar_docs=documentos_cvm,
-                      ler_pdf=texto_do_pdf, buscar_acoes=acoes_yahoo) -> tuple[dict | None, str]:
-    """Primeiro guidance de lucro do ano nos documentos da CVM (jan a abr). Só com confiança alta."""
+                      ler_pdf=texto_do_pdf, buscar_acoes=acoes_yahoo, sem_numero: set | None = None) -> tuple[dict | None, str]:
+    """Primeiro guidance de lucro do ano nos documentos da CVM (jan a abr). Só com confiança alta.
+    `sem_numero`: links já lidos até o fim sem projeção; não são reabertos e o conjunto é completado aqui."""
+    sem_numero = set() if sem_numero is None else sem_numero
     n = int(re.sub(r"\D", "", ano))
     empresa = buscar_cnpj(ticker, dt.date(n, 12, 31))
     if not empresa:
@@ -2245,12 +2281,15 @@ def buscar_inicial_br(ticker: str, ano: str, *, buscar_cnpj=cnpj_do_ticker, busc
     docs = [d for d in buscar_docs(cnpj, dt.date(n, 12, 31))
             if (x := _data(d["data"])) and dt.date(n, 1, 1) <= x <= dt.date(n, 4, 30)]
     for doc in sorted(docs, key=lambda d: d["data"]):
+        if doc["link"] in sem_numero:
+            continue
         try:
             _, texto = ler_pdf(doc["link"])
         except Exception:  # noqa: BLE001
             continue
         ex = extrair_por_padroes(texto, n)
         if ex is None or ex.ano != n:
+            sem_numero.add(doc["link"])
             continue
         if ex.confianca != "alta":
             return None, "projeção inicial encontrada sem confiança: " + "; ".join(ex.motivos)
@@ -2270,14 +2309,14 @@ def ano_alvo(ticker: str, hoje: dt.date) -> str:
     return str((tabela().get(ticker) or {}).get("periodo") or hoje.year)
 
 
-def planejar_inicial(ticker: str, hoje: dt.date, iniciais: dict) -> dict | None:
+def planejar_inicial(ticker: str, hoje: dt.date, iniciais: dict, sem_numero: set | None = None) -> dict | None:
     """Busca a projeção inicial só se ainda não houver uma gravada (congelada)."""
     from utils.override import _tem_projecao
     ano = ano_alvo(ticker, hoje)
     if _tem_projecao((iniciais.get(ticker) or {}).get(ano)):
         return None                                      # já travada: nunca busca de novo
     br = bool(re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", ticker))
-    novo, motivo = (buscar_inicial_br if br else buscar_inicial_eua)(ticker, ano)
+    novo, motivo = buscar_inicial_br(ticker, ano, sem_numero=sem_numero) if br else buscar_inicial_eua(ticker, ano)
     return {"ano": ano, "novo": novo, "motivo": motivo}
 
 
@@ -2512,6 +2551,18 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
     vistos_por_ticker = _ler_json(ARQ_VISTOS, {})
     iniciais = _ler_json(ARQ_INICIAL, {})
     registro = _ler_json(ARQ_LOG, [])
+    contabil_br_atual = _ler_json(ARQ_CONTABIL_BR, {})
+    arq_sem_numero = ARQ_VISTOS.with_name("sem_numero.json")
+    sem_numero = {k: set(v) for k, v in _ler_json(arq_sem_numero, {}).items()}
+
+    def memoria(t: str, etapa_: str, leitor: str) -> set:
+        """Links já lidos até o fim sem o número procurado (B3). A chave leva a assinatura do leitor: mudou o código que
+        lê (ou a linha procurada), a memória começa vazia e tudo é lido de novo."""
+        chave = f"{t}|{etapa_}|{hashlib.sha256((RAIZ / 'utils' / leitor).read_bytes()).hexdigest()[:10]}"
+        for velha in [k for k in sem_numero if k != chave and k.split("|")[:2] == [t, etapa_]]:
+            del sem_numero[velha]
+        return sem_numero.setdefault(chave, set())
+
     contabil_atual = _ler_json(ARQ_CONTABIL, {})   # issue #54: trava de não-retrocesso da janela de 4 trimestres
     try:
         from utils.override import OVERRIDE as manuais
@@ -2542,7 +2593,7 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
             item = {"ticker": t, "acao": "erro", "motivo": f"{e.__class__.__name__}: {e}", "novo": None, "anterior": auto.get(t)}
         try:
             ini = None if adiado else etapa(t, "projeção inicial", LIMITE_INICIAL_S,
-                                            lambda t=t: planejar_inicial(t, hoje, iniciais))
+                                            lambda t=t: planejar_inicial(t, hoje, iniciais, memoria(t, "inicial", "guidance_padroes.py")))
         except TetoPagoAtingido:
             ini = None
         except Exception as e:  # noqa: BLE001
@@ -2553,7 +2604,9 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
         if t in cfg_br:
             try:
                 item["contabil_br"] = etapa(t, "contábil", LIMITE_CONTABIL_BR_S,
-                                            lambda t=t, c=cfg_br[t]: contabil_br(t, hoje, c))
+                                            lambda t=t, c=cfg_br[t]: contabil_br(
+                                                t, hoje, c, anterior=contabil_br_atual.get(t),
+                                                sem_numero=memoria(t, f"contábil {c.get('linha', '')}", "contabil_br_leitura.py")))
             except Exception as e:  # noqa: BLE001
                 item["contabil_br"] = {"status": "pendente", "motivo": f"{e.__class__.__name__}: {e}"}
             log.info("  contábil B3: %s", item["contabil_br"].get("lpa_12m") or item["contabil_br"].get("motivo"))
@@ -2586,6 +2639,7 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
             print(f"::warning title=Guidance {t} não gravado::{item['motivo']}", flush=True)
         plano.append(item)
         _gravar_vistos(vistos_por_ticker)
+        isolamento.gravar_texto(arq_sem_numero, json.dumps({k: sorted(v) for k, v in sem_numero.items() if v}, ensure_ascii=False, indent=1))
         if ao_avancar:
             ao_avancar(plano)
     _gravar_vistos(vistos_por_ticker)
