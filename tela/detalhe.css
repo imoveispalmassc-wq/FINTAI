@@ -349,9 +349,10 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .barra-modos .listas button { min-height: 36px; border: 1px solid var(--borda); }
 .barra-modos .listas button[aria-pressed="true"] { background: var(--card2); color: var(--texto); }
 /* hospedagem gratuita do Streamlit: 2 logos fixos no canto de baixo à direita, que não dá para tirar. A linha de baixo termina antes deles */
-.barra-modos.com-logos { padding-bottom: 46px; }
-.barra-modos.com-logos:has(.listas:not([hidden])) { padding-bottom: 4px; }
-.barra-modos.com-logos .listas { padding-right: 106px; }
+/* medidos no celular do usuário (print de 26/12/2026): 117 x 46 pontos */
+.barra-modos.com-logos { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
+.barra-modos.com-logos:has(.listas:not([hidden])) { padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px)); }
+.barra-modos.com-logos .listas { padding-right: 117px; }
 .modo-aviso { margin: -2px 0 0; text-align: center; max-width: 520px; }
 .fonte-rodape { color: var(--suave); font-size: 12px; text-align: center; margin: 28px 0 0; }
 .duas-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
