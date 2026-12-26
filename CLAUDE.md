@@ -438,6 +438,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.
+  Índice sempre com dividendos (^SP500TR, ^XCMP; o Ibovespa já é de retorno total), como a ação (26/12/2026); na falta, o de preço com
+  "(sem dividendos)" no nome. Ação só com preço (botão desligado): o quadro avisa que o índice já inclui dividendos.
 - CDI/Selic ficam num card separado "Renda fixa [Outro tipo de investimento]" (só B3).
 - Mostra % e diferença em pontos; nunca simulação em dinheiro.
 - Sempre: "Retorno passado não garante retorno futuro." e "Fonte: Yahoo Finance - Dados até DD/MM/AAAA".

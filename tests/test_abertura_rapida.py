@@ -15,11 +15,11 @@ FUNCOES = {n.name: ast.get_source_segment(FONTE, n) for n in ast.parse(FONTE).bo
 FIM = pd.Timestamp("2026-11-13")
 
 
-def _comparadores(ticker, info):
+def _comparadores(ticker, info, usado=lambda simbolos: simbolos[0]):
     pedidos = {"indices": set(), "bc": 0}
     def baixar_indice(simbolos):
         pedidos["indices"].add(simbolos[0])
-        return pd.Series(range(1, 3001), index=pd.bdate_range(end=FIM, periods=3000), dtype=float), simbolos[0]
+        return pd.Series(range(1, 3001), index=pd.bdate_range(end=FIM, periods=3000), dtype=float), usado(simbolos)
     def brasil(dia):
         pedidos["bc"] += 1
         return {k: [1.0, 2.0, 3.0] for k in ("cdi", "selic", "ipca", "poupanca")}
@@ -30,9 +30,20 @@ def _comparadores(ticker, info):
 
 def test_acao_americana_nao_consulta_banco_central_nem_ibovespa():
     (comps, padrao, renda_fixa), pedidos = _comparadores("MU", {"exchange": "NMS"})
-    assert pedidos == {"indices": {"^IXIC", "^SP500TR"}, "bc": 0}
+    assert pedidos == {"indices": {"^XCMP", "^SP500TR"}, "bc": 0}
     assert list(comps) == ["nasdaq", "sp500"] and padrao == "nasdaq" and renda_fixa == {}
     assert all(c["v"] == [10, 30, 50] and None not in c["conta"] for c in comps.values())
+
+
+def test_indice_do_retorno_vem_com_dividendos_e_avisa_quando_nao_vem():
+    """26/12/2026: a ação entra com dividendos; o Nasdaq entrava só com preço (5 anos: 60,9% em vez de 66,9%)."""
+    (comps, _, _), _ = _comparadores("MU", {"exchange": "NMS"})
+    assert {k: (c["nome"], c.get("comDividendos")) for k, c in comps.items()} == {"nasdaq": ("Nasdaq", True), "sp500": ("S&P 500", True)}
+    (comps, _, _), _ = _comparadores("MU", {"exchange": "NMS"}, lambda simbolos: simbolos[-1])
+    assert [c["nome"] for c in comps.values()] == ["Nasdaq (sem dividendos)", "S&P 500 (sem dividendos)"]
+    assert not any(c.get("comDividendos") for c in comps.values())
+    (comps, _, _), _ = _comparadores("PETR4.SA", {})
+    assert comps["ibov"]["comDividendos"] and not comps["ipca"].get("comDividendos")
 
 
 def test_acao_brasileira_so_consulta_o_ibovespa_e_o_banco_central():

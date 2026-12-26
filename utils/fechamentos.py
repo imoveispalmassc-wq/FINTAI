@@ -30,7 +30,7 @@ from calculos import completar_ultimo_pregao, normalizar_ticker
 RAMO = "dados-fechamentos"
 URL = f"https://raw.githubusercontent.com/imoveispalmassc-wq/fintai/{RAMO}/fechamentos"
 FONTE = "Yahoo Finance"
-INDICES = ("^BVSP", "^IXIC", "^GSPC", "^SP500TR")
+INDICES = ("^BVSP", "^IXIC", "^XCMP", "^GSPC", "^SP500TR")
 CAMPOS = ("Open", "High", "Low", "Close", "Volume", "Dividends", "Stock Splits")
 CADASTRO = ("currency", "exchange", "fullExchangeName", "longName", "shortName", "industry", "industryKey",
             "exchangeTimezoneName")            # só identificação: nenhum número financeiro
