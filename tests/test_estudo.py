@@ -45,7 +45,7 @@ def test_sem_peg_usa_lucro_e_receita_e_nunca_o_pl_sozinho():
 def test_coluna_falta_na_etapa_em_que_parou():
     def f(**k):
         return avaliar(_p(**k))["falta"]
-    assert f() is None and linhas_da_tabela([("AAAA3.SA", avaliar(_p()))])[0]["Falta"] == "nada"
+    assert f() is None
     assert f(preco=84.0) == "preço cair 16,7%" and f(preco=70.01) == "preço cair menos de 0,1%"
     acima, m = {"hoje": 1040.0, "media": 1000.0, "dist": 4.0, "abaixo": False}, _p()["minimas"]
     assert f(minimas={**m, "fecha": False, "indice": acima}) == "índice cair 3,8%"
@@ -208,3 +208,17 @@ def test_forca_12_meses_so_informa():
     (_, texto), (_, outro) = motivos([("A", com), ("B", sem)])
     assert "12 meses (só informa): 24,1 pontos abaixo do Ibovespa (ação -20,5%, Ibovespa +3,6%), até 23/12/2026, com proventos" in texto
     assert "só informa" not in outro
+
+
+def test_tabela_uma_informacao_por_coluna():
+    """Pedido do usuário (26/12/2026): "Falta cair" só preço ou índice, e para qual módulo. Lucro e PEG ficam no motivo."""
+    def f(**k):
+        linha = linhas_da_tabela([("A", avaliar(_p(**k)))])[0]
+        return linha["Passa em"], linha["Falta cair"]
+    acima, m = {"hoje": 1040.0, "media": 1000.0, "dist": 4.0, "abaixo": False}, _p()["minimas"]
+    assert f() == (3, "Nada") and f(lpa=-1.0) == (0, "–")
+    assert f(preco=84.0) == (1, "Preço 16,7% · Conservador") and f(preco=70.01) == (1, "Preço < 0,1% · Conservador")
+    assert f(minimas={**m, "fecha": False, "indice": acima}) == (2, "Índice 3,8% · Quantitativo")
+    assert f(minimas={**m, "fecha": False, "acao": acima}) == (2, "Preço 3,8% · Quantitativo")
+    assert f(minimas={**m, "fecha": False, "acao": acima, "indice": acima}) == (2, "Preço e índice · Quantitativo")
+    assert f(minimas=None) == (2, "Sem dado")

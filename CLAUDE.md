@@ -547,6 +547,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Coluna "12 meses" (25/12/2026, pedido do usuário, `tela.quedas_indice.forca_12_meses`): variação da ação menos a do índice em 12 meses, em
   pontos, até o último pregão fechado; na B3 com proventos (o Ibovespa já os inclui), nos EUA só preço. Só informa: não conta como etapa
   nem muda a ordem. Sem 12 meses de pregões: "–".
+  Tabela com UMA informação por coluna (26/12/2026, pedido do usuário): "Passa em" (N de 3), "Falta cair" (só o preço ou o índice,
+  quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo") e "12m x índice". Lucro, receita e PEG que reprovaram ficam em "Motivo por ação", nunca misturados com queda de preço na tabela.
+  O texto de `falta` segue inteiro no registro diário (`dados-estudo`).
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
   Saiu de prejuízo para lucro (24/12/2026, pedido do usuário, B3 e EUA, `saiuDePrejuizo`): sem porcentagem sobre prejuízo, conta como lucro maior
