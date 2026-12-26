@@ -338,16 +338,15 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .modo-linha { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 4px; }
 .modo-linha .visao-t { margin: 0; text-align: center; }
 /* barra de baixo: único lugar dos 3 modos e do Comparativo/Estudo (26/12/2026, pedido do usuário) */
-.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; flex-direction: column; gap: 4px;
+.barra-modos { position: fixed; bottom: 0; left: 0; right: 0; max-width: inherit; margin: 0 auto; z-index: 20; display: flex; flex-direction: column; gap: 4px; visibility: visible;
   background: var(--bg); border-top: 1px solid var(--borda); padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
 .barra-modos .linha-b { display: flex; gap: 6px; }
 .barra-modos .linha-b[hidden] { display: none; }
 .barra-modos button { flex: 1; min-width: 0; min-height: 38px; padding: 0 4px; border-radius: 9px; font-size: 13px; font-weight: 600; color: var(--suave); white-space: nowrap; }
 .barra-modos button[aria-pressed="true"] { background: var(--claro); color: var(--tinta); }
 .barra-modos button:disabled { opacity: .4; cursor: not-allowed; }
-/* a lista vale para todas as ações, não para o módulo: só o texto acende, para não haver dois botões cheios */
 .barra-modos .listas button { min-height: 36px; border: 1px solid var(--borda); }
-.barra-modos .listas button[aria-pressed="true"] { background: var(--card2); color: var(--texto); }
+.barra-modos .listas button[aria-pressed="true"] { border-color: var(--claro); }
 /* hospedagem gratuita do Streamlit: 2 logos fixos no canto de baixo à direita, que não dá para tirar. A linha de baixo termina antes deles */
 /* medidos no celular do usuário (print de 26/12/2026): 117 x 46 pontos */
 .barra-modos.com-logos { padding-bottom: calc(52px + env(safe-area-inset-bottom, 0px)); gap: 12px; }

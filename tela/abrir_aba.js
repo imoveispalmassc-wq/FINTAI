@@ -8,6 +8,7 @@ function abrir(ticker) {
   const nome = ticker.replace(/\.SA$/, '');     // a aba mostra o ticker sem o .SA
   const aba = [...document.querySelectorAll('[role="tab"]')].find((a) => a.textContent.trim() === nome);
   if (!aba) return;
+  document.documentElement.dataset.fintaiTela = 'acao';
   aba.click();
   aba.style.scrollMarginTop = '70px';   // desconta a barra do Streamlit
   setTimeout(() => aba.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);

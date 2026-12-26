@@ -527,6 +527,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   não há mais botões dentro da página. O toque num módulo troca e abre do começo dele; Comparativo/Estudo sobem até a tabela. As abas do
   Streamlit só reaparecem se não houver barra na tela (ação que falhou). A hospedagem gratuita do Streamlit põe 2 logos fixos no canto de
   baixo à direita, sem forma oficial de tirar: a barra termina antes deles (`.com-logos`), nunca se esconde o logo por código.
+- Lista e ação em telas separadas (26/12/2026, pedido do usuário, `html[data-fintai-tela]`): a da lista mostra só o Comparativo ou o Estudo; a
+  da ação, só a ação. Tocar no ticker da tabela, num módulo ou digitar uma ação com a lista aberta vai para a ação; abrir a lista vai para a
+  tabela. Só o botão da tela atual acende, e o módulo escolhido vale para a próxima ação aberta. Os painéis nunca levam `display:none`: a barra mora neles.
 - Gráficos de barra: SÓ `components/lpa_chart.py` e `components/retorno_chart.py` (Altair nativo).
   Proibido desenhar barra com div/CSS, altura em pixel ou barras empilhadas.
 - Resumo do topo: logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em
