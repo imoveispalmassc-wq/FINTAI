@@ -363,3 +363,40 @@ def test_guidance_trimestral_excecao_nao_libera_marcacao_nem_link():
     marcado = {**_G, "updated_by": "revisor"}
     assert not revisar({"INTC": marcado}, {"INTC": {**_G, **_BI}}, arquivo="guidance_trimestral_eua.json")["passou"]
     assert not _passa({**_NOVO, "url": ""})
+
+
+# ------------------------------------------------------------ 4º tri divulgado pela empresa (26/12/2026, caso IONQ)
+_SEC = "https://www.sec.gov/Archives/edgar/data/1/ex99.htm"
+
+
+def _q4(release=None, **muda):
+    v = 3.0 if release is None else release
+    tri = [{"fim": "31/12/2025", "lpa": v, "url": "https://www.sec.gov/Archives/edgar/data/1/10k" if release is None else _SEC}] + \
+          [{"fim": f, "lpa": x, "url": "https://www.sec.gov/Archives/edgar/data/1/q"} for f, x in (("31/03/2026", 1.0), ("30/06/2026", -2.0), ("30/09/2026", 0.5))]
+    return {"base": "GAAP", "trimestre_ref": "3T26", "lpa_12m": round(v - 0.5, 4), "trimestres": tri, "q4_calculado": 3.0, "q4_release": release,
+            "q4_usado": v, "q4_fim": "31/12/2025", "q4_fonte": release and "release", "q4_url": release and _SEC, **muda}
+
+
+def test_quarto_tri_do_comunicado_passa():
+    assert revisar({"IONQ": _q4()}, {"IONQ": _q4(2.0)})["passou"]
+
+
+@pytest.mark.parametrize("depois", [
+    _q4(2.0, q4_url="https://www.sec.gov.exemplo.com/Archives/x"),                                 # link não oficial
+    _q4(2.0, q4_url="https://www.sec.gov/Archives/outro"),                                          # link diferente do trimestre
+    _q4(2.0, q4_fonte=None),                                                                        # sem fonte
+    _q4(2.0, lpa_12m=9.0),                                                                          # soma não bate
+    _q4(2.0, q4_calculado=2.0),                                                                     # apagou a conta original
+    _q4(2.0, q4_fim="31/03/2026"),                                                                  # outro trimestre
+    _q4(2.0, base="ajustado"),                                                                      # trocou a base
+    _q4(2.0, lpa_12m=2.5, trimestres=[{**t, "lpa": t["lpa"] + 1} if i == 1 else t for i, t in enumerate(_q4(2.0)["trimestres"])]),   # mexeu em outro
+    _q4(2.0, q4_release=None),                                                                      # mudou sem comunicado
+])
+def test_excecao_do_quarto_tri_nao_abre_mais_nada(depois):
+    assert "TRAVA 2 - valor regredido" in revisar({"IONQ": _q4()}, {"IONQ": depois})["falhas"]
+
+
+def test_quarto_tri_do_comunicado_so_muda_uma_vez():
+    assert "TRAVA 2 - valor regredido" in revisar({"IONQ": _q4(2.0)}, {"IONQ": _q4(1.5)})["falhas"]
+    outro = {"receita_12m": 1.0}
+    assert "TRAVA 2 - valor regredido" in revisar({"IONQ": {**_q4(), **outro}}, {"IONQ": {**_q4(2.0), "receita_12m": 2.0}})["falhas"]

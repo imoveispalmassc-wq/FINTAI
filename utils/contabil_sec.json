@@ -2588,15 +2588,15 @@
   "BA": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": 9.69,
+    "lpa_12m": 9.19,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": 10.73,
+        "lpa": 10.23,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "Boeing, release do 4T 2025 (27/01/2026), Exhibit 99.1: \"Diluted earnings/(loss) per share\" três meses até 31/12/2025 = $10.23 - REGRA 3 (10-K - 9 meses daria 10.73)",
         "data": "30/01/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026004357/"
+        "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026003518/a202512dec318kprex991.htm"
       },
       {
         "fim": "31/03/2026",
@@ -2628,10 +2628,10 @@
     "data": "27/10/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": 10.73,
-    "q4_release": null,
-    "q4_usado": 10.73,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": 10.23,
+    "q4_usado": 10.23,
+    "q4_fonte": "Boeing, release do 4T 2025 (27/01/2026), Exhibit 99.1: \"Diluted earnings/(loss) per share\" três meses até 31/12/2025 = $10.23",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026003518/a202512dec318kprex991.htm",
     "q4_fim": "31/12/2025",
     "trimestre_ano_antes": {
       "fim": "30/09/2025",
@@ -2720,7 +2720,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
     "atualizado_em": "23/12 23:20",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "27/10/2026"
   },
   "BAC": {
     "status": "ok",
@@ -2865,15 +2868,15 @@
   "BBAI": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -0.31,
+    "lpa_12m": -0.37,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": 0.05,
+        "lpa": -0.01,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "BigBear.ai, release do 4T 2025 (02/03/2026), Exhibit 99.1: \"Basic and diluted net loss per share\" três meses até 31/12/2025 = $(0.01) - REGRA 3 (10-K - 9 meses daria 0.05)",
         "data": "02/03/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/1836981/000183698126000018/"
+        "url": "https://www.sec.gov/Archives/edgar/data/1836981/000183698126000016/earningsrelease-4q25.htm"
       },
       {
         "fim": "31/03/2026",
@@ -2905,10 +2908,10 @@
     "data": "28/10/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": 0.05,
-    "q4_release": null,
-    "q4_usado": 0.05,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -0.01,
+    "q4_usado": -0.01,
+    "q4_fonte": "BigBear.ai, release do 4T 2025 (02/03/2026), Exhibit 99.1: \"Basic and diluted net loss per share\" três meses até 31/12/2025 = $(0.01)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/1836981/000183698126000016/earningsrelease-4q25.htm",
     "q4_fim": "31/12/2025",
     "trimestre_ano_antes": {
       "fim": "30/09/2025",
@@ -2997,7 +3000,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
     "atualizado_em": "23/12 23:20",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "28/10/2026"
   },
   "CAT": {
     "status": "ok",
@@ -7422,15 +7428,15 @@
   "IONQ": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": 1.41,
+    "lpa_12m": 0.27,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": 3.07,
+        "lpa": 1.93,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "IonQ, release do 4T 2025 (25/02/2026), Exhibit 99.1: \"Diluted\" três meses até 31/12/2025 = $1.93 (o $2.13 do texto do release é o básico) - REGRA 3 (10-K - 9 meses daria 3.07)",
         "data": "25/02/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526071562/"
+        "url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526071520/ionq-ex99_1.htm"
       },
       {
         "fim": "31/03/2026",
@@ -7471,10 +7477,10 @@
     "data": "05/11/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": 3.07,
-    "q4_release": null,
-    "q4_usado": 3.07,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": 1.93,
+    "q4_usado": 1.93,
+    "q4_fonte": "IonQ, release do 4T 2025 (25/02/2026), Exhibit 99.1: \"Diluted\" três meses até 31/12/2025 = $1.93 (o $2.13 do texto do release é o básico)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526071520/ionq-ex99_1.htm",
     "q4_fim": "31/12/2025",
     "trimestre_ano_antes": {
       "fim": "30/09/2025",
@@ -7563,7 +7569,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
     "atualizado_em": "23/12 23:21",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "05/11/2026"
   },
   "JNJ": {
     "status": "ok",
@@ -8248,7 +8257,7 @@
   "LITE": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -89.62,
+    "lpa_12m": -78.72,
     "trimestres": [
       {
         "fim": "27/12/2025",
@@ -8268,11 +8277,11 @@
       },
       {
         "fim": "27/06/2026",
-        "lpa": -95.55,
+        "lpa": -84.65,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "Lumentum, release do 4T FY2026 (11/08/2026), Exhibit 99.1: \"Diluted\" três meses até 27/06/2026 = $(84.65) - REGRA 3 (10-K - 9 meses daria -95.55)",
         "data": "17/08/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/1633978/000162828026057358/"
+        "url": "https://www.sec.gov/Archives/edgar/data/0001633978/000162828026055726/lite_ex991xq4fy26.htm"
       },
       {
         "fim": "26/09/2026",
@@ -8288,10 +8297,10 @@
     "data": "03/11/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": -95.55,
-    "q4_release": null,
-    "q4_usado": -95.55,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -84.65,
+    "q4_usado": -84.65,
+    "q4_fonte": "Lumentum, release do 4T FY2026 (11/08/2026), Exhibit 99.1: \"Diluted\" três meses até 27/06/2026 = $(84.65)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/0001633978/000162828026055726/lite_ex991xq4fy26.htm",
     "q4_fim": "27/06/2026",
     "trimestre_ano_antes": {
       "fim": "27/09/2025",
@@ -8380,7 +8389,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerIncludingAssessedTax)",
     "atualizado_em": "23/12 23:21",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "03/11/2026"
   },
   "LLY": {
     "status": "ok",
@@ -11682,15 +11694,15 @@
   "QBTS": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -0.41,
+    "lpa_12m": -0.43,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": -0.1,
+        "lpa": -0.12,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "D-Wave Quantum, release do 4T 2025 (26/02/2026), Exhibit 99.1: \"Net loss per share, basic and diluted\" três meses até 31/12/2025 = $(0.12) - REGRA 3 (10-K - 9 meses daria -0.10)",
         "data": "26/02/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/1907982/000190798226000026/"
+        "url": "https://www.sec.gov/Archives/edgar/data/1907982/000190798226000022/qbts-20260226xexx991.htm"
       },
       {
         "fim": "31/03/2026",
@@ -11722,10 +11734,10 @@
     "data": "16/11/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": -0.1,
-    "q4_release": null,
-    "q4_usado": -0.1,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -0.12,
+    "q4_usado": -0.12,
+    "q4_fonte": "D-Wave Quantum, release do 4T 2025 (26/02/2026), Exhibit 99.1: \"Net loss per share, basic and diluted\" três meses até 31/12/2025 = $(0.12)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/1907982/000190798226000022/qbts-20260226xexx991.htm",
     "q4_fim": "31/12/2025",
     "trimestre_ano_antes": {
       "fim": "30/09/2025",
@@ -11814,7 +11826,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "16/11/2026"
   },
   "QCOM": {
     "status": "ok",
@@ -12384,15 +12399,15 @@
   "RXRX": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -0.86,
+    "lpa_12m": -0.9,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": -0.17,
+        "lpa": -0.21,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "Recursion, release do 4T 2025 (25/02/2026), Exhibit 99.1: \"Net loss per share ... basic and diluted\" três meses até 31/12/2025 = $(0.21) - REGRA 3 (10-K - 9 meses daria -0.17)",
         "data": "25/02/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/1601830/000160183026000039/"
+        "url": "https://www.sec.gov/Archives/edgar/data/1601830/000160183026000038/exhibit991-10xk25.htm"
       },
       {
         "fim": "31/03/2026",
@@ -12424,10 +12439,10 @@
     "data": "02/11/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": -0.17,
-    "q4_release": null,
-    "q4_usado": -0.17,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -0.21,
+    "q4_usado": -0.21,
+    "q4_fonte": "Recursion, release do 4T 2025 (25/02/2026), Exhibit 99.1: \"Net loss per share ... basic and diluted\" três meses até 31/12/2025 = $(0.21)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/1601830/000160183026000038/exhibit991-10xk25.htm",
     "q4_fim": "31/12/2025",
     "trimestre_ano_antes": {
       "fim": "30/09/2025",
@@ -12516,7 +12531,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "02/11/2026"
   },
   "SBUX": {
     "status": "ok",
@@ -13486,15 +13504,15 @@
   "SOUN": {
     "status": "ok",
     "base": "GAAP",
-    "lpa_12m": -0.45,
+    "lpa_12m": -0.34,
     "trimestres": [
       {
         "fim": "31/12/2025",
-        "lpa": -0.14,
+        "lpa": -0.03,
         "tipo": "GAAP",
-        "fonte": "SEC 10-K (GAAP)",
+        "fonte": "SoundHound AI, demonstrações do 4T 2025 (26/02/2026), Exhibit 99.2: \"Diluted\" três meses até 31/12/2025 = $(0.03) (o $0.10 do texto do release é o básico) - REGRA 3 (10-K - 9 meses daria -0.14)",
         "data": "02/03/2026",
-        "url": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000006/"
+        "url": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000002/soun-20260226ex992financia.htm"
       },
       {
         "fim": "31/03/2026",
@@ -13526,10 +13544,10 @@
     "data": "09/11/2026",
     "atualizado": "24/12/2026",
     "q4_calculado": -0.14,
-    "q4_release": null,
-    "q4_usado": -0.14,
-    "q4_fonte": null,
-    "q4_url": null,
+    "q4_release": -0.03,
+    "q4_usado": -0.03,
+    "q4_fonte": "SoundHound AI, demonstrações do 4T 2025 (26/02/2026), Exhibit 99.2: \"Diluted\" três meses até 31/12/2025 = $(0.03) (o $0.10 do texto do release é o básico)",
+    "q4_url": "https://www.sec.gov/Archives/edgar/data/1840856/000184085626000002/soun-20260226ex992financia.htm",
     "q4_fim": "31/12/2025",
     "trimestre_ano_antes": {
       "fim": "30/09/2025",
@@ -13618,7 +13636,10 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerIncludingAssessedTax)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "last_updated": "26/12/2026",
+    "updated_by": "claude-chat (4º tri do release)",
+    "source_date": "09/11/2026"
   },
   "STX": {
     "status": "ok",

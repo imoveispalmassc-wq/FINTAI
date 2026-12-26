@@ -322,6 +322,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 ### 3.8 TTM contábil
 - TTM = 4 trimestres REAIS somados. Guidance nunca entra no TTM.
 - 4º tri = ano − 9 meses, exceto quando o release divulga o 4º tri explicitamente (`utils/q4_release.json`).
+  Vale o DILUÍDO do quadro de resultado (o texto do comunicado às vezes cita o básico: IONQ, SOUN). Empresa que desdobrou depois do
+  comunicado não entra (SNDK): esse valor não é convertido para a quantidade de ações atual.
 - Ano fiscal completo com LPA anual oficial no 10-K → TTM = o próprio anual.
 - Base de ações (23/12/2026, `utils/base_acoes.py`, só EUA): LPA de antes de desdobramento/grupamento é convertido para a
   quantidade de ações atual ANTES de qualquer conta (fator = quantidade média de ações do mesmo período em 2 filings da SEC,
@@ -625,8 +627,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     1. Nenhum ticker apagado.
     2. Nenhum valor aprovado alterado no MESMO período (exceção legítima: correção da regra do 4º
      tri com fonte oficial; julgar pelo conteúdo).
-     Única exceção automática (24/12/2026, pedida pelo usuário, `ajustado_corrigido`): o `lpa_ajustado` de 12 meses,
-     que é só nota, com `correcao_ajustado` (data, motivo, `de`, `para`), os 4 trimestres com link da SEC e a soma batendo.
+     Exceções automáticas: a) (24/12/2026, pedida pelo usuário, `ajustado_corrigido`): o `lpa_ajustado` de 12 meses,
+     que é só nota, com `correcao_ajustado` (data, motivo, `de`, `para`), os 4 trimestres com link da SEC e a soma batendo;
+     b) (26/12/2026, aprovada pelo usuário, `quarto_tri_do_release`): 4º tri por conta trocado pelo divulgado no comunicado, uma vez por
+     trimestre, com link da SEC, `q4_calculado` guardado, os outros 3 trimestres iguais e a soma batendo.
     3. Toda entrada nova/alterada tem link de fonte oficial rastreável.
     4. Dois tickers nunca com o MESMO link + MESMO valor (troca de ticker).
     5. Nenhum ticker que já era contábil/GAAP (campo `base`) vira ajustado/recorrente no mesmo campo.
