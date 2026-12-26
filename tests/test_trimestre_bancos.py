@@ -164,3 +164,90 @@ def test_bancos_cadastrados_de_verdade():
     """Só quem tem 4 trimestres; a data não entra na conta, para o teste não depender do robô."""
     nomes = tb.bancos(json.loads(tb.ARQ_BIBLIOTECA.read_text(encoding="utf-8")))
     assert {"BBAS3", "BBDC3", "BBDC4", "BRSR6", "INBR32", "ITUB4", "SANB11"} <= set(nomes)
+
+
+# ------------------------------------------------------------ aba "Banco" (banco.json) e os 2 leitores
+TABELA = ["Capa", "Indicadores 3T26 4T26\nÍndice de Cobertura 137,8% 140,2%\nCusto do Crédito 21.234 20.100\n"
+          "Carteira de Crédito Expandida 1.306.664 1.320.000\nAgronegócio 403.600 410.500\nÍndice de Basileia 13,45% 13,90%"]
+
+
+def _ind(valor, unidade="%", **k):
+    return {"valor": valor, "unidade": unidade, "periodo": "3T26", "fonte": "Tabela 1", "link": "https://www.rad.cvm.gov.br/x", "pagina": "p. 1", **k}
+
+
+@pytest.fixture
+def aba(monkeypatch):
+    monkeypatch.setattr(tb, "paginas_do_pdf", lambda pdf: PAGINAS + TABELA)
+    return {"BANC4": {"ri": ["banco.com.br"], "indicadores": {
+        "inadimplencia_90d": _ind(5.5), "indice_cobertura": _ind(137.8), "custo_credito": _ind(21_234_000_000, "R$", exibir_como="R$ 21,23 bi"),
+        "carteira_credito": _ind(1_306_664_000_000, "R$", segmentos=[{"nome": "Agronegócio", "valor": 403_600_000_000}]), "basileia": _ind(13.45)}}}
+
+
+def _r(valor, anterior, trecho):
+    return _item(valor, anterior, "", trecho, "4")
+
+
+DA_ABA = {"aba_indice_cobertura_pct": _r("140.2", "137.8", "Índice de Cobertura 137,8% 140,2%"),
+          "aba_custo_credito_reais": _r("20100000000", "21234000000", "Custo do Crédito 21.234 20.100"),
+          "aba_carteira_credito_reais": _r("1320000000000", "1306664000000", "Carteira de Crédito Expandida 1.306.664 1.320.000"),
+          "aba_segmento_0": _r("410500000000", "403600000000", "Agronegócio 403.600 410.500"),
+          "aba_basileia_pct": _r("13.9", "13.45", "Índice de Basileia 13,45% 13,90%")}
+
+
+def test_aba_troca_o_indicador_inteiro_e_a_inadimplencia_acompanha_o_alerta(bib, aba):
+    rel, visto, pedidos = _rodar(bib, *[{**CERTA, **DA_ABA}] * 2, aba=aba)
+    ind = aba["BANC4"]["indicadores"]
+    assert {c: (x["valor"], x["periodo"]) for c, x in ind.items()} == {
+        "inadimplencia_90d": (5.8, "4T26"), "indice_cobertura": (140.2, "4T26"), "custo_credito": (2.01e10, "4T26"),
+        "carteira_credito": (1.32e12, "4T26"), "basileia": (13.9, "4T26")}
+    assert ind["carteira_credito"]["segmentos"] == [{"nome": "Agronegócio", "valor": 4.105e11}]
+    assert "exibir_como" not in ind["custo_credito"] and all(x["link"] == DOC["link"] and x["pagina"] for x in ind.values())
+    assert len(pedidos) == 2 and visto["BANC4"]["4T26"]["faltou"] == {} and "Agronegócio" in rel
+    from utils.banco import montar_bloco
+    assert len(montar_bloco(aba["BANC4"])["linhas"]) == 5
+    assert not any(c.startswith("aba_") for c in bib["BANC4"])                   # a aba não vaza para a biblioteca
+    assert _rodar(bib, visto=visto, aba=aba, docs=({**DOC, "link": "outro"},))[2] == []     # tudo confirmado: outro relatório não é pago
+
+
+def test_aba_nao_confirmada_fica_no_trimestre_antigo(bib, aba):
+    antes = copy.deepcopy(aba)
+    rel, *_ = _rodar(bib, CERTA, CERTA, aba=aba)
+    ind, velho = aba["BANC4"]["indicadores"], antes["BANC4"]["indicadores"]
+    assert all(ind[c] == velho[c] for c in ("indice_cobertura", "custo_credito", "carteira_credito", "basileia"))
+    assert ind["inadimplencia_90d"]["valor"] == 5.8 and "Índice de Basileia no 4T26: não achei" in rel
+
+
+def test_parte_da_carteira_nao_entra_sem_o_total(bib, aba):
+    antes = copy.deepcopy(aba["BANC4"]["indicadores"]["carteira_credito"])
+    rel, *_ = _rodar(bib, *[{**CERTA, **DA_ABA, "aba_carteira_credito_reais": None}] * 2, aba=aba)
+    assert aba["BANC4"]["indicadores"]["carteira_credito"] == antes and "(Agronegócio) no 4T26: a carteira total não foi confirmada" in rel
+
+
+def test_total_novo_nunca_fica_com_a_parte_do_trimestre_antigo(bib, aba):
+    rel, visto, _ = _rodar(bib, *[{**CERTA, **DA_ABA, "aba_segmento_0": None}] * 2, aba=aba)
+    assert "segmentos" not in aba["BANC4"]["indicadores"]["carteira_credito"] and "(Agronegócio) no 4T26: não achei" in rel
+
+
+def test_inadimplencia_da_aba_com_outra_medida_nao_e_trocada(bib, aba):
+    aba["BANC4"]["indicadores"]["inadimplencia_90d"]["valor"] = 5.3
+    _rodar(bib, CERTA, CERTA, aba=aba)
+    assert aba["BANC4"]["indicadores"]["inadimplencia_90d"]["periodo"] == "3T26"
+
+
+def test_banco_so_da_aba_tambem_entra_e_banco_da_sec_nao(aba):
+    assert tb.bancos({}, {**aba, "NUNU4": {"indicadores": {"basileia": {**_ind(1), "link": "https://www.sec.gov/x"}}}}) == ["BANC4"]
+    _rodar({}, DA_ABA, DA_ABA, aba=aba)
+    assert aba["BANC4"]["indicadores"]["basileia"]["valor"] == 13.9
+
+
+def test_dois_leitores_com_modelo_e_instrucao_diferentes(bib, aba, monkeypatch):
+    chamadas = []
+
+    def falso(conteudo, chamar, **k):
+        chamadas.append((k["modelo"], conteudo[1]["text"]))
+        return json.dumps({**CERTA, **DA_ABA})
+    monkeypatch.setattr(tb.fetch_banco, "_chamar_claude", falso)
+    _rodar(bib, aba=aba)
+    (m2, i2), (m1, i1) = chamadas
+    assert m1 != m2 and "a linha usada foi" in i1 and "a linha usada foi" not in i2
+    assert "3T26 = 1306664000000" in i2 and "3T26 = 5.5, 4T25 = 4.7" in i2 and "= 5.5" not in i1

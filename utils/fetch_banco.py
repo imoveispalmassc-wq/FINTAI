@@ -186,7 +186,7 @@ def _para_valor(campo: str, bruto):
         return None
 
 
-def _chamar_claude(conteudo: list[dict], chamar=None, *, esquema: dict | None = None):
+def _chamar_claude(conteudo: list[dict], chamar=None, *, esquema: dict | None = None, modelo: str = MODELO, max_tokens: int = 8000):
     if chamar is None:
         if not os.environ.get("ANTHROPIC_API_KEY"):
             log.info("  sem ANTHROPIC_API_KEY: robô de banco automático desligado")
@@ -198,7 +198,7 @@ def _chamar_claude(conteudo: list[dict], chamar=None, *, esquema: dict | None = 
         def chamar(c):
             try:
                 resposta = client.beta.messages.create(
-                    model=MODELO, max_tokens=8000,
+                    model=modelo, max_tokens=max_tokens,
                     betas=["server-side-fallback-2026-07-01"], fallbacks="default",
                     output_config={"format": {"type": "json_schema", "schema": esquema or _ESQUEMA_BANCO}},
                     messages=[{"role": "user", "content": c}],
@@ -206,7 +206,7 @@ def _chamar_claude(conteudo: list[dict], chamar=None, *, esquema: dict | None = 
             except Exception as e:  # noqa: BLE001
                 log.error("  API do Claude falhou (banco automático): %s: %s", e.__class__.__name__, e)
                 return None
-            if resposta.stop_reason in ("refusal", "max_tokens"):
+            if resposta.stop_reason in ("refusal", "max_tokens", "schema_enforcement_failed"):
                 log.error("  API do Claude não concluiu a leitura do banco (%s)", resposta.stop_reason)
                 return None
             return next((b.text for b in resposta.content if b.type == "text"), "")
