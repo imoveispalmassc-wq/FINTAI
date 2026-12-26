@@ -981,6 +981,23 @@ def _ret_fmt(v) -> str:
         return "—"
     return utils.formato.pct(v, 0 if abs(v) >= 100 else 1)
 
+def texto_dividendos(retorno: dict, per: int, moeda: str, reinveste: bool) -> str:
+    """Efeito dos dividendos no retorno. Reinvestir se compara com guardar o dinheiro, nunca com o preço puro: a diferença
+    para o preço inclui os dividendos já recebidos (26/12/2026: PETR4 dizia 317 pontos; eram 180)."""
+    pega = lambda chave: (retorno.get(chave) or [None] * 3)[per]
+    total, preco, dinheiro, divs, p_sel = pega("total"), pega("preco"), pega("dinheiro"), pega("dividendos"), retorno["periodos"][per]
+    if None in (total, preco, dinheiro, divs):
+        return "Retorno com os dividendos reinvestidos em mais ações." if reinveste else "Retorno só do preço, sem os dividendos."
+    if divs <= 0:
+        return f"Sem dividendos em {p_sel}."
+    dif = round(total, 1) - round(dinheiro, 1)
+    if reinveste:
+        return (f"Em {p_sel}: {_ret_fmt(total)} reinvestindo os dividendos em mais ações e {_ret_fmt(dinheiro)} "
+                "guardando o dinheiro, sem reinvestir.")
+    lado = f" ({utils.formato.num(abs(dif), 1)} pontos a {'mais' if dif > 0 else 'menos'})" if abs(dif) >= 0.1 else ""
+    return (f"Em {p_sel}, a ação pagou {moeda} {utils.formato.num(divs)} em dividendos. Só preço: {_ret_fmt(preco)}. "
+            f"Somando esse dinheiro: {_ret_fmt(dinheiro)}. Reinvestindo: {_ret_fmt(total)}{lado}.")
+
 def _retorno_bloco(dados: dict, ticker: str) -> None:
     st.subheader("Retorno acumulado")
     retorno = dados.get("retorno") or {}
@@ -1007,27 +1024,9 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
         per = st.session_state[key_per]
     vals = total if reinveste else preco
     p_sel = periodos[per]
-    dif_p = (total[per] - preco[per]) if (per < len(total) and per < len(preco)
-                                          and total[per] is not None and preco[per] is not None) else None
-    recebido = dados.get("dividendo") if per == 0 else dados.get("dividendos5Anos") if per == 2 else None
-    if reinveste:
-        if dif_p is None:
-            texto = "Retorno com os dividendos reinvestidos em mais ações."
-        elif dif_p < 1:
-            texto = (f"Quase nenhuma diferença em {p_sel}. Reinvestir ou não muda "
-                     f"{utils.formato.num(max(dif_p, 0), 1)} ponto no seu retorno.")
-        else:
-            abertura = "Grande diferença" if dif_p >= 10 else "Faz diferença"
-            texto = (f"{abertura}. Em {p_sel}, reinvestir os dividendos faz seu retorno ir de "
-                     f"{_ret_fmt(preco[per])} para {_ret_fmt(total[per])}, porque você compra mais "
-                     f"ações com o dividendo.")
-    else:
-        texto = (f"Você recebeu {moeda} {utils.formato.num(recebido)} por ação em dividendos em "
-                 f"{p_sel}, em dinheiro, e não recomprou." if recebido is not None and recebido > 0
-                 else f"Você recebeu os dividendos de {p_sel} em dinheiro e não recomprou.")
-        if dif_p is not None and dif_p >= 10:
-            texto += f" Deixou de ganhar {utils.formato.num(dif_p, 1)} pontos do efeito bola de neve."
-    st.caption(texto)
+    texto = texto_dividendos(retorno, per, moeda, reinveste)
+    if texto:
+        st.caption(texto)
     v_sel = vals[per] if per < len(vals) else None
     linhas = [{"nome": nome_ticker, "valor": v_sel, "rotulo": _ret_fmt(v_sel)}]
     for o in comparadores.values():

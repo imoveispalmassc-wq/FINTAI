@@ -120,6 +120,14 @@ def _retorno(serie: pd.Series, anos: int) -> float | None:
     return (serie.iloc[-1] / valor_base - 1) * 100
 
 
+def retorno_em_dinheiro(retorno_preco: float | None, preco: float, dividendos: float) -> float | None:
+    """Retorno em % de quem guardou os dividendos em dinheiro, sem reinvestir: (preço final + dividendos) ÷ preço inicial."""
+    if retorno_preco is None or not preco or retorno_preco <= -100:
+        return None
+    inicial = preco / (1 + retorno_preco / 100)
+    return retorno_preco + dividendos / inicial * 100
+
+
 TOLERANCIA_BASE_LPA = 0.10   # diferença máxima entre a série trimestral e o LPA de 12 meses
 
 
