@@ -70,6 +70,8 @@ def test_bbas3_tem_1_alerta_sem_metrica_duplicada_e_1_aba_banco():
     assert {c["chave"] for c in A["cards"]} == {"inadimplencia", "lucro", "roe", "dividendo"}
     # 3 fundamentos afetados (Selo + bancoAlerta fundidos) -> escada NÍVEL 3, vermelho
     assert A["inadimplencia"]["cor"] == "vermelho"
+    # 4 itens na lista, 3 na conta: a frase diz quais são (25/12/2026, pedido do usuário)
+    assert A["subtexto"] == "Lucro, ROE e dividendo: 3 de 3 em alerta. A inadimplência não entra nessa conta."
     assert A["inadimplencia"]["linha"] == "Inadimplência afetando 3 fundamentos"
     # 1 aba Banco
     aba = banco.bloco_banco("BBAS3", INFO_BANCO)

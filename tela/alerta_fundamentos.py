@@ -431,7 +431,7 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco
       - 1 de 3 = amarelo, "Observar: <fundamento>".
       - 2 ou 3 de 3 = laranja/vermelho, MESMO texto "Fundamentos em alerta" (o nível "estrutural"
         do Selo não é alcançável na prática - não dá pra chegar em 3 sem passar por 1 e 2 antes),
-        subtexto "N fundamentos em alerta" (N = `afetados`, nunca a frase genérica do Selo comum).
+        subtexto "Lucro, ROE e dividendo: N de 3 em alerta..." (N = `afetados`, nunca a frase genérica do Selo comum).
       - 0 de 3 = SEM cor de escada (card neutro) - título é só o da própria Inadimplência
         (`resumoLinha`, ex. "Inadimplência alta (4,60%)"), NUNCA com o prefixo "Observar:" (bug
         real do BBDC4/BBDC3: 1ª tentativa confundiu "Inadimplência aparecer" com "Inadimplência
@@ -578,11 +578,14 @@ def _alerta_bancario(selo: dict | None, banco_alerta: dict | None, *, nome_banco
         # Banco (confirmado pelo gate de `_eh_banco_ou_tem_inadimplencia`): nivel/titulo/subtexto
         # SEMPRE recalculados da contagem final `afetados` (escada por dados, só Lucro/ROE/
         # Dividendo - Inadimplência NUNCA entra nela, mesmo tendo valor real ou tendência própria).
+        # a frase diz o que conta: a lista acima dela traz também a Inadimplência, e "3 fundamentos" embaixo de 4 itens confundia
+        # (25/12/2026, pedido do usuário, BBAS3). A escada e a cor não mudam.
+        conta = f"Lucro, ROE e dividendo: {afetados} de 3 em alerta. A inadimplência não entra nessa conta."
         if afetados == 1:
-            nivel, titulo, subtexto = 1, f"Observar: {ordenados_fundamentos[0]['linha']}", "1 fundamento em alerta"
+            nivel, titulo, subtexto = 1, f"Observar: {ordenados_fundamentos[0]['linha']}", conta
         elif afetados >= 2:
             nivel = 2 if afetados == 2 else 3
-            titulo, subtexto = "Fundamentos em alerta", f"{afetados} fundamentos em alerta"
+            titulo, subtexto = "Fundamentos em alerta", conta
         elif inad_motivo:
             # 0 dos 3 fundamentos em queda - card NEUTRO, só com a Inadimplência (valor real ou
             # "sem dado"), sem cor de escada e sem o prefixo "Observar:" (Inadimplência não é um

@@ -31,7 +31,7 @@ class _FakeCtx:
 
 # app.py tem código de UI no nível do módulo (st.text_input/st.tabs) - precisa desses stubs pra
 # importar sem precisar de `streamlit run` (mesma técnica usada pra debugar com dado real).
-st.tabs = lambda labels: [_FakeCtx() for _ in labels]
+st.tabs = lambda labels, **_k: [_FakeCtx() for _ in labels]
 st.text_input = lambda *a, **k: ""
 
 import app as appmod  # noqa: E402
@@ -70,17 +70,15 @@ def _conferir(ticker: str, A: dict | None) -> list[str]:
             erros.append(f"1 de 3 fundamentos mas nivel={A.get('nivel')!r} (devia ser 1)")
         if not (A.get("titulo") or "").startswith("Observar:"):
             erros.append(f'1 de 3 fundamentos mas titulo não começa com "Observar:": {A.get("titulo")!r}')
-        if A.get("subtexto") != "1 fundamento em alerta":
-            erros.append(f'1 de 3 fundamentos mas subtexto={A.get("subtexto")!r} (devia ser "1 fundamento em alerta")')
     else:
         nivel_esperado = 2 if afetados == 2 else 3
         if A.get("nivel") != nivel_esperado:
             erros.append(f"{afetados} de 3 fundamentos mas nivel={A.get('nivel')!r} (devia ser {nivel_esperado})")
         if A.get("titulo") != "Fundamentos em alerta":
             erros.append(f'titulo={A.get("titulo")!r} (devia ser "Fundamentos em alerta")')
-        esperado = f"{afetados} fundamentos em alerta"
-        if A.get("subtexto") != esperado:
-            erros.append(f"subtexto={A.get('subtexto')!r} (devia ser {esperado!r})")
+    esperado = f"Lucro, ROE e dividendo: {afetados} de 3 em alerta. A inadimplência não entra nessa conta."
+    if afetados and A.get("subtexto") != esperado:
+        erros.append(f"subtexto={A.get('subtexto')!r} (devia ser {esperado!r})")
     return erros
 
 

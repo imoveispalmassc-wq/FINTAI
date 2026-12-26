@@ -894,7 +894,7 @@ def test_alerta_bancario_so_bancoalerta_bbdc4_like():
     A = _alerta_bancario(selo, banco_alerta)
     assert A is not None
     assert A["nivel"] == 1 and A["titulo"] == "Observar: Lucro em queda (R$ 1,22 bi)" and A["nomeBanco"] == "Bradesco"
-    assert A["subtexto"] == "1 fundamento em alerta"
+    assert A["subtexto"] == "Lucro, ROE e dividendo: 1 de 3 em alerta. A inadimplência não entra nessa conta."
     chaves = [m["chave"] for m in A["motivos"]]
     assert chaves == ["inadimplencia", "lucro"]
     cards_chaves = [c["chave"] for c in A["cards"]]
@@ -924,7 +924,7 @@ def test_alerta_bancario_funde_selo_e_bancoalerta_sem_duplicar_metrica():
     ]}
     A = _alerta_bancario(selo, banco_alerta)
     assert A["nivel"] == 1 and A["titulo"] == "Observar: Lucro em queda" and A["nomeBanco"] == "Banco do Brasil"
-    assert A["subtexto"] == "1 fundamento em alerta"
+    assert A["subtexto"] == "Lucro, ROE e dividendo: 1 de 3 em alerta. A inadimplência não entra nessa conta."
     chaves = [m["chave"] for m in A["motivos"]]
     assert chaves == ["inadimplencia", "lucro"]
     assert chaves.count("lucro") == 1   # nunca duplica a métrica, mesmo cobrindo os 2 sistemas
@@ -990,7 +990,7 @@ def test_alerta_bancario_contagem_final_corrige_nivel_do_selo_isolado_sanb11_lik
     A = _alerta_bancario(selo, banco_alerta)
     assert A["nivel"] == 2
     assert A["titulo"] == "Fundamentos em alerta"
-    assert A["subtexto"] == "2 fundamentos em alerta"
+    assert A["subtexto"] == "Lucro, ROE e dividendo: 2 de 3 em alerta. A inadimplência não entra nessa conta."
     chaves = [m["chave"] for m in A["motivos"]]
     assert chaves == ["inadimplencia", "lucro", "roe"]
     assert all(c["cor"] == "laranja" for c in A["cards"])
