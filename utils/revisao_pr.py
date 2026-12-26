@@ -130,7 +130,7 @@ def _campos_numericos(registro: dict) -> dict:
 
 
 def ajustado_corrigido(antes: dict, depois: dict) -> bool:
-    """Única exceção da TRAVA 2 (24/12/2026, pedida pelo usuário): corrigir o `lpa_ajustado` de 12 meses, que é só nota.
+    """Exceção da TRAVA 2 (24/12/2026, pedida pelo usuário): corrigir o `lpa_ajustado` de 12 meses, que é só nota.
     Exige `correcao_ajustado` no registro com motivo, data e os valores exatos `de`/`para` (não serve para outra troca), os 4
     trimestres com o ajustado e link da SEC, e a soma deles batendo. Nenhum outro campo entra, muito menos o LPA oficial."""
     nota, tri = depois.get("correcao_ajustado"), depois.get("trimestres")
@@ -143,6 +143,30 @@ def ajustado_corrigido(antes: dict, depois: dict) -> bool:
             and str(t.get("url_ajustado") or "").startswith("https://www.sec.gov/") for t in tri):
         return False
     return abs(sum(t["lpa_ajustado"] for t in tri) - depois["lpa_ajustado"]) < 0.005
+
+
+def quarto_tri_do_release(antes: dict, depois: dict) -> bool:
+    """Exceção da TRAVA 2 (26/12/2026, aprovada pelo usuário) em contabil_sec.json: trocar o 4º tri por conta (ano - 9 meses) pelo que a
+    empresa divulgou (REGRA 3 do CLAUDE.md). Caso real: IONQ, 3,07 pela conta e 1,93 no comunicado. Vale uma vez por trimestre (sem
+    comunicado antes), com link da SEC e a conta guardada em `q4_calculado`; os outros 3 trimestres iguais e a soma dos 4 batendo."""
+    tri_a, tri_d, novo, link = antes.get("trimestres"), depois.get("trimestres"), depois.get("q4_release"), str(depois.get("q4_url") or "")
+    if antes.get("q4_release") is not None or not isinstance(novo, (int, float)) or isinstance(novo, bool):
+        return False
+    if depois.get("q4_usado") != novo or not depois.get("q4_fonte") or not link.startswith("https://www.sec.gov/Archives/"):
+        return False
+    if any(antes.get(k) != depois.get(k) for k in ("q4_calculado", "q4_fim", "base")) or antes.get("q4_calculado") is None \
+            or antes.get("q4_usado") != antes["q4_calculado"]:
+        return False
+    if not all(isinstance(x, list) and len(x) == 4 and all(isinstance(t, dict) and isinstance(t.get("lpa"), (int, float)) for t in x)
+               for x in (tri_a, tri_d)):
+        return False
+    trocados = [(a, d) for a, d in zip(tri_a, tri_d) if a != d]
+    if len(trocados) != 1:
+        return False
+    a, d = trocados[0]
+    if not (a.get("fim") == d.get("fim") == depois.get("q4_fim") and a["lpa"] == antes["q4_calculado"] and d["lpa"] == novo and d.get("url") == link):
+        return False
+    return all(abs(sum(t["lpa"] for t in tri) - (reg.get("lpa_12m") or 0)) < 0.005 for tri, reg in ((tri_a, antes), (tri_d, depois)))
 
 
 def valores_regredidos(antes: dict, depois: dict) -> list[dict]:
@@ -174,7 +198,9 @@ def _diferenca_mesmo_periodo(ticker: str, campo: str | None, a: dict, d: dict) -
     out = []
     num_a, num_d = _campos_numericos(a), _campos_numericos(d)
     for chave in sorted(set(num_a) & set(num_d)):
-        if num_a[chave] != num_d[chave] and not (chave == "lpa_ajustado" and campo is None and ajustado_corrigido(a, d)):
+        aceito = campo is None and (chave == "lpa_ajustado" and ajustado_corrigido(a, d)
+                                    or chave in ("lpa_12m", "q4_usado") and quarto_tri_do_release(a, d))
+        if num_a[chave] != num_d[chave] and not aceito:
             out.append({"ticker": ticker, "campo": chave if not campo else f"{campo}.{chave}",
                         "antes": num_a[chave], "depois": num_d[chave], "periodo": periodo_a})
     return out
