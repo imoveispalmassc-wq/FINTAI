@@ -55,6 +55,14 @@
       "gravado_em": "19/12/2026"
     }
   },
+  "MU": {
+    "2T FY2027": {
+      "data": "24/03/2027",
+      "oficial": false,
+      "fonte": "Yahoo Finance (data informada por Everson em 19/12/2026)",
+      "gravado_em": "19/12/2026"
+    }
+  },
   "NVDA": {
     "4T FY2027": {
       "data": "24/02/2027",
@@ -71,12 +79,12 @@
       "gravado_em": "19/12/2026"
     }
   },
-  "MU": {
+  "SNDK": {
     "2T FY2027": {
-      "data": "24/03/2027",
+      "data": "10/02/2027",
       "oficial": false,
-      "fonte": "Yahoo Finance (data informada por Everson em 19/12/2026)",
-      "gravado_em": "19/12/2026"
+      "fonte": "Yahoo Finance (calendário de resultados), coletado em 26/12/2026",
+      "gravado_em": "26/12/2026"
     }
   }
 }
