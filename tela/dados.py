@@ -14,7 +14,7 @@ import pandas as pd
 
 from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil_ttm, media_no_periodo, pl_medio_12m, pl_medio_contabil,
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
-                      teto_valuation_conservador)
+                      retorno_em_dinheiro, teto_valuation_conservador)
 from utils import base_acoes
 from utils import dados_fixos as _df
 from utils import trimestre_cvm
@@ -350,7 +350,7 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: d
         media_desde=media_desde, media_meses=media_meses,
         lpa_agora=lpa_agora, lpa_antes=lpa_antes, base_lpa=base_lpa,
         div=div12, div_antes=div12_antes, dy=dy, dy_medio=dy_medio,
-        div5=soma(5, 0) if cobre_5 else None,
+        div5=soma(5, 0) if cobre_5 else None, div_retorno=[soma(n, 0) for n in (1, 3, 5)],
         acoes=acoes, acoes_fonte=acoes_fonte,
         vpa=vpa, graham=preco_justo_graham(lpa, vpa), bazin=bazin, div_medio5=div_medio5,
         pl_hist=pl_hist, anos_hist=anos_hist,
@@ -638,7 +638,10 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "bazin": _n(f["bazin"], 4), "divMedio5": _n(f["div_medio5"], 4),
         "retorno": {"periodos": ROTULO_PERIODOS,
                     "total": [_n(x, 2) for x in (r.retorno_1a, r.retorno_3a, r.retorno_5a)],
-                    "preco": [_n(x, 2) for x in (r.retorno_preco_1a, r.retorno_preco_3a, r.retorno_preco_5a)]},
+                    "preco": [_n(x, 2) for x in (r.retorno_preco_1a, r.retorno_preco_3a, r.retorno_preco_5a)],
+                    "dividendos": [_n(x, 4) for x in f["div_retorno"]],
+                    "dinheiro": [_n(retorno_em_dinheiro(p, r.preco_atual, v), 2) for p, v in zip(
+                        (r.retorno_preco_1a, r.retorno_preco_3a, r.retorno_preco_5a), f["div_retorno"])]},
         "preco1AnoAtras": um_ano["c"][0] if um_ano else None,
         "data1AnoAtras": f"{pd.Timestamp(um_ano['t'][0], unit='ms'):%d/%m/%Y}" if um_ano else None,
         "semReceita": str(info.get("industry") or "").startswith(("Banks", "Capital Markets")),

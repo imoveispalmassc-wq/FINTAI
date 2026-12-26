@@ -442,6 +442,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "(sem dividendos)" no nome. Ação só com preço (botão desligado): o quadro avisa que o índice já inclui dividendos.
 - CDI/Selic ficam num card separado "Renda fixa [Outro tipo de investimento]" (só B3).
 - Mostra % e diferença em pontos; nunca simulação em dinheiro.
+- Efeito de reinvestir = com reinvestimento menos preço + dividendos recebidos (`retorno_em_dinheiro`), nunca menos o preço puro (26/12/2026).
 - Sempre: "Retorno passado não garante retorno futuro." e "Fonte: Yahoo Finance - Dados até DD/MM/AAAA".
 
 ---
