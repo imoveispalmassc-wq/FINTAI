@@ -154,6 +154,9 @@ html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-trimestres_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none; }
+/* títulos dos gráficos nativos do mesmo tamanho dos títulos das outras seções (.sec > h2 de tela/detalhe.css) */
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
+  font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
 .marca { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:.4rem; }

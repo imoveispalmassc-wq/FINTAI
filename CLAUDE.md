@@ -196,6 +196,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Função: `utils.signals.decidir_estado_conservador`; dados em `d.conservadorFaixa`.
 
 ### 3.3 Lynch (Crescimento)
+- Quadrinho sem dado some do Crescimento (27/12/2026): nunca "—"; sem PEG, fica só a linha com o motivo.
 - Sem gráfico nem zona de preço no Crescimento (26/12/2026, pedido do usuário): a Faixa é assunto do Conservador (3.2). As zonas pela MM200
   (`utils.lynch.preco_lynch`) não aparecem na tela. Os trimestres são o gráfico nativo "Trimestre a trimestre" (`components.lpa_chart.pontos_por_trimestre`):
   LPA e receita dos 5 trimestres (SEC) ou LPA dos 4 do TTM (B3); o guidance contábil entra por último, marcado "previsão".
