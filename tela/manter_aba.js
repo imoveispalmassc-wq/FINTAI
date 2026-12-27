@@ -10,13 +10,13 @@ function conferir() {
   if (aba && aba.getAttribute('aria-selected') !== 'true') aba.click();
 }
 
-if (!guarda.ouvindo) {
-  guarda.ouvindo = true;
-  const parar = (e) => {
-    if (e.isTrusted && e.target.closest && e.target.closest('[role="tablist"], [data-testid="stDataFrame"], .ev-troca')) guarda.ate = 0;
-  };
-  for (const tipo of ['pointerdown', 'click', 'keydown']) document.addEventListener(tipo, parar, true);
-}
+// trocado a cada carga do arquivo, como em abrir_aba.js: a página aberta durante uma atualização não fica com o ouvinte antigo
+const TIPOS = ['pointerdown', 'click', 'keydown'];
+if (guarda.parar) for (const tipo of TIPOS) document.removeEventListener(tipo, guarda.parar, true);
+guarda.parar = (e) => {
+  if (e.isTrusted && e.target.closest && e.target.closest('[role="tablist"], [data-testid="stDataFrame"], .ev-troca')) guarda.ate = 0;
+};
+for (const tipo of TIPOS) document.addEventListener(tipo, guarda.parar, true);
 
 export default function (component) {
   const { nome, pedido, tela } = component.data || {};

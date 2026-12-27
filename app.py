@@ -1345,7 +1345,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     st.html(tela.estudo_visual.CSS)
     st.html(tela.estudo_visual.pagina(estudos))
     with st.expander("Como ler o Estudo"):
-        st.markdown("Quem não passa numa etapa para nela. ✓\\* = passa com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
+        st.markdown("Quem não passa numa etapa para nela. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
                     "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
                     "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.\n\n"
