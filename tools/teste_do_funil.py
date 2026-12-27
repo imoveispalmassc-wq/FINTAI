@@ -258,9 +258,10 @@ def comparar(quadros: list[pd.DataFrame], tem_lucro: bool) -> tuple[dict, pd.Dat
         if "cresc" in etapas and not tem_lucro:
             continue
         partes = [q.iloc[casos(np.logical_and.reduce([q[e].eq(True).to_numpy() for e in etapas]))].assign(grupo=nome) for q in quadros]
-        t = pd.concat(partes)
+        t = pd.concat(partes, ignore_index=True)       # cada ação traz a própria numeração de linhas
+        ano_cheio = t.dropna(subset=["1 ano x"])
         grupos[nome] = {**resumo(t), "por_ano": {str(k): int(v) for k, v in t["mes"].str[:4].value_counts().sort_index().items()},
-                        "bateu_ano": {str(k): round((v > 0).mean() * 100) for k, v in t.dropna(subset=["1 ano x"]).groupby(t["mes"].str[:4])["1 ano x"]}}
+                        "bateu_ano": {str(k): round((v > 0).mean() * 100) for k, v in ano_cheio.groupby(ano_cheio["mes"].str[:4])["1 ano x"]}}
         todos.append(t)
     base = pd.concat([q[q["cresc"].notna()] if tem_lucro else q for q in quadros])
     grupos["Qualquer dia (comparação)"] = resumo(base)
