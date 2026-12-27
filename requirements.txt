@@ -5,7 +5,7 @@
 # de preço. Versão travada = a que está resolvida/testada neste ambiente agora; atualizar exige mudar
 # aqui de propósito (nunca deixar solto de novo). lxml/requests continuam soltos: não influenciam
 # o cálculo de preço (parsing de HTML/PDF e chamadas HTTP da fila, respectivamente).
-streamlit==1.67.0
+streamlit==1.69.0
 yfinance==1.8.0
 pandas==3.0.5
 numpy==2.5.3
