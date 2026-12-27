@@ -20,7 +20,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
     - Um assunto por aba (26/12/2026, pedido do usuário): o que é de uma não se repete na outra. No Conservador, fundamento em queda vira
       uma linha com os nomes; o prejuízo continua inteiro nas 3. Ação sem a aba Crescimento (sem P/L e LPA) mostra o que é dela no Conservador.
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
-- Tela inicial abre VAZIA (nenhum ticker fixo). Com 2+ tickers aparece o **Comparativo**.
+- Tela inicial abre VAZIA (nenhum ticker fixo). Comparativo e Estudo mostram o que está aberto, mesmo uma ação só.
 - A caixa aceita ticker ou nome da empresa (23/12/2026, `utils/busca_nome.py`): "Petrobras" mostra as opções (B3 primeiro) e a
   pessoa escolhe; o app nunca escolhe por ela. Abre sozinho 0,8 s depois da última letra (`live`), sem Enter: por isso letras
   soltas fora das listas conhecidas viram opção para tocar, nunca abrem sozinhas (um pedaço de palavra viraria pedido na fila). Busca do Yahoo só para achar o ticker. Fora do ar: PETR4, MU e demais conhecidos continuam abrindo.
@@ -528,7 +528,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - O modo ativo passa da 1ª para a 2ª metade pelo evento `fintai-modo-mudou` + `sessionStorage`.
 - Cabeçalho fixo: estado normal mostra nome + bolsa, no lugar dele (nunca fixo antes de rolar: cobria o logo); rolado mostra ticker + cotação (com moeda) +
   variação. Usa sentinela + `IntersectionObserver` (não evento de scroll) e desconta a barra do Streamlit.
-- Barra de baixo (26/12/2026, pedido do usuário, `.barra-modos`): único lugar dos 3 módulos e, com 2+ ações, do Comparativo e do Estudo;
+- Barra de baixo (26/12/2026, pedido do usuário, `.barra-modos`): único lugar dos 3 módulos, do Comparativo e do Estudo;
   não há mais botões dentro da página. O toque num módulo troca e abre do começo dele; Comparativo/Estudo sobem até a tabela. As abas do
   Streamlit só reaparecem se não houver barra na tela (ação que falhou). A hospedagem gratuita do Streamlit põe 2 logos fixos no canto de
   baixo à direita, sem forma oficial de tirar: a barra termina antes deles (`.com-logos`), nunca se esconde o logo por código.
@@ -566,14 +566,15 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Valores centralizados em todas as colunas; sem dado, "—".
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
   Caixa de busca (24/12/2026): vírgula sempre separa; espaço só separa tickers, nunca nome de empresa (`busca_nome.separar`).
-  Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`); só entra na lista ao salvar.
+  Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`) quando já está salva. Ação não salva abre
+  SOZINHA, também no Comparativo e no Estudo (`lista_junto`, 27/12/2026, pedido do usuário); limpar a caixa ou "Voltar para minha lista" traz a lista.
   Menus e botões do Streamlit (só em inglês) são traduzidos em `tela/menu_portugues.js`.
   O menu da coluna mostra só as 2 ordenações (CSS em `app.py`).
   Colunas na largura do conteúdo (numéricas com px fixo em `LARGURA_COLUNA`): o ticker da B3 aparece sem ".SA".
   Não existe coluna "Estado".
 - Erro num ticker aparece escrito logo abaixo da tabela, sem derrubar os outros.
 
-- **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (só com 2+ tickers; não é um 4º modo da ação): tabela com ✓/✕/? por
+- **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (não é um 4º modo da ação): tabela com ✓/✕/? por
   módulo e o motivo por ação embaixo. É um FUNIL (24/12/2026, pedido do usuário): 1º Crescimento, 2º Conservador, 3º Quantitativo; quem
   não passa numa etapa (ou está sem dado nela) para ali e as seguintes ficam "–", não avaliadas. Conservador = Faixa inferior; Crescimento = PEG < 1 com
   lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda recente: VIVA3; sem o dado do trimestre, vale o PEG

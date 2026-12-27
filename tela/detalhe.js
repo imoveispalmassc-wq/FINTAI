@@ -582,7 +582,7 @@ function montar(root, d) {
   renderModo();
 
   /* Barra de baixo (26/12/2026, pedido do usuário): único lugar para trocar de módulo e para ir ao Comparativo/Estudo, que ficam em cima da
-     página e só existem com 2+ ações. Enquanto há uma barra na tela, as abas de lá somem (html[data-fintai-barra], em app.py); se a ação
+     página (com uma ação só, são os dela). Enquanto há uma barra na tela, as abas de lá somem (html[data-fintai-barra], em app.py); se a ação
      aberta falhou e não há barra, elas voltam. Duas telas: a da lista e a da ação (html[data-fintai-tela]); só o botão da tela atual acende. */
   function irPara(el, folga) { el.style.scrollMarginTop = `${folga}px`; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   const barra = $('barra-modos');

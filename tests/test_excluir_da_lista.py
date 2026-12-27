@@ -72,3 +72,25 @@ def test_ticker_digitado_abre_na_frente_da_lista_sem_entrar_nela():
     assert f(["MU", "AAPL"], abertos)[1] == "AAPL"                   # o último digitado é o que abre
     assert f(["ITUB4.SA"], abertos) == (["ITUB4.SA", "PETR4.SA"], "ITUB4.SA")
     assert f([], abertos) == (abertos, None) and f(["MU", "AAPL"], []) == (["MU", "AAPL"], None)
+
+
+def test_acao_nao_salva_abre_sozinha_sem_a_lista():
+    """27/12/2026 (pedido do usuário): BBAS3 digitada, sem salvar, aparecia no meio da lista no Estudo."""
+    f, lista = _carregar_funcao("lista_junto"), ["PETR4.SA", "MU"]
+    assert f(["BBAS3.SA"], lista, lista) == [] and f(["BBAS3.SA", "MU"], lista, lista) == []
+    assert f(["MU"], lista, lista) == lista and f([], lista, lista) == lista
+    assert f(["BBAS3.SA"], lista, lista + ["BBAS3.SA"]) == lista        # salvou: entra junto da lista
+
+
+def test_salvar_com_a_lista_aberta_poe_a_acao_nela():
+    """Sem isto, "Voltar para minha lista" trazia a lista sem a ação recém-salva."""
+    st, excluir = _estado("PETR4.SA", "MU")
+    st.session_state["_abertos"] = ["PETR4.SA", "MU"]
+    alternar = excluir.__globals__["alternar_lista"]
+    alternar("BBAS3.SA")
+    assert st.session_state["_abertos"] == st.session_state["lista"] == ["PETR4.SA", "MU", "BBAS3.SA"]
+    alternar("BBAS3.SA")
+    assert st.session_state["_abertos"] == ["PETR4.SA", "MU"]
+    st.session_state["_abertos"] = []                     # lista fechada continua fechada
+    alternar("AAPL")
+    assert st.session_state["_abertos"] == []
