@@ -1364,14 +1364,14 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
     colunas["Falta cair"] = st.column_config.Column(help="Quanto o preço da ação, ou o índice, precisa cair para ela cumprir a etapa em que parou.",
                                                     alignment="center", width=LARGURA_ESTUDO["Falta cair"])
-    colunas["Ação x índice"] = st.column_config.Column("x índice", help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação, cada um contra a própria média das mínimas de 12 meses. Só informa: não conta nas etapas.",
+    colunas["Ação x índice"] = st.column_config.Column("x índice", help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação. Conta do app: cada um é comparado com a média dos seus 12 preços baixos, um por mês. Só informa: não conta nas etapas.",
                                                   alignment="center", width=LARGURA_ESTUDO["Ação x índice"])
     for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a tabela caber no celular
         colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
     st.caption("**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
                "– = parou no Crescimento, não depende de queda.  \n"
-               "**x índice:** pontos acima ou abaixo do índice, cada um contra a própria média das mínimas. Só informa."
+               "**x índice:** pontos acima ou abaixo do índice da bolsa. É uma conta do app, explicada no motivo. Só informa."
                + ("  \n⚠ alerta de fundamentos, veja no motivo." if any(a["alerta"] for _, a in estudos) else ""))
     with st.expander("Como cada módulo é avaliado"):
         st.markdown("Nas colunas 1º, 2º e 3º: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"

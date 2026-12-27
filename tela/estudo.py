@@ -208,9 +208,13 @@ def forca(p: dict) -> dict | None:
         return None
     a, i = m["acao"]["dist"], m["indice"]["dist"]
     dif = round(a - i, 1) + 0.0
-    lado = "igual ao" if not dif else f"{_f(abs(dif), 1)} {'ponto' if abs(dif) < 2 else 'pontos'} {'acima' if dif > 0 else 'abaixo'} do"
-    return {"dif": dif, "texto": f"{lado} {nome} (cada um contra a própria média das mínimas: ação {_f(a, 1, True)}%, {nome} {_f(i, 1, True)}%), "
-                                 f"no fechamento de {m['data']}"}
+    # o leitor não sabe que a média é conta do app: cada passo numa linha (27/12/2026, pedido do usuário)
+    onde = lambda x, dono: (f"está {_f(abs(x), 1)}% {'acima' if x > 0 else 'abaixo'} da" if round(x, 1) else "está na") + f" média {dono}"      # noqa: E731
+    quanto = f"{_f(abs(dif), 1)} {'ponto' if abs(dif) < 2 else 'pontos'}"
+    return {"dif": dif, "titulo": f"Comparação com o {nome}: só informa, não conta nas etapas",
+            "itens": [f"A ação {onde(a, 'dela')}", f"O {nome} {onde(i, 'dele')}",
+                      f"Resultado: a ação está {quanto} {'acima' if dif > 0 else 'abaixo'} do {nome}" if dif else f"Resultado: a ação está igual ao {nome}",
+                      f"Essa média é uma conta do app: junta 12 preços baixos, um de cada mês, dos últimos 12 meses. Fechamento de {m['data']}"]}
 
 
 def avaliar(p: dict) -> dict:
@@ -286,7 +290,7 @@ def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
         if itens:
             linhas += [f"- {':material/warning:' if a['alerta'] else ':material/info:'} Fundamentos: {f['conta']}", *(f"    - {i}" for i in itens)]
         if a.get("forca"):
-            linhas.append(f"- :material/info: Ação x índice (só informa): {a['forca']['texto']}")
+            linhas += [f"- :material/info: {a['forca']['titulo']}", *(f"    - {i}" for i in a["forca"]["itens"])]
         titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
         saida.append((titulo, "\n".join(linhas).replace("$", "\\$")))
     return saida
