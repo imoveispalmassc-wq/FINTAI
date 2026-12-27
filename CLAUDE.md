@@ -568,6 +568,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "Fora do pregão" (depois de Preço) só existe quando algum ticker tem pré-mercado ou after.
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
+  "Ticker" guarda a posição pelo Estudo e mostra o ticker: tocar no título (27/12/2026, pedido do usuário) põe primeiro quem passou em mais etapas;
+  no empate, sem ressalva, fundamentos fora de alerta, com dado e preço mais perto da Faixa inferior (`tela.estudo.chave_de_ordem`). Só ordena.
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
   Caixa de busca (24/12/2026): vírgula sempre separa; espaço só separa tickers, nunca nome de empresa (`busca_nome.separar`).
   Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`) quando já está salva. Ação não salva abre
