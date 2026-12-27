@@ -627,6 +627,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
      `st.fragment`, e o clique só reroda o fragmento).
     3. Validade por `expires_at` (datetime), não `max_age`.
     4. Cada chamada de set/delete usa `key` única.
+- O app abre com a escolha "Abrir minha lista" / "Abrir Lista FINTAI" (27/12/2026, pedido do usuário): nenhuma lista abre sozinha, nem ao
+  recarregar (`texto_ao_abrir`). Link de ação (?t=MU) abre a ação. No botão, FINTAI como na logo (AI em verde).
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
   se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
 - **Lista FINTAI** (27/12/2026, pedido do usuário, `utils/lista_fintai.py`): botão na tela inicial que abre até 10 ações dos EUA e 10 do Brasil

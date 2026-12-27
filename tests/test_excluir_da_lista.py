@@ -55,15 +55,14 @@ def test_codigo_que_mudou_troca_no_mesmo_lugar_da_lista_e_das_abas():
     assert st.session_state["lista"] == ["PETR4.SA", "ISAE4.SA"]
 
 
-def test_ao_carregar_a_lista_abre_com_a_caixa_vazia():
-    f = _carregar_funcao("separar_lista")
-    f.__globals__["normalizar_ticker"] = normalizar_ticker
+def test_ao_carregar_nenhuma_lista_abre_sozinha():
+    f = _carregar_funcao("texto_ao_abrir")
+    f.__globals__.update(normalizar_ticker=normalizar_ticker, LISTA_FINTAI="LISTA-FINTAI")
     lista = ["PETR4.SA", "MU"]
-    assert f("", lista) == (lista, "")
-    assert f("PETR4,MU", lista) == (lista, "")
-    assert f("PETR4,MU,TSLA", lista) == (lista, "TSLA")
-    assert f("MU", lista) == ([], "MU")             # link de uma ação só
-    assert f("AAPL", []) == ([], "AAPL") and f("", []) == ([], "")
+    assert f("", lista) == f("PETR4,MU", lista) == f("LISTA-FINTAI", lista) == f("LISTA-FINTAI", []) == ""
+    assert f("PETR4,MU,TSLA", lista) == "TSLA"
+    assert f("MU", lista) == "MU" and f("MU", ["MU"]) == "MU"             # link de uma ação só
+    assert f("AAPL", []) == "AAPL" and f("", []) == ""
 
 
 def test_ticker_digitado_abre_na_frente_da_lista_sem_entrar_nela():
