@@ -570,7 +570,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Valores centralizados em todas as colunas; sem dado, "—".
   "Ticker" guarda a posição pelo Estudo e mostra o ticker: tocar no título (27/12/2026, pedido do usuário) põe primeiro quem passou em mais etapas;
   no empate, sem ressalva, fundamentos fora de alerta, com dado e preço mais perto da Faixa inferior (`tela.estudo.chave_de_ordem`). Só ordena, e só
-  desse jeito: tocar de novo não inverte (`tela/abrir_aba.js`) e não abre o menu das duas ordens (`tela/menu_portugues.js`). Ordenar por outra coluna e tocar nela até a seta sumir traz a ordem da lista.
+  desse jeito: tocar de novo não inverte nem abre o menu das duas ordens (`tela/abrir_aba.js`). O botão "Minha ordem", ao lado de
+  "Organizar lista", volta a tabela para a ordem da lista salva (27/12/2026, pedido do usuário).
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
   Caixa de busca (24/12/2026): vírgula sempre separa; espaço só separa tickers, nunca nome de empresa (`busca_nome.separar`).
   Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`) quando já está salva. Ação não salva abre
@@ -626,7 +627,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     4. Cada chamada de set/delete usa `key` única.
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
   se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
-- "Organizar lista" (27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
+- "Organizar lista" (só com a lista aberta; 27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
   a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.
   Na fila de tickers do Estudo (27/12/2026, pedido do usuário, `tela/arrastar_fila.js`): segurar o dedo e arrastar faz a mesma troca; toque

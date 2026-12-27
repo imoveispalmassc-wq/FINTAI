@@ -329,5 +329,5 @@ def test_titulo_do_ticker_ordena_pelo_estudo():
     raiz = Path(__file__).parent.parent / "tela"       # uma ordem só: os dois arquivos procuram este título e esta largura
     app = (raiz.parent / "app.py").read_text(encoding="utf-8")
     assert '"Ticker ↕"' in app and "width=76 if" in app
-    assert "LARGURA_TICKER = 76" in (raiz / "abrir_aba.js").read_text(encoding="utf-8") and '[title="Ticker ↕"]' in (raiz / "menu_portugues.js").read_text(encoding="utf-8")
+    assert "LARGURA_TICKER = 76" in (raiz / "abrir_aba.js").read_text(encoding="utf-8")
     assert chave_de_ordem({"preco": 10.0}, {"passa": 0, "ressalva": False, "alerta": None, "falta": "sem dado"})[-1] == float("inf")

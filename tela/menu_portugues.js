@@ -14,17 +14,7 @@ const ONDE = '[data-testid^="stDataFrame"], [data-testid="stTooltipContent"], [r
 // "3 results" e "1 of 3 results", da busca
 const contagem = (t) => t.replace(/^(\d+ )?(of )?(\d+|over 1000) results?$/, (_, i, de, n) => `${i ? i + 'de ' : ''}${PT[n] || n} resultado${n === '1' ? '' : 's'}`);
 
-// O Ticker só ordena de um jeito (27/12/2026, pedido do usuário): em vez do menu com as duas ordens, já aplica melhores primeiro
-function menuDoTicker() {
-  const nome = document.querySelector('[data-testid="stDataFrameColumnMenu"] [title="Ticker ↕"]'), menu = nome && nome.closest('[role="menu"]');
-  if (!menu || menu.style.display === 'none') return;
-  menu.style.display = 'none';
-  const melhores = menu.querySelector('[role="menuitem"]');       // o 1º item é "Menor para maior": a posição 1 é a melhor
-  if (melhores) setTimeout(() => melhores.click());
-}
-
 function traduzir() {
-  menuDoTicker();
   for (const raiz of document.querySelectorAll(ONDE)) {
     const textos = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
     while (textos.nextNode()) { const n = textos.currentNode, v = n.nodeValue.trim(), t = PT[v] || contagem(v); if (t && t !== n.nodeValue) n.nodeValue = t; }
