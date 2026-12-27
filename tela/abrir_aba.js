@@ -16,6 +16,29 @@ function abrir(ticker) {
   setTimeout(() => aba.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
 }
 
+// clique do app no nome de uma coluna, a `x` da borda da tabela
+function clicarNome(tabela, x) {
+  const alvo = tabela.querySelector('canvas'), r = tabela.getBoundingClientRect(), onde = { bubbles: true, cancelable: true, view: window,
+    clientX: r.left + x, clientY: r.top + ALTURA_TITULO / 2, pointerId: 1, pointerType: 'mouse', isPrimary: true };
+  const mandar = (tipo) => { estado.meu = true; alvo.dispatchEvent(new (tipo === 'click' ? MouseEvent : PointerEvent)(tipo, onde)); estado.meu = false; };
+  mandar('pointerdown');
+  setTimeout(() => { mandar('pointerup'); mandar('click'); }, 50);       // a tabela precisa registrar o "apertou" antes do "soltou"
+}
+
+/* Menu da setinha: quando outra coluna já está na direção escolhida, o Streamlit desliga a ordem em vez de aplicar (com as melhores em "↑",
+   "Menor para maior" no "Fora do pregão" voltava à ordem da lista; 27/12/2026). Sem ordem nenhuma, 1 clique no nome = menor para maior, 2 = o contrário. */
+const LARGURA_SETINHA = 31;
+function ordenarPeloMenu(item) {
+  const { tabela, x } = estado.toque, sobe = item === item.parentElement.querySelector('[role="menuitem"]');
+  const tem = (setas) => [...tabela.querySelectorAll('canvas thead th')].some((t) => setas.includes(t.textContent.trim()[0]));
+  const vaiDesligar = tem(sobe ? '↑' : '↓');
+  setTimeout(() => {
+    if (!vaiDesligar && tem('↑↓')) return;
+    clicarNome(tabela, x - LARGURA_SETINHA);
+    if (!sobe) setTimeout(() => clicarNome(tabela, x - LARGURA_SETINHA), 150);
+  }, vaiDesligar ? 60 : 400);
+}
+
 // Trocado a cada carga do arquivo: com o app aberto durante uma atualização, a página guardava o toque da versão antiga (27/12/2026)
 if (estado.aoTocar) document.removeEventListener('click', estado.aoTocar, true);
 estado.aoTocar = (e) => {
@@ -36,6 +59,8 @@ estado.aoTocar = (e) => {
     window.dispatchEvent(new Event('fintai-ordem'));
     return;
   }
+  const item = e.target.closest && e.target.closest('[data-testid="stDataFrameColumnMenu"] [role="menuitem"]');
+  if (item && estado.toque && estado.toque.noTitulo) return ordenarPeloMenu(item);
   const tabela = e.target.closest && e.target.closest('[data-testid="stDataFrame"]');
   if (!tabela) return;
   estado.velha = null;
@@ -67,35 +92,38 @@ estado.segurar = (e) => {
   const ordenada = estado.preso.querySelector('canvas thead th').textContent.trim().startsWith('↑');
   if (ordenada || Date.now() - (estado.ordenou || 0) < 700) return;
   estado.ordenou = Date.now();
-  const alvo = e.target, r = estado.preso.getBoundingClientRect(), onde = { bubbles: true, cancelable: true, view: window, clientX: r.left + 20, clientY: r.top + ALTURA_TITULO / 2,
-    pointerId: 1, pointerType: 'mouse', isPrimary: true };
-  const mandar = (tipo) => { estado.meu = true; alvo.dispatchEvent(new (tipo === 'click' ? MouseEvent : PointerEvent)(tipo, onde)); estado.meu = false; };
-  mandar('pointerdown');
-  setTimeout(() => { mandar('pointerup'); mandar('click'); }, 50);       // a tabela precisa registrar o "apertou" antes do "soltou"
+  clicarNome(estado.preso, 20);
 };
 for (const tipo of TOQUES) window.addEventListener(tipo, estado.segurar, true);
 
 /* A fila do Estudo segue a ordem que está na tabela (27/12/2026, pedido do usuário). A coluna Ticker guarda a posição pelo Estudo (1, 2, 3...);
    `ordem` diz que ação é cada posição e `lista`, a ordem salva. null = a tabela está na ordem da lista. */
-function lerOrdem(data) {
+function lerOrdem(data, avisar) {
   const tabela = document.querySelector(TABELA);
   if (!tabela || tabela === estado.velha) return;
   const linhas = [...tabela.querySelectorAll('canvas table tbody tr')];
   const nomes = linhas.map((l) => data.ordem[parseInt((l.querySelector('td') || {}).textContent, 10) - 1]);
   if (nomes.length !== data.ordem.length || nomes.some((n) => !n) || new Set(nomes).size !== nomes.length) return;     // tabela escondida ou pela metade
+  // "Fora do pregão": quem não tem after fica no fim. Na tabela isso depende da direção, e quem troca o valor é o app.py
+  const fora = [...tabela.querySelectorAll('canvas thead th')].map((t) => t.textContent.trim()).find((t) => /^[↑↓] Fora/.test(t));
+  if (fora && data.semAfter.length) {
+    const desce = fora[0] === '↓';
+    if (desce !== data.foraDesce) avisar('fora', desce ? 'desce' : 'sobe');
+    nomes.sort((a, b) => data.semAfter.includes(a) - data.semAfter.includes(b));
+  }
   const nova = nomes.join() === data.lista.join() ? null : nomes;
   if (String(nova) === String(window.__fintaiOrdem || null)) return;
   window.__fintaiOrdem = nova;
   window.dispatchEvent(new Event('fintai-ordem'));
 }
-function espelharOrdem(data) {
+function espelharOrdem(data, avisar) {
   const bloco = document.querySelector('.st-key-lista_bloco');
   if (estado.espelho) estado.espelho.disconnect();
   if (!bloco || !data || !data.ordem) return;
   // lista mudou: espera a tabela se refazer, senão as linhas antigas passariam por outra ordem. No resto, lê logo: a pessoa pode ir direto ao Estudo
   const mudou = data.lista.join() !== estado.lista ? Date.now() + 500 : 0;
   estado.lista = data.lista.join();
-  const depois = () => { clearTimeout(estado.lendo); estado.lendo = setTimeout(() => lerOrdem(data), Math.max(40, mudou - Date.now())); };
+  const depois = () => { clearTimeout(estado.lendo); estado.lendo = setTimeout(() => lerOrdem(data, avisar), Math.max(40, mudou - Date.now())); };
   estado.espelho = new MutationObserver(depois);
   estado.espelho.observe(bloco, { childList: true, subtree: true, characterData: true });
   depois();
@@ -103,7 +131,7 @@ function espelharOrdem(data) {
 
 export default function (component) {
   const { data } = component;
-  espelharOrdem(data);
+  espelharOrdem(data, component.setTriggerValue);
   if (!data || !data.ticker || data.vez <= estado.vez) return;     // aviso antigo não reabre nada
   estado.vez = data.vez;
   if (!estado.toque || estado.toque.noTitulo) return;

@@ -331,3 +331,16 @@ def test_titulo_do_ticker_ordena_pelo_estudo():
     assert '"Ticker ↕"' in app and "width=76 if" in app
     assert "LARGURA_TICKER = 76" in (raiz / "abrir_aba.js").read_text(encoding="utf-8")
     assert chave_de_ordem({"preco": 10.0}, {"passa": 0, "ressalva": False, "alerta": None, "falta": "sem dado"})[-1] == float("inf")
+
+
+def test_sem_after_fica_no_fim_nas_duas_direcoes():
+    """27/12/2026, pedido do usuário: vazio, a tabela trataria a ação sem after como 0% e ela cairia no meio ou no topo."""
+    montar = _carregar_funcao("_tabela_comparativo")
+    montar.__globals__["pd"] = pd
+    linhas = [{"Ticker": "BBAS3.SA", "Preço": 1.0, "Fora do pregão": None, "_variacao_fora": None},
+              {"Ticker": "MU", "Preço": 1.0, "Fora do pregão": "After 2,00 (-0,37%)", "_variacao_fora": -0.37},
+              {"Ticker": "UPST", "Preço": 1.0, "Fora do pregão": "After 3,00 (+1,20%)", "_variacao_fora": 1.2}]
+    sobe, desce = montar(linhas, float("inf")), montar(linhas, float("-inf"))
+    assert list(sobe.data["Fora do pregão"].sort_values().index) == ["MU", "UPST", "BBAS3.SA"]
+    assert list(desce.data["Fora do pregão"].sort_values(ascending=False).index) == ["UPST", "MU", "BBAS3.SA"]
+    assert "inf" not in sobe.to_html() and "—</td>" in desce.to_html()       # mostra o traço, nunca o valor interno
