@@ -579,6 +579,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Menus e botões do Streamlit (só em inglês) são traduzidos em `tela/menu_portugues.js`.
   O menu da coluna mostra só as 2 ordenações (CSS em `app.py`).
   Colunas na largura do conteúdo (numéricas com px fixo em `LARGURA_COLUNA`): o ticker da B3 aparece sem ".SA".
+  A tabela mostra todas as linhas, sem rolagem dentro dela (27/12/2026, pedido do usuário).
   Não existe coluna "Estado".
 - Erro num ticker aparece escrito logo abaixo da tabela, sem derrubar os outros.
 
