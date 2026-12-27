@@ -207,7 +207,8 @@ def test_acao_x_indice_so_informa():
     linhas = linhas_da_tabela([("A", com), ("B", sem)])
     assert linhas[0]["Ação x índice"] == -28.5 and linhas[1]["Ação x índice"] is None
     (_, texto), (_, outro) = motivos([("A", com), ("B", sem)])
-    assert "Ação x índice (só informa): 28,5 pontos abaixo do Nasdaq (cada um contra a própria média das mínimas: ação -23,4%, Nasdaq +5,1%), no fechamento de 24/12" in texto
+    assert "Comparação com o Nasdaq: só informa, não conta nas etapas\n    - A ação está 23,4% abaixo da média dela\n    - O Nasdaq está 5,1% acima da média dele\n" \
+           "    - Resultado: a ação está 28,5 pontos abaixo do Nasdaq\n    - Essa média é uma conta do app: " in texto and "Fechamento de 24/12" in texto
     assert "só informa" not in outro
 
 
