@@ -35,19 +35,23 @@ HORIZONTES = {"1 mês": 21, "3 meses": 63, "6 meses": 126, "1 ano": 252}
 SEPARA = 63                    # pregões sem contar de novo a mesma ação: dias seguidos são o mesmo caso
 GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "Crescimento e Quantitativo": ("cresc", "quant"),
           "Crescimento e Quantitativo, fora da Faixa inferior": ("cresc", "quant", "fora"),      # quem subiria se o Quantitativo viesse antes (27/12/2026)
+          # regras mais leves, só para comparar, sempre com Crescimento (27/12/2026, pedido do usuário); a tela segue com 30% e com o índice
+          "Crescimento e queda de 25% ou mais": ("cresc", "queda25"), "Crescimento e queda de 20% ou mais": ("cresc", "queda20"),
+          "Crescimento e queda entre 20% e 30%": ("cresc", "queda20", "fora"), "Crescimento e Quantitativo só pela ação": ("cresc", "quant_acao"),
+          "As três etapas, Quantitativo só pela ação": ("cresc", "cons", "quant_acao"),
           "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
 
 # ------------------------------------------------------------ preço
-def conservador(c: pd.Series) -> pd.Series:
-    """Preço até 0,70 × média dos fechamentos semanais do último ano (`calculos`: W-FRI, 52 semanas, a semana em curso com o preço do dia)."""
+def conservador(c: pd.Series, limite: float = 0.70) -> pd.Series:
+    """Preço até `limite` (na tela, 0,70) × média dos fechamentos semanais do último ano (`calculos`: W-FRI, 52 semanas, a semana em curso com o preço do dia)."""
     fechadas = c.resample("W-FRI").last().dropna()
     soma, n = fechadas.rolling(51).sum(), fechadas.rolling(51).count()
     anterior = c.index.to_series().apply(lambda d: (d + pd.offsets.Week(weekday=4) if d.weekday() != 4 else d) - pd.Timedelta(days=7))
     media = (soma.reindex(anterior.values, method="ffill").to_numpy() + c.to_numpy()) / 52
     cheio = n.reindex(anterior.values, method="ffill").to_numpy() >= 51
-    return pd.Series(np.where(cheio, c.to_numpy() <= 0.70 * media, False), c.index)
+    return pd.Series(np.where(cheio, c.to_numpy() <= limite * media, False), c.index)
 
 
 def _minimas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple) -> np.ndarray:
@@ -71,12 +75,12 @@ def _minimas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple
     return saida
 
 
-def quantitativo(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.Series:
+def quantitativo(c: pd.Series, prov: pd.Series, ind: pd.Series, com_indice: bool = True) -> pd.Series:
     d = pd.DataFrame({"a": (c + prov) / c.shift(1) - 1, "i": ind.pct_change(), "c": c, "ci": ind}).dropna()
     mes = d.index.year.to_numpy() * 12 + d.index.month.to_numpy()
     pa, pi = (d["a"] * 100).round(2).to_numpy(), (d["i"] * 100).round(2).to_numpy()
     ma, mi = _minimas(d["c"].to_numpy(), (pa - pi).round(2), mes, DEGRAUS), _minimas(d["ci"].to_numpy(), pi, mes, (LIMITE_INDICE,))
-    passa = (d["c"].to_numpy() < ma) & (d["ci"].to_numpy() < mi)        # NaN (menos de 12 meses) não passa
+    passa = (d["c"].to_numpy() < ma) & (~np.isnan(mi) & ((d["ci"].to_numpy() < mi) | (not com_indice)))        # NaN (menos de 12 meses) não passa
     return pd.Series(passa, d.index).reindex(c.index, fill_value=False)
 
 
@@ -168,7 +172,8 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     ind = indices[info["indice"]]["Close"].reindex(h.index)
     c = h["Close"]
     d = pd.DataFrame({"cons": conservador(c), "quant": quantitativo(c, h["Dividends"], ind)})
-    d["fora"] = ~d["cons"]
+    d["fora"], d["quant_acao"] = ~d["cons"], quantitativo(c, h["Dividends"], ind, com_indice=False)
+    d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
         d["cresc"] = crescimento(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab))
