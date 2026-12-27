@@ -989,6 +989,7 @@ def fila_mudou():
 
 def minha_ordem():
     st.session_state["_vez_da_tabela"] = st.session_state.get("_vez_da_tabela", 0) + 1
+    st.session_state["_fora_desce"] = False
 
 def excluir_tocado():
     if pedido := st.session_state["ordenar_lista"].get("excluir"):
@@ -1287,15 +1288,17 @@ def _quantidade(v: float) -> str:
     return f"{v:,.0f}".replace(",", ".")
 
 
-def _tabela_comparativo(linhas: list[dict]):
+def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
     """Tabela do Comparativo. "Fora do pregão" guarda a variação em % e MOSTRA o texto do card, linha a linha:
-    tocar no título da coluna ordena pela alta/queda (guardada como texto, a ordem saía por letra)."""
+    tocar no título da coluna ordena pela alta/queda (guardada como texto, a ordem saía por letra).
+    `sem_after`: valor de quem não tem after, para ficar no fim (vazio, a tabela trataria como 0%): +inf na ordem que sobe, -inf na que desce."""
     df = pd.DataFrame(linhas).set_index("Ticker")
     coluna, textos = "Fora do pregão", {}
     if coluna in df:
         textos = df[coluna].dropna().to_dict()
         if textos:
-            df[coluna] = pd.to_numeric(df["_variacao_fora"])
+            df[coluna] = pd.to_numeric(df["_variacao_fora"]).astype(float).fillna(sem_after)
+            textos = {t: textos.get(t, "—") for t in df.index}
         else:
             df = df.drop(columns=coluna)   # só B3 na lista: a coluna não aparece vazia
     if "Lucro a.a. %" in df and df["Lucro a.a. %"].isna().all():
@@ -1334,7 +1337,7 @@ def _ticker_tocado(selecao: dict, tickers: list[str]) -> str | None:
     return tickers[linha] if coluna == "Ticker" and linha < len(tickers) else None
 
 
-def _tabela_que_abre(tabela, colunas: dict, chave: str):
+def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str]):
     """Tabela em que tocar no ticker abre a ação."""
     tickers = list(tabela.data.index)
 
@@ -1343,18 +1346,23 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str):
         if ticker:
             st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
 
+    def fora_virou():
+        if direcao := st.session_state[f"abrir_aba_{chave}"].get("fora"):
+            st.session_state["_fora_desce"] = direcao == "desce"
+
     # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
     st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
     # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
-    ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers]}
-    abrir_aba(data={**st.session_state.get("_aba_tocada", {}), **ordem}, key=f"abrir_aba_{chave}")
+    ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers],
+             "semAfter": [curto(t) for t in sem_after], "foraDesce": st.session_state.get("_fora_desce", False)}
+    abrir_aba(data={**st.session_state.get("_aba_tocada", {}), **ordem}, key=f"abrir_aba_{chave}", on_fora_change=fora_virou)
 
 
 @st.fragment
 def mostrar_comparativo(linhas: list[dict]):
     """Só a tabela reage ao toque: a página não é refeita."""
-    tabela = _tabela_comparativo(linhas)
+    tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(
         "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas aprovadas primeiro. Toque num ticker para abrir a ação.",
@@ -1372,7 +1380,8 @@ def mostrar_comparativo(linhas: list[dict]):
     for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
         colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
     # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
-    _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}")
+    _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
+                     [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))])
 
 
 def avaliar_com_quadros(p: dict) -> dict:
