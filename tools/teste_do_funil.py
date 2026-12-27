@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import io
 import json
 import logging
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -33,6 +35,10 @@ from utils.lynch import peg_realizado  # noqa: E402
 ANOS = 10
 HORIZONTES = {"1 mês": 21, "3 meses": 63, "6 meses": 126, "1 ano": 252}
 SEPARA = 63                    # pregões sem contar de novo a mesma ação: dias seguidos são o mesmo caso
+FED = ("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series={}&lastobs=&from=01/01/{}&to=12/31/{}"
+       "&filetype=csv&label=include&layout=seriescolumn&type=package")
+FED_2_ANOS, FED_EFETIVA = ("bf17364827e38702b42a58cf8eaa3f78", "RIFLGFCY02_N.B"), ("8e83f7f17c5cea4d190d85ae6737639f", "RIFSPFF_N.WW")
+JURO_MUDA = 0.25               # uma alta do Fed: abaixo disso a expectativa conta como parada
 GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "Crescimento e Quantitativo": ("cresc", "quant"),
           "Crescimento e Quantitativo, fora da Faixa inferior": ("cresc", "quant", "fora"),      # quem subiria se o Quantitativo viesse antes (27/12/2026)
           # regras mais leves, só para comparar, sempre com Crescimento (27/12/2026, pedido do usuário); a tela segue com 30% e com o índice
@@ -43,6 +49,15 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "As três etapas, com a média de pontos": ("cresc", "cons", "fora_do_padrao"),
           "Crescimento e Conservador, dentro do padrão de pontos": ("cresc", "cons", "no_padrao"),
           "Crescimento e média de pontos": ("cresc", "fora_do_padrao"),
+          # quedas com o mercado esperando alta de juros do Fed (pedido do usuário, 27/12/2026), sempre ao lado das mesmas quedas sem isso
+          "Crescimento e queda de 20%, mercado espera alta de juros": ("cresc", "queda20", "juro_alta"),
+          "Crescimento e queda de 20%, mercado não espera alta": ("cresc", "queda20", "juro_sem_alta"),
+          "Crescimento e queda de 20%, expectativa de juros subindo": ("cresc", "queda20", "juro_subindo"),
+          "Crescimento e queda de 20%, expectativa sem subir": ("cresc", "queda20", "juro_sem_subir"),
+          "Crescimento e Conservador, mercado espera alta de juros": ("cresc", "cons", "juro_alta"),
+          "Crescimento e Conservador, mercado não espera alta": ("cresc", "cons", "juro_sem_alta"),
+          "Crescimento e Conservador, expectativa de juros subindo": ("cresc", "cons", "juro_subindo"),
+          "Crescimento e Conservador, expectativa sem subir": ("cresc", "cons", "juro_sem_subir"),
           "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
@@ -189,6 +204,36 @@ def precos(ticker: str) -> pd.DataFrame:
     return h[~h.index.duplicated(keep="last")].dropna(subset=["Close"])
 
 
+def serie_fed(texto_csv: str, codigo: str) -> pd.Series:
+    """Uma coluna do CSV H.15 do Fed (as 5 primeiras linhas são descrição; "ND" é dia sem dado)."""
+    t = pd.read_csv(io.StringIO(texto_csv), skiprows=5, index_col=0, parse_dates=True)
+    return pd.to_numeric(t[codigo], errors="coerce").dropna()
+
+
+def expectativa(dois_anos: pd.Series, efetiva: pd.Series, dias: pd.DatetimeIndex) -> pd.DataFrame:
+    """O que o mercado esperava dos juros na VÉSPERA de cada pregão. `juro_alta`: título de 2 anos 0,25 ponto ou mais acima do juro do Fed.
+    `juro_subindo`: o de 2 anos 0,25 ponto ou mais acima de 3 meses antes. Dia sem dado fica fora dos dois lados."""
+    y = dois_anos.reindex(dias.union(dois_anos.index)).ffill(limit=5).reindex(dias).shift(1)
+    f = efetiva.reindex(dias.union(efetiva.index)).ffill(limit=10).reindex(dias).shift(1)
+    acima, subiu = (y - f).round(4), (y - y.shift(SEPARA)).round(4)
+    return pd.DataFrame({"juro_alta": acima >= JURO_MUDA, "juro_sem_alta": acima < JURO_MUDA,
+                         "juro_subindo": subiu >= JURO_MUDA, "juro_sem_subir": subiu < JURO_MUDA})
+
+
+def juros(dias: pd.DatetimeIndex) -> pd.DataFrame:
+    import requests
+
+    def baixar(serie, codigo):
+        for n in range(4):                       # o site do Fed às vezes responde 200 com o arquivo vazio
+            r = requests.get(FED.format(serie, dias[0].year - 1, dias[-1].year), timeout=60)
+            r.raise_for_status()
+            if codigo in r.text:
+                return serie_fed(r.text, codigo)
+            time.sleep(5 * (n + 1))
+        raise RuntimeError(f"H.15 do Fed sem a série {codigo}")
+    return expectativa(baixar(*FED_2_ANOS), baixar(*FED_EFETIVA), dias)
+
+
 def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.DataFrame, dict]:
     h = precos(ticker)
     ind = indices[info["indice"]]["Close"].reindex(h.index)
@@ -198,6 +243,7 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     pts = pontos(c, h["Dividends"], ind)
     d["fora_do_padrao"], d["no_padrao"] = pts["passa"].eq(True), pts["media"].notna() & ~pts["passa"].eq(True)
     d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
+    d = d.join(indices["juros"])
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
         d["cresc"] = crescimento(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab))
@@ -213,7 +259,8 @@ def comparar(quadros: list[pd.DataFrame], tem_lucro: bool) -> tuple[dict, pd.Dat
             continue
         partes = [q.iloc[casos(np.logical_and.reduce([q[e].eq(True).to_numpy() for e in etapas]))].assign(grupo=nome) for q in quadros]
         t = pd.concat(partes)
-        grupos[nome] = {**resumo(t), "por_ano": {str(k): int(v) for k, v in t["mes"].str[:4].value_counts().sort_index().items()}}
+        grupos[nome] = {**resumo(t), "por_ano": {str(k): int(v) for k, v in t["mes"].str[:4].value_counts().sort_index().items()},
+                        "bateu_ano": {str(k): round((v > 0).mean() * 100) for k, v in t.dropna(subset=["1 ano x"]).groupby(t["mes"].str[:4])["1 ano x"]}}
         todos.append(t)
     base = pd.concat([q[q["cresc"].notna()] if tem_lucro else q for q in quadros])
     grupos["Qualquer dia (comparação)"] = resumo(base)
@@ -228,9 +275,9 @@ def texto(grupos: dict, meta: dict) -> str:
     for nome, r in grupos.items():
         cel = [f"{n1(r[h]['contra_indice'])} ({r[h]['bateu']}%)" if r[h]["n"] else "sem dado" for h in HORIZONTES]
         linhas.append(f"| {nome} | {r['casos']} | {r['acoes']} | {r['meses']} | " + " | ".join(cel) + " |")
-    linhas += ["", "Casos por ano (muitos casos no mesmo mês são a mesma queda da bolsa, não provas separadas):", ""]
-    linhas += [f"- {nome}: " + (", ".join(f"{ano}: {n}" for ano, n in r["por_ano"].items()) or "nenhum") for nome, r in grupos.items() if "por_ano" in r]
-    return "\n".join([*linhas, "", "Limites: lista de ações de hoje (quem sumiu da bolsa não aparece); sem dividendos; sem P/L guidance; bancos fora. "
+    linhas += ["", "Casos por ano (muitos casos no mesmo mês são a mesma queda da bolsa, não provas separadas; entre parênteses, quantos % venceram o índice em 1 ano):", ""]
+    linhas += [f"- {nome}: " + (", ".join(f"{ano}: {n}" + (f" ({r['bateu_ano'][ano]}%)" if ano in r["bateu_ano"] else "") for ano, n in r["por_ano"].items()) or "nenhum") for nome, r in grupos.items() if "por_ano" in r]
+    return "\n".join([*linhas, "", "Juros: título americano de 2 anos e juro efetivo do Fed (H.15, Federal Reserve), sempre os da véspera.", "", "Limites: lista de ações de hoje (quem sumiu da bolsa não aparece); sem dividendos; sem P/L guidance; bancos fora. "
                       "Passado não garante o futuro; ferramenta de estudo, não é recomendação de investimento.",
                       *(["", "Não lidas: " + ", ".join(meta["falhas"])] if meta["falhas"] else [])])
 
@@ -255,6 +302,7 @@ def main() -> int:
     import yfinance as yf
     from tela.series import INDICE_EUA
     indices, tickers = {s: precos(s) for s in ("^IXIC", "^GSPC")}, lista(a.tickers)
+    indices["juros"] = juros(indices["^IXIC"].index)
 
     def ler(t):
         cad = fg._ler_json(Path(a.cadastro) / f"{t}.json", {}).get("cadastro") or yf.Ticker(t).get_info()
