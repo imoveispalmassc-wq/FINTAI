@@ -83,6 +83,21 @@ def inadimplencia(p: dict) -> tuple[bool, str]:
     return False, f"Inadimplência {'em queda' if ' em queda' in (m.get('linha') or '') else 'estável'}, {numeros}"
 
 
+def fundamentos(p: dict) -> dict:
+    """{"titulo": "Fundamentos em alerta" ou None, "conta": "4 de 4 em alerta", "itens": [...]}: os itens que estão no alerta da tela da ação,
+    um por um (27/12/2026, pedido do usuário). Banco da B3 conta 4, com a inadimplência em 1º, e ela aparece mesmo fora do alerta."""
+    selo, banco = p.get("seloFundamentos") or {}, p.get("alertaBancario") or {}
+    if not banco.get("inadimplencia"):
+        em_alerta = (selo.get("nivel") or 0) >= 2
+        return {"titulo": selo.get("titulo") if em_alerta else None, "conta": "em alerta", "itens": list(selo.get("motivos") or []) if em_alerta else []}
+    texto = inadimplencia(p)[1].removeprefix("Atenção: ")
+    outros = [m["linha"] for m in banco.get("motivos") or [] if m.get("chave") != "inadimplencia" and m.get("linha")]
+    em_alta = bool(banco["inadimplencia"].get("emAlerta"))
+    total = 4 if banco["inadimplencia"].get("comparavel") else 3
+    return {"titulo": banco.get("titulo") if (banco.get("nivel") or 0) >= 2 else None, "conta": f"{len(outros) + em_alta} de {total} em alerta",
+            "itens": [texto[:1].upper() + texto[1:], *outros]}
+
+
 def crescimento(p: dict) -> tuple[bool | None, str]:
     """A regra usa o lucro oficial; quem só passa com ganho pontual, ou é banco com inadimplência em alta, continua passando, com a
     ressalva no motivo e a marca na tabela."""
@@ -207,9 +222,8 @@ def avaliar(p: dict) -> dict:
         criterios.append({"modulo": modulo, "avaliado": parou is None, "passa": passa, "motivo": motivo})
         if parou is None and passa is not True:
             parou, resta = modulo, falta(p, modulo, passa)
-    selo = p.get("seloFundamentos") or {}
-    alerta = selo.get("titulo") if (selo.get("nivel") or 0) >= 2 else None
-    return {"passa": sum(c["passa"] is True for c in criterios), "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "falta": resta, "criterios": criterios, "alerta": alerta,
+    quadro = fundamentos(p)
+    return {"passa": sum(c["passa"] is True for c in criterios), "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
             "forca": forca(p)}
 
 
@@ -267,6 +281,10 @@ def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
     saida = []
     for ticker, a in avaliados:
         linhas = [f"- {marca[c['passa']] if c['avaliado'] else ':material/remove: Não avaliado'} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
+        f = a.get("fundamentos") or {}
+        itens = [i for i in f.get("itens") or [] if i.lower() not in a["criterios"][0]["motivo"].lower()]       # quem passa já traz a inadimplência na 1ª linha
+        if itens:
+            linhas += [f"- {':material/warning:' if a['alerta'] else ':material/info:'} Fundamentos: {f['conta']}", *(f"    - {i}" for i in itens)]
         if a.get("forca"):
             linhas.append(f"- :material/info: Ação x índice (só informa): {a['forca']['texto']}")
         titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
