@@ -119,3 +119,16 @@ def test_excluir_leva_junto_a_ordem_que_ainda_nao_tinha_ido():
     st.session_state["ordenar_lista"] = {"excluir": None}
     tocado()
     assert st.session_state["lista"] == ["AAPL", "MU"]
+
+
+def test_arrastar_na_fila_do_estudo_usa_a_mesma_regra():
+    st, _ = _estado("PETR4.SA", "MU", "AAPL")
+    aplicar, mudou = _carregar_funcao("aplicar_ordem"), _carregar_funcao("fila_mudou")
+    aplicar.__globals__.update(st=st, normalizar_ticker=normalizar_ticker, marcar_lista=lambda lista: None)
+    mudou.__globals__.update(st=st, aplicar_ordem=aplicar)
+    st.session_state["arrastar_fila"] = {"ordem": ["AAPL", "PETR4", "MU"]}
+    mudou()
+    assert st.session_state["lista"] == ["AAPL", "PETR4.SA", "MU"]
+    st.session_state["arrastar_fila"] = {"ordem": None}
+    mudou()
+    assert st.session_state["lista"] == ["AAPL", "PETR4.SA", "MU"]

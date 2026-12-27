@@ -225,6 +225,8 @@ menu_portugues = st.components.v2.component("fintai_menu_portugues", html="<i hi
 ordenar_lista = st.components.v2.component("fintai_ordenar_lista", html="<div class='ordem'></div>",
                                            css=(_PASTA / "ordenar_lista.css").read_text(encoding="utf-8"),
                                            js=(_PASTA / "ordenar_lista.js").read_text(encoding="utf-8"))
+arrastar_fila = st.components.v2.component("fintai_arrastar_fila", html="<i hidden></i>",
+                                           js=(_PASTA / "arrastar_fila.js").read_text(encoding="utf-8"))
 
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
@@ -976,6 +978,10 @@ def ordem_mudou():
     if nova := st.session_state["ordenar_lista"].get("ordem"):
         aplicar_ordem(nova)
 
+def fila_mudou():
+    if nova := st.session_state["arrastar_fila"].get("ordem"):
+        aplicar_ordem(nova)
+
 def excluir_tocado():
     if pedido := st.session_state["ordenar_lista"].get("excluir"):
         aplicar_ordem(pedido["ordem"])
@@ -1363,7 +1369,10 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
         st.caption("Dados indisponíveis")
         return
     st.html(tela.estudo_visual.CSS)
-    st.html(tela.estudo_visual.pagina(estudos))
+    with st.container(key="fila_estudo"):
+        st.html(tela.estudo_visual.pagina(estudos))
+        if len(estudos) > 1:      # só a lista salva, na ordem dela, tem ordem para guardar
+            arrastar_fila(data={"ativo": [t for t, _ in estudos] == st.session_state["lista"]}, key="arrastar_fila", on_ordem_change=fila_mudou)
     with st.expander("Como ler o Estudo"):
         st.markdown("Quem não passa numa etapa para nela. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
                     "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
