@@ -57,6 +57,7 @@ import utils.guardados
 import utils.guidance_padroes
 import utils.isolamento
 import utils.trava_acoes
+import utils.lista_fintai
 import utils.lynch
 import utils.outlook_trimestral_eua
 import utils.override
@@ -68,7 +69,7 @@ import utils.signals
 import utils.simons
 
 for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
-                utils.benchmarks, utils.lynch, utils.override,
+                utils.benchmarks, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
@@ -141,6 +142,7 @@ def _versao_deploy() -> str:
 
 VERSAO_DEPLOY = _versao_deploy()
 MAX_TICKERS = 20
+LISTA_FINTAI = "LISTA-FINTAI"      # no endereço, no lugar das 20 ações
 COTACOES_TTL = 60
 
 CSS = """
@@ -934,10 +936,20 @@ def marcar_lista(lista: list[str]):
 def abrir_lista():
     """Abre a lista salva sem escrever na caixa: ela fica vazia para a pessoa digitar mais uma ação (pedido do usuário, 23/12/2026)."""
     st.session_state["_abertos"] = list(st.session_state["lista"])
+    st.session_state["_pronta"] = False
+    st.session_state["tickers"] = ""
+
+@st.cache_data(ttl=600, show_spinner=False)
+def get_lista_fintai() -> dict | None:
+    return utils.lista_fintai.baixar()
+
+def abrir_lista_fintai():
+    """Lista pronta (utils/lista_fintai.py): não entra na lista da pessoa nem no cookie."""
+    st.session_state["_abertos"], st.session_state["_pronta"] = [], True
     st.session_state["tickers"] = ""
 
 def fechar_lista():
-    st.session_state["_abertos"] = []
+    st.session_state["_abertos"], st.session_state["_pronta"] = [], False
     if "t" in st.query_params:
         del st.query_params["t"]
 
@@ -1473,13 +1485,14 @@ if salva_cookie and not st.session_state.get("_lista_do_cookie"):
         normalizar_ticker(t) for t in salva_cookie.split(",") if t.strip()))
     if not st.query_params.get("w"):
         st.query_params["w"] = salva_cookie
-    if not st.session_state.get("_abertos"):
+    if not st.session_state.get("_abertos") and not st.session_state.get("_pronta"):
         st.session_state["_abertos"], st.session_state["tickers"] = separar_lista(
             st.session_state.get("tickers", ""), st.session_state["lista"])
 
 if "tickers" not in st.session_state:
     # VAZIO de propósito: sem PETR4, AAPL fixo pra ninguém.
-    st.session_state["_abertos"], st.session_state["tickers"] = separar_lista(
+    st.session_state["_pronta"] = st.query_params.get("t") == LISTA_FINTAI       # recarregou a página com a lista pronta aberta
+    st.session_state["_abertos"], st.session_state["tickers"] = ([], "") if st.session_state["_pronta"] else separar_lista(
         st.query_params.get("t", ""), st.session_state["lista"])
 
 # o que já veio pronto (link compartilhado, lista salva) abre direto, sem pedir confirmação
@@ -1513,19 +1526,25 @@ else:
 _antigos = {t: a for t in st.session_state.setdefault("_abertos", []) if (a := utils.busca_nome.codigo_antigo(t))}
 for _t, _antigo in _antigos.items():
     mostrar_codigo_antigo(_antigo, trocar_na_lista, _t, "trocar na sua lista")
-_da_lista = lista_junto(_digitados, [t for t in st.session_state["_abertos"] if t not in _antigos], st.session_state["lista"])
+_fintai = get_lista_fintai()
+_pronta = _fintai["tickers"] if _fintai and st.session_state.get("_pronta") else []
+_da_lista = lista_junto(_digitados, _pronta or [t for t in st.session_state["_abertos"] if t not in _antigos], _pronta or st.session_state["lista"])
 tickers, _abrir = ordem_das_abas(_digitados, _da_lista)
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
 
-if st.session_state["lista"]:
+if st.session_state["lista"] or _fintai:
     with st.container(horizontal=True, key="botoes_lista"):
-        if st.session_state["_abertos"] and _digitados and not _da_lista:
+        if _pronta and _digitados and not _da_lista:
+            st.button("Voltar para a Lista FINTAI", icon=":material/arrow_back:", on_click=abrir_lista_fintai, key="voltar_fintai")
+        elif _pronta:
+            st.button("Fechar Lista FINTAI", icon=":material/close:", on_click=fechar_lista, key="fechar_fintai")
+        elif st.session_state["_abertos"] and _digitados and not _da_lista:
             st.button("Voltar para minha lista", icon=":material/arrow_back:", on_click=abrir_lista, key="voltar_lista")
         elif st.session_state["_abertos"]:
             st.button("Fechar minha lista", icon=":material/close:", on_click=fechar_lista, key="fechar_lista")
-        if not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
+        if not _pronta and not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
             st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
                       icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
         if st.session_state["_abertos"] and (_da_lista or not _digitados):      # só com a lista aberta (27/12/2026, pedido do usuário)
@@ -1534,7 +1553,12 @@ if st.session_state["lista"]:
                 ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
                               on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
         if len(_da_lista) > 1:
-            st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
+            st.button("Ordem da lista" if _pronta else "Minha ordem", on_click=minha_ordem, key="minha_ordem")
+        if _fintai and not _pronta and not _digitados and not st.session_state["_abertos"]:
+            st.button("Abrir Lista FINTAI", icon=":material/format_list_numbered:", on_click=abrir_lista_fintai, key="abrir_fintai")
+    if _pronta and _da_lista:
+        st.caption(f"{_fintai['eua']} ações dos EUA e {_fintai['brasil']} do Brasil que passam em mais etapas do Estudo, no fechamento de "
+                   f"{_fintai['pregao']:%d/%m}. Filtro do app, não é recomendação.")
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
@@ -1542,7 +1566,7 @@ if not tickers:
     st.stop()
 
 if tickers:
-    st.query_params["t"] = ",".join(curto(t) for t in tickers)
+    st.query_params["t"] = LISTA_FINTAI if _pronta and _da_lista else ",".join(curto(t) for t in tickers)
 elif "t" in st.query_params:
     del st.query_params["t"]
 
@@ -1559,7 +1583,7 @@ if len(tickers) > 1:
     with _lugar_da_lista:
         resumo(tickers, _prontos)
 
-manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
+manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}|{'fintai' if _pronta else ''}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
            key="manter_aba")
 # a chave muda com o que foi digitado: sem isso, a tela ficaria na aba em que a pessoa já estava
 with st.container(key="acoes_bloco"):

@@ -12,13 +12,14 @@ import argparse
 import concurrent.futures as cf
 import csv
 import datetime as dt
+import json
 import logging
 import sys
 import time
 import types
 from pathlib import Path
 
-from utils import fechamentos
+from utils import fechamentos, lista_fintai
 
 RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS = ["pregao", "ticker", "passa", "crescimento", "conservador", "quantitativo", "falta", "preco", "moeda", "lpa_12m", "pl", "peg",
@@ -96,7 +97,17 @@ def acrescentar(pasta: Path, linhas: list[dict]) -> int:
     return novas
 
 
-def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO) -> tuple[list[dict], dict[str, str]]:
+def gravar_lista(pasta: Path, avaliadas: list[dict], total: int) -> bool:
+    """Lista FINTAI do dia (utils/lista_fintai.py). Com menos de metade das ações lida ou sem um dos países, fica a de ontem."""
+    lista = lista_fintai.montar(avaliadas)
+    if len(avaliadas) * 2 < total or len(lista) < 2:
+        return False
+    (pasta / "lista.json").write_text(json.dumps(lista, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return True
+
+
+def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO, avaliadas: list[dict] | None = None) -> tuple[list[dict], dict[str, str]]:
+    """`avaliadas` recebe o que a Lista FINTAI precisa de cada ação lida."""
     import tela.estudo
     inicio = time.monotonic()
 
@@ -104,7 +115,13 @@ def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO) -> tu
         if time.monotonic() - inicio > prazo:
             return "prazo da rodada"
         p = app.pacote(t, app.VERSAO_CALCULO)
-        return motivo_para_nao_gravar(t, p, agora) or linha(t, p, tela.estudo.avaliar(p), app.VERSAO_CALCULO[:8])
+        if motivo := motivo_para_nao_gravar(t, p, agora):
+            return motivo
+        avaliado = tela.estudo.avaliar(p)
+        r = linha(t, p, avaliado, app.VERSAO_CALCULO[:8])
+        if avaliadas is not None:
+            avaliadas.append({"ticker": t, "pregao": r["pregao"], "passa": avaliado["passa"], "ordem": tela.estudo.chave_de_ordem(p, avaliado)})
+        return r
 
     linhas, fora = [], {}
     with cf.ThreadPoolExecutor(SIMULTANEOS) as ex:
@@ -141,8 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     tickers = [fechamentos.normalizar_ticker(t) for t in a.tickers.split(",") if t.strip()] or \
         [t for t in fechamentos.tickers_acompanhados() if not t.startswith("^")]
     logging.getLogger("streamlit").setLevel(logging.ERROR)
-    linhas, fora = ler(tickers, carregar_app(), dt.datetime.now(dt.timezone.utc))
+    avaliadas: list[dict] = []
+    linhas, fora = ler(tickers, carregar_app(), dt.datetime.now(dt.timezone.utc), avaliadas=avaliadas)
     texto = relatorio(len(tickers), linhas, acrescentar(Path(a.pasta), linhas), fora)
+    if not a.tickers:
+        texto += f"- Lista FINTAI: {'atualizada' if gravar_lista(Path(a.pasta), avaliadas, len(tickers)) else 'não trocada hoje (leitura incompleta)'}\n"
     print(texto)
     if a.relatorio:
         with open(a.relatorio, "a", encoding="utf-8") as f:

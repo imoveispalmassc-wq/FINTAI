@@ -44,7 +44,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/guidance_padroes.py`, `utils/sec_eps_trimestre.py`, `utils/outlook_trimestral_eua.py`, `utils/contabil_br_leitura.py` | Leitura pura (texto → número) extraída do `fetch_guidance`: faixa de lucro BR, LPA do trimestre no press release, outlook trimestral EUA, lucro trimestral B3 |
 | `utils/empresas_codigos.json` | CIK (SEC) / código CVM de cada ticker da lista ampliada + data de inclusão (`desde`). Não é lista de acompanhamento: essa é só `guidance_tickers.json` |
 | `utils/lucro_do_comunicado.py` | LPA do trimestre lido no comunicado (8-K), provado pela coluna do ano anterior |
-| `utils/registro_estudo.py` + ramo `dados-estudo` | Registro diário do Estudo (robô `registro-estudo.yml`): etapa do funil de cada ação no fechamento, um CSV por mês, só acrescenta; a tela não lê |
+| `utils/registro_estudo.py` + ramo `dados-estudo` | Registro diário do Estudo (robô `registro-estudo.yml`): etapa do funil de cada ação no fechamento, um CSV por mês, só acrescenta; a tela só lê de lá a Lista FINTAI (`utils/lista_fintai.py`) |
 | `tools/teste_do_funil.py` | Teste do funil do Estudo nos últimos 10 anos (EUA), só com balanço já entregue no dia; roda só no botão (`teste-do-funil.yml`) |
 | `utils/ttm_auto.py` | TTM diário automático |
 | `utils/lucro_eua.py` + `utils/lucro_eua_tickers.json` | LPA oficial (SEC, gratuito) das ações dos EUA que o robô de guidance não lê; a lista é das que não têm guidance acompanhado |
@@ -629,6 +629,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     4. Cada chamada de set/delete usa `key` única.
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
   se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
+- **Lista FINTAI** (27/12/2026, pedido do usuário, `utils/lista_fintai.py`): botão na tela inicial que abre até 10 ações dos EUA e 10 do Brasil
+  na ordem do Estudo (`chave_de_ordem`), uma por empresa. Só entra quem passou na 1ª etapa, Crescimento. O robô `registro-estudo.yml` grava `estudo/lista.json`
+  no ramo `dados-estudo` a cada noite; a tela lê só os tickers. Sem o arquivo, ou com ele velho (mais de 10 dias), o botão some. Não entra na lista
+  salva nem no cookie. Na tela, nunca "melhores": "passam em mais etapas do Estudo".
 - "Organizar lista" (só com a lista aberta; 27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
   a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.
