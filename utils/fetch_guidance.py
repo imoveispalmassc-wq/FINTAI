@@ -476,6 +476,21 @@ def documentos_dividendo_cvm(cnpj: str, hoje: dt.date) -> list[dict]:
     return [d for d in _documentos_ipe(cnpj, hoje) if PALAVRAS_DIVIDENDO.search(_assunto_busca(d))]
 
 
+_pagina_registrada = False
+
+
+def _registrar_pagina(html: bytes) -> None:
+    """O que a página que veio no lugar do PDF diz, uma vez por execução: sem isso o log só trazia o título dela (27/12/2026)."""
+    global _pagina_registrada
+    if _pagina_registrada:
+        return
+    _pagina_registrada = True
+    t = html.decode("utf-8", errors="replace")
+    t = re.sub(r"(?is)<(script|style)\b.*?</\1>|<[^>]+>", " ", t)
+    t = re.sub(r"\b\d{1,3}(?:\.\d{1,3}){3}\b|\b(?:[0-9a-f]{0,4}:){3,}[0-9a-f]{0,4}\b", "[ip]", t, flags=re.I)   # o log é público
+    log.info("  página recebida no lugar do PDF (%d bytes): %s", len(html), " ".join(t.split())[:400] or "sem texto")
+
+
 def _baixar_pdf(link: str) -> bytes:
     pdf = _get(link).content
     if not pdf.lstrip().startswith(b"%PDF"):
@@ -487,6 +502,7 @@ def _baixar_pdf(link: str) -> bytes:
         elif b64:
             pdf = base64.b64decode(re.sub(rb"\s", b"", b64.group(0)))
         else:
+            _registrar_pagina(pdf)
             titulo = re.search(rb"<title>(.*?)</title>", pdf, re.I | re.S)
             raise ValueError(f"não é PDF ({(titulo.group(1).strip()[:80] if titulo else pdf[:60])!r})")
     return pdf
@@ -524,12 +540,21 @@ def _texto_pdf(pdf: bytes) -> str:
     raise ValueError("nenhum leitor de PDF conseguiu: " + "; ".join(erros))
 
 
+PAGINAS_SEGUIDAS = 3         # documentos seguidos que não abriram: daí em diante, uma tentativa só por documento
+_nao_abriram_seguidos = 0
+
+
 def texto_do_pdf(link: str, tentativas: int = 3, espera: float = 4.0) -> tuple[bytes, str]:
-    """Baixa e lê o PDF, com novas tentativas: o RAD da CVM às vezes devolve uma página no lugar do arquivo."""
+    """Baixa e lê o PDF, com novas tentativas: o RAD da CVM às vezes devolve uma página no lugar do arquivo.
+    Vários documentos seguidos sem abrir: uma tentativa só para cada um, sem insistir com o site, até um abrir."""
+    global _nao_abriram_seguidos
     ultimo = None
+    if _nao_abriram_seguidos >= PAGINAS_SEGUIDAS:
+        tentativas = 1
     for n in range(tentativas):
         try:
             pdf = _baixar_pdf(link)
+            _nao_abriram_seguidos = 0
             return pdf, _texto_pdf(pdf)
         except isolamento.FonteForaDoAr:
             raise                                  # não adianta insistir nem esperar
@@ -537,6 +562,8 @@ def texto_do_pdf(link: str, tentativas: int = 3, espera: float = 4.0) -> tuple[b
             ultimo = e
             if n < tentativas - 1:
                 time.sleep(espera * (n + 1))
+    if "não é PDF" in str(ultimo):
+        _nao_abriram_seguidos += 1
     raise ultimo
 
 
@@ -696,10 +723,12 @@ def _decidir(item: dict, ticker: str, novo: dict, referencia: dict | None, texto
 def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: set[str], *,
                     buscar_cnpj=cnpj_do_ticker, buscar_docs=documentos_cvm, ler_pdf=texto_do_pdf,
                     buscar_acoes=acoes_yahoo, ler_com_claude=extrair_com_claude,
-                    buscar_mercado=mercado_yahoo, referencia: dict | None = None) -> dict:
+                    buscar_mercado=mercado_yahoo, referencia: dict | None = None, sem_numero: set | None = None) -> dict:
     """Decide o que fazer com um ticker. Não grava nada.
 
-    referencia: guidance que está no app (o automático salvo ou o cadastro manual), base da trava de 20%."""
+    referencia: guidance que está no app (o automático salvo ou o cadastro manual), base da trava de 20%.
+    `sem_numero` (B3): links já lidos até o fim sem faixa de lucro; não são reabertos e o conjunto é completado aqui."""
+    sem_numero = set() if sem_numero is None else sem_numero
     referencia = referencia or anterior
     item = {"ticker": ticker, "acao": "nada", "motivo": "", "novo": None, "anterior": anterior}
     if not re.fullmatch(r"(?=.*[A-Z])[A-Z0-9]{4}\d{1,2}", ticker):
@@ -712,6 +741,7 @@ def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: s
     cnpj, nome = empresa
     ano = hoje.year
     tentou_claude = False
+    nao_abriram = []                                   # datas dos documentos mais novos que não deu para ler
     for doc in buscar_docs(cnpj, hoje)[:MAX_DOCUMENTOS]:
         if anterior and anterior.get("documento") == doc["link"]:
             item["motivo"] = "guidance já atualizado com o documento mais recente"
@@ -721,10 +751,15 @@ def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: s
             # documentos vêm do mais novo para o mais antigo: daqui para trás, tudo é anterior
             # ao guidance que já está no app (ex.: a faixa de maio depois da revisão de novembro)
             item["motivo"] = f"documento de {_data_br(doc['data'])} é mais antigo que o guidance atual ({anterior['data']}): descartado"
+            if nao_abriram:
+                item["motivo"] = _aviso_nao_abriram(nao_abriram)
             return item
+        if doc["link"] in sem_numero:
+            continue
         try:
             pdf, texto = ler_pdf(doc["link"])
         except Exception as e:  # noqa: BLE001
+            nao_abriram.append(_data_br(doc["data"]))
             isolamento.falha(ticker, "guidance", "CVM", f"não abriu documento de {_data_br(doc['data'])} ({e.__class__.__name__}: {e})")
             continue
         assunto = f"{doc.get('categoria', '')} {doc.get('tipo', '')} {doc.get('assunto', '')}"
@@ -736,6 +771,8 @@ def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: s
                 vistos.add(doc["link"])
                 ex = ler_com_claude(pdf, texto, ano, ())
             if ex is None:
+                if not PALAVRAS_PROJECAO.search(assunto) or doc["link"] in vistos:      # projeção ainda não lida pela API: volta amanhã
+                    sem_numero.add(doc["link"])
                 continue                               # documento sem faixa de lucro: tenta o anterior
         # este é o documento mais novo com faixa de lucro: nunca volta para um mais antigo
         if ex.confianca != "alta" and ex.metodo != "API do Claude":
@@ -761,10 +798,18 @@ def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: s
             item["motivo"] = "mesma faixa do guidance atual"
             return item
         duvidas = [] if ex.ano == ano else [f"projeção para {ex.ano}, não para {ano}"]
+        if nao_abriram:
+            duvidas.append(_aviso_nao_abriram(nao_abriram))        # pode haver faixa mais nova: decisão humana
         return _decidir(item, ticker, novo, referencia, texto, hoje, data_doc, duvidas, buscar_mercado,
                         extras=[ex.metodo if ex.metodo == "API do Claude" else ""])
-    item["motivo"] = "sem guidance (regex e API do Claude não acharam nos documentos recentes); mantido o anterior"
+    item["motivo"] = (_aviso_nao_abriram(nao_abriram) if nao_abriram else
+                      "sem guidance (regex e API do Claude não acharam nos documentos recentes)") + "; mantido o anterior"
     return item
+
+
+def _aviso_nao_abriram(datas: list[str]) -> str:
+    return (f"{len(datas)} documento(s) mais novo(s) da CVM não abriram ({', '.join(datas)}): "
+            "não dá para dizer se há guidance novo")
 
 
 # ------------------------------------------------------------ EUA: SEC EDGAR (8-K / 6-K + press release)
@@ -2280,17 +2325,23 @@ def buscar_inicial_br(ticker: str, ano: str, *, buscar_cnpj=cnpj_do_ticker, busc
     cnpj, nome = empresa
     docs = [d for d in buscar_docs(cnpj, dt.date(n, 12, 31))
             if (x := _data(d["data"])) and dt.date(n, 1, 1) <= x <= dt.date(n, 4, 30)]
+    nao_abriram = []
     for doc in sorted(docs, key=lambda d: d["data"]):
         if doc["link"] in sem_numero:
             continue
         try:
             _, texto = ler_pdf(doc["link"])
-        except Exception:  # noqa: BLE001
+        except Exception as e:  # noqa: BLE001
+            isolamento.falha(ticker, "projeção inicial", "CVM", f"não abriu documento de {_data_br(doc['data'])} ({e.__class__.__name__}: {e})")
+            nao_abriram.append(_data_br(doc["data"]))
             continue
         ex = extrair_por_padroes(texto, n)
         if ex is None or ex.ano != n:
             sem_numero.add(doc["link"])
             continue
+        if nao_abriram:
+            # a inicial é gravada uma vez só: sem ler os documentos de antes, esta pode ser a revisão, não a primeira
+            return None, f"documento anterior não abriu ({', '.join(nao_abriram)}): a projeção de {_data_br(doc['data'])} fica para a próxima rodada"
         if ex.confianca != "alta":
             return None, "projeção inicial encontrada sem confiança: " + "; ".join(ex.motivos)
         acoes = buscar_acoes(ticker)
@@ -2300,6 +2351,8 @@ def buscar_inicial_br(ticker: str, ano: str, *, buscar_cnpj=cnpj_do_ticker, busc
                  "fonte": f"{nome}, {doc['categoria'] or 'documento'} de {_data_br(doc['data'])} (CVM)",
                  "data": _data_br(doc["data"]), "url": doc["link"], "metodo": "robô (primeiro documento do ano)",
                  "trecho": ex.trecho[:400]}, "")
+    if nao_abriram:
+        return None, f"{len(nao_abriram)} documento(s) da CVM não abriram ({', '.join(nao_abriram)}): tenta de novo na próxima rodada"
     return None, "sem projeção inicial encontrada"
 
 
@@ -2583,7 +2636,8 @@ def _planejar(hoje: dt.date, tickers: list[str], novos_hoje: set[str], inclusao:
         try:
             # base da trava de 20%: o guidance que o app mostra (cadastro manual ganha do automático)
             item = etapa(t, "guidance", LIMITE_GUIDANCE_S, lambda t=t, v=vistos: planejar_ticker(
-                t, hoje, auto.get(t), v, referencia=manuais.get(t) or auto.get(t)))
+                t, hoje, auto.get(t), v, referencia=manuais.get(t) or auto.get(t),
+                sem_numero=memoria(t, f"guidance {hoje.year}", "guidance_padroes.py")))
         except TetoPagoAtingido as e:
             adiado = True
             item = {"ticker": t, "acao": "adiado", "motivo": f"{e}: fica para o próximo lote", "novo": None,

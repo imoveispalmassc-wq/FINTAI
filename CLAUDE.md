@@ -713,6 +713,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   abre documento de trimestre novo ou entregue depois do gravado (reapresentação); o gravado entra igual na soma e as travas
   (coluna, ações) continuam. Documento lido até o fim sem o número fica em `.guidance_cache/sem_numero.json` e não é
   reaberto; o que não abriu ou foi interrompido é tentado de novo. Mudou o código do leitor ou a linha: a memória zera.
+  Vale também para o guidance (27/12/2026, `planejar_ticker`). Documento da CVM que não abriu nunca vira "sem guidance": o motivo diz
+  quantos e quais. Faixa achada num documento mais antigo que um que não abriu vai a PR; a projeção inicial (gravada uma vez só) espera
+  o anterior abrir. O site mandou página no lugar do PDF em 3 documentos seguidos: uma tentativa só para cada um, sem insistir.
 
 - **Pregão que o Yahoo não manda (23/12/2026, `utils.fechamentos.pregoes_que_faltam`)**: dia útil sem barra entre as últimas
   volta pela biblioteca (mesma escala de preço) ou pelo fechamento anterior oficial do Yahoo (só a véspera). Sem prova, nada
