@@ -179,8 +179,9 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
 CSS = """<style>
 .ev-ind { display:none; border:1px solid #2a3550; border-radius:12px; padding:0 16px 16px; }
 .ev-ind h3 { font-size:16px !important; font-weight:600; margin:0 -16px 16px !important; padding:12px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; border-radius:12px 12px 0 0; }
-.ev-troca { display:flex; gap:8px; overflow-x:auto; padding-bottom:14px; scrollbar-width:none; }
-.ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; }
+.ev-troca { display:flex; gap:8px; overflow-x:auto; margin-top:-6px; padding:6px 0 14px; scrollbar-width:none; }
+.ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+.ev-troca button.na-mao { position:relative; z-index:2; border-color:#7aa2ff; box-shadow:0 6px 18px rgba(0,0,0,.45); }
 .ev { font-size:14px; line-height:1.35; color:#e6ebf5; }
 .ev ol { list-style:none; margin:0 !important; padding:0 !important; }
 .ev li { display:flex; gap:12px; margin:0 !important; padding:0 0 16px !important; position:relative; font-size:14px; }
