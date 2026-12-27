@@ -1,5 +1,6 @@
 """Depois do fechamento o Yahoo manda a barra do dia sem Close (caso real, MU e AAPL em 22/12/2026)."""
 import datetime as dt
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -325,4 +326,8 @@ def test_titulo_do_ticker_ordena_pelo_estudo():
     tabela = montar(linhas)
     assert list(tabela.data.sort_values("Ticker").index) == ["TRES", "PERTO.SA", "LONGE", "ALERTA", "RESSALVA", "ZERO", "SEMDADO", "ERRO"]
     assert "_ordem" not in tabela.data and "PERTO</td>" in tabela.to_html()       # mostra o ticker, nunca a posição
+    raiz = Path(__file__).parent.parent / "tela"       # uma ordem só: os dois arquivos procuram este título e esta largura
+    app = (raiz.parent / "app.py").read_text(encoding="utf-8")
+    assert '"Ticker ↕"' in app and "width=76 if" in app
+    assert "LARGURA_TICKER = 76" in (raiz / "abrir_aba.js").read_text(encoding="utf-8") and '[title="Ticker ↕"]' in (raiz / "menu_portugues.js").read_text(encoding="utf-8")
     assert chave_de_ordem({"preco": 10.0}, {"passa": 0, "ressalva": False, "alerta": None, "falta": "sem dado"})[-1] == float("inf")

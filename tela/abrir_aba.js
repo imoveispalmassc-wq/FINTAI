@@ -41,6 +41,22 @@ estado.aoTocar = (e) => {
 };
 document.addEventListener('click', estado.aoTocar, true);
 
+/* O título do Ticker só tem uma ordem, melhores primeiro (27/12/2026, pedido do usuário). O Streamlit alterna melhores, piores e a original:
+   com a coluna já ordenada ("↑" no título), o toque nele não chega à tabela. O menu da coluna é tratado em menu_portugues.js. */
+const LARGURA_TICKER = 76, TOQUES = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'];
+if (estado.segurar) for (const tipo of TOQUES) window.removeEventListener(tipo, estado.segurar, true);
+estado.segurar = (e) => {
+  if (e.type === 'pointerdown') {
+    const tabela = e.target.closest && e.target.closest('[data-testid="stDataFrame"]'), r = tabela && tabela.getBoundingClientRect();
+    const titulo = tabela && tabela.querySelector('canvas thead th');
+    const noTicker = !!titulo && titulo.textContent.includes('Ticker') && e.clientY - r.top <= ALTURA_TITULO && e.clientX - r.left <= LARGURA_TICKER;
+    estado.preso = noTicker && (titulo.textContent.trim().startsWith('↑') || Date.now() - (estado.ordenou || 0) < 700);
+    if (noTicker && !estado.preso) estado.ordenou = Date.now();
+  }
+  if (estado.preso) e.stopImmediatePropagation();
+};
+for (const tipo of TOQUES) window.addEventListener(tipo, estado.segurar, true);
+
 export default function (component) {
   const { data } = component;
   if (!data || !data.ticker || data.vez <= estado.vez) return;     // aviso antigo não reabre nada
