@@ -402,5 +402,19 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "ASML": [
+    {
+      "trimestre": "27/09/2026",
+      "texto": "O lucro do 3T26 (€ 4,96 bi) inclui € 510 mi de ganho com participações em outras empresas, antes do imposto.",
+      "valor": 509700000,
+      "moeda": "EUR",
+      "fonte": "SEC, 6-K de 14/10/2026, Ex. 99.3, demonstração do resultado (US GAAP)",
+      "pagina": 2,
+      "link": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/financial_statementsxusx.htm",
+      "source_date": "27/09/2026",
+      "last_updated": "2026-12-27",
+      "updated_by": "conferência manual no balanço"
+    }
   ]
 }
