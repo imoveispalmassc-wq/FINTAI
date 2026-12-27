@@ -592,7 +592,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   etapa. Sem o dado: some.
   Quadro visual por ação (27/12/2026, pedido do usuário: menos texto, para leigo; `tela/estudo_visual.py`): as 3 etapas em linha do tempo
   com o número que decidiu cada uma, os fundamentos em alerta e a ação x índice, sem conta nova. Não há mais o motivo por
-  extenso (pedido do usuário): etapa que não passa mostra "Reprovada" e "Não segue para as próximas etapas"; sem
+  extenso (pedido do usuário): etapa que passa mostra "Aprovada" (só no Estudo) e a que não passa, "Reprovada" e "Não segue para as próximas etapas"; sem
   dado nunca vira "Reprovada". Ressalva do lucro, PEG que não decide e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
   o Estudo", fechada.
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba

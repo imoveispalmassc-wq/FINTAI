@@ -75,7 +75,7 @@ def test_ressalva_e_peg_que_nao_decide_continuam_na_tela():
     lynch = {"pegRealizado": {"peg": 0.24, "oscilou": "lucro caiu 23% em 2023"}, "lucroTrimestre": -11.8, "receitaTrimestre": -1.2}
     assert "PEG 0,24 não decide: lucro caiu 23% em 2023." in html(_montar(_p(lynch=lynch)))
     a = html(_montar(_p(avisosLucro=[{"variacaoSemGanho": -12.0}])))
-    assert "Passa com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
+    assert "Aprovada com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
 
 
 def test_lucro_e_dividendo_em_alerta_trazem_o_numero():
@@ -101,3 +101,11 @@ def test_uma_acao_por_vez_e_botoes_so_com_mais_de_uma():
     assert 'html[data-fintai-estudo="BRK-B"] .ev-ind[data-ticker="BRK-B"]' in duas
     raiz = Path(__file__).parent.parent
     assert "dataset.fintaiEstudo = d.ticker" in js_da_tela("detalhe") and ".ev-troca button[data-estudo]" in (raiz / "tela" / "abrir_aba.js").read_text(encoding="utf-8")
+
+
+def test_toque_vale_mesmo_com_o_app_aberto_durante_a_atualizacao():
+    """A página guarda o `window` da versão antiga: o ouvinte é trocado a cada carga, nunca só na primeira."""
+    tela = Path(__file__).parent.parent / "tela"
+    abrir, manter = ((tela / n).read_text(encoding="utf-8") for n in ("abrir_aba.js", "manter_aba.js"))
+    assert "removeEventListener('click', estado.aoTocar, true)" in abrir and "removeEventListener(tipo, guarda.parar, true)" in manter
+    assert "ouvindo" not in abrir + manter

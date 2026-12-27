@@ -119,7 +119,7 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
     elif c["passa"] is None:
         classe, marca, estado = "vazia", "?", "Sem dado"
     elif c["passa"]:
-        classe, marca, estado = ("ressalva", "✓*", "Passa com ressalva") if ressalva else ("sim", "✓", "Passa")
+        classe, marca, estado = ("ressalva", "✓*", "Aprovada com ressalva") if ressalva else ("sim", "✓", "Aprovada")
     else:
         classe, marca, estado = "nao", "✕", "Reprovada"
     pergunta = f"<p>{PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
