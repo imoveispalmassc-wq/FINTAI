@@ -152,3 +152,14 @@ def test_expectativa_de_juros_usa_a_vespera_e_separa_quem_nao_tem_dado():
 def test_csv_do_fed_pula_a_descricao_e_os_dias_sem_dado():
     csv = '"a","b"\n"Unit:","x"\n"Multiplier:","1"\n"Currency:","NA"\n"Unique Identifier: ","y"\n"Time Period","RIFLGFCY02_N.B"\n2026-12-21,4.86\n2026-12-22,ND\n'
     assert tf.serie_fed(csv, "RIFLGFCY02_N.B").to_dict() == {pd.Timestamp("2026-12-21"): 4.86}
+
+
+def test_relatorio_por_ano_com_mais_de_uma_acao():
+    """27/12/2026: casos de ações diferentes repetem o número da linha e a conta por ano derrubou a rodada."""
+    base = {k: [True] for e in tf.GRUPOS.values() for k in e}
+    qs = [pd.DataFrame({**base, "ticker": t, "mes": ["2022-01"], "dia": ["2022-01-03"], **{h: [1.0] for h in tf.HORIZONTES}, **{h + " x": [x] for h in tf.HORIZONTES}})
+          for t, x in (("X", 1.0), ("Y", -1.0), ("Z", None))]
+    grupos, _ = tf.comparar(qs, True)
+    r = grupos["As três etapas"]
+    assert r["por_ano"] == {"2022": 3} and r["bateu_ano"] == {"2022": 50}
+    assert "2022: 3 (50%)" in tf.texto(grupos, {"acoes": 3, "de": "a", "ate": "b", "falhas": []})
