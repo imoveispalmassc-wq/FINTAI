@@ -113,13 +113,9 @@
       } };
     };
     if (modo === 'graham') {
-      const linhas = [
-        tem(d.plConservador) ? `<div>P/L Conservador<b>${f(d.plConservador)}</b></div>` : null,
-        tem(d.tetoConservador) ? `<div>Preço teto conservador<b>${din(d.tetoConservador)}</b></div>` : null,
-      ].filter(Boolean);
+      // preço teto pelo lucro de 10 anos saiu (27/12/2026, pedido do usuário): não dizia nada em empresa que cresceu e não entra em etapa nenhuma
       const L = crescimentoOk ? null : lucroPorAcao();
-      el.innerHTML = (linhas.length ? `<h2>Preço pelo lucro <small>média de 10 anos</small></h2>
-        <div class="card"><div class="lista-v num" style="margin-bottom:0">${linhas.join('')}</div></div>` : '') + (L ? L.html : '');
+      el.innerHTML = L ? L.html : '';
       if (L) L.preencher();
     } else if (modo === 'lynch') {
       const L = d.lynch, F = L.futuro;
@@ -143,7 +139,15 @@
       // C.lpaProForma) | "P/L guidance" (C.plFuturo); depois PEG e crescimento. Nenhuma conta aqui: só os
       // valores já prontos em d e em card_futuro. Sem LPA, o P/L volta para a grade de baixo (sem célula vazia).
       const lpa12 = tem(d.lpa) ? d.lpa : C.lpaTtm;
-      const tileP = mini('P/L', tem(d.pl) ? f(d.pl) : '—');
+      const comPrejuizo = tem(d.lpa) && d.lpa <= 0;
+      const tileP = tem(d.pl) ? mini('P/L', f(d.pl)) : comPrejuizo ? mini('P/L', 'Não se aplica', '<div class="nota" style="margin-top:6px">prejuízo em 12 meses</div>') : '';
+      // de onde vem o lucro de 12 meses (o bloco "Lucro e Preço vs Lucro" do Conservador saiu em 27/12/2026)
+      const Sc = d.lpaSec && d.lpaSec.status === 'ok' && (d.lpaSec.trimestres || []).length ? d.lpaSec : null, ult = Sc ? Sc.trimestres[Sc.trimestres.length - 1] : {};
+      const release = Sc ? Sc.trimestre_ref || ult.tri || ult.fim || (d.balanco && d.balanco.data) || '' : '';
+      const lpaAjustado = d.baseLpa === 'últimos 4 trimestres' && tem(d.lpa) && d.lpa > 0 && tem(d.lpaAgora) && d.lpaAgora > 0
+        && Math.abs(d.lpaAgora / d.lpa - 1) > 0.10 ? d.lpaAgora : null;
+      const notaLucro12 = tem(d.lpa) && (d.lpaFonte || tem(lpaAjustado)) ? `<div class="nota" style="margin:6px 2px 0">${tem(lpaAjustado)
+        ? `[Ajustado] LPA ${din(lpaAjustado)} · P/L ${f(d.preco / lpaAjustado)}. ` : ''}${d.lpaFonte ? `Fonte do lucro: ${d.lpaFonte}${release ? ` · release ${release}` : ''}.` : ''}</div>` : '';
       const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';
       // empresa que só dá previsão AJUSTADA (24/12/2026, tela.modos.guidance_ajustado): mesmos tiles, marcados
       const J = C.regra !== 1 && C.ajustado ? C.ajustado : null, V = J || C;
@@ -198,13 +202,14 @@
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         ${fileira1}${fileira2}${fileira3}
         ${linhaPegFuturo}${notaAjuste}
-        ${fileira1 ? '' : `<div style="margin-bottom:10px">${tileP}</div>`}
+        ${fileira1 || !tileP ? '' : `<div style="margin-bottom:10px">${tileP}</div>`}
         ${tilesCresc ? `<div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">${tilesCresc}</div>` : ''}
         ${!d.saude && (tem(L.receitaTrimestre) || tem(L.lucroTrimestre)) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini(L.trimestreRotulo || 'Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
         <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
         ${tem(P.peg) ? `<div style="margin-top:10px">${mini('PEG (lucro realizado)', `<span style="color:${P.oscilou ? 'inherit' : corPeg(P.peg)}">${f(P.peg)}</span>`)}</div>${notaOscilou}` : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
+        ${notaLucro12}
         <div style="margin-bottom:12px"></div>
         ${pegTriHtml}
         <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>

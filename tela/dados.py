@@ -531,8 +531,6 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     # app.lpa_anual_eua), sem estender com dado trimestral; "Sem dado" quando a fonte não tem os
     # anos pedidos (o Yahoo sozinho costuma trazer só ~4 anos; a SEC, bem mais)
     lpa_media_5a, lpa_media_10a = _media_n_anos(pontos_lpa, 5), _media_n_anos(pontos_lpa, 10)
-    pl_conservador = r.preco_atual / lpa_media_10a if lpa_media_10a and lpa_media_10a > 0 and r.preco_atual else None
-    teto_conservador = lpa_media_10a * 15 if lpa_media_10a and lpa_media_10a > 0 else None
     # Faixa de preço do modo Conservador: valuation (âncora = preço médio dos últimos 1 ano), não
     # a faixa de preço histórica de 52 semanas. Sem 1 ano de histórico de preço: fica None, e a
     # tela usa a faixa de 52 semanas como alternativa visual (nunca inventa o teto).
@@ -613,7 +611,6 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "outlookTrimestral": ot_tri,
         "regra": {"status": regra["status"], "media": _n(regra["media"], 4), "mensagem": regra["mensagem"]},
         "lpaMedia5a": _n(lpa_media_5a, 4), "lpaMedia10a": _n(lpa_media_10a, 4),
-        "plConservador": _n(pl_conservador, 2), "tetoConservador": _n(teto_conservador, 2),
         "conservadorFaixa": conservador_faixa,
         "lynch": lynch,
         "guidance": guia, "consensoAno": consenso_ano,

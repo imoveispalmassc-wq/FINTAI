@@ -76,7 +76,7 @@ def test_ordem_fixa_da_pagina_1_a_12():
     1. selo geral OU card resumido de banco (#selo-fund-topo) + gráfico de preço; 2. decisão/zona/DY;
     3. Faixas de preço; 4. "Por que está em alerta?" (evolução, inclui Inadimplência);
     5. Tendência e força; 6. Mínimo/máximo/ponto médio; 7. bloco de cada modo (Lucro por ação);
-    [gráfico nativo de LPA, fora do DOM destes 2 componentes]; 8. Lucro e Preço vs Lucro;
+    [gráfico nativo de LPA, fora do DOM destes 2 componentes]; 8. Dividendos;
     9. Indicadores; 10. Banco; 11. Alerta - [Nome] (bloco detalhado de banco); [Retorno acumulado,
     3º componente nativo do Streamlit, fora do DOM destes 2 arquivos]."""
     def pos(html, id_):

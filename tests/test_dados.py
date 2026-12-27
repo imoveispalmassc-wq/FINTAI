@@ -246,23 +246,17 @@ def test_contabil_volta_para_o_yahoo_se_a_sec_estiver_incompleta():
     assert contabil_12m("VALE3.SA", 6.1, ok)[:2] == (6.1, "Yahoo Finance")          # B3 fora da lista: Yahoo
 
 
-def test_card_pl_na_ordem_inicio_contabil_previsao():
-    # issue #47 (item 12): bloco único "Lucro e Preço vs Lucro" - ordem cronológica Início do ano
-    # -> Contábil 12 meses (TTM) -> Previsão atual. HIERARQUIA DO LPA (27/11/2026): o TTM é o único
-    # LPA que entra no cálculo (REGRA TRAVADA) - por isso ele renderiza PRIMEIRO, em destaque, na
-    # própria linha "Cotação ÷ LPA contábil TTM = P/L"; início do ano e previsão viram contexto
-    # (menor, cinza) logo abaixo, na MESMA ordem cronológica de antes.
-    import pathlib
-    # bloco "Lucro e Preço vs Lucro" mora em detalhe_fundo.js desde 27/11/2026 (split em 2
-    # componentes pra encaixar o gráfico nativo de LPA logo abaixo do card "Lucro por ação").
-    js = pathlib.Path(__file__).resolve().parent.parent.joinpath("tela", "detalhe_fundo.js").read_text(encoding="utf-8")
-    tpl_ini = js.index("el.innerHTML = `<h2>Lucro e Preço vs Lucro")
-    tpl = js[tpl_ini:tpl_ini + 2500]
-    assert tpl.index("LPA contábil TTM") < tpl.index("contexto")   # TTM renderiza antes do contexto
-    ctx = js[js.index("const contexto ="):js.index("const linhasMedias")]
-    assert ctx.index("Início do ano") < ctx.index("Previsão atual")
-    assert "Lucro e Preço vs Lucro" in js
-
+def test_conservador_sem_lucro_repetido():
+    """27/12/2026 (pedido do usuário): saem "Preço pelo lucro" e "Lucro e Preço vs Lucro"; ficam Dividendos e Indicadores, abertos.
+    A fonte do lucro vai para o Crescimento, e com prejuízo o P/L diz por que não existe."""
+    from tela.montagem_js import js_da_tela
+    um, dois = js_da_tela("detalhe"), js_da_tela("detalhe_fundo")
+    assert "<h2>Preço pelo lucro" not in um and "Preço teto conservador" not in um and "<h2>Lucro e Preço vs Lucro" not in dois
+    assert "<h2>Dividendos</h2>" in dois and "c('P/L médio 12 meses'" in dois
+    assert "|| id === 'fundamentos' || id === 'indicadores'" in dois
+    assert "Fonte do lucro: ${d.lpaFonte}" in um and "${notaLucro12}" in um
+    assert "e teve prejuízo no período." in dois          # com prejuízo, nunca "reinveste o lucro"
+    assert "mini('P/L', 'Não se aplica'" in um and "'Não se aplica' : null" in dois
 
 
 # ------------------------------------------------------------ contábil da B3 pelo release (BBAS3)

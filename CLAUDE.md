@@ -324,8 +324,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 ### 3.7 P/L e Lucro por ação
 - P/L = cotação ÷ LPA contábil TTM.
-- Card "Lucro e Preço vs Lucro": Início do ano (guidance congelado) → Contábil 12 meses (TTM) →
-  Previsão atual (guidance oficial, senão consenso do Yahoo). Sem selo Favorável/Desfavorável.
+- Conservador sem lucro repetido (27/12/2026, pedido do usuário): não existem mais os blocos "Preço pelo lucro" (preço teto) e
+  "Lucro e Preço vs Lucro". Lucro, médias, previsão e a fonte ficam no Crescimento; P/L atual e médio, nos Indicadores; "Dividendos" é
+  bloco próprio. Com prejuízo em 12 meses, o P/L diz "Não se aplica".
 - Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
   diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
 - LPA do Yahoo mais de 50 vezes o preço da ação é erro da fonte (AZUL3 após o grupamento): fica sem dado.
@@ -540,7 +541,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Resumo do topo (Conservador e Quantitativo): logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em
   `tela/detalhe.js`), com os MESMOS valores do card "Indicadores"; item sem dado não entra.
 - Seções recolhíveis (Fundamentos, Indicadores, Banco): tocar no título abre/fecha. No celular
-  (até 640px) começam fechadas, mostrando só título + subtítulo; no computador, abertas. A escolha
+  (até 640px) começam fechadas, mostrando só título + subtítulo; no computador, abertas. Dividendos e
+  Indicadores começam abertos em qualquer tela (27/12/2026, pedido do usuário). A escolha
   fica guardada na sessão. Só esconde/mostra; nenhum número, cálculo ou cor muda.
 
 - Primeira abertura (24/12/2026): consultas que não dependem umas das outras saem juntas por `em_paralelo` (`app.py`), fila
