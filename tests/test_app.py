@@ -184,3 +184,13 @@ def test_previsao_de_poucos_analistas_nao_vira_barra():
     barra = lambda n: any(p["ano"].startswith("2026E") for p in _pontos_lpa_grafico(      # noqa: E731
         _dados(guidance=None, lynch={"futuro": {"lpaEsteAno": 15.81, "analistas": n}})))
     assert not barra(1) and not barra(2) and not barra(None) and barra(3)
+
+
+def test_graficos_do_crescimento_cabem_juntos_na_tela_do_celular():
+    """27/12/2026 (pedido do usuário, para um print com os três): título e unidade na mesma linha e gráfico mais baixo.
+    No aparelho dele sobram 692 pontos entre o topo fixo e a barra de baixo."""
+    from pathlib import Path
+    from components.lpa_chart import ALTURA_PX
+    fonte = Path("app.py").read_text(encoding="utf-8")
+    assert 3 * (ALTURA_PX + 26 + 2) + 2 * 18 + 40 <= 692
+    assert fonte.count("_titulo_grafico(") == 4          # a função e os três gráficos
