@@ -41,7 +41,7 @@ jobs:
       - name: Resumo
         run: cat resultado/resumo.md >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: teste-do-funil
           path: resultado
