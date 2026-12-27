@@ -39,6 +39,10 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Crescimento e queda de 25% ou mais": ("cresc", "queda25"), "Crescimento e queda de 20% ou mais": ("cresc", "queda20"),
           "Crescimento e queda entre 20% e 30%": ("cresc", "queda20", "fora"), "Crescimento e Quantitativo só pela ação": ("cresc", "quant_acao"),
           "As três etapas, Quantitativo só pela ação": ("cresc", "cons", "quant_acao"),
+          # no lugar da queda do índice, a distância em pontos fora do padrão da própria ação (ideia do usuário, 27/12/2026)
+          "As três etapas, com a média de pontos": ("cresc", "cons", "fora_do_padrao"),
+          "Crescimento e Conservador, dentro do padrão de pontos": ("cresc", "cons", "no_padrao"),
+          "Crescimento e média de pontos": ("cresc", "fora_do_padrao"),
           "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
@@ -75,16 +79,34 @@ def _minimas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple
     return saida
 
 
-def quantitativo(c: pd.Series, prov: pd.Series, ind: pd.Series, com_indice: bool = True) -> pd.Series:
+def _com_medias(c: pd.Series, prov: pd.Series, ind: pd.Series) -> tuple[pd.DataFrame, np.ndarray]:
+    """Ação, índice e as médias das 12 mínimas mensais dos dois em cada pregão, e o número do mês."""
     d = pd.DataFrame({"a": (c + prov) / c.shift(1) - 1, "i": ind.pct_change(), "c": c, "ci": ind}).dropna()
     mes = d.index.year.to_numpy() * 12 + d.index.month.to_numpy()
     pa, pi = (d["a"] * 100).round(2).to_numpy(), (d["i"] * 100).round(2).to_numpy()
-    ma, mi = _minimas(d["c"].to_numpy(), (pa - pi).round(2), mes, DEGRAUS), _minimas(d["ci"].to_numpy(), pi, mes, (LIMITE_INDICE,))
-    passa = (d["c"].to_numpy() < ma) & (~np.isnan(mi) & ((d["ci"].to_numpy() < mi) | (not com_indice)))        # NaN (menos de 12 meses) não passa
-    return pd.Series(passa, d.index).reindex(c.index, fill_value=False)
+    d["ma"] = _minimas(d["c"].to_numpy(), (pa - pi).round(2), mes, DEGRAUS)
+    d["mi"] = _minimas(d["ci"].to_numpy(), pi, mes, (LIMITE_INDICE,))
+    return d, mes
 
 
-# ------------------------------------------------------------ lucro, só com o que já tinha sido entregue
+def quantitativo(c: pd.Series, prov: pd.Series, ind: pd.Series, com_indice: bool = True) -> pd.Series:
+    d, _ = _com_medias(c, prov, ind)
+    passa = (d["c"] < d["ma"]) & d["mi"].notna() & ((d["ci"] < d["mi"]) | (not com_indice))        # NaN (menos de 12 meses) não passa
+    return passa.reindex(c.index, fill_value=False)
+
+
+def pontos(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame:
+    """Ideia do usuário (27/12/2026): distância da ação até a média das mínimas dela menos a do índice, em pontos. `media`: a maior distância
+    de cada um dos 12 últimos meses (o mês em curso só até aquele dia). `passa`: pior que o índice no dia E mais longe que essa média."""
+    d, mes = _com_medias(c, prov, ind)
+    d["pontos"] = (d["c"] / d["ma"] - d["ci"] / d["mi"]) * 100
+    ate_hoje = d.groupby(mes)["pontos"].cummin()
+    fechados = d.groupby(mes)["pontos"].min().rolling(MESES - 1, min_periods=MESES - 1).sum().shift(1)
+    d["media"] = (pd.Series(mes, d.index).map(fechados) + ate_hoje) / MESES
+    d["passa"] = (d["pontos"] < 0) & (d["pontos"] < d["media"])
+    return d[["pontos", "media", "passa"]].reindex(c.index)
+
+
 def entregas(fatos: dict) -> list[str]:
     datas = {e.get("filed", "") for tag in (fg.TAG_LPA_TOTAL, fg.TAG_LPA_CONTINUAS)
              for e in ((((fatos.get("facts") or {}).get("us-gaap") or {}).get(tag) or {}).get("units") or {}).get("USD/shares", [])}
@@ -173,6 +195,8 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     c = h["Close"]
     d = pd.DataFrame({"cons": conservador(c), "quant": quantitativo(c, h["Dividends"], ind)})
     d["fora"], d["quant_acao"] = ~d["cons"], quantitativo(c, h["Dividends"], ind, com_indice=False)
+    pts = pontos(c, h["Dividends"], ind)
+    d["fora_do_padrao"], d["no_padrao"] = pts["passa"].eq(True), pts["media"].notna() & ~pts["passa"].eq(True)
     d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
