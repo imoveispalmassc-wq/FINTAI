@@ -88,10 +88,20 @@ def test_dias_seguidos_sao_um_caso_e_a_compra_e_no_pregao_seguinte():
 
 
 def test_relatorio_neutro_com_os_limites():
-    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
+    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
                       **{k: [1.0, 2.0] for h in tf.HORIZONTES for k in (h, h + " x")}})
     grupos, todos = tf.comparar([q], True)
     assert grupos["As três etapas"]["casos"] == 1 and grupos["Qualquer dia (comparação)"]["casos"] == 1      # dia sem lucro não entra na comparação
     t = tf.texto(grupos, {"acoes": 1, "de": "a", "ate": "b", "falhas": ["Y"]})
     assert "não é recomendação" in t and "Não lidas: Y" in t and "2022: 1" in t
     assert not any(p in t.lower() for p in ("comprar", "vender", "oportunidade"))
+
+
+def test_quem_subiria_com_o_quantitativo_antes_e_so_quem_esta_fora_da_faixa_inferior():
+    """27/12/2026, pedido do usuário: medir Crescimento e Quantitativo sem o Conservador, antes de inverter a ordem."""
+    n = 2
+    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "ticker": "X", "mes": ["2022-01", "2022-06"],
+                      "dia": ["2022-01-03", "2022-06-01"], **{h: [1.0] * n for h in tf.HORIZONTES}, **{h + " x": [1.0, -2.0] for h in tf.HORIZONTES}})
+    grupos, casos = tf.comparar([q], True)
+    assert list(casos[casos["grupo"] == "Crescimento e Quantitativo, fora da Faixa inferior"]["dia"]) == ["2022-06-01"]
+    assert grupos["Crescimento e Quantitativo, fora da Faixa inferior"]["1 ano"]["contra_indice"] == -2.0

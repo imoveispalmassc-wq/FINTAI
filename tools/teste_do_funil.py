@@ -33,7 +33,9 @@ from utils.lynch import peg_realizado  # noqa: E402
 ANOS = 10
 HORIZONTES = {"1 mês": 21, "3 meses": 63, "6 meses": 126, "1 ano": 252}
 SEPARA = 63                    # pregões sem contar de novo a mesma ação: dias seguidos são o mesmo caso
-GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "As três etapas": ("cresc", "cons", "quant"),
+GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "Crescimento e Quantitativo": ("cresc", "quant"),
+          "Crescimento e Quantitativo, fora da Faixa inferior": ("cresc", "quant", "fora"),      # quem subiria se o Quantitativo viesse antes (27/12/2026)
+          "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
 
@@ -166,6 +168,7 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     ind = indices[info["indice"]]["Close"].reindex(h.index)
     c = h["Close"]
     d = pd.DataFrame({"cons": conservador(c), "quant": quantitativo(c, h["Dividends"], ind)})
+    d["fora"] = ~d["cons"]
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
         d["cresc"] = crescimento(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab))
