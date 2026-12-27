@@ -1,5 +1,7 @@
 /* Fila de tickers do Estudo: segurar o dedo no ticker (no mouse, só arrastar) e levar para o lado muda a ordem da lista. Toque simples
    continua abrindo a ação e deslizar continua rolando a fila. A fila também rola sozinha até a ação aberta.
+   Com o Comparativo em outra ordem (melhores primeiro, "Fora do pregão"...), a fila segue a dele e não se arrasta: soltar gravaria
+   aquela ordem por cima da lista da pessoa.
    Quem troca de lugar é sempre o botão vizinho: tirar do lugar o que está no dedo cortaria o toque. */
 const SEGURAR = 350, FOLGA = 8, ESPERA = 1200, BORDA = 44;
 
@@ -7,7 +9,7 @@ export default function (component) {
   const { data, setTriggerValue } = component;
   const bloco = document.querySelector('.st-key-fila_estudo');
   if (!bloco) return;
-  const eu = bloco.__fila || (bloco.__fila = { fila: null, rolagem: null, toque: null, arrasto: null, relogio: null, pendente: false, engole: 0, guarda: { ate: 0 }, mostrada: null });
+  const eu = bloco.__fila || (bloco.__fila = { fila: null, rolagem: null, toque: null, arrasto: null, relogio: null, pendente: false, engole: 0, guarda: { ate: 0 }, mostrada: null, seguindo: false });
   eu.avisar = setTriggerValue;
 
   const ordem = () => [...eu.fila.children].map((b) => b.dataset.estudo);
@@ -40,6 +42,18 @@ export default function (component) {
     const r = b.getBoundingClientRect(), q = f.getBoundingClientRect();
     if (r.left < q.left || r.right > q.right) f.scrollLeft += r.left + r.width / 2 - q.left - q.width / 2;
   };
+  const seguirTabela = () => {
+    const f = eu.fila, nomes = window.__fintaiOrdem || (eu.seguindo ? data.nomes : null);
+    eu.seguindo = !!window.__fintaiOrdem;
+    if (!f || !nomes || eu.arrasto) return;
+    const lugar = (b) => { const n = nomes.indexOf(b.dataset.estudo); return n < 0 ? nomes.length : n; };
+    const certa = [...f.children].sort((a, b) => lugar(a) - lugar(b));
+    if (certa.every((b, n) => b === f.children[n])) return;
+    f.append(...certa);
+    f.scrollLeft = 0;                                             // ordem nova: a fila começa pela primeira
+    eu.rolagem = 0;
+    eu.mostrada = document.documentElement.dataset.fintaiEstudo;
+  };
   const largura = new ResizeObserver(mostrarAberta);              // a aba Estudo apareceu
   const acharFila = () => {
     const f = bloco.querySelector('.ev-troca');
@@ -48,6 +62,7 @@ export default function (component) {
     if (eu.arrasto) { cancelAnimationFrame(eu.arrasto.quadro); eu.arrasto = null; }
     eu.fila = f;
     if (!f) return;
+    seguirTabela();
     if (eu.rolagem !== null) f.scrollLeft = eu.rolagem;           // a página refez a fila: ela fica onde estava
     largura.observe(f);
   };
@@ -87,7 +102,7 @@ export default function (component) {
 
   const pegar = (e) => {
     const botao = e.target.closest('.ev-troca button');
-    if (!botao || !data.ativo || eu.arrasto || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (!botao || !data.ativo || window.__fintaiOrdem || eu.arrasto || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return;
     desistir();
     eu.toque = { id: e.pointerId, botao, x: e.clientX, x0: e.clientX, y0: e.clientY, mouse: e.pointerType === 'mouse' };
     if (!eu.toque.mouse) eu.toque.relogio = setTimeout(levantar, SEGURAR);
@@ -117,7 +132,7 @@ export default function (component) {
   const clique = (e) => { if (Date.now() < eu.engole && e.target.closest && e.target.closest('.ev-troca')) { e.preventDefault(); e.stopImmediatePropagation(); } };
   const rolou = (e) => { if (e.target === eu.fila) eu.rolagem = eu.fila.scrollLeft; };
 
-  const ouvintes = [[bloco, 'pointerdown', pegar], [document, 'pointermove', mover], [document, 'pointerup', soltar], [document, 'pointercancel', soltar],
+  const ouvintes = [[window, 'fintai-ordem', seguirTabela], [bloco, 'pointerdown', pegar], [document, 'pointermove', mover], [document, 'pointerup', soltar], [document, 'pointercancel', soltar],
     [bloco, 'touchmove', segurarPagina, { passive: false }], [bloco, 'contextmenu', semMenu], [window, 'click', clique, true], [document, 'pointerdown', mexeu, true], [document, 'wheel', mexeu, { passive: true, capture: true }], [bloco, 'scroll', rolou, true]];
   ouvintes.forEach(([onde, tipo, f, op]) => onde.addEventListener(tipo, f, op));
   return () => {

@@ -1,7 +1,7 @@
 /* Toque no ticker do Comparativo: abre a aba daquela ação e rola até ela, sem refazer a página. O toque chega pelo Streamlit
    (`vez` muda a cada um), com duas exceções tratadas aqui: ordenar pelo título também seleciona a 1ª linha (ignorado), e
    tocar de novo na célula já selecionada não avisa ninguém (reabre a última ação). */
-const ALTURA_TITULO = 35;
+const ALTURA_TITULO = 35, TABELA = '.st-key-lista_bloco [data-testid="stDataFrame"]';
 const estado = window.__fintaiAbrirAba || (window.__fintaiAbrirAba = { vez: 0, toque: null, aberta: null });
 
 const abaDe = (nome) => [...document.querySelectorAll('.st-key-acoes_bloco [role="tab"]')].find((a) => a.textContent.trim() === nome);
@@ -30,8 +30,15 @@ estado.aoTocar = (e) => {
     if (topo) setTimeout(() => { topo.style.scrollMarginTop = '70px'; topo.scrollIntoView({ block: 'start' }); }, 60);      // o clique na aba rola a página
     return;
   }
+  if (e.target.closest && e.target.closest('.st-key-minha_ordem button')) {      // a tabela nova só chega do servidor: a fila não espera por ela
+    estado.velha = document.querySelector(TABELA);
+    window.__fintaiOrdem = null;
+    window.dispatchEvent(new Event('fintai-ordem'));
+    return;
+  }
   const tabela = e.target.closest && e.target.closest('[data-testid="stDataFrame"]');
   if (!tabela) return;
+  estado.velha = null;
   const r = tabela.getBoundingClientRect(), rolagem = tabela.querySelector('.dvn-scroller');
   const y = e.clientY - r.top, t = { x: e.clientX - r.left, linha: Math.floor((y + (rolagem ? rolagem.scrollTop : 0)) / ALTURA_TITULO) };
   estado.toque = { ...t, tabela, noTitulo: y <= ALTURA_TITULO };
@@ -68,8 +75,35 @@ estado.segurar = (e) => {
 };
 for (const tipo of TOQUES) window.addEventListener(tipo, estado.segurar, true);
 
+/* A fila do Estudo segue a ordem que está na tabela (27/12/2026, pedido do usuário). A coluna Ticker guarda a posição pelo Estudo (1, 2, 3...);
+   `ordem` diz que ação é cada posição e `lista`, a ordem salva. null = a tabela está na ordem da lista. */
+function lerOrdem(data) {
+  const tabela = document.querySelector(TABELA);
+  if (!tabela || tabela === estado.velha) return;
+  const linhas = [...tabela.querySelectorAll('canvas table tbody tr')];
+  const nomes = linhas.map((l) => data.ordem[parseInt((l.querySelector('td') || {}).textContent, 10) - 1]);
+  if (nomes.length !== data.ordem.length || nomes.some((n) => !n) || new Set(nomes).size !== nomes.length) return;     // tabela escondida ou pela metade
+  const nova = nomes.join() === data.lista.join() ? null : nomes;
+  if (String(nova) === String(window.__fintaiOrdem || null)) return;
+  window.__fintaiOrdem = nova;
+  window.dispatchEvent(new Event('fintai-ordem'));
+}
+function espelharOrdem(data) {
+  const bloco = document.querySelector('.st-key-lista_bloco');
+  if (estado.espelho) estado.espelho.disconnect();
+  if (!bloco || !data || !data.ordem) return;
+  // lista mudou: espera a tabela se refazer, senão as linhas antigas passariam por outra ordem. No resto, lê logo: a pessoa pode ir direto ao Estudo
+  const mudou = data.lista.join() !== estado.lista ? Date.now() + 500 : 0;
+  estado.lista = data.lista.join();
+  const depois = () => { clearTimeout(estado.lendo); estado.lendo = setTimeout(() => lerOrdem(data), Math.max(40, mudou - Date.now())); };
+  estado.espelho = new MutationObserver(depois);
+  estado.espelho.observe(bloco, { childList: true, subtree: true, characterData: true });
+  depois();
+}
+
 export default function (component) {
   const { data } = component;
+  espelharOrdem(data);
   if (!data || !data.ticker || data.vez <= estado.vez) return;     // aviso antigo não reabre nada
   estado.vez = data.vez;
   if (!estado.toque || estado.toque.noTitulo) return;

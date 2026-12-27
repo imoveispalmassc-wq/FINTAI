@@ -633,6 +633,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.
   Na fila de tickers do Estudo (27/12/2026, pedido do usuário, `tela/arrastar_fila.js`): segurar o dedo e arrastar faz a mesma troca; toque
   simples abre a ação e deslizar rola a fila, que vai sozinha até a ação aberta só quando ela muda. Depois de soltar, a ação aberta continua a mesma e a fila não sai do lugar.
+  A fila segue a ordem que estiver no Comparativo (melhores, "Fora do pregão", outra coluna ou "Minha ordem"; pedido do usuário) e, quando ela muda, começa pela primeira. Fora da
+  ordem da lista ela não se arrasta, para não gravar aquela ordem por cima da que a pessoa organizou.
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
   guardar nada sensível em cookie.
