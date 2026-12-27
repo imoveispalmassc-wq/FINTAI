@@ -18,7 +18,8 @@ def serie():
     prov = pd.Series(np.where(r.random(len(dias)) > .99, .5, 0.0), dias)
     return acao, prov, ind
 
-JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True]}
+JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True],
+         **{k: [True, False] for k in ("media12", "toca4", "media4", "toca_todas")}, "sem_toca4": [False, True], "sem_todas": [False, True]}
 
 
 def test_quantitativo_igual_ao_da_tela(serie):
@@ -163,3 +164,30 @@ def test_relatorio_por_ano_com_mais_de_uma_acao():
     r = grupos["As três etapas"]
     assert r["por_ano"] == {"2022": 3} and r["bateu_ano"] == {"2022": 50}
     assert "2022: 3 (50%)" in tf.texto(grupos, {"acoes": 3, "de": "a", "ate": "b", "falhas": []})
+
+
+def test_quedas_marcadas_sao_as_mesmas_da_media_das_minimas():
+    dias = pd.bdate_range("2023-01-02", periods=500)
+    sorte = np.random.default_rng(7)
+    c = pd.Series(100 * np.exp(np.cumsum(sorte.normal(0, 0.03, 500))), dias)
+    ind = pd.Series(100 * np.exp(np.cumsum(sorte.normal(0, 0.01, 500))), dias)
+    d, mes = tf._com_medias(c, pd.Series(0.0, dias), ind)
+    dif = ((d["a"] * 100).round(2) - (d["i"] * 100).round(2)).round(2).to_numpy()
+    pos = tf.marcas(d["c"].to_numpy(), dif, mes, tf.DEGRAUS)
+    cheio = pos[:, 0] >= 0
+    assert cheio.any() and np.allclose(d["c"].to_numpy()[pos[cheio]].mean(axis=1), d["ma"].to_numpy()[cheio])
+
+
+def test_quedas_fundas_aprova_ao_tocar_a_linha_sem_espiar_o_futuro():
+    dias = pd.bdate_range("2022-01-03", periods=800)
+    sem, ind = pd.Series(0.0, dias), pd.Series(100 + np.sin(np.arange(800) / 9), dias)
+    normal = pd.Series(100 + 5 * np.sin(np.arange(800) / 13) + np.where(np.arange(800) % 10 == 0, -5, 0), dias)      # queda forte a cada 10 pregões
+    caiu = normal.copy()
+    caiu.iloc[-1] *= 0.6
+    q = tf.quedas_fundas(caiu, sem, ind)
+    assert q[["media12", "toca4", "media4", "toca_todas"]].iloc[-1].eq(True).all() and q["hoje"].iloc[-1] < q["linha_media4"].iloc[-1] <= q["linha_toca4"].iloc[-1]
+    subiu = normal * np.linspace(1, 6, 800)                          # longe do fundo: nenhuma linha aprova
+    assert not tf.quedas_fundas(subiu, sem, ind)[["toca4", "media4", "toca_todas"]].iloc[-1].eq(True).any()
+    liso = tf.quedas_fundas(pd.Series(100 + np.sin(np.arange(800) / 13) / 9, dias), sem, ind).iloc[-1]
+    assert np.isnan(liso["linha_toca_todas"]) and not liso["toca_todas"]      # sem 12 quedas para medir: não aprova
+    pd.testing.assert_frame_equal(tf.quedas_fundas(caiu.iloc[:700], sem.iloc[:700], ind.iloc[:700]), q.iloc[:700], check_dtype=False)

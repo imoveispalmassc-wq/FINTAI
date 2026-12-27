@@ -58,6 +58,15 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Crescimento e Conservador, mercado não espera alta": ("cresc", "cons", "juro_sem_alta"),
           "Crescimento e Conservador, expectativa de juros subindo": ("cresc", "cons", "juro_subindo"),
           "Crescimento e Conservador, expectativa sem subir": ("cresc", "cons", "juro_sem_subir"),
+          # 3ª etapa pelas quedas cruzadas com o índice no mesmo dia (ideia do usuário, 27/12/2026)
+          "As três etapas, pior que a média das 12 quedas": ("cresc", "cons", "media12"),
+          "As três etapas, tocou as 4 quedas mais fundas": ("cresc", "cons", "toca4"),
+          "Crescimento e Conservador, sem tocar as 4 mais fundas": ("cresc", "cons", "sem_toca4"),
+          "As três etapas, tocou a média das 4 mais fundas": ("cresc", "cons", "media4"),
+          "As três etapas, tocou o quarto mais fundo de todas as quedas": ("cresc", "cons", "toca_todas"),
+          "Crescimento e Conservador, sem tocar o de todas as quedas": ("cresc", "cons", "sem_todas"),
+          "Crescimento, tocou as 4 quedas mais fundas": ("cresc", "toca4"),
+          "Crescimento, tocou o quarto mais fundo de todas as quedas": ("cresc", "toca_todas"),
           "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
@@ -120,6 +129,49 @@ def pontos(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame:
     d["media"] = (pd.Series(mes, d.index).map(fechados) + ate_hoje) / MESES
     d["passa"] = (d["pontos"] < 0) & (d["pontos"] < d["media"])
     return d[["pontos", "media", "passa"]].reindex(c.index)
+
+
+def marcas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple) -> np.ndarray:
+    """Posição das 12 quedas marcadas no gráfico (a mínima de cada mês, a mesma escolha de `_minimas`), vistas em cada pregão; -1 sem 12 meses."""
+    saida, fechados, i = np.full((len(preco), MESES), -1), [], 0
+    while i < len(preco):
+        j, menores = i, [-1] * (len(degraus) + 1)
+        while j < len(preco) and mes[j] == mes[i]:
+            for k, entra in enumerate([var[j] <= -g for g in degraus] + [True]):
+                if entra and (menores[k] < 0 or preco[j] < preco[menores[k]]):
+                    menores[k] = j
+            atual = next(m for m in menores if m >= 0)
+            if len(fechados) >= MESES - 1:
+                saida[j] = [*fechados[-(MESES - 1):], atual]
+            j += 1
+        fechados.append(atual)
+        i = j
+    return saida
+
+
+def quedas_fundas(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame:
+    """Ideia do usuário (27/12/2026): cruzar cada queda da ação com o índice no MESMO dia, em pontos e na régua do gráfico (as médias de hoje),
+    e aprovar quando a diferença de hoje toca o nível das quedas mais fundas. As quedas são as vistas até a VÉSPERA; a ação também precisa estar
+    pior que o índice. `media12`: média das 12 marcadas. `toca4`: a 4ª mais funda das 12. `media4`: média das 4 mais fundas. `toca_todas`: o
+    quarto mais fundo de todas as quedas fortes de 12 meses (4 pontos piores que o índice; com menos de 12 dias assim, 3, 2 ou 1)."""
+    d, mes = _com_medias(c, prov, ind)
+    pc, pi, ma, mi = (d[k].to_numpy() for k in ("c", "ci", "ma", "mi"))
+    dif = ((d["a"] * 100).round(2) - (d["i"] * 100).round(2)).round(2).to_numpy()
+    hoje = (pc / ma - pi / mi) * 100
+    linhas = pd.DataFrame(np.nan, d.index, ["media12", "toca4", "media4", "toca_todas"])
+    pos = np.vstack([np.full((1, MESES), -1), marcas(pc, dif, mes, DEGRAUS)[:-1]])
+    ok = (pos[:, 0] >= 0) & ~np.isnan(ma) & ~np.isnan(mi)
+    fundas = np.sort((pc[pos[ok]] / ma[ok, None] - pi[pos[ok]] / mi[ok, None]) * 100, axis=1)
+    linhas.loc[ok, ["media12", "toca4", "media4"]] = np.column_stack([fundas.mean(axis=1), fundas[:, 3], fundas[:, :4].mean(axis=1)])
+    todas = np.full(len(d), np.nan)
+    for t in np.flatnonzero(ok):
+        ini = max(0, t - 252)
+        dias = next((x for g in DEGRAUS if len(x := ini + np.flatnonzero(dif[ini:t] <= -g)) >= MESES), None)
+        if dias is not None:
+            todas[t] = np.percentile((pc[dias] / ma[t] - pi[dias] / mi[t]) * 100, 25)
+    linhas["toca_todas"] = todas
+    passa = linhas.apply(lambda linha: (hoje < 0) & (hoje <= linha))
+    return pd.concat([passa, linhas.add_prefix("linha_"), pd.Series(hoje, d.index, name="hoje")], axis=1).reindex(c.index)
 
 
 def entregas(fatos: dict) -> list[str]:
@@ -242,6 +294,10 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     d["fora"], d["quant_acao"] = ~d["cons"], quantitativo(c, h["Dividends"], ind, com_indice=False)
     pts = pontos(c, h["Dividends"], ind)
     d["fora_do_padrao"], d["no_padrao"] = pts["passa"].eq(True), pts["media"].notna() & ~pts["passa"].eq(True)
+    fundas = quedas_fundas(c, h["Dividends"], ind)
+    d = d.join(fundas[["media12", "toca4", "media4", "toca_todas"]].eq(True))
+    d["sem_toca4"] = fundas["linha_toca4"].notna() & ~d["toca4"]
+    d["sem_todas"] = fundas["linha_toca_todas"].notna() & ~d["toca_todas"]
     d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
     d = d.join(indices["juros"])
     if cab:
