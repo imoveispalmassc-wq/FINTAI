@@ -1,0 +1,155 @@
+"""Quadro visual do Estudo (27/12/2026, pedido do usuário: "muito texto, precisava ser mais visual para leigo").
+
+Mostra as 3 etapas em linha do tempo, com o número que decidiu cada uma, os fundamentos e a comparação com o índice. Nenhuma conta nova: os
+números são os de `tela.estudo`, e o motivo por extenso continua no "Ver os detalhes" da tela."""
+from __future__ import annotations
+
+from html import escape
+
+from tela.estudo import MODULOS, _ate, _f, _peg_que_decide
+
+PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")))
+
+
+def _quadro(rotulo: str, valor: str, ok: bool | None = None, nota: str = "") -> dict:
+    return {"rotulo": rotulo, "valor": valor, "ok": ok, "nota": nota}
+
+
+def _seta(v: float, casas: int = 1) -> str:
+    texto = _f(abs(v), casas)
+    return f"{'' if not texto.strip('0,') else '↑ ' if v > 0 else '↓ '}{texto}%"
+
+
+def _crescimento(p: dict) -> list[dict]:
+    if p.get("lpa") is not None and p["lpa"] <= 0:
+        return [_quadro("Lucro em 12 meses", "Prejuízo", False)]
+    lynch = p.get("lynch") or {}
+    peg, lucro, receita = _peg_que_decide(lynch), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
+    um_ano, saida = "em um ano", []
+    if peg is not None:
+        saida.append(_quadro("PEG", _f(peg), peg < 1, "precisa ser menor que 1"))
+    if lynch.get("trimestrePrejuizo"):
+        saida.append(_quadro("Lucro", "Prejuízo", False, "no último trimestre"))
+    elif lucro is not None:
+        saida.append(_quadro("Lucro", _seta(lucro), lucro > -0.05 if peg is not None else lucro > 0, um_ano))
+    elif lynch.get("saiuDePrejuizo"):
+        saida.append(_quadro("Lucro", "Saiu do prejuízo", True, um_ano))
+    if peg is None and receita is not None:
+        saida.append(_quadro("Receita", _seta(receita), receita > 0, um_ano))
+    if peg is None and p.get("semReceita") and receita is None and lucro is not None:      # banco: a mesma regra de `tela.estudo._crescimento`
+        quadro = p.get("saude") or p.get("alertaBancario") or {}
+        alerta = quadro.get("fundamentosEmAlerta", quadro.get("nivel"))
+        saida.append(_quadro("Lucro, ROE e dividendo", "Em alerta" if alerta else "Sem alerta", not alerta))
+    card, pl = lynch.get("cardFuturo") or {}, p.get("pl")
+    ajustado = card.get("ajustado") or {}
+    guia = card.get("plFuturo") if card.get("plFuturo") is not None else ajustado.get("plFuturo")
+    if peg is None and receita is not None and guia is not None and pl is not None:
+        marca = "" if card.get("plFuturo") is not None else " sem o ajuste" if ajustado.get("descontado") else " [Ajustado]"
+        saida.append(_quadro(f"P/L guidance{marca}", _f(guia), guia < pl, f"precisa ser menor que o P/L, {_f(pl)}"))
+    return saida
+
+
+def _conservador(p: dict) -> list[dict]:
+    faixa, preco = p.get("conservadorFaixa") or {}, p.get("preco")
+    limite = faixa.get("oportunidadeAte")
+    if not faixa.get("ancora1a") or limite is None or preco is None:
+        return []
+    return [_quadro("Preço hoje", _f(preco), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), _quadro("Faixa inferior", f"até {_f(limite)}")]
+
+
+def _quantitativo(p: dict) -> list[dict]:
+    m = p.get("minimas")
+    if not m:
+        return []
+    return [_quadro(nome, _seta(x["dist"]), x["abaixo"], "da média dos preços baixos" if x["abaixo"] else f"falta cair {_ate(x['hoje'], x['media'])}")
+            for nome, x in (("Ação", m["acao"]), (p.get("indiceGrafico") or "Índice", m["indice"]))]
+
+
+def quadros(p: dict, criterios: list[dict]) -> dict:
+    """{módulo: [quadros]} só das etapas avaliadas."""
+    regras = dict(zip(MODULOS, (_crescimento, _conservador, _quantitativo)))
+    return {c["modulo"]: regras[c["modulo"]](p) if c["avaliado"] else [] for c in criterios}
+
+
+def _cor(ok: bool | None) -> str:
+    return "neutro" if ok is None else "sim" if ok else "nao"
+
+
+def _html_quadro(q: dict) -> str:
+    nota = f"<small>{escape(q['nota'])}</small>" if q["nota"] else ""
+    return f"<div class='ev-q {_cor(q['ok'])}'><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
+
+
+def _etapa(n: int, c: dict, itens: list[dict], ressalva: bool) -> str:
+    if not c["avaliado"]:
+        classe, marca, estado = "vazia", str(n), "Não avaliada"
+    elif c["passa"] is None:
+        classe, marca, estado = "vazia", "?", "Sem dado"
+    elif c["passa"]:
+        classe, marca, estado = ("ressalva", "✓*", "Passa com ressalva") if ressalva else ("sim", "✓", "Passa")
+    else:
+        classe, marca, estado = "nao", "✕", "Parou aqui"
+    pergunta = f"<p>{PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
+    corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
+    return (f"<li class='{classe}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{pergunta}{corpo}</div></li>")
+
+
+def _fundamentos(f: dict) -> str:
+    if not f.get("itens"):
+        return ""
+    blocos = []
+    for item in f["itens"]:
+        nome, _, resto = item.partition(", ")
+        if not resto and nome.endswith(")") and " (" in nome:
+            nome, _, resto = nome[:-1].partition(" (")
+        neutro = "nadimplência" in nome and "em alta" not in nome      # a do banco aparece mesmo fora do alerta
+        blocos.append(f"<div class='ev-f {'neutro' if neutro else 'nao'}'><b>{escape(nome)}</b>{f'<small>{escape(resto)}</small>' if resto else ''}</div>")
+    return f"<h4>Fundamentos <em>{escape(f['conta'])}</em></h4><div class='ev-qs'>{''.join(blocos)}</div>"
+
+
+def _comparacao(f: dict | None) -> str:
+    if not f:
+        return ""
+    dif, nome = f["dif"], escape(f["nome"])
+    lado = f"Ação {_f(abs(dif), 1)} {'ponto' if abs(dif) < 2 else 'pontos'} {'acima' if dif > 0 else 'abaixo'} do {nome}" if dif else f"Ação igual ao {nome}"
+    itens = [_quadro("Ação", _seta(f["acao"])), _quadro(f["nome"], _seta(f["indice"]))]
+    return (f"<h4>Ação x {nome} <em>só informa</em></h4><div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>"
+            f"<p class='ev-r {'neutro' if not dif else 'sim' if dif > 0 else 'nao'}'>{lado}</p>"
+            "<p>Distância até a média dos preços baixos de 12 meses, uma conta do app.</p>")
+
+
+def html(a: dict) -> str:
+    """O quadro de uma ação, a partir de `tela.estudo.avaliar` com os `quadros` dela."""
+    etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
+                     for n, c in enumerate(a["criterios"], 1))
+    return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{_comparacao(a.get('forca'))}</div>"
+
+
+CSS = """<style>
+.ev { font-size:14px; line-height:1.35; color:#e6ebf5; }
+.ev ol { list-style:none; margin:0 !important; padding:0 !important; }
+.ev li { display:flex; gap:12px; margin:0 !important; padding:0 0 16px !important; position:relative; font-size:14px; }
+.ev li:not(:last-child)::before { content:""; position:absolute; left:15px; top:32px; bottom:0; width:2px; background:#2a3550; }
+.ev li > i { flex:0 0 32px; height:32px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; border:2px solid #46536f; color:#8c99b0; }
+.ev li > div { flex:1; min-width:0; padding-top:5px; }
+.ev li.sim > i { border-color:#34d399; background:#34d39922; color:#34d399; }
+.ev li.ressalva > i { border-color:#fbbf24; background:#fbbf2422; color:#fbbf24; }
+.ev li.nao > i { border-color:#f87171; background:#f8717122; color:#f87171; }
+.ev li.vazia .ev-t b { color:#8c99b0; }
+.ev-t { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.ev-t b { font-size:16px; }
+.ev em { font-style:normal; font-size:13px; font-weight:400; color:#8c99b0; }
+.ev li.sim em { color:#34d399; } .ev li.ressalva em { color:#fbbf24; } .ev li.nao em { color:#f87171; }
+.ev p { margin:2px 0 0 !important; font-size:13px; color:#8c99b0; }
+.ev-qs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.ev-q, .ev-f { background:#161f33; border-radius:10px; padding:9px 11px; border-left:3px solid #46536f; min-width:0; }
+.ev-q span, .ev small { display:block; font-size:12px; color:#8c99b0; }
+.ev-q b { display:block; font-size:19px; line-height:1.3; }
+.ev-f b { font-size:14px; }
+.ev-q.sim { border-color:#34d399; } .ev-q.sim b { color:#34d399; }
+.ev-q.nao, .ev-f.nao { border-color:#f87171; } .ev-q.nao b { color:#f87171; }
+.ev h4 { font-size:16px !important; font-weight:700; margin:6px 0 0 !important; padding:12px 0 0 !important; border-top:1px solid #2a3550; display:flex; justify-content:space-between; align-items:baseline; }
+.ev .ev-qs + h4 { margin-top:16px !important; }
+.ev p.ev-r { margin-top:10px !important; font-size:15px; font-weight:700; color:#e6ebf5; }
+.ev p.ev-r.sim { color:#34d399; } .ev p.ev-r.nao { color:#f87171; }
+</style>"""

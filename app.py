@@ -28,6 +28,7 @@ import components.lpa_chart
 import components.retorno_chart
 import tela.series
 import tela.estudo
+import tela.estudo_visual
 import tela.saude
 import tela.quedas_indice
 import tela.modos
@@ -70,7 +71,7 @@ for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base
                 utils.benchmarks, utils.lynch, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -1331,6 +1332,11 @@ def mostrar_comparativo(linhas: list[dict]):
     _tabela_que_abre(tabela, colunas, "comparativo")
 
 
+def avaliar_com_quadros(p: dict) -> dict:
+    a = tela.estudo.avaliar(p)
+    return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"])}
+
+
 def _tabela_estudo(linhas: list[dict]):
     """Tabela da aba Estudo: ✓ passa, ✕ não passa, ? sem dado, – não avaliado (parou antes)."""
     df = pd.DataFrame(linhas)
@@ -1358,7 +1364,32 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     nos_tres = sum(a["passa"] == 3 for _, a in estudos)
     st.markdown(f"**{estudos[0][0].removesuffix('.SA')}** passa em **{estudos[0][1]['passa']} de 3** etapas" if len(estudos) == 1
                 else f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nas três etapas")
-    st.caption("1º Crescimento → 2º Conservador → 3º Quantitativo. Quem não passa numa etapa para nela.")
+    st.html(tela.estudo_visual.CSS)
+    if len(estudos) > 1:                       # sozinha, a ação já tem tudo no quadro dela (27/12/2026, pedido do usuário: menos texto)
+        st.caption("1º Crescimento → 2º Conservador → 3º Quantitativo. Quem não passa numa etapa para nela.")
+        _lista_do_estudo(estudos)
+        st.markdown("**Ação por ação**")
+    for ticker, a in estudos:
+        titulo, texto = tela.estudo.motivos([(ticker, a)])[0]
+        with st.expander(titulo, expanded=len(estudos) == 1):
+            st.html(tela.estudo_visual.html(a))
+            with st.expander("Ver os detalhes"):
+                st.markdown(texto)
+    with st.expander("Como ler o Estudo"):
+        st.markdown(("Na tabela: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
+                     + (" · ✓\\* passa com ressalva (ganho pontual no lucro ou inadimplência em alta)" if any(a["ressalva"] for _, a in estudos) else "")
+                     + (" · ⚠ alerta de fundamentos" if any(a["alerta"] for _, a in estudos) else "") + "\n\n" if len(estudos) > 1 else "")
+                    + "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
+                    "2. **Conservador:** preço na Faixa inferior.\n"
+                    "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um."
+                    + ("\n\n**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
+                       "– = parou no Crescimento, não depende de queda.\n\n"
+                       "**x índice:** pontos acima ou abaixo do índice da bolsa. É uma conta do app, explicada nos detalhes. Só informa." if len(estudos) > 1 else ""))
+    st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
+
+
+def _lista_do_estudo(estudos: list[tuple[str, dict]]):
+    """A tabela da lista inteira: uma linha por ação."""
     tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
     colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
@@ -1369,21 +1400,6 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a tabela caber no celular
         colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
     _tabela_que_abre(tabela, colunas, "estudo")
-    st.caption("**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
-               "– = parou no Crescimento, não depende de queda.  \n"
-               "**x índice:** pontos acima ou abaixo do índice da bolsa. É uma conta do app, explicada no motivo. Só informa."
-               + ("  \n⚠ alerta de fundamentos, veja no motivo." if any(a["alerta"] for _, a in estudos) else ""))
-    with st.expander("Como cada módulo é avaliado"):
-        st.markdown("Nas colunas 1º, 2º e 3º: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
-                    + (" · ✓\\* passa com ressalva (ganho pontual no lucro ou inadimplência em alta), veja no motivo" if any(a["ressalva"] for _, a in estudos) else ""))
-        st.markdown("1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
-                    "2. **Conservador:** preço na Faixa inferior.\n"
-                    "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.")
-    st.markdown("**Motivo por ação**")
-    for titulo, texto in tela.estudo.motivos(estudos):
-        with st.expander(titulo, expanded=len(estudos) == 1):
-            st.markdown(texto)
-    st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
 
 def resumo(tickers: list[str], prontos: dict):
@@ -1398,7 +1414,7 @@ def resumo(tickers: list[str], prontos: dict):
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             return {
-                "_estudo": tela.estudo.avaliar({**p, "preco": preco}),
+                "_estudo": avaliar_com_quadros({**p, "preco": preco}),
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),

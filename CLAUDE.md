@@ -588,7 +588,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   número que reprovou (lucro, receita, prejuízo); os mesmos números da regra, nunca previsão. Títulos 1º/2º/3º para caber no celular.
   Coluna "x índice" (26/12/2026, pedido do usuário, `tela.estudo.forca`; substitui a "12 meses"): distância da ação até a média das
   mínimas dela menos a do índice até a dele, em pontos; os mesmos números do Quantitativo. Só informa: não conta como etapa nem muda a
-  ordem. Sem o dado: "–". No motivo, uma linha por passo, dizendo que a média é conta do app (27/12/2026, pedido do usuário).
+  ordem. Sem o dado: "–".
+  Quadro visual por ação (27/12/2026, pedido do usuário: menos texto, para leigo; `tela/estudo_visual.py`): as 3 etapas em linha do tempo
+  com o número que decidiu cada uma, os fundamentos em alerta e a ação x índice, sem conta nova. O motivo por extenso fica em "Ver os
+  detalhes" e a legenda em "Como ler o Estudo", os dois fechados. Ação sozinha: sem a tabela, que repetiria o quadro. No motivo, uma linha por passo, dizendo que a média é conta do app (27/12/2026, pedido do usuário).
   Tabela com UMA informação por coluna (26/12/2026, pedido do usuário): "Passa em" (N de 3), "Falta cair" (só o preço ou o índice,
   quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo") e "x índice". Lucro, receita e PEG que reprovaram ficam em "Motivo por ação", nunca misturados com queda de preço na tabela.
   O texto de `falta` segue inteiro no registro diário (`dados-estudo`).
