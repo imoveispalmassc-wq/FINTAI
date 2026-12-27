@@ -1,5 +1,6 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, linhas_da_tabela, motivos, ordenar, quantitativo
+from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, linhas_da_tabela, ordenar, quantitativo, titulo
+from tela.estudo_visual import html
 from tela.montagem_js import js_da_tela
 from utils.lynch import peg_realizado
 
@@ -96,7 +97,7 @@ def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
     a = avaliar({"preco": 10.0, "seloFundamentos": {"nivel": 2, "titulo": "Fundamentos em alerta"}})
     assert a["passa"] == 0 and [c["avaliado"] for c in a["criterios"]] == [True, False, False]
     lista = ordenar([("AAA.SA", a), ("BBB", avaliar(_p()))])
-    blocos = motivos(lista)
+    blocos = [(titulo(t, x), " ".join(c["motivo"] for c in x["criterios"])) for t, x in lista]
     assert blocos[0][0] == "BBB · 3 de 3" and blocos[1][0] == "AAA · 0 de 3 · Fundamentos em alerta"
     tab = linhas_da_tabela(lista)
     assert tab[0]["Conservador"] == 1 and tab[1]["Crescimento"] == -1 and tab[1]["Quantitativo"] == -2 and tab[1]["_alerta"] and not tab[0]["_alerta"]
@@ -206,10 +207,9 @@ def test_acao_x_indice_so_informa():
     assert com["passa"] == sem["passa"] == 2 and avaliar(_p())["passa"] == 3
     linhas = linhas_da_tabela([("A", com), ("B", sem)])
     assert linhas[0]["Ação x índice"] == -28.5 and linhas[1]["Ação x índice"] is None
-    (_, texto), (_, outro) = motivos([("A", com), ("B", sem)])
-    assert "Comparação com o Nasdaq: só informa, não conta nas etapas\n    - A ação está 23,4% abaixo da média dela\n    - O Nasdaq está 5,1% acima da média dele\n" \
-           "    - Resultado: a ação está 28,5 pontos abaixo do Nasdaq\n    - Essa média é uma conta do app: " in texto and "Fechamento de 24/12" in texto
-    assert "só informa" not in outro
+    texto, outro = html(com), html(sem)
+    assert "↓ 23,4%" in texto and "↑ 5,1%" in texto and "Ação 28,5 pontos abaixo do Nasdaq" in texto and "só informa" in texto
+    assert "uma conta do app. Fechamento de 24/12." in texto and "só informa" not in outro
 
 
 def test_tabela_uma_informacao_por_coluna():
@@ -255,18 +255,17 @@ def test_inadimplencia_do_banco_so_avisa():
 
 def test_motivo_lista_cada_fundamento_em_alerta():
     """27/12/2026: a BBAS3 tem 4 itens em alerta e o Estudo só dizia "Fundamentos em alerta"."""
-    from tela.estudo import motivos
     pontos = [{"label": "4T25", "valor": 5.17}, {"label": "3T26", "valor": 6.08}]
     inad = {"chave": "inadimplencia", "linha": "Inadimplência em alta", "pontos": pontos, "comparavel": True, "emAlerta": True}
     outros = [{"chave": c, "linha": t} for c, t in (("lucro", "Lucro em queda"), ("roe", "ROE em queda (6,6%)"), ("dividendo", "Dividendo reduzido"))]
     a = avaliar(_p(lpa=-1.0, alertaBancario={"nivel": 3, "titulo": "Fundamentos em alerta", "inadimplencia": inad, "motivos": [inad, *outros]}))
-    titulo, texto = motivos([("BBAS3.SA", a)])[0]
-    assert titulo == "BBAS3 · 0 de 3 · Fundamentos em alerta" and "Fundamentos: 4 de 4 em alerta" in texto
-    ordem = [texto.index(t) for t in ("Inadimplência em alta, 6,08% no 3T26, contra 5,17% no 4T25", "Lucro em queda", "ROE em queda (6,6%)", "Dividendo reduzido")]
+    texto = html(a)
+    assert titulo("BBAS3.SA", a) == "BBAS3 · 0 de 3 · Fundamentos em alerta" and "4 de 4 em alerta" in texto
+    ordem = [texto.index(t) for t in ("Inadimplência em alta</b><small>6,08% no 3T26, contra 5,17% no 4T25", "Lucro em queda", "ROE em queda</b><small>6,6%", "Dividendo reduzido")]
     assert ordem == sorted(ordem)
     a = avaliar(_p(seloFundamentos={"nivel": 2, "titulo": "Fundamentos em alerta", "motivos": ["Lucro em queda", "Dividendo reduzido"]}))
-    assert "    - Lucro em queda\n    - Dividendo reduzido" in motivos([("X", a)])[0][1]
-    assert "Fundamentos" not in motivos([("X", avaliar(_p()))])[0][1]
+    assert html(a).index("Lucro em queda") < html(a).index("Dividendo reduzido")
+    assert "Fundamentos" not in html(avaliar(_p()))
     calmo = {**inad, "emAlerta": False, "linha": "Inadimplência estável"}
-    texto = motivos([("ITUB4.SA", avaliar(_p(alertaBancario={"nivel": 1, "titulo": "Observar", "inadimplencia": calmo, "motivos": [calmo, outros[1]]})))])[0][1]
-    assert "Fundamentos: 1 de 4 em alerta\n    - ROE em queda (6,6%)" in texto and texto.count("nadimplência estável") == 1
+    texto = html(avaliar(_p(alertaBancario={"nivel": 1, "titulo": "Observar", "inadimplencia": calmo, "motivos": [calmo, outros[1]]})))
+    assert "1 de 4 em alerta" in texto and "ev-f neutro'><b>Inadimplência estável" in texto and "ev-f nao'><b>ROE em queda" in texto

@@ -2,13 +2,13 @@
 import itertools
 
 from tela.estudo import avaliar
-from tela.estudo_visual import html, quadros
+from tela.estudo_visual import html, notas, quadros
 from tests.test_estudo import _p
 
 
 def _montar(p):
     a = avaliar(p)
-    return {**a, "quadros": quadros(p, a["criterios"])}
+    return {**a, "quadros": quadros(p, a["criterios"]), "notas": notas(p, a["criterios"])}
 
 
 def test_quadros_concordam_com_a_etapa():
@@ -52,3 +52,39 @@ def test_fundamentos_viram_blocos_e_texto_neutro_e_seguro():
     assert "<b>ROE em queda</b><small>6,6%</small>" in texto
     assert not any(x in texto.lower() for x in ("compr", "vend", "oportunidade", "barat"))
     assert "<script" not in html(_montar(_p(indiceGrafico="<script>")))
+
+
+def test_reprovada_diz_que_as_proximas_nao_sao_avaliadas():
+    """27/12/2026, pedido do usuário. Sem dado nunca vira "Reprovada"; quem passa nas 3 não tem aviso."""
+    um = html(_montar(_p(lpa=-1.0)))
+    assert "Reprovada" in um and "Reprovada na etapa 1. Não segue para as próximas etapas." in um
+    assert "Reprovada na etapa 2. Não segue para a próxima etapa." in html(_montar(_p(preco=90.0)))
+    m = _p()["minimas"]
+    tres = html(_montar(_p(minimas={**m, "fecha": False, "indice": {**m["indice"], "dist": 5.0, "abaixo": False}})))
+    assert "Reprovada" in tres and "Não segue" not in tres
+    sem = html(_montar(_p(lynch={})))
+    assert "Reprovada" not in sem and "Sem dado para a etapa 1. Não segue" in sem and "Sem PEG; sem lucro e receita" in sem
+    passa = html(_montar(_p()))
+    assert "Reprovada" not in passa and "Não segue" not in passa
+
+
+def test_ressalva_e_peg_que_nao_decide_continuam_na_tela():
+    """O que só estava no motivo por extenso veio para a etapa."""
+    lynch = {"pegRealizado": {"peg": 0.24, "oscilou": "lucro caiu 23% em 2023"}, "lucroTrimestre": -11.8, "receitaTrimestre": -1.2}
+    assert "PEG 0,24 não decide: lucro caiu 23% em 2023." in html(_montar(_p(lynch=lynch)))
+    a = html(_montar(_p(avisosLucro=[{"variacaoSemGanho": -12.0}])))
+    assert "Passa com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
+
+
+def test_lucro_e_dividendo_em_alerta_trazem_o_numero():
+    """27/12/2026, pedido do usuário (BBAS3): os mesmos 2 trimestres contra 2 que decidem o alerta; sem os valores, só o nome."""
+    prova = {"lucro": {"somaAntes": 8.062e9, "somaDepois": 4.391e9}, "dividendo": {"somaAntes": 0.41, "somaDepois": 0.2}, "roe": {"atual": 0.0655}, "lucroPorAcao": False}
+    selo = {"nivel": 3, "titulo": "Fundamentos deteriorados", "motivos": ["Lucro em queda", "ROE em queda (6,6%)", "Dividendo reduzido"], "prova": prova}
+    texto = html(_montar(_p(seloFundamentos=selo)))
+    assert "<b>Lucro em queda</b><small>R$ 4,39 bi em 2 trimestres, contra R$ 8,06 bi nos 2 anteriores</small>" in texto
+    assert "<b>Dividendo reduzido</b><small>R$ 0,20 por ação em 2 trimestres, contra R$ 0,41 nos 2 anteriores</small>" in texto
+    assert "<b>ROE em queda</b><small>6,6% em 12 meses</small>" in texto
+    eua = {**selo, "motivos": ["Lucro em queda", "ROE: sem dado"], "prova": {"lucro": {"somaAntes": 3.1, "somaDepois": 2.4, "anoAnterior": True}, "lucroPorAcao": True}}
+    texto = html(_montar(_p(seloFundamentos=eua)))
+    assert "US$ 2,40 por ação em 2 trimestres, contra US$ 3,10 nos mesmos 2 de um ano antes" in texto and "ev-f neutro'><b>ROE: sem dado" in texto
+    assert "<b>Lucro em queda</b></div>" in html(_montar(_p(seloFundamentos={**selo, "prova": None})))

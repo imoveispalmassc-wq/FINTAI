@@ -1334,7 +1334,7 @@ def mostrar_comparativo(linhas: list[dict]):
 
 def avaliar_com_quadros(p: dict) -> dict:
     a = tela.estudo.avaliar(p)
-    return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"])}
+    return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"])}
 
 
 def _tabela_estudo(linhas: list[dict]):
@@ -1370,13 +1370,10 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
         _lista_do_estudo(estudos)
         st.markdown("**Ação por ação**")
     for ticker, a in estudos:
-        titulo, texto = tela.estudo.motivos([(ticker, a)])[0]
-        with st.expander(titulo, expanded=len(estudos) == 1):
+        with st.expander(tela.estudo.titulo(ticker, a), expanded=len(estudos) == 1):
             st.html(tela.estudo_visual.html(a))
-            with st.expander("Ver os detalhes"):
-                st.markdown(texto)
     with st.expander("Como ler o Estudo"):
-        st.markdown(("Na tabela: ✓ passa · ✕ não passa · ? sem dado (não conta como passou) · – não avaliado"
+        st.markdown(("Na tabela: ✓ passa · ✕ reprovada · ? sem dado (não conta como passou) · – não avaliado"
                      + (" · ✓\\* passa com ressalva (ganho pontual no lucro ou inadimplência em alta)" if any(a["ressalva"] for _, a in estudos) else "")
                      + (" · ⚠ alerta de fundamentos" if any(a["alerta"] for _, a in estudos) else "") + "\n\n" if len(estudos) > 1 else "")
                     + "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
@@ -1384,7 +1381,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
                     "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um."
                     + ("\n\n**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
                        "– = parou no Crescimento, não depende de queda.\n\n"
-                       "**x índice:** pontos acima ou abaixo do índice da bolsa. É uma conta do app, explicada nos detalhes. Só informa." if len(estudos) > 1 else ""))
+                       "**x índice:** pontos acima ou abaixo do índice da bolsa. Conta do app: cada um é comparado com a média dos seus 12 preços baixos, um por mês. Só informa." if len(estudos) > 1 else ""))
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
 
