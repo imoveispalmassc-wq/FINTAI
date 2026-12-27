@@ -44,7 +44,7 @@
         : ` Dividendo projetado: ${din(G.lpa)} × payout ${f(G.payout * 100, 0)}% = ${din(G.dividendo)}${d.preco ? ` (DY ${f(G.dividendo / d.preco * 100, 1)}%)` : ''}.`) : '';
       // TTM contábil (número real, já parcialmente ou totalmente dentro do ano de guidance) e o
       // guidance/consenso em si (projeção) nunca se misturam - cada um é seu próprio ponto no
-      // gráfico nativo "Lucro por ação - Evolução" (components/lpa_chart.py, chamado de app.py,
+      // gráfico nativo "Ano a ano" (components/lpa_chart.py, chamado de app.py,
       // fora deste componente - ver nota mais abaixo onde o gráfico desenhado na mão foi removido).
       const temTTM = anoProj && tem(d.lpa);
       // ITEM 3 (27/11/2026): guidance encurtado pra 2-3 linhas visíveis - só o selo + resumoGuidance;
@@ -73,7 +73,7 @@
       // várias rodadas de correção - o usuário pediu pra apagar 100% desse componente e usar um
       // gráfico NATIVO do Streamlit (`st.bar_chart`, sem nenhuma conta de pixel no código do
       // projeto). Um widget nativo do Streamlit não pode ficar embutido no meio do HTML gerado por
-      // este componente custom - por isso o gráfico "Lucro por ação - Evolução" agora é renderizado
+      // este componente custom - por isso o gráfico "Ano a ano" agora é renderizado
       // à parte, em Python (`components/lpa_chart.py`, chamado de `app.py` logo depois de
       // `tela_detalhe(...)`), como um bloco separado, depois de toda a tela do ticker. Este card
       // continua mostrando só o TEXTO (selo de guidance, resumo, destaque da média, nota) - nunca
@@ -125,15 +125,11 @@
       const L = d.lynch, F = L.futuro;
       const mini = (r, val, extra = '') => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span>${extra}</div>`;
       const anos = d.lpaAnos;
-      const lpas = anos.map(a => `<div>${a.ano}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
       // PEG realizado: só dado oficial (P/L contábil ÷ crescimento do LPA anual da SEC/CVM)
       const P = L.pegRealizado || {};
       // cor do PEG (pedido do usuário, 16/12/2026): referência do Lynch, só a cor, sem texto de juízo -
       // abaixo de 1 verde, acima de 1 vermelho, exatamente 1 neutro
       const corPeg = x => !tem(x) ? 'inherit' : x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit';
-      // Passado (pedido do usuário, 16/12/2026): só os anos e os números da janela do PEG, sem conta
-      const serieP = P.serie || [];
-      const anosPeg = serieP.map(a => `<div>${a.ano}${a.guidance ? ' (guidance)' : ''}<b style="color:${a.lpa < 0 ? 'var(--vermelho)' : 'inherit'}">${din(a.lpa)}</b></div>`).join('');
       const vezesP = tem(P.lpaIni) && tem(P.lpaFim) && P.lpaIni > 0 ? P.lpaFim / P.lpaIni : null;
       // Card de futuro compacto em cascata (pedido do usuário, 19/12/2026; tela.modos.card_futuro):
       // 1) guidance GAAP oficial -> P/L Futuro (pro-forma); 2) sem guidance -> crescimento realizado
@@ -193,6 +189,8 @@
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       const LA = lucroPorAcao();
       // sem dado, o quadrinho some (CLAUDE.md 2.3; 27/12/2026): nunca "—"; o motivo de não ter PEG fica na linha logo abaixo
+      // lucro que oscilou na janela (27/12/2026, pedido do usuário): aviso curto e PEG sem cor, porque ele não decide a etapa (tela/estudo.py)
+      const notaOscilou = P.oscilou ? `<div class="nota" style="margin:6px 2px 0">${P.oscilou[0].toUpperCase()}${P.oscilou.slice(1)}${(P.excluidos || []).length ? ', fora da conta' : ''}: este PEG não decide a etapa.</div>` : '';
       const tilesCresc = (tem(vezesP) ? mini(`Crescimento do lucro ${P.anoIni} → ${P.anoFim}`, `${f(vezesP, 2)}x`) : '')
         + (tem(P.crescimento) ? mini('Crescimento ao ano', `${f(P.crescimento, 1)}%`) : '');
       // o trimestre contra o do ano anterior já está no quadro Fundamentos; os 2 quadrinhos ficam só para quem não tem o quadro (banco da B3).
@@ -206,13 +204,8 @@
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini(L.trimestreRotulo || 'Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
         <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
-        ${tem(P.peg) ? `<div style="margin-top:10px">${mini('PEG (lucro realizado)', `<span style="color:${corPeg(P.peg)}">${f(P.peg)}</span>`)}</div>` : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
+        ${tem(P.peg) ? `<div style="margin-top:10px">${mini('PEG (lucro realizado)', `<span style="color:${P.oscilou ? 'inherit' : corPeg(P.peg)}">${f(P.peg)}</span>`)}</div>${notaOscilou}` : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
         <div style="margin-bottom:12px"></div>
-        ${anosPeg || lpas ? `<div class="pilha">
-          <div class="card"><span class="rot">Passado</span><div class="nota">Lucro por ação de cada ano fiscal${anosPeg ? `, ${serieP[0].ano} a ${serieP[serieP.length - 1].ano}` : ''}</div>
-            <div class="lista-v num" style="margin-bottom:0">${anosPeg || lpas}</div>
-          </div>
-        </div>` : ''}
         ${pegTriHtml}
         <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>
         ${LA.html.replace('<h2>', '<h2 style="margin-top:28px">')}`;

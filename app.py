@@ -991,7 +991,9 @@ def _pontos_trimestres_ttm(dados: dict) -> dict | None:
 
 def _pontos_lpa_grafico(dados: dict) -> list[dict]:
     lpa_anos = dados.get("lpaAnos") or []
-    pontos = [{"ano": str(a["ano"]), "valor": a["lpa"]} for a in lpa_anos if a.get("lpa") is not None]
+    # os anos da janela do PEG (até 5, fonte oficial); sem ela, os 3 anos do card (27/12/2026, pedido do usuário: barras no lugar da lista)
+    serie = [a for a in ((dados.get("lynch") or {}).get("pegRealizado") or {}).get("serie") or [] if not a.get("guidance")]
+    pontos = [{"ano": str(a["ano"]), "valor": a["lpa"]} for a in serie or lpa_anos if a.get("lpa") is not None]
     guia = dados.get("guidance")
     ano_proj = (guia or {}).get("periodo") or (str(int(lpa_anos[-1]["ano"]) + 1) if lpa_anos else None)
     lpa_ttm = dados.get("lpa")
@@ -1155,6 +1157,12 @@ def painel(ticker: str):
     if aviso:
         dados = {**dados, "avisoGuidanceAnual": aviso}
     tela_detalhe(data={"dados": com_fora_do_pregao(ticker, dados)}, key=f"tela_{ticker}")
+    pontos_lpa = _pontos_lpa_grafico(dados)
+    if pontos_lpa:
+        with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):
+            st.subheader("Ano a ano")
+            st.caption(f"Lucro por ação ({dados['moeda']})")
+            components.lpa_chart.render_lpa_chart(pontos_lpa)
     lpa_tri, receita_tri, unidade = components.lpa_chart.pontos_por_trimestre(dados)
     if lpa_tri:
         with st.container(key=f"trimestres_bloco_{curto(ticker)}"):
@@ -1167,11 +1175,6 @@ def painel(ticker: str):
             lynch = dados.get("lynch") or {}
             if lynch.get("trimestreFim") and lynch.get("trimestreFonte"):
                 st.caption(f"Último trimestre: até {lynch['trimestreFim']}. Fonte: {lynch['trimestreFonte']}.")
-    pontos_lpa = _pontos_lpa_grafico(dados)
-    if pontos_lpa:
-        with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):
-            st.subheader("Lucro por ação - Evolução")
-            components.lpa_chart.render_lpa_chart(pontos_lpa)
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
     with st.container(key=f"retorno_bloco_{curto(ticker)}"):
         _retorno_bloco(dados, ticker)
