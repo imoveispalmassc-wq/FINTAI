@@ -15,6 +15,8 @@ import datetime as dt
 TAGS_ACOES = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
 # só relatório periódico: DEF 14A repete o lucro do ano em milhões (ANET, 3.511 em vez de 3.511.400.000)
 FORMS_PERIODICOS = ("10-Q", "10-K", "20-F", "40-F", "6-K")
+# de onde sai o trimestre (27/12/2026): a estrangeira que publica em dólar e GAAP (ARM) entrega 6-K e 20-F, com os mesmos dados do 10-Q/10-K
+FORMS_BALANCO = ("10-Q", "10-K", "10-Q/A", "10-K/A", "6-K", "20-F", "6-K/A", "20-F/A")
 FATOR_MAXIMO = 50          # acima disso é troca de unidade (mil x unidade), não desdobramento
 
 

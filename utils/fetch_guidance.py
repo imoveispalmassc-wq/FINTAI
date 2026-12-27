@@ -1447,9 +1447,14 @@ def _fatos_tag(fatos: dict, tag: str, unidade: str) -> list[dict]:
     return base_acoes.lpa_na_base_atual(ler(tag, unidade), acoes)
 
 
+def _balancos(forms) -> str:
+    """Nome dos balanços para a fonte: a estrangeira (ARM) entrega 6-K e 20-F no lugar de 10-Q e 10-K."""
+    return "6-K/20-F" if any(str(f).startswith(("6-K", "20-F")) for f in forms) else "10-Q/10-K"
+
+
 def _nove_meses(fatos_tag: list[dict], ini: dt.date, fim: dt.date, filed_ano: str) -> float:
     """9 meses para a conta do 4º tri, na versão que valia quando o balanço do ano saiu."""
-    versoes = [e for e in fatos_tag if e.get("form") in ("10-Q", "10-K", "10-Q/A", "10-K/A") and e.get("start") and e.get("end")
+    versoes = [e for e in fatos_tag if e.get("form") in base_acoes.FORMS_BALANCO and e.get("start") and e.get("end")
                and _data(e["start"]) == ini and _data(e["end"]) == fim]
     return float(base_acoes.versao_da_epoca(versoes, filed_ano)["val"])
 
@@ -1472,7 +1477,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
         return {"status": "incompleto", "motivo": f"SEC sem {tag}"}
     por_periodo = {}
     for e in eps:
-        if e.get("form") not in ("10-Q", "10-K", "10-Q/A", "10-K/A") or "start" not in e or "end" not in e:
+        if e.get("form") not in base_acoes.FORMS_BALANCO or "start" not in e or "end" not in e:
             continue
         ini, fim = _data(e["start"]), _data(e["end"])
         if not ini or not fim:
@@ -1534,7 +1539,7 @@ def _ttm_tag_sec(fatos: dict, hoje: dt.date, tag: str, q4_rel: dict, extra: dict
             item.update(fonte=fonte_extra[f].get("fonte"), url=fonte_extra[f].get("url"))
         trimestres.append(item)
     res = {"status": "ok", "lpa_12m": soma, "trimestres": trimestres,
-           "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
+           "fonte": f"SEC {_balancos(t['form'] for t in trimestres)}, lucro por ação diluído (GAAP)",
            "data": _data_br(max(tri[f][1] for f in ultimos)), "atualizado": f"{hoje:%d/%m/%Y}"}
     anual = anuais.get((inicio.get(ultimos[0]), ultimos[-1]))
     if anual is not None and ultimos[-1] not in fonte_extra:
@@ -1585,7 +1590,7 @@ def trimestrais_sec(fatos: dict, tag: str, unidade: str, q4_rel: dict | None = N
     eps = _fatos_tag(fatos, tag, unidade)
     por_periodo = {}
     for e in eps:
-        if e.get("form") not in ("10-Q", "10-K", "10-Q/A", "10-K/A") or "start" not in e or "end" not in e:
+        if e.get("form") not in base_acoes.FORMS_BALANCO or "start" not in e or "end" not in e:
             continue
         ini, fim = _data(e["start"]), _data(e["end"])
         if not ini or not fim:
@@ -1673,7 +1678,7 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
             {"fim": f"{f:%d/%m/%Y}", "valor": round(rec[f]["val"], 2), "form": rec[f]["form"],
              "url": _link_filing_sec(cik, rec[f].get("accn")), "data": _data_br(rec[f].get("filed", "")),
              **({"q4": rec[f]["q4"]} if rec[f].get("q4") else {})} for f in fins]
-        saida["receita_fonte"] = f"SEC 10-Q/10-K, receita ({tag_r})"
+        saida["receita_fonte"] = f"SEC {_balancos(rec[f]['form'] for f in fins)}, receita ({tag_r})"
     return saida
 
 
@@ -1867,7 +1872,7 @@ def _conhecidos(fatos: dict, gaap: dict, ticker: str) -> dict | None:
     c = {"apos": fins[-1], "ano_antes_fim": fins[0], "ano_antes": lpa[fins[0]]["val"], "ultimos": [lpa[f]["val"] for f in fins[1:]],
          "ano_antes_calculado": lpa[fins[0]].get("q4") == "10-K - 9 meses"}
     periodos = [(_data(e["start"]), _data(e["end"]), e) for e in _fatos_tag(fatos, TAG_LPA_TOTAL, "USD/shares")
-                if e.get("form") in ("10-Q", "10-K", "10-Q/A", "10-K/A") and e.get("start") and e.get("end")]
+                if e.get("form") in base_acoes.FORMS_BALANCO and e.get("start") and e.get("end")]
     recente = lambda xs: max(xs, key=lambda e: e.get("filed", ""), default=None)
     ano = recente([e for i, f, e in periodos if f == fins[0] and 350 <= (f - i).days <= 380])
     nove = recente([e for i, f, e in periodos if f == fins[-1] and base_acoes.NOVE_MESES[0] <= (f - i).days <= base_acoes.NOVE_MESES[1]])
