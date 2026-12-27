@@ -83,15 +83,31 @@ def inadimplencia(p: dict) -> tuple[bool, str]:
     return False, f"Inadimplência {'em queda' if ' em queda' in (m.get('linha') or '') else 'estável'}, {numeros}"
 
 
+def _com_numero(linha: str, prova: dict | None, por_acao: bool) -> str:
+    """"Lucro em queda" + os valores que decidiram o alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores (27/12/2026, pedido do
+    usuário). Sem os dois valores, só a linha."""
+    chave = linha.split()[0]
+    if chave == "ROE" and (prova or {}).get("atual") is not None and linha.endswith(")"):
+        return linha[:-1].replace(" (", ", ") + " em 12 meses"
+    if chave not in ("Lucro", "Dividendo") or "(" in linha or not prova or prova.get("somaAntes") is None or prova.get("somaDepois") is None:
+        return linha
+    moeda, total = "US$" if por_acao else "R$", chave == "Lucro" and not por_acao
+    valor = lambda v: f"{moeda} {_f(v / 1e9 if total else v)}{' bi' if total else ''}"      # noqa: E731
+    antes = "nos mesmos 2 de um ano antes" if prova.get("anoAnterior") else "nos 2 anteriores"
+    return f"{linha}, {valor(prova['somaDepois'])}{'' if total else ' por ação'} em 2 trimestres, contra {valor(prova['somaAntes'])} {antes}"
+
+
 def fundamentos(p: dict) -> dict:
     """{"titulo": "Fundamentos em alerta" ou None, "conta": "4 de 4 em alerta", "itens": [...]}: os itens que estão no alerta da tela da ação,
     um por um (27/12/2026, pedido do usuário). Banco da B3 conta 4, com a inadimplência em 1º, e ela aparece mesmo fora do alerta."""
     selo, banco = p.get("seloFundamentos") or {}, p.get("alertaBancario") or {}
+    provas = selo.get("prova") or {}
+    com_numero = lambda t: _com_numero(t, provas.get({"Lucro": "lucro", "ROE": "roe", "Dividendo": "dividendo"}.get(t.split()[0].strip(":"))), bool(provas.get("lucroPorAcao")))      # noqa: E731
     if not banco.get("inadimplencia"):
         em_alerta = (selo.get("nivel") or 0) >= 2
-        return {"titulo": selo.get("titulo") if em_alerta else None, "conta": "em alerta", "itens": list(selo.get("motivos") or []) if em_alerta else []}
+        return {"titulo": selo.get("titulo") if em_alerta else None, "conta": "em alerta", "itens": [com_numero(m) for m in selo.get("motivos") or []] if em_alerta else []}
     texto = inadimplencia(p)[1].removeprefix("Atenção: ")
-    outros = [m["linha"] for m in banco.get("motivos") or [] if m.get("chave") != "inadimplencia" and m.get("linha")]
+    outros = [com_numero(m["linha"]) for m in banco.get("motivos") or [] if m.get("chave") != "inadimplencia" and m.get("linha")]
     em_alta = bool(banco["inadimplencia"].get("emAlerta"))
     total = 4 if banco["inadimplencia"].get("comparavel") else 3
     return {"titulo": banco.get("titulo") if (banco.get("nivel") or 0) >= 2 else None, "conta": f"{len(outros) + em_alta} de {total} em alerta",
@@ -208,13 +224,7 @@ def forca(p: dict) -> dict | None:
         return None
     a, i = m["acao"]["dist"], m["indice"]["dist"]
     dif = round(a - i, 1) + 0.0
-    # o leitor não sabe que a média é conta do app: cada passo numa linha (27/12/2026, pedido do usuário)
-    onde = lambda x, dono: (f"está {_f(abs(x), 1)}% {'acima' if x > 0 else 'abaixo'} da" if round(x, 1) else "está na") + f" média {dono}"      # noqa: E731
-    quanto = f"{_f(abs(dif), 1)} {'ponto' if abs(dif) < 2 else 'pontos'}"
-    return {"dif": dif, "acao": a, "indice": i, "nome": nome, "titulo": f"Comparação com o {nome}: só informa, não conta nas etapas",
-            "itens": [f"A ação {onde(a, 'dela')}", f"O {nome} {onde(i, 'dele')}",
-                      f"Resultado: a ação está {quanto} {'acima' if dif > 0 else 'abaixo'} do {nome}" if dif else f"Resultado: a ação está igual ao {nome}",
-                      f"Essa média é uma conta do app: junta 12 preços baixos, um de cada mês, dos últimos 12 meses. Fechamento de {m['data']}"]}
+    return {"dif": dif, "acao": a, "indice": i, "nome": nome, "data": m["data"]}
 
 
 def avaliar(p: dict) -> dict:
@@ -279,18 +289,5 @@ def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
                 for c in a["criterios"]}} for t, a in avaliados]
 
 
-def motivos(avaliados: list[tuple[str, dict]]) -> list[tuple[str, str]]:
-    """(título, texto em markdown) com o motivo de cada critério, por ação."""
-    marca = {True: ":material/check_circle: **Passa**", False: ":material/cancel: Não passa", None: ":material/help: Sem dado"}
-    saida = []
-    for ticker, a in avaliados:
-        linhas = [f"- {marca[c['passa']] if c['avaliado'] else ':material/remove: Não avaliado'} · {c['modulo']}: {c['motivo'].replace('[', chr(92) + '[')}" for c in a["criterios"]]
-        f = a.get("fundamentos") or {}
-        itens = [i for i in f.get("itens") or [] if i.lower() not in a["criterios"][0]["motivo"].lower()]       # quem passa já traz a inadimplência na 1ª linha
-        if itens:
-            linhas += [f"- {':material/warning:' if a['alerta'] else ':material/info:'} Fundamentos: {f['conta']}", *(f"    - {i}" for i in itens)]
-        if a.get("forca"):
-            linhas += [f"- :material/info: {a['forca']['titulo']}", *(f"    - {i}" for i in a["forca"]["itens"])]
-        titulo = f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
-        saida.append((titulo, "\n".join(linhas).replace("$", "\\$")))
-    return saida
+def titulo(ticker: str, a: dict) -> str:
+    return f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")

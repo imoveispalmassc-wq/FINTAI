@@ -1,12 +1,13 @@
 """Quadro visual do Estudo (27/12/2026, pedido do usuário: "muito texto, precisava ser mais visual para leigo").
 
 Mostra as 3 etapas em linha do tempo, com o número que decidiu cada uma, os fundamentos e a comparação com o índice. Nenhuma conta nova: os
-números são os de `tela.estudo`, e o motivo por extenso continua no "Ver os detalhes" da tela."""
+números são os de `tela.estudo`. Etapa reprovada diz que não segue para as próximas; ressalva do lucro, PEG que não decide e falta de dado aparecem
+em uma linha curta na própria etapa."""
 from __future__ import annotations
 
 from html import escape
 
-from tela.estudo import MODULOS, _ate, _f, _peg_que_decide
+from tela.estudo import MODULOS, _ate, _f, _peg_que_decide, inadimplencia, so_com_ganho
 
 PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")))
 
@@ -65,6 +66,29 @@ def _quantitativo(p: dict) -> list[dict]:
             for nome, x in (("Ação", m["acao"]), (p.get("indiceGrafico") or "Índice", m["indice"]))]
 
 
+def _notas(p: dict, c: dict) -> list[str]:
+    """O que os números não dizem: falta de dado, PEG que não decide, avisos do PEG e a ressalva de quem passa."""
+    saida = [c["motivo"]] if c["passa"] is None else []
+    if c["modulo"] != MODULOS[0]:
+        return saida
+    lynch = p.get("lynch") or {}
+    real = lynch.get("pegRealizado") or {}
+    if _peg_que_decide(lynch) is not None:
+        saida += (real.get("avisos") or [])[:1]
+        if c["passa"] and lynch.get("lucroTrimestre") is None and not lynch.get("saiuDePrejuizo"):
+            saida.append("sem o lucro do trimestre para conferir")
+    elif real.get("peg") is not None and c["passa"] is not None:
+        saida.append(f"PEG {_f(real['peg'])} não decide: {real['oscilou']}")
+    if c["passa"]:
+        em_alta, texto = inadimplencia(p)
+        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else ""]
+    return [t[:1].upper() + t[1:] for t in saida if t]
+
+
+def notas(p: dict, criterios: list[dict]) -> dict:
+    return {c["modulo"]: _notas(p, c) if c["avaliado"] else [] for c in criterios}
+
+
 def quadros(p: dict, criterios: list[dict]) -> dict:
     """{módulo: [quadros]} só das etapas avaliadas."""
     regras = dict(zip(MODULOS, (_crescimento, _conservador, _quantitativo)))
@@ -80,7 +104,15 @@ def _html_quadro(q: dict) -> str:
     return f"<div class='ev-q {_cor(q['ok'])}'><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
 
 
-def _etapa(n: int, c: dict, itens: list[dict], ressalva: bool) -> str:
+def _para_aqui(n: int, reprovada: bool) -> str:
+    """Por que as próximas ficam cinza (27/12/2026, pedido do usuário)."""
+    if n == len(MODULOS):
+        return ""
+    resto = "a próxima etapa" if n == 2 else "as próximas etapas"
+    return f"<div class='ev-para'>{'Reprovada na' if reprovada else 'Sem dado para a'} etapa {n}. Não segue para {resto}.</div>"
+
+
+def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool) -> str:
     if not c["avaliado"]:
         classe, marca, estado = "vazia", str(n), "Não avaliada"
     elif c["passa"] is None:
@@ -88,9 +120,12 @@ def _etapa(n: int, c: dict, itens: list[dict], ressalva: bool) -> str:
     elif c["passa"]:
         classe, marca, estado = ("ressalva", "✓*", "Passa com ressalva") if ressalva else ("sim", "✓", "Passa")
     else:
-        classe, marca, estado = "nao", "✕", "Parou aqui"
+        classe, marca, estado = "nao", "✕", "Reprovada"
     pergunta = f"<p>{PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
     corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
+    corpo += "".join(f"<p>{escape(t)}.</p>" for t in avisos)
+    if c["avaliado"] and c["passa"] is not True:
+        corpo += _para_aqui(n, c["passa"] is False)
     return (f"<li class='{classe}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{pergunta}{corpo}</div></li>")
 
 
@@ -102,7 +137,7 @@ def _fundamentos(f: dict) -> str:
         nome, _, resto = item.partition(", ")
         if not resto and nome.endswith(")") and " (" in nome:
             nome, _, resto = nome[:-1].partition(" (")
-        neutro = "nadimplência" in nome and "em alta" not in nome      # a do banco aparece mesmo fora do alerta
+        neutro = "estável" in nome or "sem dado" in nome or ("nadimplência" in nome and "em alta" not in nome)      # aparece, mas não está em alerta
         blocos.append(f"<div class='ev-f {'neutro' if neutro else 'nao'}'><b>{escape(nome)}</b>{f'<small>{escape(resto)}</small>' if resto else ''}</div>")
     return f"<h4>Fundamentos <em>{escape(f['conta'])}</em></h4><div class='ev-qs'>{''.join(blocos)}</div>"
 
@@ -115,12 +150,12 @@ def _comparacao(f: dict | None) -> str:
     itens = [_quadro("Ação", _seta(f["acao"])), _quadro(f["nome"], _seta(f["indice"]))]
     return (f"<h4>Ação x {nome} <em>só informa</em></h4><div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>"
             f"<p class='ev-r {'neutro' if not dif else 'sim' if dif > 0 else 'nao'}'>{lado}</p>"
-            "<p>Distância até a média dos preços baixos de 12 meses, uma conta do app.</p>")
+            f"<p>Distância até a média dos preços baixos de 12 meses, uma conta do app. Fechamento de {escape(f['data'])}.</p>")
 
 
 def html(a: dict) -> str:
     """O quadro de uma ação, a partir de `tela.estudo.avaliar` com os `quadros` dela."""
-    etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
+    etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
                      for n, c in enumerate(a["criterios"], 1))
     return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{_comparacao(a.get('forca'))}</div>"
 
@@ -141,6 +176,8 @@ CSS = """<style>
 .ev em { font-style:normal; font-size:13px; font-weight:400; color:#8c99b0; }
 .ev li.sim em { color:#34d399; } .ev li.ressalva em { color:#fbbf24; } .ev li.nao em { color:#f87171; }
 .ev p { margin:2px 0 0 !important; font-size:13px; color:#8c99b0; }
+.ev-para { margin-top:10px; padding:9px 11px; border-radius:10px; background:#f8717118; color:#f8b4b4; font-size:13px; font-weight:600; }
+.ev li.vazia .ev-para { background:#8c99b01f; color:#c3ccdd; }
 .ev-qs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
 .ev-q, .ev-f { background:#161f33; border-radius:10px; padding:9px 11px; border-left:3px solid #46536f; min-width:0; }
 .ev-q span, .ev small { display:block; font-size:12px; color:#8c99b0; }

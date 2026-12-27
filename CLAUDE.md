@@ -451,7 +451,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   tira da etapa; sem 4 trimestres oficiais, o motivo diz isso. Os 4 são sempre os seguidos mais
   recentes com fonte (`utils.biblioteca.janela_4_trimestres`, vale também para lucro, ROE e dividendo dos bancos), nunca lista fixa. Banco dos EUA:
   nunca gravar "nonaccrual" nem atraso só do cartão como inadimplência de 90 dias (contas diferentes); o motivo diz que não é comparável. ✓* também marca quem só passa com ganho pontual.
-  O motivo no Estudo lista cada item em alerta (27/12/2026, `estudo.fundamentos`); no banco, a inadimplência vem em 1º, em alta ou não.
+  O quadro do Estudo lista cada item em alerta (27/12/2026, `estudo.fundamentos`); no banco, a inadimplência vem em 1º, em alta ou não.
 
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.
@@ -590,10 +590,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   mínimas dela menos a do índice até a dele, em pontos; os mesmos números do Quantitativo. Só informa: não conta como etapa nem muda a
   ordem. Sem o dado: "–".
   Quadro visual por ação (27/12/2026, pedido do usuário: menos texto, para leigo; `tela/estudo_visual.py`): as 3 etapas em linha do tempo
-  com o número que decidiu cada uma, os fundamentos em alerta e a ação x índice, sem conta nova. O motivo por extenso fica em "Ver os
-  detalhes" e a legenda em "Como ler o Estudo", os dois fechados. Ação sozinha: sem a tabela, que repetiria o quadro. No motivo, uma linha por passo, dizendo que a média é conta do app (27/12/2026, pedido do usuário).
+  com o número que decidiu cada uma, os fundamentos em alerta e a ação x índice, sem conta nova. Não há mais o motivo por
+  extenso (pedido do usuário): etapa que não passa mostra "Reprovada" e "Não segue para as próximas etapas"; sem
+  dado nunca vira "Reprovada". Ressalva do lucro, PEG que não decide e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
+  o Estudo", fechada. Ação sozinha: sem a tabela, que repetiria o quadro.
   Tabela com UMA informação por coluna (26/12/2026, pedido do usuário): "Passa em" (N de 3), "Falta cair" (só o preço ou o índice,
-  quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo") e "x índice". Lucro, receita e PEG que reprovaram ficam em "Motivo por ação", nunca misturados com queda de preço na tabela.
+  quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo") e "x índice". Lucro, receita e PEG que reprovaram ficam no quadro da ação, nunca misturados com queda de preço na tabela.
   O texto de `falta` segue inteiro no registro diário (`dados-estudo`).
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
