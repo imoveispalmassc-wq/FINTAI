@@ -2213,8 +2213,19 @@ function montar(root, d) {
       try { salvo = sessionStorage.getItem('fintai-modo'); } catch (e) { /* sem armazenamento */ }
       if (visiveis.has(barra) && salvo && salvo !== modo && !(salvo === 'lynch' && !crescimentoOk)) { modo = salvo; renderModo(); }
     };
+    // do Comparativo, o Estudo abre sempre na primeira da fila (27/12/2026, pedido do usuário); da tela de uma ação, abre nela
+    const abrirPrimeira = () => {
+      const fila = document.querySelector('.ev-troca'), nome = fila && fila.children[0] && fila.children[0].dataset.estudo;
+      const a = nome && [...document.querySelectorAll('.st-key-acoes_bloco [role="tab"]')].find(x => x.textContent.trim() === nome);
+      if (!a) return;
+      if (window.__fintaiManterAba) window.__fintaiManterAba.ate = 0;      // senão a ação digitada há pouco voltaria sozinha
+      document.documentElement.dataset.fintaiEstudo = nome;
+      a.click();
+      setTimeout(() => { const f = document.querySelector('.ev-troca'); if (f) f.scrollLeft = 0; }, 60);
+    };
     botoes.forEach(b => { b.onclick = () => {
       const a = aba(b.dataset.aba); if (!a) return;
+      if (b.dataset.aba === 'Estudo' && naLista() && a.getAttribute('aria-selected') !== 'true') abrirPrimeira();
       document.documentElement.dataset.fintaiTela = 'lista';
       a.click();
       setTimeout(() => { conferir(); if (lista()) irPara(lista(), 70); }, 60);      // a troca de aba redesenha o bloco e apagaria a folga
