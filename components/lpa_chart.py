@@ -18,7 +18,7 @@ import streamlit as st
 
 from utils.formato import EIXO, num as _num
 
-ALTURA_PX = 220
+ALTURA_PX = 175                 # os três do Crescimento cabem juntos na tela do celular (27/12/2026)
 AZUL = "#83c9ff"
 VERMELHO = "#f06a6a"          # prejuízo: mesma cor do gráfico de retorno
 

@@ -155,6 +155,11 @@ html[data-fintai-modo="graham"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-trimestres_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none; }
 /* títulos dos gráficos nativos do mesmo tamanho dos títulos das outras seções (.sec > h2 de tela/detalhe.css) */
+/* os gráficos do Crescimento sem folga entre eles, para caberem num print */
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) { gap: 18px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) h3 { padding-bottom: 2px !important; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
 .stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
   font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
@@ -989,6 +994,10 @@ def _pontos_trimestres_ttm(dados: dict) -> dict | None:
         return None
     return {"linhas": linhas, "total": round(sum(l["valor"] for l in linhas), 4)}
 
+def _titulo_grafico(titulo: str, legenda: str) -> None:
+    """Título e unidade na mesma linha: os três gráficos do Crescimento cabem juntos na tela do celular (27/12/2026, pedido do usuário)."""
+    st.subheader(f"{titulo} :small[{legenda}]".replace("$", r"\$"))
+
 def _pontos_lpa_grafico(dados: dict) -> list[dict]:
     lpa_anos = dados.get("lpaAnos") or []
     # os anos da janela do PEG (até 5, fonte oficial); sem ela, os 3 anos do card (27/12/2026, pedido do usuário: barras no lugar da lista)
@@ -1160,17 +1169,15 @@ def painel(ticker: str):
     pontos_lpa = _pontos_lpa_grafico(dados)
     if pontos_lpa:
         with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):
-            st.subheader("Ano a ano")
-            st.caption(f"Lucro por ação ({dados['moeda']})")
+            _titulo_grafico("Ano a ano", f"lucro por ação ({dados['moeda']})")
             components.lpa_chart.render_lpa_chart(pontos_lpa)
     lpa_tri, receita_tri, unidade = components.lpa_chart.pontos_por_trimestre(dados)
     if lpa_tri:
         with st.container(key=f"trimestres_bloco_{curto(ticker)}"):
-            st.subheader("Trimestre a trimestre")
-            st.caption(f"Lucro por ação ({dados['moeda']})")
+            _titulo_grafico("Trimestre a trimestre", f"lucro por ação ({dados['moeda']})")
             components.lpa_chart.render_lpa_chart(lpa_tri)
             if receita_tri:
-                st.caption(f"Receita ({dados['moeda']} {unidade})")
+                _titulo_grafico("Receita", f"por trimestre ({dados['moeda']} {unidade})")
                 components.lpa_chart.render_lpa_chart(receita_tri)
             lynch = dados.get("lynch") or {}
             if lynch.get("trimestreFim") and lynch.get("trimestreFonte"):

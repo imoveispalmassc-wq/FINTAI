@@ -533,6 +533,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Lista e ação em telas separadas (26/12/2026, pedido do usuário, `html[data-fintai-tela]`): a da lista mostra só o Comparativo ou o Estudo; a
   da ação, só a ação. Tocar no ticker da tabela, num módulo ou digitar uma ação com a lista aberta vai para a ação; abrir a lista vai para a
   tabela. Só o botão da tela atual acende, e o módulo escolhido vale para a próxima ação aberta. Os painéis nunca levam `display:none`: a barra mora neles.
+- Os três gráficos do Crescimento (ano a ano, trimestre a trimestre, receita) cabem juntos na tela do celular, para um print
+  (27/12/2026, pedido do usuário): unidade na linha do título, `ALTURA_PX` de 175 e sem folga extra entre eles.
 - Gráficos de barra: SÓ `components/lpa_chart.py` e `components/retorno_chart.py` (Altair nativo).
   Proibido desenhar barra com div/CSS, altura em pixel ou barras empilhadas.
 - Resumo do topo (Conservador e Quantitativo): logo abaixo da Zona, uma linha com P/L · DY · LPA (`resumoTopo()` em
