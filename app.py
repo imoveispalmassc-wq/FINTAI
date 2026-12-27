@@ -189,6 +189,10 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-abas_lista [role="tab"][aria-selected="true"] p { font-weight:700; }
 /* barrinha do Streamlit (buscar, baixar, tela cheia...) cobria o botão Estudo ao tocar na tabela: fora, a pedido do usuário */
 .st-key-abas_lista [data-testid^="stElementToolbar"] { display:none !important; }
+/* os 3 botões da lista cabem numa linha no celular; "Minha ordem" é da tabela: some no Estudo e na tela da ação */
+.st-key-botoes_lista { gap:8px; }
+.st-key-botoes_lista button { padding-left:8px; padding-right:8px; }
+html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
@@ -982,6 +986,9 @@ def fila_mudou():
     if nova := st.session_state["arrastar_fila"].get("ordem"):
         aplicar_ordem(nova)
 
+def minha_ordem():
+    st.session_state["_vez_da_tabela"] = st.session_state.get("_vez_da_tabela", 0) + 1
+
 def excluir_tocado():
     if pedido := st.session_state["ordenar_lista"].get("excluir"):
         aplicar_ordem(pedido["ordem"])
@@ -1360,7 +1367,8 @@ def mostrar_comparativo(linhas: list[dict]):
         help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
     for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
         colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
-    _tabela_que_abre(tabela, colunas, "comparativo")
+    # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
+    _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}")
 
 
 def avaliar_com_quadros(p: dict) -> dict:
@@ -1499,7 +1507,7 @@ if len(tickers) > MAX_TICKERS:
     tickers = tickers[:MAX_TICKERS]
 
 if st.session_state["lista"]:
-    with st.container(horizontal=True):
+    with st.container(horizontal=True, key="botoes_lista"):
         if st.session_state["_abertos"] and _digitados and not _da_lista:
             st.button("Voltar para minha lista", icon=":material/arrow_back:", on_click=abrir_lista, key="voltar_lista")
         elif st.session_state["_abertos"]:
@@ -1507,10 +1515,13 @@ if st.session_state["lista"]:
         if not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
             st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
                       icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
-        with st.popover("Organizar lista", icon=":material/swap_vert:"):
-            st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
-            ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
-                          on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
+        if st.session_state["_abertos"] and (_da_lista or not _digitados):      # só com a lista aberta (27/12/2026, pedido do usuário)
+            with st.popover("Organizar lista", icon=":material/swap_vert:"):
+                st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
+                ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
+                              on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
+        if len(_da_lista) > 1:
+            st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
