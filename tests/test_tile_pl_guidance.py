@@ -65,7 +65,7 @@ def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
     assert "const fileira2 = (C.regra === 1 || J) && tem(V.plFuturo) && tem(V.lpaProForma)" in js
     assert "mini(`LPA c/ guidance${marca} (${per})`, din(V.lpaProForma), proxResultado)}${mini(`P/L guidance${marca} (${per})`, f(V.plFuturo))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
-    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("'Crescimento ao ano'") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
+    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("${tilesCresc}") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)
     assert "P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
     assert "C.lpaTtm - " not in js and "lpaSai +" not in js
@@ -187,6 +187,28 @@ def test_sexta_linha_previsao_no_card_ultimos_trimestres():
         {"fim": f, "lpa": v, "tipo": "GAAP"} for f, v in
         zip(("30/11/2025", "28/02/2026", "31/05/2026", "31/08/2026"), (2.0, 2.1, 2.2, 2.3))]}
     assert td.card_futuro(None, sec, 172.0, 20.0, "SEC 10-Q")["receitaGuia"] is None
+
+
+def test_quadrinho_sem_dado_some_do_crescimento(tmp_path):
+    """27/12/2026: sem PEG nem crescimento oficial, nada de "—" nem de "Sem dado"; fica só a linha com o motivo."""
+    sync_api = pytest.importorskip("playwright.sync_api")
+    url = _pagina_com(_mu(), tmp_path)
+    arq = tmp_path / "tela.html"
+    html, n = re.subn(r'"pegRealizado":\{[^{}]*(?:\[[^\]]*\][^{}]*)*\}', '"pegRealizado":{"peg":null,"motivo":"Sem lucro anual oficial"}', arq.read_text(encoding="utf-8"), count=1)
+    assert n == 1
+    arq.write_text(html, encoding="utf-8")
+    with sync_api.sync_playwright() as pw:
+        nav = _browser(pw)
+        p = nav.new_page()
+        erros = []
+        p.on("pageerror", lambda e: erros.append(str(e)))
+        p.add_init_script("try { sessionStorage.setItem('fintai-modo', 'lynch'); } catch (e) {}")
+        p.goto(url)
+        p.wait_for_timeout(500)
+        bloco = p.inner_text("#modo-bloco")
+        nav.close()
+    assert not erros and "Sem PEG: Sem lucro anual oficial." in bloco
+    assert "—" not in bloco and "Sem dado" not in bloco and "CRESCIMENTO AO ANO" not in bloco.upper()
 
 
 def test_pl_e_lpa_na_grade_do_crescimento():
