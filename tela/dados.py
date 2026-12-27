@@ -12,7 +12,7 @@ import math
 
 import pandas as pd
 
-from calculos import (Resultado, crescimento_lpa, dy_atual_e_medio, lpa_contabil_ttm, media_no_periodo, pl_medio_12m, pl_medio_contabil,
+from calculos import (Resultado, crescimento_lpa, dividendos_por_ano, dy_atual_e_medio, lpa_contabil_ttm, media_no_periodo, pl_medio_12m, pl_medio_contabil,
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
                       retorno_em_dinheiro, teto_valuation_conservador)
 from utils import base_acoes
@@ -623,6 +623,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "atualizacao": atualizacao_contabil(f["lpa_sec"], ticker=ticker),
         "receita": _n(f["receita"], 0), "receitaMedia": _n(f["receita_media"], 0),
         "receitaPrev": _n(f["receita_prev"], 0), "analistasReceitaAno": f["analistas_rec"],
+        "dividendosAno": dividendos_por_ano(hist),
         "dividendo": _n(f["div"], 4), "dividendo12Atras": _n(f["div_antes"], 4),
         "dyMedio12": _n(f["dy_medio"], 4), "dividendos5Anos": _n(f["div5"], 4),
         "acoes": _n(f["acoes"], 0), "acoesFonte": f["acoes_fonte"], "vpa": _n(f["vpa"], 4),

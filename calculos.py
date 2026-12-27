@@ -337,6 +337,19 @@ def crescimento_lpa(lpa_trimestral: pd.Series | None, lpa_anual: pd.Series | Non
 
 
 # ------------------------------------------------------------ preço justo
+def dividendos_por_ano(hist: pd.DataFrame, anos: int = 5) -> list[dict]:
+    """Dividendos por ação somados em cada ano do calendário (data ex), os últimos `anos`; o ano em curso vem marcado. Ano em que o
+    histórico começa no meio não entra: a soma sairia menor que a real. Sem nenhum pagamento, ou com um ano só: lista vazia."""
+    if hist is None or not len(hist) or "Dividends" not in hist:
+        return []
+    inicio, fim = hist.index[0], hist.index[-1]
+    primeiro = inicio.year if (inicio.month, inicio.day) <= (1, 10) else inicio.year + 1
+    soma = hist["Dividends"].fillna(0).groupby(hist.index.year).sum()
+    pontos = [{"ano": int(a), "valor": round(float(soma.get(a, 0)), 4), "emCurso": a == fim.year}
+              for a in range(max(primeiro, fim.year - anos + 1), fim.year + 1)]
+    return pontos if len(pontos) > 1 and any(p["valor"] > 0 for p in pontos) else []
+
+
 def preco_teto_bazin(dividendos: pd.Series | None, inicio_hist: pd.Timestamp,
                      fim: pd.Timestamp, taxa: float = 0.06, anos: int = 5
                      ) -> tuple[float | None, float | None]:

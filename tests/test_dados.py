@@ -1040,3 +1040,18 @@ def test_alerta_bancario_banco_sem_bancoalerta_ganha_card_generico_do_selo():
         assert c["titulo"] and c["texto"]
         assert c["fontes"] == [{"trimestre": None, "fonte": "CVM", "link": None, "pagina": None}]
     assert "R$ 1,00 bi" in A["cards"][1]["titulo"]  # lucro em reais totais (B3, lucroPorAcao=False)
+
+
+def test_dividendos_por_ano():
+    """27/12/2026 (pedido do usuário): barras de dividendos por ano no Conservador."""
+    import pandas as pd
+    from calculos import dividendos_por_ano
+    dias = pd.bdate_range("2021-06-01", "2026-12-24", tz="America/New_York")
+    h = pd.DataFrame({"Close": 10.0, "Dividends": 0.0}, index=dias)
+    assert dividendos_por_ano(h) == [] and dividendos_por_ano(h[["Close"]]) == [] and dividendos_por_ano(None) == []
+    for dia, v in (("2021-07-01", 9), ("2022-03-01", 1), ("2022-09-01", .5), ("2024-03-01", 2), ("2026-03-02", .25)):
+        h.loc[pd.Timestamp(dia, tz="America/New_York"), "Dividends"] = v
+    p = dividendos_por_ano(h)
+    assert [(x["ano"], x["valor"]) for x in p] == [(2022, 1.5), (2023, 0), (2024, 2), (2025, 0), (2026, .25)]
+    assert [x["emCurso"] for x in p] == [False] * 4 + [True]
+    assert [x["ano"] for x in dividendos_por_ano(h[h.index.year >= 2025].iloc[60:])] == []      # ano pela metade não entra
