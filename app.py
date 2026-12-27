@@ -175,9 +175,10 @@ html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none;
 /* abas Comparativo/Estudo: quem troca é a barra de baixo (tela/detalhe.js); só aparecem aqui quando não há barra na tela */
 html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
 /* duas telas (26/12/2026, pedido do usuário): a da lista mostra só a tabela, a da ação só a ação. Quem escolhe: a barra, o toque no ticker e o
-   que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some. */
+   que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some.
+   flex:none: sem ele o Streamlit estica o bloco de volta e sobra um vazio embaixo da tabela (27/12/2026). */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
-html[data-fintai-tela="lista"] .st-key-acoes_bloco { height:0; overflow:hidden; visibility:hidden; }
+html[data-fintai-tela="lista"] .st-key-acoes_bloco { flex:none; height:0; overflow:hidden; visibility:hidden; }
 html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
 .st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
 .st-key-abas_lista [role="tab"]::before, .st-key-abas_lista [role="tab"]::after,
@@ -1342,7 +1343,8 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str):
         if ticker:
             st.session_state["_aba_tocada"] = {"ticker": ticker, "vez": time.time()}
 
-    st.dataframe(tabela, width="content", column_config=colunas, placeholder="—", hide_index=True,
+    # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
+    st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
     abrir_aba(data=st.session_state.get("_aba_tocada", {}), key=f"abrir_aba_{chave}")
 
