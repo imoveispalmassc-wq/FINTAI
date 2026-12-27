@@ -88,7 +88,7 @@ def test_dias_seguidos_sao_um_caso_e_a_compra_e_no_pregao_seguinte():
 
 
 def test_relatorio_neutro_com_os_limites():
-    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
+    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "fora_do_padrao": [True, False], "no_padrao": [False, True], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
                       **{k: [1.0, 2.0] for h in tf.HORIZONTES for k in (h, h + " x")}})
     grupos, todos = tf.comparar([q], True)
     assert grupos["As três etapas"]["casos"] == 1 and grupos["Qualquer dia (comparação)"]["casos"] == 1      # dia sem lucro não entra na comparação
@@ -100,7 +100,7 @@ def test_relatorio_neutro_com_os_limites():
 def test_quem_subiria_com_o_quantitativo_antes_e_so_quem_esta_fora_da_faixa_inferior():
     """27/12/2026, pedido do usuário: medir Crescimento e Quantitativo sem o Conservador, antes de inverter a ordem."""
     n = 2
-    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "ticker": "X", "mes": ["2022-01", "2022-06"],
+    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "fora_do_padrao": [True, False], "no_padrao": [False, True], "ticker": "X", "mes": ["2022-01", "2022-06"],
                       "dia": ["2022-01-03", "2022-06-01"], **{h: [1.0] * n for h in tf.HORIZONTES}, **{h + " x": [1.0, -2.0] for h in tf.HORIZONTES}})
     grupos, casos = tf.comparar([q], True)
     assert list(casos[casos["grupo"] == "Crescimento e Quantitativo, fora da Faixa inferior"]["dia"]) == ["2022-06-01"]
@@ -116,3 +116,20 @@ def test_regras_mais_leves_sempre_com_crescimento_e_sem_mudar_a_da_tela():
     ind = pd.Series(np.linspace(100, 200, 600), dias)                # índice só sobe: na regra da tela, ninguém passa
     sem = pd.Series(0.0, dias)
     assert not tf.quantitativo(c, sem, ind).any() and bool(tf.quantitativo(c, sem, ind, com_indice=False).iloc[-1])
+
+
+def test_media_de_pontos_so_passa_pior_que_o_indice_e_fora_do_padrao():
+    dias = pd.bdate_range("2022-01-03", periods=800)
+    ind, sem = pd.Series(100 + np.sin(np.arange(800) / 9), dias), pd.Series(0.0, dias)
+    normal = pd.Series(100 + np.sin(np.arange(800) / 9), dias)
+    caiu = normal.copy()
+    caiu.iloc[-5:] *= 0.7                                            # queda nova, só da ação
+    p = tf.pontos(caiu, sem, ind)
+    assert p["passa"].iloc[-1] == True and p["pontos"].iloc[-1] < p["media"].iloc[-1] < 0      # noqa: E712
+    assert not tf.pontos(normal, sem, ind)["passa"].eq(True).any()    # anda junto com o índice
+    subiu = normal * np.linspace(1, 6, 800)
+    subiu.iloc[-5:] *= 0.9                                           # abaixo da média dela, mas ainda melhor que o índice
+    q = tf.pontos(subiu, sem, ind)
+    assert q["pontos"].iloc[-1] > 0 and q["passa"].iloc[-1] == False  # noqa: E712
+    # sem espiar o futuro: cortar os dias seguintes não muda o que se via antes
+    pd.testing.assert_frame_equal(tf.pontos(caiu.iloc[:700], sem.iloc[:700], ind.iloc[:700]), p.iloc[:700])
