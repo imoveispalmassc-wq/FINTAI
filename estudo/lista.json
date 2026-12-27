@@ -1,0 +1,32 @@
+{
+ "eua": {
+  "pregao": "2026-12-24",
+  "tickers": [
+   "SNDK",
+   "UPST",
+   "CIEN",
+   "NVDA",
+   "VRT",
+   "CLS",
+   "INTU",
+   "CRM",
+   "NFLX",
+   "ADM"
+  ]
+ },
+ "brasil": {
+  "pregao": "2026-12-23",
+  "tickers": [
+   "RENT3.SA",
+   "CURY3.SA",
+   "SAPR11.SA",
+   "AXIA3.SA",
+   "ITUB4.SA",
+   "MULT3.SA",
+   "ALOS3.SA",
+   "PETR4.SA",
+   "PRIO3.SA",
+   "CMIG4.SA"
+  ]
+ }
+}

@@ -218,3 +218,6 @@ pregao,ticker,passa,crescimento,conservador,quantitativo,falta,preco,moeda,lpa_1
 2026-12-24,XOM,0,sem,nao,nao,sem dado,160.16,USD,9.89,16.1941,,,,154.089,107.8623,151.0925,S&P 500,7430.9302,7088.9417,,,50fff460
 2026-12-24,XP,0,sem,nao,nao,sem dado,16.78,USD,1.98,8.4747,,,,18.4662,12.9263,16.7175,Nasdaq,25187.1504,23971.0182,,,50fff460
 2026-12-24,ZETA,1,sim,nao,nao,"preço cair 54,5%",37.25,USD,0.14,266.0714,,,46.12,24.2235,16.9564,22.4058,S&P 500,7430.9302,7088.9417,,,50fff460
+2026-12-23,BRAP4.SA,0,sem,nao,sim,sem dado,14.96,BRL,1.4,10.6857,,,,21.3329,14.933,21.0842,Ibovespa,166987.0,172465.75,,,eb717a3a
+2026-12-23,SPCX34.SA,0,sem,nao,sem,sem dado,58.61,BRL,0.08,732.625,,,,50.7903,35.5532,,Ibovespa,,,,,eb717a3a
+2026-12-23,TSMC34.SA,0,sem,nao,sim,sem dado,246.8,BRL,10.07,24.5084,,,,254.7888,178.3522,251.4708,Ibovespa,166987.0,172465.75,,,eb717a3a
