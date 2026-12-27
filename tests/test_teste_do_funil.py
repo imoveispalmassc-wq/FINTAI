@@ -18,6 +18,8 @@ def serie():
     prov = pd.Series(np.where(r.random(len(dias)) > .99, .5, 0.0), dias)
     return acao, prov, ind
 
+JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True]}
+
 
 def test_quantitativo_igual_ao_da_tela(serie):
     c, prov, ind = serie
@@ -88,7 +90,7 @@ def test_dias_seguidos_sao_um_caso_e_a_compra_e_no_pregao_seguinte():
 
 
 def test_relatorio_neutro_com_os_limites():
-    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "fora_do_padrao": [True, False], "no_padrao": [False, True], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
+    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "fora_do_padrao": [True, False], "no_padrao": [False, True], **JUROS, "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
                       **{k: [1.0, 2.0] for h in tf.HORIZONTES for k in (h, h + " x")}})
     grupos, todos = tf.comparar([q], True)
     assert grupos["As três etapas"]["casos"] == 1 and grupos["Qualquer dia (comparação)"]["casos"] == 1      # dia sem lucro não entra na comparação
@@ -100,7 +102,7 @@ def test_relatorio_neutro_com_os_limites():
 def test_quem_subiria_com_o_quantitativo_antes_e_so_quem_esta_fora_da_faixa_inferior():
     """27/12/2026, pedido do usuário: medir Crescimento e Quantitativo sem o Conservador, antes de inverter a ordem."""
     n = 2
-    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "fora_do_padrao": [True, False], "no_padrao": [False, True], "ticker": "X", "mes": ["2022-01", "2022-06"],
+    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "fora_do_padrao": [True, False], "no_padrao": [False, True], **JUROS, "ticker": "X", "mes": ["2022-01", "2022-06"],
                       "dia": ["2022-01-03", "2022-06-01"], **{h: [1.0] * n for h in tf.HORIZONTES}, **{h + " x": [1.0, -2.0] for h in tf.HORIZONTES}})
     grupos, casos = tf.comparar([q], True)
     assert list(casos[casos["grupo"] == "Crescimento e Quantitativo, fora da Faixa inferior"]["dia"]) == ["2022-06-01"]
@@ -133,3 +135,20 @@ def test_media_de_pontos_so_passa_pior_que_o_indice_e_fora_do_padrao():
     assert q["pontos"].iloc[-1] > 0 and q["passa"].iloc[-1] == False  # noqa: E712
     # sem espiar o futuro: cortar os dias seguintes não muda o que se via antes
     pd.testing.assert_frame_equal(tf.pontos(caiu.iloc[:700], sem.iloc[:700], ind.iloc[:700]), p.iloc[:700])
+
+
+def test_expectativa_de_juros_usa_a_vespera_e_separa_quem_nao_tem_dado():
+    dias = pd.bdate_range("2022-01-03", periods=150)
+    dois = pd.Series(1.0, dias)
+    dois.iloc[100:] = 1.5
+    fed = pd.Series(1.1, dias[::5])
+    e = tf.expectativa(dois, fed, dias)
+    assert not e["juro_alta"].iloc[100] and e["juro_alta"].iloc[101]          # o juro do próprio dia só conta no pregão seguinte
+    assert not e["juro_subindo"].iloc[100] and e["juro_subindo"].iloc[101]
+    assert not e.iloc[0].any() and not e[["juro_subindo", "juro_sem_subir"]].iloc[50].any()      # sem dado: em nenhum dos lados
+    assert (e["juro_alta"] ^ e["juro_sem_alta"]).iloc[1:].all()
+
+
+def test_csv_do_fed_pula_a_descricao_e_os_dias_sem_dado():
+    csv = '"a","b"\n"Unit:","x"\n"Multiplier:","1"\n"Currency:","NA"\n"Unique Identifier: ","y"\n"Time Period","RIFLGFCY02_N.B"\n2026-12-21,4.86\n2026-12-22,ND\n'
+    assert tf.serie_fed(csv, "RIFLGFCY02_N.B").to_dict() == {pd.Timestamp("2026-12-21"): 4.86}
