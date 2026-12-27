@@ -7,7 +7,7 @@ export default function (component) {
   const { data, setTriggerValue } = component;
   const bloco = document.querySelector('.st-key-fila_estudo');
   if (!bloco) return;
-  const eu = bloco.__fila || (bloco.__fila = { fila: null, rolagem: null, toque: null, arrasto: null, relogio: null, pendente: false, engole: 0, guarda: { ate: 0 } });
+  const eu = bloco.__fila || (bloco.__fila = { fila: null, rolagem: null, toque: null, arrasto: null, relogio: null, pendente: false, engole: 0, guarda: { ate: 0 }, mostrada: null });
   eu.avisar = setTriggerValue;
 
   const ordem = () => [...eu.fila.children].map((b) => b.dataset.estudo);
@@ -20,6 +20,7 @@ export default function (component) {
     if (Date.now() > g.ate) { clearInterval(g.relogio); return; }
     const aba = [...document.querySelectorAll('.st-key-acoes_bloco [role="tab"]')].find((x) => x.textContent.trim() === g.nome);
     if (aba && aba.getAttribute('aria-selected') !== 'true') aba.click();
+    if (document.documentElement.dataset.fintaiEstudo !== g.nome) document.documentElement.dataset.fintaiEstudo = g.nome;
     const pagina = document.querySelector('[data-testid="stMain"]');
     const fugiu = eu.fila && eu.fila.clientWidth ? eu.fila.getBoundingClientRect().top - g.topo : 0;
     if (pagina && Math.abs(fugiu) > 1) pagina.scrollTop += fugiu;
@@ -30,9 +31,12 @@ export default function (component) {
   };
   const mexeu = (e) => { if (e.isTrusted) eu.guarda.ate = 0; };
 
+  // uma vez por ação aberta: a tela da ação regrava o mesmo nome a cada segundo, e a fila voltava sozinha enquanto a pessoa rolava (27/12/2026)
   const mostrarAberta = () => {
-    const f = eu.fila, b = f && !eu.arrasto && [...f.children].find((x) => x.dataset.estudo === document.documentElement.dataset.fintaiEstudo);
+    const nome = document.documentElement.dataset.fintaiEstudo;
+    const f = eu.fila, b = f && !eu.arrasto && Date.now() > eu.guarda.ate && nome !== eu.mostrada && [...f.children].find((x) => x.dataset.estudo === nome);
     if (!b || !f.clientWidth) return;
+    eu.mostrada = nome;
     const r = b.getBoundingClientRect(), q = f.getBoundingClientRect();
     if (r.left < q.left || r.right > q.right) f.scrollLeft += r.left + r.width / 2 - q.left - q.width / 2;
   };
