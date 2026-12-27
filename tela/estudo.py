@@ -241,6 +241,14 @@ def avaliar(p: dict) -> dict:
             "forca": forca(p)}
 
 
+def chave_de_ordem(p: dict, a: dict) -> tuple:
+    """Ordem do Comparativo ao tocar em "Ticker" (27/12/2026, pedido do usuário): quem passou em mais etapas vem antes. No empate, nesta
+    ordem: aprovada sem ressalva, fundamentos fora de alerta, etapa avaliada antes de "sem dado" e preço mais perto da Faixa inferior."""
+    limite, preco = (p.get("conservadorFaixa") or {}).get("oportunidadeAte"), p.get("preco")
+    distancia = preco / limite if preco is not None and limite else float("inf")
+    return -a["passa"], bool(a["ressalva"]), bool(a["alerta"]), a["falta"] == "sem dado", distancia
+
+
 def etapas(p: dict) -> dict:
     """Linha no topo de cada aba da ação: a etapa, o resultado da regra DELA (a mesma do Estudo) e, se o funil já tinha parado antes,
     onde. {modo da tela: {"n", "modulo", "estado": "sim" | "nao" | "sem", "motivo", "parou": texto ou None}}."""

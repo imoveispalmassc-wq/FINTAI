@@ -1297,13 +1297,17 @@ def _tabela_comparativo(linhas: list[dict]):
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
     prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
-    df = df.drop(columns=["_variacao_fora", "_erro", "_prejuizo"], errors="ignore").rename_axis(None)
+    df = df.drop(columns=["_variacao_fora", "_erro", "_prejuizo", "_ordem"], errors="ignore").rename_axis(None)
     if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
         df["P/L"] = pd.to_numeric(df["P/L"])
         df.loc[prejuizo, "P/L"] = float("inf")
-    df.insert(0, "Ticker", df.index)       # coluna comum: o Streamlit não avisa o toque no índice
+    # coluna comum: o Streamlit não avisa o toque no índice. Guarda a posição pelo Estudo (1 = passou em mais etapas) e MOSTRA o ticker:
+    # tocar no título ordena por ela (27/12/2026, pedido do usuário); ação que não abriu fica no fim
+    ordem = sorted(linhas, key=lambda linha: ("_ordem" not in linha, linha.get("_ordem") or ()))
+    df.insert(0, "Ticker", df.index.map({linha["Ticker"]: n for n, linha in enumerate(ordem, 1)}))
     tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
-    tabela = tabela.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
+    for ticker in df.index:
+        tabela = tabela.format(lambda _, texto=ticker.removesuffix(".SA"): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
     if "Nº de ações" in df:
         tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
@@ -1341,7 +1345,9 @@ def mostrar_comparativo(linhas: list[dict]):
     """Só a tabela reage ao toque: a página não é refeita."""
     tabela = _tabela_comparativo(linhas)
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
-    colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True)
+    colunas["Ticker"] = st.column_config.Column(
+        "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas aprovadas primeiro. Toque num ticker para abrir a ação.",
+        width=76 if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # 76: cabe o título com a seta da ordem
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
     for coluna, ajuda in (("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
@@ -1393,8 +1399,10 @@ def resumo(tickers: list[str], prontos: dict):
             cot = cotacoes.get(t, {})
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
+            com_preco = {**p, "preco": preco}
+            estudo = avaliar_com_quadros(com_preco)
             return {
-                "_estudo": avaliar_com_quadros({**p, "preco": preco}),
+                "_estudo": estudo, "_ordem": tela.estudo.chave_de_ordem(com_preco, estudo),
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),

@@ -310,3 +310,19 @@ def test_yahoo_recusou_a_cotacao_o_pre_vem_do_grafico():
     assert (r["tipo"], r["preco"], r["variacao"], r["hora"]) == ("pre", 135.35, 0.31, "09:13")
     assert fora_do_pregao(fora_do_pregao_do_grafico(_barras("2026-12-22 19:55"), _meta()), 134.93, dt.date(2026, 12, 22))["tipo"] == "after"
     assert fora_do_pregao_do_grafico(_barras("2026-12-23 12:00"), _meta()) == {} == fora_do_pregao_do_grafico(None, {})
+
+
+def test_titulo_do_ticker_ordena_pelo_estudo():
+    """27/12/2026, pedido do usuário: mais etapas aprovadas primeiro; no empate, ressalva, alerta, sem dado e distância da Faixa inferior."""
+    from tela.estudo import chave_de_ordem
+    def linha(ticker, passa, preco=100.0, ressalva=False, alerta=None, falta="PEG 2,00 → 1"):
+        a = {"passa": passa, "ressalva": ressalva, "alerta": alerta, "falta": falta}
+        return {"Ticker": ticker, "Preço": preco, "_ordem": chave_de_ordem({"preco": preco, "conservadorFaixa": {"oportunidadeAte": 80.0}}, a)}
+    linhas = [{"Ticker": "ERRO", "_erro": "x"}, linha("SEMDADO", 0, falta="sem dado"), linha("LONGE", 1, 200.0), linha("ALERTA", 1, alerta="Fundamentos em alerta"),
+              linha("PERTO.SA", 1, 90.0), linha("RESSALVA", 1, 81.0, ressalva=True), linha("TRES", 3), linha("ZERO", 0, 300.0)]
+    montar = _carregar_funcao("_tabela_comparativo")
+    montar.__globals__["pd"] = pd
+    tabela = montar(linhas)
+    assert list(tabela.data.sort_values("Ticker").index) == ["TRES", "PERTO.SA", "LONGE", "ALERTA", "RESSALVA", "ZERO", "SEMDADO", "ERRO"]
+    assert "_ordem" not in tabela.data and "PERTO</td>" in tabela.to_html()       # mostra o ticker, nunca a posição
+    assert chave_de_ordem({"preco": 10.0}, {"passa": 0, "ressalva": False, "alerta": None, "falta": "sem dado"})[-1] == float("inf")
