@@ -88,7 +88,7 @@ def test_dias_seguidos_sao_um_caso_e_a_compra_e_no_pregao_seguinte():
 
 
 def test_relatorio_neutro_com_os_limites():
-    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
+    q = pd.DataFrame({"cresc": [True, None], "cons": [True, False], "quant": [True, False], "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "ticker": "X", "mes": ["2022-01", "2022-02"], "dia": ["2022-01-03", "2022-02-01"],
                       **{k: [1.0, 2.0] for h in tf.HORIZONTES for k in (h, h + " x")}})
     grupos, todos = tf.comparar([q], True)
     assert grupos["As três etapas"]["casos"] == 1 and grupos["Qualquer dia (comparação)"]["casos"] == 1      # dia sem lucro não entra na comparação
@@ -100,8 +100,19 @@ def test_relatorio_neutro_com_os_limites():
 def test_quem_subiria_com_o_quantitativo_antes_e_so_quem_esta_fora_da_faixa_inferior():
     """27/12/2026, pedido do usuário: medir Crescimento e Quantitativo sem o Conservador, antes de inverter a ordem."""
     n = 2
-    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "ticker": "X", "mes": ["2022-01", "2022-06"],
+    q = pd.DataFrame({"cresc": [True] * n, "cons": [True, False], "quant": [True] * n, "fora": [False, True], "queda25": [True, False], "queda20": [True, False], "quant_acao": [True, False], "ticker": "X", "mes": ["2022-01", "2022-06"],
                       "dia": ["2022-01-03", "2022-06-01"], **{h: [1.0] * n for h in tf.HORIZONTES}, **{h + " x": [1.0, -2.0] for h in tf.HORIZONTES}})
     grupos, casos = tf.comparar([q], True)
     assert list(casos[casos["grupo"] == "Crescimento e Quantitativo, fora da Faixa inferior"]["dia"]) == ["2022-06-01"]
     assert grupos["Crescimento e Quantitativo, fora da Faixa inferior"]["1 ano"]["contra_indice"] == -2.0
+
+
+def test_regras_mais_leves_sempre_com_crescimento_e_sem_mudar_a_da_tela():
+    assert all(e[0] == "cresc" for nome, e in tf.GRUPOS.items() if not nome.startswith("Só preço"))
+    dias = pd.bdate_range("2020-01-01", periods=600)
+    c = pd.Series(100.0, dias)
+    c.iloc[-1] = 76.0                                                # 24% abaixo da média de 1 ano
+    assert [bool(tf.conservador(c, x).iloc[-1]) for x in (0.70, 0.75, 0.80)] == [False, False, True]
+    ind = pd.Series(np.linspace(100, 200, 600), dias)                # índice só sobe: na regra da tela, ninguém passa
+    sem = pd.Series(0.0, dias)
+    assert not tf.quantitativo(c, sem, ind).any() and bool(tf.quantitativo(c, sem, ind, com_indice=False).iloc[-1])
