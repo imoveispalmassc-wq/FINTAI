@@ -261,33 +261,5 @@ def etapas(p: dict) -> dict:
     return saida
 
 
-def ordenar(avaliados: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
-    """Das que chegam mais longe para as que param antes; na mesma etapa, "sem dado" por último."""
-    return sorted(avaliados, key=lambda x: (-x[1]["passa"], any(c["avaliado"] and c["passa"] is None for c in x[1]["criterios"])))
-
-
-def falta_cair(a: dict) -> str:
-    """Quem precisa cair, quanto e para qual módulo: "Preço 4,2% · Conservador", "Índice 4,8% · Quantitativo". Quem parou no
-    Crescimento não depende de queda: "–"; o número que reprovou fica no motivo. Passou nas 3: "Nada"."""
-    if a["falta"] == "sem dado":
-        return "Sem dado"
-    parou = next((c["modulo"] for c in a["criterios"] if c["avaliado"] and c["passa"] is not True), None)
-    if parou is None:
-        return "Nada"
-    if parou == MODULOS[0]:
-        return "–"
-    if a["falta"].startswith("cair "):         # Quantitativo com a ação e o índice acima: os dois números ficam no motivo
-        return f"Preço e índice · {parou}"
-    quem, quanto = a["falta"].split(" cair ")
-    return f"{quem.capitalize()} {quanto.replace('menos de 0,1%', '< 0,1%')} · {parou}"
-
-
-def linhas_da_tabela(avaliados: list[tuple[str, dict]]) -> list[dict]:
-    """1 = passa, 0,5 = passa com ressalva (ganho pontual ou inadimplência em alta), 0 = não passa, -1 = sem dado, -2 = não avaliado (números, para a coluna ordenar; a tela troca por ✓, ✕, ? e –)."""
-    return [{"Ticker": t, "Passa em": a["passa"], "Falta cair": falta_cair(a), "Ação x índice": (a.get("forca") or {}).get("dif"), "_alerta": bool(a["alerta"]),
-             **{c["modulo"]: -2 if not c["avaliado"] else -1 if c["passa"] is None else 0.5 if a.get("ressalva") and c["modulo"] == "Crescimento" else int(c["passa"])
-                for c in a["criterios"]}} for t, a in avaliados]
-
-
 def titulo(ticker: str, a: dict) -> str:
     return f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")

@@ -2204,6 +2204,7 @@ function montar(root, d) {
     const conferir = () => {
       visiveis[barra.getBoundingClientRect().width ? 'add' : 'delete'](barra);       // sem largura: aba de outra ação, escondida
       marcar();
+      if (visiveis.has(barra)) document.documentElement.dataset.fintaiEstudo = d.ticker.replace(/\.SA$/, '');      // o Estudo é sempre o da ação aberta
       $('barra-listas').hidden = !lista();
       acenderModulo();
       botoes.forEach(b => { const a = aba(b.dataset.aba); b.setAttribute('aria-pressed', naLista() && !!a && a.getAttribute('aria-selected') === 'true'); });
