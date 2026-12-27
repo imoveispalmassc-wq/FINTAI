@@ -143,6 +143,7 @@ def _versao_deploy() -> str:
 VERSAO_DEPLOY = _versao_deploy()
 MAX_TICKERS = 20
 LISTA_FINTAI = "LISTA-FINTAI"      # no endereço, no lugar das 20 ações
+NOME_FINTAI = "Lista **FINT**:green[**AI**]"      # como na logo: AI em verde (27/12/2026, pedido do usuário)
 COTACOES_TTL = 60
 
 CSS = """
@@ -953,15 +954,15 @@ def fechar_lista():
     if "t" in st.query_params:
         del st.query_params["t"]
 
-def separar_lista(texto: str, lista: list[str]) -> tuple[list[str], str]:
-    """(abertos pela lista, texto da caixa) ao carregar a página: se o endereço traz a lista inteira, ela abre como lista e
-    só o que sobrar vai para a caixa. Link de uma ação só (?t=MU) continua na caixa."""
+def texto_ao_abrir(texto: str, lista: list[str]) -> str:
+    """O que vai para a caixa ao carregar a página. As listas nunca abrem sozinhas: a pessoa escolhe entre a dela e a Lista FINTAI
+    (pedido do usuário, 27/12/2026). Endereço que ficou com uma lista aberta: sobra só o que não é da lista. Link de ação (?t=MU) abre a ação."""
     digitados = [t.strip() for t in texto.split(",") if t.strip()]
-    if not digitados:
-        return list(lista), ""
-    if lista and set(lista) <= {normalizar_ticker(t) for t in digitados}:
-        return list(lista), ", ".join(t for t in digitados if normalizar_ticker(t) not in lista)
-    return [], texto
+    if digitados == [LISTA_FINTAI]:
+        return ""
+    if len(lista) > 1 and set(lista) <= {normalizar_ticker(t) for t in digitados}:
+        return ", ".join(t for t in digitados if normalizar_ticker(t) not in lista)
+    return texto
 
 def endereco_do_app() -> str:
     try:
@@ -1486,16 +1487,13 @@ if salva_cookie and not st.session_state.get("_lista_do_cookie"):
     if not st.query_params.get("w"):
         st.query_params["w"] = salva_cookie
     if not st.session_state.get("_abertos") and not st.session_state.get("_pronta"):
-        st.session_state["_abertos"], st.session_state["tickers"] = separar_lista(
-            st.session_state.get("tickers", ""), st.session_state["lista"])
+        st.session_state["tickers"] = texto_ao_abrir(st.session_state.get("tickers", ""), st.session_state["lista"])
 
 if "tickers" not in st.session_state:
     # VAZIO de propósito: sem PETR4, AAPL fixo pra ninguém.
-    st.session_state["_pronta"] = st.query_params.get("t") == LISTA_FINTAI       # recarregou a página com a lista pronta aberta
-    st.session_state["_abertos"], st.session_state["tickers"] = ([], "") if st.session_state["_pronta"] else separar_lista(
-        st.query_params.get("t", ""), st.session_state["lista"])
+    st.session_state["tickers"] = texto_ao_abrir(st.query_params.get("t", ""), st.session_state["lista"])
 
-# o que já veio pronto (link compartilhado, lista salva) abre direto, sem pedir confirmação
+# o que já veio pronto (link compartilhado) abre direto, sem pedir confirmação
 if "_escolhidos" not in st.session_state:
     st.session_state["_escolhidos"] = tickers_do_texto(st.session_state["tickers"])
 
@@ -1537,16 +1535,15 @@ if len(tickers) > MAX_TICKERS:
 if st.session_state["lista"] or _fintai:
     with st.container(horizontal=True, key="botoes_lista"):
         if _pronta and _digitados and not _da_lista:
-            st.button("Voltar para a Lista FINTAI", icon=":material/arrow_back:", on_click=abrir_lista_fintai, key="voltar_fintai")
+            st.button(f"Voltar para a {NOME_FINTAI}", icon=":material/arrow_back:", on_click=abrir_lista_fintai, key="voltar_fintai")
         elif _pronta:
-            st.button("Fechar Lista FINTAI", icon=":material/close:", on_click=fechar_lista, key="fechar_fintai")
+            st.button(f"Fechar {NOME_FINTAI}", icon=":material/close:", on_click=fechar_lista, key="fechar_fintai")
         elif st.session_state["_abertos"] and _digitados and not _da_lista:
             st.button("Voltar para minha lista", icon=":material/arrow_back:", on_click=abrir_lista, key="voltar_lista")
         elif st.session_state["_abertos"]:
             st.button("Fechar minha lista", icon=":material/close:", on_click=fechar_lista, key="fechar_lista")
         if not _pronta and not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
-            st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
-                      icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
+            st.button("Abrir minha lista", icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
         if st.session_state["_abertos"] and (_da_lista or not _digitados):      # só com a lista aberta (27/12/2026, pedido do usuário)
             with st.popover("Organizar lista", icon=":material/swap_vert:"):
                 st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
@@ -1555,14 +1552,16 @@ if st.session_state["lista"] or _fintai:
         if len(_da_lista) > 1:
             st.button("Ordem da lista" if _pronta else "Minha ordem", on_click=minha_ordem, key="minha_ordem")
         if _fintai and not _pronta and not _digitados and not st.session_state["_abertos"]:
-            st.button("Abrir Lista FINTAI", icon=":material/format_list_numbered:", on_click=abrir_lista_fintai, key="abrir_fintai")
+            st.button(f"Abrir {NOME_FINTAI}", icon=":material/format_list_numbered:", on_click=abrir_lista_fintai, key="abrir_fintai")
     if _pronta and _da_lista:
         st.caption(f"{_fintai['eua']} ações dos EUA e {_fintai['brasil']} do Brasil que passam em mais etapas do Estudo, no fechamento de "
                    f"{_fintai['pregao']:%d/%m}. Filtro do app, não é recomendação.")
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
-        st.info("Digite o ticker ou o nome da empresa.")
+        st.info("Digite o ticker ou o nome da empresa" + (", ou abra uma lista." if st.session_state["lista"] or _fintai else "."))
+        if "t" in st.query_params:
+            del st.query_params["t"]
     st.stop()
 
 if tickers:
