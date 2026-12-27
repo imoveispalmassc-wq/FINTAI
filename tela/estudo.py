@@ -211,7 +211,7 @@ def forca(p: dict) -> dict | None:
     # o leitor não sabe que a média é conta do app: cada passo numa linha (27/12/2026, pedido do usuário)
     onde = lambda x, dono: (f"está {_f(abs(x), 1)}% {'acima' if x > 0 else 'abaixo'} da" if round(x, 1) else "está na") + f" média {dono}"      # noqa: E731
     quanto = f"{_f(abs(dif), 1)} {'ponto' if abs(dif) < 2 else 'pontos'}"
-    return {"dif": dif, "titulo": f"Comparação com o {nome}: só informa, não conta nas etapas",
+    return {"dif": dif, "acao": a, "indice": i, "nome": nome, "titulo": f"Comparação com o {nome}: só informa, não conta nas etapas",
             "itens": [f"A ação {onde(a, 'dela')}", f"O {nome} {onde(i, 'dele')}",
                       f"Resultado: a ação está {quanto} {'acima' if dif > 0 else 'abaixo'} do {nome}" if dif else f"Resultado: a ação está igual ao {nome}",
                       f"Essa média é uma conta do app: junta 12 preços baixos, um de cada mês, dos últimos 12 meses. Fechamento de {m['data']}"]}
