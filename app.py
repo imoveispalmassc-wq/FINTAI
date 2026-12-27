@@ -5,6 +5,7 @@ Rodar:  streamlit run app.py
 from __future__ import annotations
 
 import base64
+import contextlib
 import concurrent.futures as cf
 import datetime as dt
 import hashlib
@@ -868,6 +869,11 @@ def ordem_das_abas(digitados: list[str], abertos: list[str]) -> tuple[list[str],
     já abre, sem mais um toque; só entra na lista quando ela salvar (pedido do usuário, 24/12/2026)."""
     return list(dict.fromkeys(digitados + abertos)), digitados[-1] if digitados and abertos else None
 
+def lista_junto(digitados: list[str], abertos: list[str], lista: list[str]) -> list[str]:
+    """Ações da lista que ficam na tela com o que foi digitado: todas, se a digitada já está salva (ou se nada foi digitado). Ação não
+    salva abre sozinha, também no Comparativo e no Estudo; a lista volta ao limpar a caixa (pedido do usuário, 27/12/2026)."""
+    return abertos if set(digitados) <= set(lista) else []
+
 def mostrar_codigo_antigo(antigo: dict, ao_tocar, argumento: str, acao: str = "abrir") -> None:
     """Código que mudou (TRPL4 -> ISAE4): diz o que houve e oferece os códigos atuais da mesma empresa."""
     st.caption(f"{antigo['ticker']} não negocia mais. A empresa ({antigo['nome']}) hoje negocia com outro código. Toque para {acao}:")
@@ -901,6 +907,8 @@ def alternar_lista(ticker: str):
         lista.remove(ticker)
     else:
         lista.append(ticker)
+    if abertos := st.session_state.get("_abertos"):       # a lista aberta acompanha: salvou, entra; tirou, sai
+        st.session_state["_abertos"] = [t for t in abertos if t != ticker] + ([ticker] if ticker in lista else [])
     marcar_lista(lista)
 
 def marcar_lista(lista: list[str]):
@@ -1348,7 +1356,8 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
         return
     estudos = tela.estudo.ordenar(estudos)
     nos_tres = sum(a["passa"] == 3 for _, a in estudos)
-    st.markdown(f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nas três etapas")
+    st.markdown(f"**{estudos[0][0].removesuffix('.SA')}** passa em **{estudos[0][1]['passa']} de 3** etapas" if len(estudos) == 1
+                else f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nas três etapas")
     st.caption("1º Crescimento → 2º Conservador → 3º Quantitativo. Quem não passa numa etapa para nela.")
     tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
     colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
@@ -1372,7 +1381,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
                     "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.")
     st.markdown("**Motivo por ação**")
     for titulo, texto in tela.estudo.motivos(estudos):
-        with st.expander(titulo):
+        with st.expander(titulo, expanded=len(estudos) == 1):
             st.markdown(texto)
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
@@ -1399,9 +1408,11 @@ def resumo(tickers: list[str], prontos: dict):
             }
         except Exception as e:
             return {"Ticker": t, "_erro": str(e)}
-    with st.spinner("Calculando o comparativo..."):
+    with st.spinner("Calculando o comparativo...") if len(tickers) > 1 else contextlib.nullcontext():
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
+    if len(tickers) == 1 and linhas[0].get("_erro"):
+        return                      # a tela da ação já diz que não abriu
     estudos = [(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
     with st.container(key="lista_bloco"):
         with st.container(key="abas_lista"):       # o CSS desta chave dá às 2 abas o visual dos botões dos 3 modos
@@ -1477,16 +1488,19 @@ else:
 _antigos = {t: a for t in st.session_state.setdefault("_abertos", []) if (a := utils.busca_nome.codigo_antigo(t))}
 for _t, _antigo in _antigos.items():
     mostrar_codigo_antigo(_antigo, trocar_na_lista, _t, "trocar na sua lista")
-tickers, _abrir = ordem_das_abas(_digitados, [t for t in st.session_state["_abertos"] if t not in _antigos])
+_da_lista = lista_junto(_digitados, [t for t in st.session_state["_abertos"] if t not in _antigos], st.session_state["lista"])
+tickers, _abrir = ordem_das_abas(_digitados, _da_lista)
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
 
 if st.session_state["lista"]:
     with st.container(horizontal=True):
-        if st.session_state["_abertos"]:
+        if st.session_state["_abertos"] and _digitados and not _da_lista:
+            st.button("Voltar para minha lista", icon=":material/arrow_back:", on_click=abrir_lista, key="voltar_lista")
+        elif st.session_state["_abertos"]:
             st.button("Fechar minha lista", icon=":material/close:", on_click=fechar_lista, key="fechar_lista")
-        if set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
+        if not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
             st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
                       icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
         with st.popover("Excluir da lista", icon=":material/delete:"):
@@ -1513,8 +1527,10 @@ if _refazendo:
 elif "_atualizado_as" in st.session_state:
     _aviso.caption(st.session_state.pop("_atualizado_as"))
 
+_lugar_da_lista = st.container()      # uma ação só: ela aparece primeiro e o Comparativo/Estudo dela entra aqui depois
 if len(tickers) > 1:
-    resumo(tickers, _prontos)
+    with _lugar_da_lista:
+        resumo(tickers, _prontos)
 
 manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
            key="manter_aba")
@@ -1527,6 +1543,9 @@ for aba, t in zip(abas, tickers):
             painel(t)
         except Exception as e:
             st.error(f"{t}: {e}")
+if len(tickers) == 1:
+    with _lugar_da_lista:
+        resumo(tickers, _prontos)
 
 menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."
