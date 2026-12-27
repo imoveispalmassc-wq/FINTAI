@@ -150,17 +150,19 @@ CSS = """
 html[data-fintai-modo="simons"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-trimestres_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"],
+html[data-fintai-modo="simons"] [class*="st-key-dividendos_bloco_"],
 /* lucro só no Crescimento, retorno só no Conservador (26/12/2026, pedido do usuário) */
 html[data-fintai-modo="graham"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-trimestres_bloco_"],
+html[data-fintai-modo="lynch"] [class*="st-key-dividendos_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none; }
 /* títulos dos gráficos nativos do mesmo tamanho dos títulos das outras seções (.sec > h2 de tela/detalhe.css) */
 /* os gráficos do Crescimento sem folga entre eles, para caberem num print */
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) { gap: 18px; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) h3 { padding-bottom: 2px !important; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) { gap: 18px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 { padding-bottom: 2px !important; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
   font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
@@ -1182,6 +1184,11 @@ def painel(ticker: str):
             lynch = dados.get("lynch") or {}
             if lynch.get("trimestreFim") and lynch.get("trimestreFonte"):
                 st.caption(f"Último trimestre: até {lynch['trimestreFim']}. Fonte: {lynch['trimestreFonte']}.")
+    por_ano = dados.get("dividendosAno") or []
+    if por_ano:
+        with st.container(key=f"dividendos_bloco_{curto(ticker)}"):
+            _titulo_grafico("Dividendos", f"por ação, em cada ano ({dados['moeda']})")
+            components.lpa_chart.render_lpa_chart([{"ano": f"{p['ano']}\naté hoje" if p["emCurso"] else str(p["ano"]), "valor": p["valor"]} for p in por_ano])
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
     with st.container(key=f"retorno_bloco_{curto(ticker)}"):
         _retorno_bloco(dados, ticker)

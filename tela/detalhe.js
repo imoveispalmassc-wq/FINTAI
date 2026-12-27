@@ -555,7 +555,7 @@ function montar(root, d) {
   const naLista = () => document.documentElement.dataset.fintaiTela === 'lista' && !!document.querySelector('.st-key-abas_lista');
   function acenderModulo() { root.querySelectorAll('button[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === modo && !naLista())); }
   function renderModo() {
-    app.style.paddingBottom = modo === 'simons' ? '8px' : '';      // o espaço do fim é para os cards que vêm depois, que não existem no Quantitativo
+    app.style.paddingBottom = modo === 'simons' ? '8px' : modo === 'graham' ? '0' : '';      // o espaço do fim é para os cards que vêm depois: não existem no Quantitativo, e no Conservador Dividendos já traz o dele
     acenderModulo();
     Object.entries(SECOES).forEach(([id, modos]) => { $(id).hidden = !modos.includes(modo); });
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico

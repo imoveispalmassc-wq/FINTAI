@@ -192,4 +192,4 @@ def test_graficos_do_crescimento_cabem_juntos_na_tela_do_celular():
     from components.lpa_chart import ALTURA_PX
     fonte = Path("app.py").read_text(encoding="utf-8")
     assert 3 * (ALTURA_PX + 26 + 2) + 2 * 18 + 40 <= 692
-    assert fonte.count("_titulo_grafico(") == 4          # a função e os três gráficos
+    assert fonte.count("_titulo_grafico(") == 5          # a função, os três do Crescimento e o de dividendos (Conservador)

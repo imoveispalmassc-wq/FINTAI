@@ -100,8 +100,11 @@ function montar(root, d) {
       tem(dyPago) ? ['DY atual (sobre o pago)', `${f(dyPago)}%`] : null,
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
     ].filter(Boolean);
+    // as barras por ano são o gráfico nativo logo acima (app.py; 27/12/2026, pedido do usuário): já dizem quem quase não paga
+    const barras = (d.dividendosAno || []).length > 0;
     const fraseDiv = !tem(dy) ? ''
       : naoPagadora && tem(d.lpa) && d.lpa <= 0 ? `A ${d.ticker} ${d.dividendo > 0 ? 'quase não pagou' : 'não pagou'} dividendo nos últimos 12 meses e teve prejuízo no período.`
+      : naoPagadora && barras ? ''
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
@@ -117,11 +120,12 @@ function montar(root, d) {
       + (temDF && DF.dividendoMotivo ? ` ${DF.dividendoMotivo}`
           : ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.');
     if (!linhasDiv.length && !fraseDiv) return;            // sem dado, o bloco some
-    FOLHAS.div = () => ['Dividendos', `<p>${notaDiv}</p>`];
-    el.innerHTML = `<h2>Dividendos</h2>
-      <div class="sub">Por ação · <button class="link" data-folha="div">Ver como calculamos</button></div>
+    FOLHAS.div = () => ['Dividendos', `${barras ? '<p>Barras = soma do que a ação distribuiu em cada ano do calendário, pela data em que ela passou a ser negociada sem o direito (Yahoo Finance).</p>' : ''}<p>${notaDiv}</p>`];
+    if (barras) el.style.marginTop = '0';
+    el.innerHTML = `${barras ? '' : '<h2>Dividendos</h2>'}
+      <div class="sub">${barras ? 'Últimos 12 meses, por ação' : 'Por ação'} · <button class="link" data-folha="div">Ver como calculamos</button></div>
       <div class="card">
-        ${linhasDiv.length ? `<div class="lista-v num" style="margin-bottom:0">${linhasDiv.map(([r, v]) => `<div>${r}<b>${v}</b></div>`).join('')}</div>` : ''}
+        ${linhasDiv.length ? `<div class="lista-v num" style="margin:0">${linhasDiv.map(([r, v]) => `<div>${r}<b>${v}</b></div>`).join('')}</div>` : ''}
         ${fraseDiv ? `<p class="nota" style="margin-top:8px">${fraseDiv}</p>` : ''}
       </div>`;
   })($('fundamentos'));
