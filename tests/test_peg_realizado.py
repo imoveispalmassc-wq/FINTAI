@@ -212,11 +212,13 @@ def test_b3_sem_historico_cvm_fica_sem_peg_mesmo_com_guidance():
     assert L["veredito"]["titulo"] == "Sem PEG"   # a aba abre com o motivo
 
 
-def test_tela_mostra_guidance_e_exclusao():
+def test_peg_de_lucro_oscilante_tem_aviso_curto_e_sem_cor():
+    """27/12/2026 (print da MU: PEG 0,09 em verde com prejuízo em 2023): o aviso existia no Python e não chegava à tela."""
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
-    # só o dado na tela: o ano que veio do guidance fica marcado na lista do Passado (a conta é no Python)
-    assert "a.guidance ? ' (guidance)' : ''" in js
+    assert peg_realizado(10.47, MU_SEC)["oscilou"] == "prejuízo em 2023"
+    assert "', fora da conta' : ''}: este PEG não decide a etapa." in js and "${notaOscilou}" in js
+    assert "P.oscilou ? 'inherit' : corPeg(P.peg)" in js
 
 
 def test_aba_crescimento_so_informa_sem_juizo():
@@ -244,8 +246,8 @@ def test_cor_do_peg_e_lista_de_anos_na_tela():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "x < 1 ? 'var(--verde)' : x > 1 ? 'var(--vermelho)' : 'inherit'" in js
-    # Passado: só anos e números; o card grande do PEG saiu
-    assert "Lucro por ação de cada ano fiscal" in js and "Média dos últimos" not in js
+    # os anos viraram o gráfico nativo "Ano a ano" (27/12/2026); o card grande do PEG saiu
+    assert ">Passado<" not in js and "Média dos últimos" not in js
     assert "PEG (lucro realizado)</span>${tem(P.peg)" not in js
 
 

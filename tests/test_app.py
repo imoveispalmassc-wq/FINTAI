@@ -44,6 +44,14 @@ def test_pontos_lpa_grafico_com_os_3_dados_mostra_as_6_barras():
     assert all(p["valor"] is not None for p in pontos)
 
 
+def test_pontos_lpa_grafico_mostra_os_anos_da_janela_do_peg():
+    """27/12/2026 (pedido do usuário): barras no lugar da lista; prejuízo entra negativo e o guidance não vira ano realizado."""
+    serie = [{"ano": a, "lpa": v, "guidance": g} for a, v, g in ((2022, 7.75, False), (2023, -5.34, False), (2024, 0.7, False), (2025, 7.59, True))]
+    pontos = _pontos_lpa_grafico(_dados(lynch={"pegRealizado": {"serie": serie}, "futuro": {}}))
+    assert [(p["ano"], p["valor"]) for p in pontos[:3]] == [("2022", 7.75), ("2023", -5.34), ("2024", 0.7)]
+    assert "2025" not in [p["ano"] for p in pontos]
+
+
 def test_pontos_lpa_grafico_sem_previsao_anual_nao_mostra_barra_inicial():
     """Ativo sem Previsão Anual (guidanceInicial.lpa ausente) - nunca uma barra vazia/zero no lugar,
     a barra "2026 / Inicial" simplesmente não entra na lista."""

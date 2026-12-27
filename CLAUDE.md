@@ -113,8 +113,9 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
   a fonte e os avisos de fato (cíclica, sem PEG e o motivo). Única marca visual (pedido do usuário):
   o número do PEG em verde abaixo de 1 e vermelho acima de 1 (referência do Lynch), 1 exato neutro.
   Layout (pedido do usuário): no topo, P/L, PEG, "Crescimento do lucro" (LPA final ÷ inicial, Nx) e
-  "Crescimento ao ano", só os dados (sem texto de explicação; sem PEG, uma linha com o motivo); o card "Passado" mostra só os anos e
-  os números da janela do PEG (sem média nem conta); não existe card grande separado do PEG realizado.
+  "Crescimento ao ano", só os dados (sem texto de explicação; sem PEG, uma linha com o motivo); os anos da janela do PEG são o
+  gráfico nativo "Ano a ano" (27/12/2026, no lugar da lista "Passado"; prejuízo em vermelho). Lucro que oscilou (`oscilou`): PEG sem cor e
+  uma linha curta com o motivo, porque ele não decide a etapa. Não existe card grande separado do PEG realizado.
 - Nunca simular renda ("Se você investir R$ 10.000...").
 - Nunca "percentil" nem sigla IFR como título. Card de IFR: "Força - RSI", subtítulo "Últimos 14 dias".
 - Nunca a palavra em inglês para operação de curto prazo: sempre "movimento curto".

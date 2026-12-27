@@ -19,6 +19,8 @@ import streamlit as st
 from utils.formato import EIXO, num as _num
 
 ALTURA_PX = 220
+AZUL = "#83c9ff"
+VERMELHO = "#f06a6a"          # prejuízo: mesma cor do gráfico de retorno
 
 
 _MESES = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
@@ -67,9 +69,11 @@ def render_lpa_chart(dados):
                 axis=alt.Axis(labelAngle=0, labelOverlap=False, labelFontSize=10, labelLimit=120,
                               labelLineHeight=12)),
         y=alt.Y("valor:Q", title=None, axis=alt.Axis(labelExpr=EIXO)),
+        color=alt.condition(alt.datum.valor < 0, alt.value(VERMELHO), alt.value(AZUL)),
     )
     barras = base.mark_bar()
-    texto = base.mark_text(dy=-8, color="white").encode(text="rotulo:N")
+    texto = (base.transform_filter(alt.datum.valor >= 0).mark_text(dy=-8).encode(text="rotulo:N", color=alt.value("white"))
+             + base.transform_filter(alt.datum.valor < 0).mark_text(dy=12).encode(text="rotulo:N", color=alt.value("white")))
     chart = (barras + texto).properties(height=ALTURA_PX).configure(
         style={"guide-label": {"lineBreak": "\n", "limit": 0}})
     st.altair_chart(chart, use_container_width=True)
