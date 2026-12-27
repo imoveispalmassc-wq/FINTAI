@@ -451,6 +451,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   tira da etapa; sem 4 trimestres oficiais, o motivo diz isso. Os 4 são sempre os seguidos mais
   recentes com fonte (`utils.biblioteca.janela_4_trimestres`, vale também para lucro, ROE e dividendo dos bancos), nunca lista fixa. Banco dos EUA:
   nunca gravar "nonaccrual" nem atraso só do cartão como inadimplência de 90 dias (contas diferentes); o motivo diz que não é comparável. ✓* também marca quem só passa com ganho pontual.
+  O motivo no Estudo lista cada item em alerta (27/12/2026, `estudo.fundamentos`); no banco, a inadimplência vem em 1º, em alta ou não.
 
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.

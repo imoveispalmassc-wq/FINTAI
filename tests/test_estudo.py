@@ -250,3 +250,22 @@ def test_inadimplencia_do_banco_so_avisa():
     assert "nadimplência" not in avaliar(_p(semReceita=True))["criterios"][0]["motivo"]       # corretora também não
     eua = avaliar({**banco((), False), "sedeEua": True})["criterios"][0]["motivo"]            # JPM, WFC
     assert "Sem inadimplência comparável à dos bancos brasileiros" in eua
+
+
+def test_motivo_lista_cada_fundamento_em_alerta():
+    """27/12/2026: a BBAS3 tem 4 itens em alerta e o Estudo só dizia "Fundamentos em alerta"."""
+    from tela.estudo import motivos
+    pontos = [{"label": "4T25", "valor": 5.17}, {"label": "3T26", "valor": 6.08}]
+    inad = {"chave": "inadimplencia", "linha": "Inadimplência em alta", "pontos": pontos, "comparavel": True, "emAlerta": True}
+    outros = [{"chave": c, "linha": t} for c, t in (("lucro", "Lucro em queda"), ("roe", "ROE em queda (6,6%)"), ("dividendo", "Dividendo reduzido"))]
+    a = avaliar(_p(lpa=-1.0, alertaBancario={"nivel": 3, "titulo": "Fundamentos em alerta", "inadimplencia": inad, "motivos": [inad, *outros]}))
+    titulo, texto = motivos([("BBAS3.SA", a)])[0]
+    assert titulo == "BBAS3 · 0 de 3 · Fundamentos em alerta" and "Fundamentos: 4 de 4 em alerta" in texto
+    ordem = [texto.index(t) for t in ("Inadimplência em alta, 6,08% no 3T26, contra 5,17% no 4T25", "Lucro em queda", "ROE em queda (6,6%)", "Dividendo reduzido")]
+    assert ordem == sorted(ordem)
+    a = avaliar(_p(seloFundamentos={"nivel": 2, "titulo": "Fundamentos em alerta", "motivos": ["Lucro em queda", "Dividendo reduzido"]}))
+    assert "    - Lucro em queda\n    - Dividendo reduzido" in motivos([("X", a)])[0][1]
+    assert "Fundamentos" not in motivos([("X", avaliar(_p()))])[0][1]
+    calmo = {**inad, "emAlerta": False, "linha": "Inadimplência estável"}
+    texto = motivos([("ITUB4.SA", avaliar(_p(alertaBancario={"nivel": 1, "titulo": "Observar", "inadimplencia": calmo, "motivos": [calmo, outros[1]]})))])[0][1]
+    assert "Fundamentos: 1 de 4 em alerta\n    - ROE em queda (6,6%)" in texto and texto.count("nadimplência estável") == 1
