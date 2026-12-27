@@ -1232,7 +1232,6 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
-LARGURA_ESTUDO = {"Ticker": 58, "Passa em": 67, "Falta cair": 162, "Ação x índice": 83, "Crescimento": 40, "Conservador": 40, "Quantitativo": 40}
 
 
 def _crescimento_comparativo(p: dict) -> float | None:
@@ -1298,7 +1297,7 @@ def _ticker_tocado(selecao: dict, tickers: list[str]) -> str | None:
 
 
 def _tabela_que_abre(tabela, colunas: dict, chave: str):
-    """Tabela em que tocar no ticker abre a ação (Comparativo e Estudo)."""
+    """Tabela em que tocar no ticker abre a ação."""
     tickers = list(tabela.data.index)
 
     def tocou():
@@ -1337,66 +1336,21 @@ def avaliar_com_quadros(p: dict) -> dict:
     return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"])}
 
 
-def _tabela_estudo(linhas: list[dict]):
-    """Tabela da aba Estudo: ✓ passa, ✕ não passa, ? sem dado, – não avaliado (parou antes)."""
-    df = pd.DataFrame(linhas)
-    alerta = df.pop("_alerta")
-    df.index = df["Ticker"]
-    df = df.rename_axis(None)
-    marcas, cores = {1: "✓", 0.5: "✓*", 0: "✕", -1: "?", -2: "–"}, {1: "color: #34d399; font-weight: 700", 0.5: "color: #fbbf24; font-weight: 700", **dict.fromkeys((0, -1, -2), "color: #8c99b0")}
-    modulos = list(tela.estudo.MODULOS)
-    tabela = (df.style.format(lambda t: t.removesuffix(".SA"), subset=["Ticker"])
-              .format("{} de 3", subset=["Passa em"]).format(marcas.get, subset=modulos).map(cores.get, subset=modulos)
-              .format(lambda v: f"{tela.estudo._f(v, 1, True)} pts" if pd.notna(v) else "–", subset=["Ação x índice"])
-              .map(lambda v: "color: #8c99b0" if pd.isna(v) or v == 0 else f"color: {'#34d399' if v > 0 else '#f87171'}", subset=["Ação x índice"]))
-    for ticker in df["Ticker"][alerta.values]:
-        tabela = tabela.format("{} de 3 ⚠", subset=pd.IndexSlice[[ticker], ["Passa em"]])
-    return tabela
-
-
-@st.fragment
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
-    """Aba Estudo: até que etapa do funil cada ação da lista chega (tela/estudo.py). Só fatos; nunca sinal."""
+    """Aba Estudo: até que etapa do funil a ação chega (tela/estudo.py), uma por vez; a lista fica só no Comparativo (27/12/2026, pedido do
+    usuário). Todas vêm prontas e a da ação aberta aparece (html[data-fintai-estudo]). Só fatos; nunca sinal."""
     if not estudos:
         st.caption("Dados indisponíveis")
         return
-    estudos = tela.estudo.ordenar(estudos)
-    nos_tres = sum(a["passa"] == 3 for _, a in estudos)
-    st.markdown(f"**{estudos[0][0].removesuffix('.SA')}** passa em **{estudos[0][1]['passa']} de 3** etapas" if len(estudos) == 1
-                else f"**{nos_tres} de {len(estudos)}** {'passa' if nos_tres == 1 else 'passam'} nas três etapas")
     st.html(tela.estudo_visual.CSS)
-    if len(estudos) > 1:                       # sozinha, a ação já tem tudo no quadro dela (27/12/2026, pedido do usuário: menos texto)
-        st.caption("1º Crescimento → 2º Conservador → 3º Quantitativo. Quem não passa numa etapa para nela.")
-        _lista_do_estudo(estudos)
-        st.markdown("**Ação por ação**")
-    for ticker, a in estudos:
-        with st.expander(tela.estudo.titulo(ticker, a), expanded=len(estudos) == 1):
-            st.html(tela.estudo_visual.html(a))
+    st.html(tela.estudo_visual.pagina(estudos))
     with st.expander("Como ler o Estudo"):
-        st.markdown(("Na tabela: ✓ passa · ✕ reprovada · ? sem dado (não conta como passou) · – não avaliado"
-                     + (" · ✓\\* passa com ressalva (ganho pontual no lucro ou inadimplência em alta)" if any(a["ressalva"] for _, a in estudos) else "")
-                     + (" · ⚠ alerta de fundamentos" if any(a["alerta"] for _, a in estudos) else "") + "\n\n" if len(estudos) > 1 else "")
-                    + "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
+        st.markdown("Quem não passa numa etapa para nela. ✓\\* = passa com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
+                    "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
-                    "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um."
-                    + ("\n\n**Falta cair:** *Conservador* = para o preço entrar na Faixa inferior; *Quantitativo* = para chegar à média das mínimas de 12 meses; "
-                       "– = parou no Crescimento, não depende de queda.\n\n"
-                       "**x índice:** pontos acima ou abaixo do índice da bolsa. Conta do app: cada um é comparado com a média dos seus 12 preços baixos, um por mês. Só informa." if len(estudos) > 1 else ""))
+                    "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.\n\n"
+                    "**Ação x índice:** cada um é comparado com a média dos seus 12 preços baixos, um por mês. Conta do app, só informa.")
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
-
-
-def _lista_do_estudo(estudos: list[tuple[str, dict]]):
-    """A tabela da lista inteira: uma linha por ação."""
-    tabela = _tabela_estudo(tela.estudo.linhas_da_tabela(estudos))
-    colunas = {c: st.column_config.Column(alignment="center", width=LARGURA_ESTUDO[c]) for c in tabela.data.columns}
-    colunas["Ticker"] = st.column_config.Column(help="Toque no ticker para abrir a ação.", alignment="center", pinned=True, width=LARGURA_ESTUDO["Ticker"])
-    colunas["Falta cair"] = st.column_config.Column(help="Quanto o preço da ação, ou o índice, precisa cair para ela cumprir a etapa em que parou.",
-                                                    alignment="center", width=LARGURA_ESTUDO["Falta cair"])
-    colunas["Ação x índice"] = st.column_config.Column("x índice", help="Pontos acima (+) ou abaixo (−) do índice da bolsa da ação. Conta do app: cada um é comparado com a média dos seus 12 preços baixos, um por mês. Só informa: não conta nas etapas.",
-                                                  alignment="center", width=LARGURA_ESTUDO["Ação x índice"])
-    for n, modulo in enumerate(tela.estudo.MODULOS, 1):       # só o número no título, para a tabela caber no celular
-        colunas[modulo] = st.column_config.Column(f"{n}º", help=modulo, alignment="center", width=LARGURA_ESTUDO[modulo])
-    _tabela_que_abre(tabela, colunas, "estudo")
 
 
 def resumo(tickers: list[str], prontos: dict):

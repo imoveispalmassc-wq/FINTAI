@@ -1,8 +1,10 @@
 """Quadro visual do Estudo (27/12/2026, pedido do usuário): os quadros mostram os mesmos números e o mesmo resultado da regra."""
 import itertools
+from pathlib import Path
 
 from tela.estudo import avaliar
-from tela.estudo_visual import html, notas, quadros
+from tela.estudo_visual import html, notas, pagina, quadros
+from tela.montagem_js import js_da_tela
 from tests.test_estudo import _p
 
 
@@ -88,3 +90,14 @@ def test_lucro_e_dividendo_em_alerta_trazem_o_numero():
     texto = html(_montar(_p(seloFundamentos=eua)))
     assert "US$ 2,40 por ação em 2 trimestres, contra US$ 3,10 nos mesmos 2 de um ano antes" in texto and "ev-f neutro'><b>ROE: sem dado" in texto
     assert "<b>Lucro em queda</b></div>" in html(_montar(_p(seloFundamentos={**selo, "prova": None})))
+
+
+def test_uma_acao_por_vez_e_botoes_so_com_mais_de_uma():
+    """27/12/2026, pedido do usuário: a lista fica só no Comparativo; o Estudo é sempre o da ação aberta."""
+    a = _montar(_p())
+    uma, duas = pagina([("BBAS3.SA", a)]), pagina([("BBAS3.SA", a), ("BRK-B", a)])
+    assert "<button" not in uma and "html:not([data-fintai-estudo=\"BBAS3\"]) .ev-ind.primeira" in uma
+    assert duas.count("<section") == 2 and "data-estudo='BBAS3'>BBAS3</button>" in duas and "data-ticker='BRK-B'" in duas
+    assert 'html[data-fintai-estudo="BRK-B"] .ev-ind[data-ticker="BRK-B"]' in duas
+    raiz = Path(__file__).parent.parent
+    assert "dataset.fintaiEstudo = d.ticker" in js_da_tela("detalhe") and ".ev-troca button[data-estudo]" in (raiz / "tela" / "abrir_aba.js").read_text(encoding="utf-8")

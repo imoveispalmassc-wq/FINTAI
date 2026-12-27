@@ -1,5 +1,5 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, linhas_da_tabela, ordenar, quantitativo, titulo
+from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, quantitativo, titulo
 from tela.estudo_visual import html
 from tela.montagem_js import js_da_tela
 from utils.lynch import peg_realizado
@@ -96,11 +96,10 @@ def test_quantitativo_exige_acao_e_indice_abaixo_da_media():
 def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
     a = avaliar({"preco": 10.0, "seloFundamentos": {"nivel": 2, "titulo": "Fundamentos em alerta"}})
     assert a["passa"] == 0 and [c["avaliado"] for c in a["criterios"]] == [True, False, False]
-    lista = ordenar([("AAA.SA", a), ("BBB", avaliar(_p()))])
+    lista = [("BBB", avaliar(_p())), ("AAA.SA", a)]
     blocos = [(titulo(t, x), " ".join(c["motivo"] for c in x["criterios"])) for t, x in lista]
     assert blocos[0][0] == "BBB · 3 de 3" and blocos[1][0] == "AAA · 0 de 3 · Fundamentos em alerta"
-    tab = linhas_da_tabela(lista)
-    assert tab[0]["Conservador"] == 1 and tab[1]["Crescimento"] == -1 and tab[1]["Quantitativo"] == -2 and tab[1]["_alerta"] and not tab[0]["_alerta"]
+    assert a["criterios"][0]["passa"] is None and a["alerta"] and not lista[0][1]["alerta"]
     junto = " ".join(t + x for t, x in blocos).lower()
     assert not any(x in junto for x in ("compr", "vend", "oportunidade", "barat"))
 
@@ -112,7 +111,6 @@ def test_funil_crescimento_primeiro_e_queda_por_ultimo():
     assert cara["passa"] == 0 and [c["avaliado"] for c in cara["criterios"]] == [True, False, False]     # preço e queda bons não salvam
     preco = avaliar(_p(preco=90.0))
     assert preco["passa"] == 1 and preco["criterios"][2]["motivo"] == "parou no Conservador"
-    assert [t for t, _ in ordenar([("semdado", avaliar(_p(lynch={}))), ("cara", cara), ("preco", preco)])] == ["preco", "cara", "semdado"]
 
 
 def test_tela_abre_no_crescimento_e_os_botoes_seguem_a_ordem():
@@ -147,8 +145,8 @@ def test_marca_quem_so_passa_com_ganho_pontual():
     com = {"avisosLucro": [{"texto": "x"}, {"variacaoSemGanho": -14}]}
     a = avaliar(_p(**com))
     assert a["passa"] == 3 and a["ressalva"] and "14% menor" in a["criterios"][0]["motivo"]
-    assert linhas_da_tabela([("AAAA3.SA", a)])[0]["Crescimento"] == 0.5
-    assert not avaliar(_p())["ressalva"] and linhas_da_tabela([("A", avaliar(_p()))])[0]["Crescimento"] == 1
+    assert "Passa com ressalva" in html(a)
+    assert not avaliar(_p())["ressalva"] and "ressalva'" not in html(avaliar(_p()))
     assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ressalva"]
     ja_nao_passa = avaliar(_p(lpa=-1.0, **com))
     assert not ja_nao_passa["ressalva"] and "pontuais" not in ja_nao_passa["criterios"][0]["motivo"]
@@ -205,25 +203,10 @@ def test_acao_x_indice_so_informa():
          "indice": {"hoje": 25187.0, "media": 23971.02, "dist": 5.1, "abaixo": False}}
     com, sem = avaliar(_p(minimas=m)), avaliar(_p(minimas=None))
     assert com["passa"] == sem["passa"] == 2 and avaliar(_p())["passa"] == 3
-    linhas = linhas_da_tabela([("A", com), ("B", sem)])
-    assert linhas[0]["Ação x índice"] == -28.5 and linhas[1]["Ação x índice"] is None
+    assert com["forca"]["dif"] == -28.5 and sem["forca"] is None
     texto, outro = html(com), html(sem)
     assert "↓ 23,4%" in texto and "↑ 5,1%" in texto and "Ação 28,5 pontos abaixo do Nasdaq" in texto and "só informa" in texto
     assert "uma conta do app. Fechamento de 24/12." in texto and "só informa" not in outro
-
-
-def test_tabela_uma_informacao_por_coluna():
-    """Pedido do usuário (26/12/2026): "Falta cair" só preço ou índice, e para qual módulo. Lucro e PEG ficam no motivo."""
-    def f(**k):
-        linha = linhas_da_tabela([("A", avaliar(_p(**k)))])[0]
-        return linha["Passa em"], linha["Falta cair"]
-    acima, m = {"hoje": 1040.0, "media": 1000.0, "dist": 4.0, "abaixo": False}, _p()["minimas"]
-    assert f() == (3, "Nada") and f(lpa=-1.0) == (0, "–")
-    assert f(preco=84.0) == (1, "Preço 16,7% · Conservador") and f(preco=70.01) == (1, "Preço < 0,1% · Conservador")
-    assert f(minimas={**m, "fecha": False, "indice": acima}) == (2, "Índice 3,8% · Quantitativo")
-    assert f(minimas={**m, "fecha": False, "acao": acima}) == (2, "Preço 3,8% · Quantitativo")
-    assert f(minimas={**m, "fecha": False, "acao": acima, "indice": acima}) == (2, "Preço e índice · Quantitativo")
-    assert f(minimas=None) == (2, "Sem dado")
 
 
 def test_nota_do_dividendo_so_na_etapa_3():
@@ -243,7 +226,7 @@ def test_inadimplencia_do_banco_so_avisa():
     sobe, estavel, sem = (avaliar(banco(*x)) for x in (((4.1, 4.2, 4.3, 4.6), True), ((1.9, 1.9, 1.9, 2.0), False), ((), False)))
     assert [a["passa"] for a in (sobe, estavel, sem)] == [avaliar(_p())["passa"]] * 3
     assert [a["ressalva"] for a in (sobe, estavel, sem)] == [True, False, False]
-    assert linhas_da_tabela([("A", sobe)])[0]["Crescimento"] == 0.5 and linhas_da_tabela([("A", sem)])[0]["Crescimento"] == 1
+    assert "Passa com ressalva" in html(sobe) and "Passa com ressalva" not in html(sem)
     texto = [a["criterios"][0]["motivo"] for a in (sobe, estavel, sem)]
     assert "inadimplência em alta, 4,60% no 3T26, contra 4,10% no 4T25" in texto[0]
     assert "Inadimplência estável, 2,00% no 3T26" in texto[1] and "Sem inadimplência oficial" in texto[2]

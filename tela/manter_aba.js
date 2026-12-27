@@ -13,7 +13,7 @@ function conferir() {
 if (!guarda.ouvindo) {
   guarda.ouvindo = true;
   const parar = (e) => {
-    if (e.isTrusted && e.target.closest && e.target.closest('[role="tablist"], [data-testid="stDataFrame"]')) guarda.ate = 0;
+    if (e.isTrusted && e.target.closest && e.target.closest('[role="tablist"], [data-testid="stDataFrame"], .ev-troca')) guarda.ate = 0;
   };
   for (const tipo of ['pointerdown', 'click', 'keydown']) document.addEventListener(tipo, parar, true);
 }

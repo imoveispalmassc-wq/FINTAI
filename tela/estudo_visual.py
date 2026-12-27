@@ -5,9 +5,10 @@ números são os de `tela.estudo`. Etapa reprovada diz que não segue para as pr
 em uma linha curta na própria etapa."""
 from __future__ import annotations
 
+import re
 from html import escape
 
-from tela.estudo import MODULOS, _ate, _f, _peg_que_decide, inadimplencia, so_com_ganho
+from tela.estudo import MODULOS, _ate, _f, _peg_que_decide, inadimplencia, so_com_ganho, titulo
 
 PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")))
 
@@ -160,7 +161,26 @@ def html(a: dict) -> str:
     return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{_comparacao(a.get('forca'))}</div>"
 
 
+def pagina(estudos: list[tuple[str, dict]]) -> str:
+    """Um quadro por ação, com só o da ação aberta à vista (`html[data-fintai-estudo]`, posto por `tela/detalhe.js`); sem ele, o primeiro. Com
+    mais de uma, os botões do topo trocam de ação (`tela/abrir_aba.js`)."""
+    nomes = [re.sub(r"[^\w.^=-]", "", t.removesuffix(".SA")) for t, _ in estudos]
+    aberta = [f'html[data-fintai-estudo="{n}"]' for n in nomes]
+    nenhuma = "html" + "".join(f':not([data-fintai-estudo="{n}"])' for n in nomes)
+    mostra = ",".join([f'{a} .ev-ind[data-ticker="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-ind.primeira"])
+    acende = ",".join([f'{a} .ev-troca button[data-estudo="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-troca button:first-child"])
+    troca = "" if len(nomes) == 1 else "<div class='ev-troca'>" + "".join(
+        f"<button type='button' data-estudo='{n}'>{n}</button>" for n in nomes) + "</div>"
+    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><h3>{escape(titulo(t, a))}</h3>{html(a)}</section>"
+                       for i, (n, (t, a)) in enumerate(zip(nomes, estudos)))
+    return f"<style>{mostra} {{ display:block; }} {acende} {{ background:#e6ebf5; color:#0e131d; }}</style>{troca}{quadros_}"
+
+
 CSS = """<style>
+.ev-ind { display:none; border:1px solid #2a3550; border-radius:12px; padding:0 16px 16px; }
+.ev-ind h3 { font-size:16px !important; font-weight:600; margin:0 -16px 16px !important; padding:12px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; border-radius:12px 12px 0 0; }
+.ev-troca { display:flex; gap:8px; overflow-x:auto; padding-bottom:14px; scrollbar-width:none; }
+.ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; }
 .ev { font-size:14px; line-height:1.35; color:#e6ebf5; }
 .ev ol { list-style:none; margin:0 !important; padding:0 !important; }
 .ev li { display:flex; gap:12px; margin:0 !important; padding:0 0 16px !important; position:relative; font-size:14px; }
