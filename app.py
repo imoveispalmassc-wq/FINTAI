@@ -1346,7 +1346,9 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str):
     # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
     st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
-    abrir_aba(data=st.session_state.get("_aba_tocada", {}), key=f"abrir_aba_{chave}")
+    # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
+    ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers]}
+    abrir_aba(data={**st.session_state.get("_aba_tocada", {}), **ordem}, key=f"abrir_aba_{chave}")
 
 
 @st.fragment
@@ -1388,7 +1390,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     with st.container(key="fila_estudo"):
         st.html(tela.estudo_visual.pagina(estudos))
         if len(estudos) > 1:      # só a lista salva, na ordem dela, tem ordem para guardar
-            arrastar_fila(data={"ativo": [t for t, _ in estudos] == st.session_state["lista"]}, key="arrastar_fila", on_ordem_change=fila_mudou)
+            arrastar_fila(data={"ativo": [t for t, _ in estudos] == st.session_state["lista"], "nomes": [curto(t) for t, _ in estudos]}, key="arrastar_fila", on_ordem_change=fila_mudou)
     with st.expander("Como ler o Estudo"):
         st.markdown("Quem não passa numa etapa para nela. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
                     "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
