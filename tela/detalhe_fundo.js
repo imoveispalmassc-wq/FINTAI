@@ -46,13 +46,6 @@ function montar(root, d) {
   // de `dados_fixos_tela`/`utils/dados_usd.json` pode ter sua PRÓPRIA moeda (dadosFixos.
   // moedaResultado) - aí usa essa, nunca mistura "R$ X" onde o valor real da fonte é em US$.
   const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
-  const bolaAtualizacao = (A, extra = '') => {
-    if (!A || !A.em) return '';
-    const bola = { verde: '🟢 ', amarela: '🟡 ', vermelha: '🔴 ' }[A.bola] || '';
-    const aviso = { amarela: 'Um balanço novo pode já ter saído', vermelha: 'Balanço novo ainda não entrou na conta' }[A.bola];
-    const [dia, hora] = A.em.split(' ');
-    return `<div class="atualiz" title="Verde: o último balanço divulgado já está na conta. Amarelo: um balanço novo pode já ter saído. Vermelho: balanço novo ainda não entrou na conta.">${bola}Atualizado em ${dia} às ${hora}${A.tri ? `<br><span class="i">Contábil 12m até ${A.tri}${A.triData ? ` (${A.triData})` : ''}</span>` : ''}${aviso ? `<br><span class="i">${aviso}</span>` : ''}${extra}</div>`;
-  };
   const limpar = [];
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
@@ -95,34 +88,9 @@ function montar(root, d) {
   };
 
   (function Fundamentals(el) {
-    const prejuizo = tem(d.lpa) && d.lpa <= 0;
-    const lpaAjustado = d.baseLpa === 'últimos 4 trimestres' && tem(d.lpa) && d.lpa > 0 && tem(d.lpaAgora) && d.lpaAgora > 0
-      && Math.abs(d.lpaAgora / d.lpa - 1) > 0.10 ? d.lpaAgora : null;
-    const plAjustado = tem(lpaAjustado) ? d.preco / lpaAjustado : null;
-    const Fp = d.consensoAno || {}, G0 = d.guidance, GI = d.guidanceInicial || {};
+    // só dividendos (27/12/2026, pedido do usuário): lucro e P/L já estão no Crescimento e nos Indicadores
+    const G0 = d.guidance;
     const anoPrev = (G0 && G0.periodo) || (d.lpaAnos && d.lpaAnos.length ? d.lpaAnos[d.lpaAnos.length - 1].ano + 1 : null);
-    const lpaCons = tem(Fp.lpa) && Fp.lpa > 0 ? Fp.lpa : null;
-    const lpaGuia = G0 && tem(G0.lpa) && G0.lpa > 0 ? G0.lpa : null;
-    const lpaPrev = lpaGuia || lpaCons;
-    const plPrev = tem(lpaPrev) ? d.preco / lpaPrev : null;
-    const lpaIni = tem(GI.lpa) && GI.lpa > 0 ? GI.lpa : null;
-    const plIni = tem(lpaIni) ? d.preco / lpaIni : null;
-    const fonteLinha = (() => { const S = d.lpaSec && d.lpaSec.status === 'ok' ? d.lpaSec : null;
-      if (S && S.trimestres && S.trimestres.length) {
-        const ultimo = S.trimestres[S.trimestres.length - 1] || {};
-        const release = S.trimestre_ref || ultimo.tri || ultimo.fim || (d.balanco && d.balanco.data) || '';
-        return `Fonte: ${d.lpaFonte || 'Yahoo Finance'}${release ? ` · release ${release}` : ''}`;
-      }
-      return d.lpaFonte ? `Fonte: ${d.lpaFonte}` : ''; })();
-    const contexto = [
-      lpaIni ? `Início do ano ${din(lpaIni)}${GI.ano ? ` (${GI.ano})` : ''}` : null,
-      tem(lpaPrev) ? `Previsão atual${anoPrev ? ` (${anoPrev})` : ''} ${din(lpaPrev)}${lpaGuia ? ' · guidance' : lpaCons ? ` · consenso${tem(Fp.analistas) ? ` de ${Fp.analistas} analista${Fp.analistas === 1 ? '' : 's'}${Fp.analistas < 3 ? ', pouco confiável' : ', costuma ser do lucro ajustado'}` : ''}` : ''}` : null,
-    ].filter(Boolean);
-    const linhasMedias = [
-      tem(d.lpaMedio3a) ? `3 anos ${din(d.lpaMedio3a)}` : null,
-      tem(d.lpaMedia5a) ? `5 anos ${din(d.lpaMedia5a)}` : null,
-      tem(d.lpaMedia10a) ? `10 anos ${din(d.lpaMedia10a)}` : null,
-    ].filter(Boolean);
     const DF = d.dadosFixos, temDF = DF && DF.status === 'ok';
     const cortou = tem(d.dividendo12Atras) && d.dividendo12Atras > 0 && d.dividendo < d.dividendo12Atras * 0.95;
     const linhasDiv = [
@@ -133,6 +101,7 @@ function montar(root, d) {
       tem(d.dyMedio12) ? ['DY média 12m', `${f(d.dyMedio12)}%`] : null,
     ].filter(Boolean);
     const fraseDiv = !tem(dy) ? ''
+      : naoPagadora && tem(d.lpa) && d.lpa <= 0 ? `A ${d.ticker} ${d.dividendo > 0 ? 'quase não pagou' : 'não pagou'} dividendo nos últimos 12 meses e teve prejuízo no período.`
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
@@ -147,25 +116,13 @@ function montar(root, d) {
       + (d.guidance && tem(d.guidance.dividendo) ? ' Projetado = estimativa da empresa pro ano em curso, ainda não paga nem declarada.' : '')
       + (temDF && DF.dividendoMotivo ? ` ${DF.dividendoMotivo}`
           : ' Pago e declarado quase nunca batem exatamente - são 2 datas diferentes (pagamento x aprovação), não um erro.');
-    el.innerHTML = `<h2>Lucro e Preço vs Lucro</h2>
-      <div class="pilha">
-        <div class="card">
-          ${bolaAtualizacao(d.atualizacao)}
-          ${prejuizo ? `<div class="destaque" style="color:var(--vermelho)">A empresa teve prejuízo nos últimos 12 meses: a relação preço/lucro não se aplica.</div>` : !tem(d.pl) ? `<div class="nota">${INDISP}</div>` : `
-          <div class="duas"><span class="rot">Cotação ÷ LPA contábil TTM = P/L</span></div>
-          <div class="nota num" style="margin-top:2px;font-size:15px">${f(d.preco)} ÷ <b style="color:var(--texto);font-size:17px">${f(d.lpa)}</b> = <b style="color:var(--texto);font-size:17px">P/L ${f(d.pl)}</b></div>
-          ${contexto.length || tem(lpaAjustado) ? `<div class="nota" style="margin-top:6px;opacity:.85">${[...contexto, tem(lpaAjustado) ? `[Ajustado] ${din(lpaAjustado)}${tem(plAjustado) ? ` · P/L ${f(plAjustado)}` : ''}` : null].filter(Boolean).join(' · ')}</div>` : ''}
-          ${linhasMedias.length ? `<div class="nota num" style="margin-top:8px">Média: ${linhasMedias.join(' • ')}</div>` : ''}
-          ${tem(d.plMedio12) ? `<div class="nota num" style="margin-top:4px">P/L médio 12m: ${f(d.plMedio12)}${tem(d.pl) ? ` (vs. P/L atual ${f(d.pl)})` : ''}</div>` : ''}
-          `}
-          ${fonteLinha ? `<div class="nota" style="margin-top:10px">${fonteLinha}</div>` : ''}
-        </div>
-        <div class="card">
-          <strong>Dividendos</strong>
-          ${linhasDiv.length ? `<div class="lista-v num" style="margin-top:8px">${linhasDiv.map(([r, v]) => `<div>${r}<b>${v}</b></div>`).join('')}</div>` : `<div class="nota" style="margin-top:8px">${INDISP}</div>`}
-          ${linhasDiv.length ? `<div class="nota" style="margin-top:6px">${notaDiv}</div>` : ''}
-          ${fraseDiv ? `<p class="nota" style="margin-top:8px">${fraseDiv}</p>` : ''}
-        </div>
+    if (!linhasDiv.length && !fraseDiv) return;            // sem dado, o bloco some
+    FOLHAS.div = () => ['Dividendos', `<p>${notaDiv}</p>`];
+    el.innerHTML = `<h2>Dividendos</h2>
+      <div class="sub">Por ação · <button class="link" data-folha="div">Ver como calculamos</button></div>
+      <div class="card">
+        ${linhasDiv.length ? `<div class="lista-v num" style="margin-bottom:0">${linhasDiv.map(([r, v]) => `<div>${r}<b>${v}</b></div>`).join('')}</div>` : ''}
+        ${fraseDiv ? `<p class="nota" style="margin-top:8px">${fraseDiv}</p>` : ''}
       </div>`;
   })($('fundamentos'));
 
@@ -195,10 +152,10 @@ function montar(root, d) {
       ? `Fora da conta: ${DF.descontinuadoOQue} (${DF.descontinuado12m < 0 ? 'prejuízo de ' : ''}R$ ${f(Math.abs(DF.descontinuado12m) / 1e6, 0)} mi)` : '';
     const c = (rot, v, sub, dica) => [rot, v, sub, dica];
     const cartoes = [
-      c('P/L atual', tem(d.pl) ? f(d.pl) : null, avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
+      c('P/L atual', tem(d.pl) ? f(d.pl) : tem(d.lpa) && d.lpa <= 0 ? 'Não se aplica' : null, !tem(d.pl) ? 'prejuízo em 12 meses' : avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), !tem(d.pl) ? 'A empresa teve prejuízo nos últimos 12 meses: a relação preço/lucro não se aplica.' : `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
       c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'contábil, últimos 12 meses', `Lucro por ação. Cada ${DF && DF.unit ? 'unit' : 'ação'} ganhou ${din(d.lpa)} em 12 meses.${DF && DF.unit ? ` ${DF.unit}.` : q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
-      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
+      c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora && tem(d.lpa) && d.lpa > 0 ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
       temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
         : c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, saiu ? `${subLucro}. ${saiu}` : subLucro, `Lucro líquido ${saiu ? 'das operações que continuam' : 'total da empresa'} nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
@@ -235,7 +192,7 @@ function montar(root, d) {
       <p><b>P/L atual</b></p>${tem(d.pl) ? `<code>${f(d.preco)} ÷ ${f(d.lpa)} = ${f(d.pl)}</code>` : `<p>${INDISP}.</p>`}
       <p><b>Dividend yield</b></p>${tem(dy) ? `<code>${f(dividendoDy)} ÷ ${f(d.preco)} = ${f(dy)}%</code>` : `<p>${INDISP}.</p>`}
       <p><b>LPA (12 meses):</b> lucro por ação contábil dos últimos 12 meses (soma dos 4 últimos trimestres; nos EUA, o diluído da SEC).</p>
-      <p>Dividendo pago/declarado/projetado: card "Dividendos", no bloco "Lucro e Preço vs Lucro" acima.</p>
+      <p>Dividendo pago/declarado/projetado: bloco "Dividendos", acima.</p>
       <p>Toque em um cartão para ver a explicação dele.</p>${fonte}`];
   })($('indicadores'));
 
@@ -299,7 +256,7 @@ function montar(root, d) {
     const el = $(id);
     const h = el && el.querySelector(':scope > h2');
     if (!h) return;
-    let aberto = !estreito;
+    let aberto = !estreito || id === 'fundamentos' || id === 'indicadores';      // no Conservador começam abertos (27/12/2026, pedido do usuário)
     try { const s = sessionStorage.getItem('fintai-rec-' + id); if (s !== null) aberto = s === '1'; } catch (e) { /* sem armazenamento */ }
     h.classList.add('rec-t'); h.setAttribute('role', 'button'); h.tabIndex = 0;
     const aplicar = () => { el.classList.toggle('recolhida', !aberto); h.setAttribute('aria-expanded', String(aberto)); };

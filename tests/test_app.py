@@ -170,14 +170,13 @@ def test_pontos_trimestres_ttm_sem_nenhum_trimestre_nao_mostra_o_bloco():
 
 
 def test_tela_fundo_nao_mostra_placeholder_xtxx():
-    """Issue #150: a linha de fonte do card Lucro e Preço vs Lucro mostrava o texto
+    """Issue #150: a linha de fonte do lucro (hoje no Crescimento) mostrava o texto
     literal "release XTXX". O trimestre tem que vir do dado contábil real."""
     raiz = Path(__file__).resolve().parent.parent
     for rel in ("tela/detalhe_fundo.js", "docs/index.html"):
         texto = (raiz / rel).read_text(encoding="utf-8")
         assert "XTXX" not in texto, rel
-    fundo = (raiz / "tela/detalhe_fundo.js").read_text(encoding="utf-8")
-    assert "S.trimestre_ref" in fundo
+    assert "Sc.trimestre_ref" in (raiz / "tela/detalhe/bloco_modo.js").read_text(encoding="utf-8")
 
 
 def test_previsao_de_poucos_analistas_nao_vira_barra():

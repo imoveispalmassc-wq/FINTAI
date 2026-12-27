@@ -54,7 +54,6 @@ def test_guidance_conta_do_comunicado_e_sem_data_nao_ha_cor(cor):
     assert cor("23/12/2026", {}) is None and cor("23/12/2026", {"trimestres": [{"tri": "3T26"}]}) is None
 
 
-def test_nas_duas_metades_a_cor_vem_pronta_e_nao_da_idade():
-    for parte in ("detalhe", "detalhe_fundo"):
-        js = js_da_tela(parte)
-        assert "[A.bola]" in js and "36e5" not in js.split("const bolaAtualizacao")[1].split("};")[0]
+def test_a_cor_vem_pronta_e_nao_da_idade():
+    js = js_da_tela("detalhe")      # a 2ª metade não tem mais bolinha (27/12/2026)
+    assert "[A.bola]" in js and "36e5" not in js.split("const bolaAtualizacao")[1].split("};")[0]
