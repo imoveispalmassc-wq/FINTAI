@@ -1,4 +1,4 @@
-"""Botão "Excluir da lista" (23/12/2026)."""
+"""Botão "Organizar lista": excluir (23/12/2026) e mudar a ordem (27/12/2026)."""
 from types import SimpleNamespace
 
 from calculos import normalizar_ticker
@@ -94,3 +94,28 @@ def test_salvar_com_a_lista_aberta_poe_a_acao_nela():
     st.session_state["_abertos"] = []                     # lista fechada continua fechada
     alternar("AAPL")
     assert st.session_state["_abertos"] == []
+
+
+def test_mudar_a_ordem_so_troca_a_posicao():
+    st, _ = _estado("PETR4.SA", "MU", "AAPL")
+    st.session_state["_abertos"] = ["PETR4.SA", "AAPL"]
+    aplicar, marcar = _carregar_funcao("aplicar_ordem"), _carregar_funcao("marcar_lista")
+    marcar.__globals__.update(st=st, curto=lambda t: t.removesuffix(".SA"))
+    aplicar.__globals__.update(st=st, normalizar_ticker=normalizar_ticker, marcar_lista=marcar)
+    aplicar(["AAPL", "MU", "PETR4"])
+    assert st.session_state == {"lista": ["AAPL", "MU", "PETR4.SA"], "_abertos": ["AAPL", "PETR4.SA"], "_cookie_pendente": "AAPL,MU,PETR4"}
+    aplicar(["PETR4", "TSLA", "AAPL"])                    # aviso atrasado: TSLA já saiu e MU entrou depois
+    assert st.session_state["lista"] == ["PETR4.SA", "AAPL", "MU"] and st.session_state["_abertos"] == ["PETR4.SA", "AAPL"]
+
+
+def test_excluir_leva_junto_a_ordem_que_ainda_nao_tinha_ido():
+    st, excluir = _estado("PETR4.SA", "MU", "AAPL")
+    aplicar, tocado = _carregar_funcao("aplicar_ordem"), _carregar_funcao("excluir_tocado")
+    aplicar.__globals__.update(st=st, normalizar_ticker=normalizar_ticker, marcar_lista=lambda lista: None)
+    tocado.__globals__.update(st=st, normalizar_ticker=normalizar_ticker, aplicar_ordem=aplicar, excluir_da_lista=excluir)
+    st.session_state["ordenar_lista"] = {"excluir": {"ticker": "PETR4", "ordem": ["AAPL", "MU"]}}
+    tocado()
+    assert st.session_state["lista"] == ["AAPL", "MU"] and st.session_state["_cookie_pendente"] == "AAPL,MU"
+    st.session_state["ordenar_lista"] = {"excluir": None}
+    tocado()
+    assert st.session_state["lista"] == ["AAPL", "MU"]

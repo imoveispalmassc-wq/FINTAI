@@ -222,6 +222,9 @@ abrir_aba = st.components.v2.component("fintai_abrir_aba", html="<i hidden></i>"
                                        js=(_PASTA / "abrir_aba.js").read_text(encoding="utf-8"))
 menu_portugues = st.components.v2.component("fintai_menu_portugues", html="<i hidden></i>",
                                             js=(_PASTA / "menu_portugues.js").read_text(encoding="utf-8"))
+ordenar_lista = st.components.v2.component("fintai_ordenar_lista", html="<div class='ordem'></div>",
+                                           css=(_PASTA / "ordenar_lista.css").read_text(encoding="utf-8"),
+                                           js=(_PASTA / "ordenar_lista.js").read_text(encoding="utf-8"))
 
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
@@ -961,6 +964,23 @@ def excluir_da_lista(ticker: str):
     # aberta pela lista, não está na caixa: sem isto não haveria como fechar
     st.session_state["_abertos"] = [t for t in st.session_state.get("_abertos", []) if t != ticker]
 
+def aplicar_ordem(nova: list[str]):
+    """Ordem escolhida em "Organizar lista": só troca a posição. Nunca põe nem tira ação da lista, mesmo que ela tenha mudado
+    enquanto a pessoa arrastava."""
+    posicao = {normalizar_ticker(t): i for i, t in enumerate(nova)}
+    for chave in ("lista", "_abertos"):
+        st.session_state[chave] = sorted(st.session_state.get(chave, []), key=lambda t: posicao.get(t, len(posicao)))
+    marcar_lista(st.session_state["lista"])
+
+def ordem_mudou():
+    if nova := st.session_state["ordenar_lista"].get("ordem"):
+        aplicar_ordem(nova)
+
+def excluir_tocado():
+    if pedido := st.session_state["ordenar_lista"].get("excluir"):
+        aplicar_ordem(pedido["ordem"])
+        excluir_da_lista(normalizar_ticker(pedido["ticker"]))
+
 def barra_de_acoes(ticker: str):
     salvo = ticker in st.session_state["lista"]
     with st.container(horizontal=True):
@@ -1470,11 +1490,10 @@ if st.session_state["lista"]:
         if not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
             st.button("Abrir minha lista: " + ", ".join(curto(t) for t in st.session_state["lista"]),
                       icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
-        with st.popover("Excluir da lista", icon=":material/delete:"):
-            st.caption("Toque no ticker para tirar da sua lista salva:")
-            for _t in st.session_state["lista"]:
-                st.button(f"Excluir {curto(_t)}", icon=":material/close:", key=f"excluir_{_t}",
-                          on_click=excluir_da_lista, args=(_t,), width="stretch")
+        with st.popover("Organizar lista", icon=":material/swap_vert:"):
+            st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
+            ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
+                          on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:

@@ -620,7 +620,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
     4. Cada chamada de set/delete usa `key` única.
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
   se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
-- "Excluir da lista" (23/12/2026): um botão por ticker salvo; tira da lista salva e, se ela estiver aberta, da tela.
+- "Organizar lista" (27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
+  a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
+  põe nem tira ação) e avisa o Python 0,7 s depois da última solta.
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
   guardar nada sensível em cookie.
