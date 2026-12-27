@@ -132,5 +132,19 @@
       "fonte": "IonQ, release do 4T 2025 (25/02/2026), Exhibit 99.1: \"Diluted\" três meses até 31/12/2025 = $1.93 (o $2.13 do texto do release é o básico)",
       "url": "https://www.sec.gov/Archives/edgar/data/1824920/000119312526071520/ionq-ex99_1.htm"
     }
+  },
+  "ARM": {
+    "31/03/2026": {
+      "lpa": 0.29,
+      "base": "total",
+      "fonte": "Arm, carta aos acionistas do 4T FY2026 (06/05/2026): Diluted $0.29, três meses até 31/03/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000062/exhibit992fye26q431-marx26.htm"
+    },
+    "31/03/2025": {
+      "lpa": 0.2,
+      "base": "total",
+      "fonte": "Arm, carta aos acionistas do 4T FY2025 (07/05/2025): Diluted $0.20, três meses até 31/03/2025",
+      "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000010/exhibit992fye25q431-marx25.htm"
+    }
   }
 }

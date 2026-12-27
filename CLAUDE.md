@@ -363,6 +363,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `cvm_tabelas`); conta como P/L oficial para o PEG. Yahoo só quando não há esse registro, o balanço passou de 230 dias ou houve
   desdobramento/bonificação depois dele.
   EUA: `utils/contabil_sec.json` (LPA diluído GAAP).
+  Estrangeira que publica em dólar e GAAP (ARM, 27/12/2026): o robô lê 6-K e 20-F como 10-Q e 10-K (`base_acoes.FORMS_BALANCO`). Em euro (ASML): o
+  6-K não tem os dados digitais da SEC, então os trimestres são gravados à mão, cada um convertido pelo EUR/USD do dia do anúncio, com `lpa_eur` e
+  `taxa_cambio` guardados; trimestre novo precisa ser incluído do mesmo jeito.
 - Todo registro leva `last_updated`, `updated_by`, `source_date`; nunca apagar essas marcações.
 - 5º trimestre (16/12/2026, `quinto_trimestre_sec`, só EUA): o registro da SEC guarda também
   `trimestre_ano_antes` (LPA GAAP do mesmo trimestre do ano anterior ao último) e `receita_trimestres`

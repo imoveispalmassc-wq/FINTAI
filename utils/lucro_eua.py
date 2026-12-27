@@ -94,7 +94,7 @@ def saiu_documento(ticker: str, atual: dict | None, hoje: dt.date) -> bool:
     desde = _fim(atual) + dt.timedelta(days=5 if comunicado else ENTRE_TRIMESTRES[0])
     rec = fg.submissions_sec(empresa[0], cab).get("filings", {}).get("recent", {})
     itens = rec.get("items") or [""] * len(rec.get("form", []))
-    return any(f in ("10-Q", "10-K") or (f == "8-K" and "2.02" in (i or "") and not comunicado)
+    return any(f in ("10-Q", "10-K", "6-K", "20-F") or (f == "8-K" and "2.02" in (i or "") and not comunicado)
                for f, d, i in zip(rec.get("form", []), rec.get("filingDate", []), itens) if (fg._data(d) or dt.date.min) >= desde)
 
 

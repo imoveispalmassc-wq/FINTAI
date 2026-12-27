@@ -2350,6 +2350,321 @@
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
+  "ARM": {
+    "status": "ok",
+    "base": "GAAP",
+    "lpa_12m": 0.87,
+    "trimestres": [
+      {
+        "fim": "31/12/2025",
+        "lpa": 0.21,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K (GAAP)",
+        "data": "04/02/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000006/arm-20251231.htm",
+        "accn": "0001973239-26-000006"
+      },
+      {
+        "fim": "31/03/2026",
+        "lpa": 0.29,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.2, 4T FY2026 (GAAP)",
+        "data": "06/05/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000062/exhibit992fye26q431-marx26.htm",
+        "accn": "0001973239-26-000062"
+      },
+      {
+        "fim": "30/06/2026",
+        "lpa": 0.25,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K (GAAP)",
+        "data": "29/07/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000114/arm-20260630.htm",
+        "accn": "0001973239-26-000114"
+      },
+      {
+        "fim": "30/09/2026",
+        "lpa": 0.12,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K (GAAP)",
+        "data": "04/11/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000142/arm-20260930.htm",
+        "accn": "0001973239-26-000142"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "soma_trimestres": 0.87,
+    "fonte": "SEC 6-K/20-F, lucro por ação diluído (GAAP)",
+    "data": "04/11/2026",
+    "atualizado": "27/12/2026",
+    "tem_descontinuadas": false,
+    "nota_ttm": "TTM = soma dos 4 trimestres (3T FY26 a 2T FY27).",
+    "trimestre_ano_antes": {
+      "fim": "30/09/2025",
+      "lpa": 0.22,
+      "tipo": "GAAP",
+      "fonte": "SEC 6-K (GAAP)",
+      "data": "05/11/2025",
+      "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000043/arm-20250930.htm",
+      "accn": "0001973239-25-000043"
+    },
+    "trimestres_anteriores": [
+      {
+        "fim": "31/12/2024",
+        "lpa": 0.24,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K (GAAP)",
+        "data": "05/02/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000007/arm-20241231.htm",
+        "accn": "0001973239-25-000007"
+      },
+      {
+        "fim": "31/03/2025",
+        "lpa": 0.2,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.2, 4T FY2025 (GAAP)",
+        "data": "07/05/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000010/exhibit992fye25q431-marx25.htm",
+        "accn": "0001973239-25-000010"
+      },
+      {
+        "fim": "30/06/2025",
+        "lpa": 0.12,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K (GAAP)",
+        "data": "30/07/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000024/arm-20250630.htm",
+        "accn": "0001973239-25-000024"
+      },
+      {
+        "fim": "30/09/2025",
+        "lpa": 0.22,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K (GAAP)",
+        "data": "05/11/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000043/arm-20250930.htm",
+        "accn": "0001973239-25-000043"
+      }
+    ],
+    "receita_trimestres": [
+      {
+        "fim": "30/09/2025",
+        "valor": 1135000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323925000043/arm-20250930.htm",
+        "data": "05/11/2025"
+      },
+      {
+        "fim": "31/12/2025",
+        "valor": 1242000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000006/arm-20251231.htm",
+        "data": "04/02/2026"
+      },
+      {
+        "fim": "31/03/2026",
+        "valor": 1490000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000062/exhibit992fye26q431-marx26.htm",
+        "data": "06/05/2026"
+      },
+      {
+        "fim": "30/06/2026",
+        "valor": 1289000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000114/arm-20260630.htm",
+        "data": "29/07/2026"
+      },
+      {
+        "fim": "30/09/2026",
+        "valor": 1443000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1973239/000197323926000142/arm-20260930.htm",
+        "data": "04/11/2026"
+      }
+    ],
+    "receita_fonte": "SEC 6-K, receita total",
+    "last_updated": "27/12/2026",
+    "updated_by": "Claude (leitura manual, 2 leituras independentes)",
+    "source_date": "04/11/2026"
+  },
+  "ASML": {
+    "status": "ok",
+    "base": "GAAP",
+    "lpa_12m": 40.4044,
+    "trimestres": [
+      {
+        "fim": "31/12/2025",
+        "lpa": 8.8212,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "28/01/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026003701/financialstatementsusgaa.htm",
+        "accn": "0001628280-26-003701",
+        "lpa_eur": 7.34,
+        "taxa_cambio": 1.2018,
+        "taxa_cambio_data": "28/01/2026"
+      },
+      {
+        "fim": "29/03/2026",
+        "lpa": 8.4363,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "15/04/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026025147/financialstatementsusgaa.htm",
+        "accn": "0001628280-26-025147",
+        "lpa_eur": 7.15,
+        "taxa_cambio": 1.1799,
+        "taxa_cambio_data": "15/04/2026"
+      },
+      {
+        "fim": "28/06/2026",
+        "lpa": 8.6601,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "15/07/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026048235/financialstatementsusgaa.htm",
+        "accn": "0001628280-26-048235",
+        "lpa_eur": 7.58,
+        "taxa_cambio": 1.1425,
+        "taxa_cambio_data": "15/07/2026"
+      },
+      {
+        "fim": "27/09/2026",
+        "lpa": 14.4868,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "14/10/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/financial_statementsxusx.htm",
+        "accn": "0001628280-26-065813",
+        "lpa_eur": 12.93,
+        "taxa_cambio": 1.1204,
+        "taxa_cambio_data": "14/10/2026"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "soma_trimestres": 40.4044,
+    "fonte": "SEC 6-K, lucro por ação diluído (US GAAP) - convertido de euro pelo câmbio da data de cada anúncio, Yahoo Finance",
+    "data": "14/10/2026",
+    "atualizado": "27/12/2026",
+    "tem_descontinuadas": false,
+    "nota_ttm": "TTM = soma dos 4 trimestres, cada um convertido pelo EUR/USD do dia do anúncio. Em euro: 35,00.",
+    "trimestre_ano_antes": {
+      "fim": "28/09/2025",
+      "lpa": 6.3579,
+      "tipo": "GAAP",
+      "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+      "data": "15/10/2025",
+      "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828025045043/financialstatementsusgaa.htm",
+      "accn": "0001628280-25-045043",
+      "lpa_eur": 5.48,
+      "taxa_cambio": 1.1602,
+      "taxa_cambio_data": "15/10/2025"
+    },
+    "trimestres_anteriores": [
+      {
+        "fim": "31/12/2024",
+        "lpa": 7.1334,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "29/01/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000093796625000003/financialstatementsusgaapq.htm",
+        "accn": "0000937966-25-000003",
+        "lpa_eur": 6.84,
+        "taxa_cambio": 1.0429,
+        "taxa_cambio_data": "29/01/2025"
+      },
+      {
+        "fim": "30/03/2025",
+        "lpa": 6.7758,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "16/04/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000093796625000014/financialstatementsusgaapq.htm",
+        "accn": "0000937966-25-000014",
+        "lpa_eur": 6.0,
+        "taxa_cambio": 1.1293,
+        "taxa_cambio_data": "16/04/2025"
+      },
+      {
+        "fim": "29/06/2025",
+        "lpa": 6.8481,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "16/07/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828025034992/financialstatementsusgaa.htm",
+        "accn": "0001628280-25-034992",
+        "lpa_eur": 5.9,
+        "taxa_cambio": 1.1607,
+        "taxa_cambio_data": "16/07/2025"
+      },
+      {
+        "fim": "28/09/2025",
+        "lpa": 6.3579,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.3, demonstrações (GAAP)",
+        "data": "15/10/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828025045043/financialstatementsusgaa.htm",
+        "accn": "0001628280-25-045043",
+        "lpa_eur": 5.48,
+        "taxa_cambio": 1.1602,
+        "taxa_cambio_data": "15/10/2025"
+      }
+    ],
+    "receita_trimestres": [
+      {
+        "fim": "28/09/2025",
+        "valor": 8720063200.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828025045043/financialstatementsusgaa.htm",
+        "data": "15/10/2025",
+        "valor_eur": 7516000000.0,
+        "taxa_cambio": 1.1602
+      },
+      {
+        "fim": "31/12/2025",
+        "valor": 11679212580.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026003701/financialstatementsusgaa.htm",
+        "data": "28/01/2026",
+        "valor_eur": 9718100000.0,
+        "taxa_cambio": 1.2018
+      },
+      {
+        "fim": "29/03/2026",
+        "valor": 10344065310.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026025147/financialstatementsusgaa.htm",
+        "data": "15/04/2026",
+        "valor_eur": 8766900000.0,
+        "taxa_cambio": 1.1799
+      },
+      {
+        "fim": "28/06/2026",
+        "valor": 10655526250.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026048235/financialstatementsusgaa.htm",
+        "data": "15/07/2026",
+        "valor_eur": 9326500000.0,
+        "taxa_cambio": 1.1425
+      },
+      {
+        "fim": "27/09/2026",
+        "valor": 13066104800.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/financial_statementsxusx.htm",
+        "data": "14/10/2026",
+        "valor_eur": 11662000000.0,
+        "taxa_cambio": 1.1204
+      }
+    ],
+    "receita_fonte": "SEC 6-K, vendas líquidas totais, convertidas de euro pelo câmbio da data de cada anúncio (Yahoo Finance)",
+    "last_updated": "27/12/2026",
+    "updated_by": "Claude (leitura manual, 2 leituras independentes)",
+    "source_date": "14/10/2026",
+    "moeda_original": "EUR",
+    "lpa_12m_eur": 35.0
+  },
   "AUR": {
     "status": "ok",
     "base": "GAAP",
