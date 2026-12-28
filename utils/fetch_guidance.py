@@ -356,7 +356,10 @@ def _pedir(url: str, headers: dict, **kw):
         if disjuntor and time.monotonic() - inicio >= TIMEOUT_REDE[1]:
             disjuntor.falhou(host, "resposta não termina", definitivo=True)
         raise
-    if disjuntor:
+    if disjuntor and r.status_code == 429:
+        pedida = str(r.headers.get("Retry-After") or "")
+        disjuntor.recusou(host, max(int(pedida), 60) if pedida.isdigit() else None)
+    elif disjuntor:
         disjuntor.ok(host)
     r.raise_for_status()
     return r
@@ -807,8 +810,8 @@ def planejar_ticker(ticker: str, hoje: dt.date, anterior: dict | None, vistos: s
     return item
 
 
-def _aviso_nao_abriram(datas: list[str]) -> str:
-    return (f"{len(datas)} documento(s) mais novo(s) da CVM não abriram ({', '.join(datas)}): "
+def _aviso_nao_abriram(datas: list[str], fonte: str = "CVM") -> str:
+    return (f"{len(datas)} documento(s) mais novo(s) da {fonte} não abriram ({', '.join(datas)}): "
             "não dá para dizer se há guidance novo")
 
 
@@ -826,7 +829,15 @@ def cabecalho_sec() -> dict | None:
     return {"User-Agent": f"fintai/1.0 (contato: {email})", "Accept-Encoding": "gzip, deflate"}
 
 
+INTERVALO_SEC_S = 0.15      # a SEC aceita até 10 pedidos por segundo; o robô fica em 6 ou 7
+
+
 def _get_sec(url: str, cab: dict):
+    if _CACHE_EXECUCAO is not None:      # só o robô: em sequência ele chegou a 18 por segundo e foi bloqueado (28/12/2026)
+        espera = _CACHE_EXECUCAO.get(("sec_ultimo",), 0) + INTERVALO_SEC_S - time.monotonic()
+        if espera > 0:
+            time.sleep(espera)
+        _CACHE_EXECUCAO[("sec_ultimo",)] = time.monotonic()
     return _pedir(url, cab)
 
 
@@ -1166,10 +1177,12 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
     duro = Prazo(PRAZO_OUTLOOK_DURO_MIN)
 
     def _do_ticker(t: str, cik: str, nome: str) -> dict | None:
+        nao_abriu = False
         for doc in buscar_docs(cik, cab)[:max_docs]:
             try:
                 anexo = ler_anexo(doc, cab)
             except Exception as e:  # noqa: BLE001
+                nao_abriu = True
                 isolamento.falha(t, "outlook", "SEC", f"não abriu {doc['form']} de {_data_br(doc['data'])} ({e.__class__.__name__})")
                 continue
             if not anexo:
@@ -1185,6 +1198,9 @@ def _atualizar_outlook(tickers, novos_hoje, prazo, cabecalho, buscar_cik, buscar
                 else:
                     log.info("  outlook %s: guidance em euro mas câmbio EUR->USD indisponível na data do anúncio (mantido em euro)", t)
                     dados = None   # nunca mostra valor em euro como se fosse dólar
+            salvo, data_doc = _data((tab.get(t) or {}).get("data")), _data(doc["data"])
+            if dados and nao_abriu and salvo and data_doc and data_doc < salvo:
+                return None        # o mais novo não abriu: este é de antes do que já está gravado
             if dados:
                 return {**dados, "fonte": f"{nome}, Form {doc['form']} Exhibit 99.1 de {_data_br(doc['data'])} (SEC)",
                         "data": _data_br(doc["data"]), "url": link,
@@ -1248,14 +1264,18 @@ def planejar_ticker_eua(ticker: str, hoje: dt.date, anterior: dict | None, *,
     cik, nome = empresa
     vistos = set() if vistos is None else vistos
     primeiro = None                                   # comunicado mais novo, para a 2ª camada (API do Claude)
+    nao_abriram = []                                  # datas dos comunicados mais novos que não deu para ler
     for doc in buscar_docs(cik, cab):
         data_doc, data_ant = _data(doc["data"]), _data((anterior or {}).get("data"))
         if data_doc and data_ant and data_doc < data_ant:
             item["motivo"] = f"documento de {_data_br(doc['data'])} é mais antigo que o guidance atual ({anterior['data']}): descartado"
+            if nao_abriram:
+                item["motivo"] = _aviso_nao_abriram(nao_abriram, "SEC")
             return item
         try:
             anexo = ler_anexo(doc, cab)
         except Exception as e:  # noqa: BLE001
+            nao_abriram.append(_data_br(doc["data"]))
             isolamento.falha(ticker, "guidance", "SEC", f"não abriu {doc['form']} de {_data_br(doc['data'])} ({e.__class__.__name__})")
             continue
         if not anexo:
@@ -1294,6 +1314,8 @@ def planejar_ticker_eua(ticker: str, hoje: dt.date, anterior: dict | None, *,
         if ex.get("escolha"):
             novo["escolha"] = ex["escolha"]
         duvidas = [] if ex.get("ano") and int(ex["ano"]) >= hoje.year else [f"projeção para {ex.get('ano')}, não para {hoje.year} ou depois"]
+        if nao_abriram:
+            duvidas.append(_aviso_nao_abriram(nao_abriram, "SEC"))        # pode haver faixa mais nova: decisão humana
         return _decidir(item, ticker, novo, referencia, texto, hoje, data_doc, duvidas, buscar_mercado,
                         extras=["API do Claude" if novo["metodo"] == "API do Claude" else "", ex.get("escolha")])
     # 2ª camada: regex não achou faixa em nenhum comunicado -> API do Claude no mais novo (uma vez por documento)
@@ -1309,9 +1331,12 @@ def planejar_ticker_eua(ticker: str, hoje: dt.date, anterior: dict | None, *,
             if lido.get("historico"):
                 novo["historico"] = lido["historico"]
             duvidas = [] if lido.get("ano") and int(lido["ano"]) >= hoje.year else [f"projeção para {lido.get('ano')}"]
+            if nao_abriram:
+                duvidas.append(_aviso_nao_abriram(nao_abriram, "SEC"))
             return _decidir(item, ticker, novo, referencia, texto, hoje, _data(doc["data"]), duvidas, buscar_mercado,
                             extras=[f"API do Claude, página {lido.get('pagina')}"])
-    item["motivo"] = "sem guidance (regex e API do Claude não acharam nos comunicados recentes); mantido o anterior"
+    item["motivo"] = (_aviso_nao_abriram(nao_abriram, "SEC") if nao_abriram else
+                      "sem guidance (regex e API do Claude não acharam nos comunicados recentes)") + "; mantido o anterior"
     return item
 
 
@@ -2297,11 +2322,13 @@ def buscar_inicial_eua(ticker: str, ano: str, *, cabecalho=cabecalho_sec, buscar
         return None, "ticker não encontrado na SEC"
     cik, nome = empresa
     inicio, fim, n = _janela_inicial(ano)
+    nao_abriram = []
     for doc in buscar_docs(cik, cab, inicio, fim):
         try:
             lido = ler(doc, cab)
         except Exception as e:  # noqa: BLE001
             log.info("  inicial: não abriu %s de %s (%s)", doc["form"], _data_br(doc["data"]), e.__class__.__name__)
+            nao_abriram.append(_data_br(doc["data"]))
             continue
         if not lido:
             continue
@@ -2309,12 +2336,17 @@ def buscar_inicial_eua(ticker: str, ano: str, *, cabecalho=cabecalho_sec, buscar
         ex = extrair_eps_eua(texto, n)
         if not ex or ex["ano"] != n:
             continue
+        if nao_abriram:
+            # a inicial é gravada uma vez só: esta pode ser a revisão, não a primeira
+            return None, f"documento anterior não abriu ({', '.join(nao_abriram)}): a projeção de {_data_br(doc['data'])} fica para a próxima rodada"
         if ex["confianca"] != "alta":
             return None, "projeção inicial encontrada sem confiança: " + "; ".join(ex["motivos"])
         return ({"lpa_min": ex["lpa_min"], "lpa_max": ex["lpa_max"], "lucro_tipo": "LPA ajustado",
                  "fonte": f"{nome}, Form {doc['form']}{' Exhibit 99.1' if doc['form'] != '10-K' else ''} de {_data_br(doc['data'])} (SEC)",
                  "data": _data_br(doc["data"]), "url": link, "metodo": "robô (primeiro documento do ano)",
                  "trecho": ex["trecho"][:400]}, "")
+    if nao_abriram:
+        return None, f"{len(nao_abriram)} documento(s) da SEC não abriram ({', '.join(nao_abriram)}): tenta de novo na próxima rodada"
     return None, "sem projeção inicial encontrada"
 
 
@@ -2800,11 +2832,11 @@ def resumo_semana(registro: list[dict], hoje: dt.date, dias: int = 7) -> str:
 
 def aplicar_iniciais(plano: list[dict]) -> int:
     """Grava as projeções iniciais achadas (ou o aviso de que não achou). Nunca sobrescreve uma já gravada."""
-    from utils.override import gravar_inicial
+    from utils.override import SEM_INICIAL, gravar_inicial
     tab, n = _ler_json(ARQ_INICIAL, {}), 0
     for i in plano:
         ini = i.get("inicial")
-        if not ini:
+        if not ini or (not ini["novo"] and ini["motivo"] != SEM_INICIAL):      # não conseguiu ler: não afirma que não existe
             continue
         tab, gravou = gravar_inicial(tab, i["ticker"], ini["ano"], ini["novo"])
         n += gravou
