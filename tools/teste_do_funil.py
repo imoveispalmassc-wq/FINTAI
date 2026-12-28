@@ -375,7 +375,9 @@ def resumo(tab: pd.DataFrame) -> dict:
 def classificacao(quadros: list[pd.DataFrame], regra: str = "novo") -> list[dict]:
     """O desempate da Lista FINTAI em estudo (28/12/2026, pedido do usuário): no 1º pregão de cada mês, ordena quem passa em `regra` e
     compara a metade de cima com a de baixo e as 20 primeiras com as outras, em 1 ano contra o índice. Posição em cada módulo: receita ÷ P/L,
-    preço ÷ média de 1 ano e preço ÷ entrada da ação; `Etapas` antes: quem passou em mais etapas vem primeiro, como na lista."""
+    preço ÷ média de 1 ano e preço ÷ entrada da ação; `Etapas` antes: quem passou em mais etapas vem primeiro, como na lista.
+    Só pela receita: a maior alta em um ano primeiro. `anos`: em quantos anos a mediana de cima foi maior que a de baixo (um acerto só não basta);
+    `ações`: quantas ações diferentes estiveram em cima (se forem poucas, o resultado é delas, não da ordem)."""
     t = pd.concat([q.drop_duplicates("mes") for q in quadros])
     t = t[t[regra].eq(True) & t[["pl", "receita", "preco_media", "preco_entrada", "1 ano x"]].notna().all(axis=1)].copy()
     t = t[t.groupby("mes")["ticker"].transform("size") >= MINIMO_NO_MES]
@@ -385,11 +387,15 @@ def classificacao(quadros: list[pd.DataFrame], regra: str = "novo") -> list[dict
     t = t.sort_values(["mes", "ticker"]).reset_index(drop=True)
     cresc, cons, quant = pos(-t["receita"] / t["pl"]), pos(t["preco_media"]), pos(t["preco_entrada"])
     com_salto = pos(-t["receita"] / t["pl"] + t["salto"] * 1e9)
+    receita, lucro = pos(-t["receita"]), pos(-t["lucro"].astype(float).fillna(np.inf))      # sem % = saiu de prejuízo: vem na frente
     etapas = t["cons"].astype(int) + (t["cons"] & t["entrada_dois"]).astype(int)
     ordens = {"Só Crescimento (receita ÷ P/L)": cresc, "Só Conservador": cons, "Só Quantitativo": quant, "3 módulos, pesos iguais": cresc + cons + quant,
               "3 módulos, Crescimento em dobro": 2 * cresc + cons + quant, "3 módulos, salto no fim do Crescimento": com_salto + cons + quant,
-              "Etapas antes, pesos iguais": cresc + cons + quant - etapas * 1e6, "Etapas antes, Crescimento em dobro": 2 * cresc + cons + quant - etapas * 1e6}
+              "Etapas antes, pesos iguais": cresc + cons + quant - etapas * 1e6, "Etapas antes, Crescimento em dobro": 2 * cresc + cons + quant - etapas * 1e6,
+              "Só receita (a que mais cresceu)": receita, "Só lucro (o que mais cresceu)": lucro, "Receita e lucro, pesos iguais": receita + lucro,
+              "Etapas antes, receita": receita - etapas * 1e6}
     saida, n = [], t.groupby("mes")["ticker"].transform("size")
+    ano = t["mes"].astype(str).str[:4]
     for nome, nota in ordens.items():
         lugar = pos(nota)
         for corte, cima, vale in (("metade", lugar <= n / 2, n > 0), (f"{TOPO} primeiras", lugar <= TOPO, n >= TOPO * 1.25)):
@@ -397,7 +403,9 @@ def classificacao(quadros: list[pd.DataFrame], regra: str = "novo") -> list[dict
             for lado, quem in (("cima", cima & vale), ("baixo", ~cima & vale)):
                 x = t.loc[quem, "1 ano x"]
                 partes[lado] = {"n": len(x), "bateu": round((x > 0).mean() * 100), "mediana": round(x.median(), 1), "media": round(x.mean(), 1)} if len(x) else {"n": 0}
-            saida.append({"ordem": nome, "corte": corte, "meses": int(t.loc[vale, "mes"].nunique()), **partes})
+            medianas = t[vale].groupby([ano[vale], cima[vale]])["1 ano x"].median().unstack().reindex(columns=[True, False]).dropna()
+            saida.append({"ordem": nome, "corte": corte, "meses": int(t.loc[vale, "mes"].nunique()), **partes, "acoes": int(t.loc[cima & vale, "ticker"].nunique()),
+                          "anos": len(medianas), "anos_cima": int((medianas[True] > medianas[False]).sum())})
     return saida
 
 
@@ -408,8 +416,8 @@ def texto_classificacao(linhas: list[dict], regra: str = "Crescimento novo") -> 
     cel = lambda x: f"{x['bateu']}% ({n1(x['mediana'])}; média {n1(x['media'])}; {x['n']})" if x["n"] else "sem dado"      # noqa: E731
     return [f"Desempate em estudo, entre quem passa no {regra}, no 1º pregão de cada mês: em quantos % a ação foi melhor que o índice em 1 ano "
             "(mediana e média em pontos; quantas). Meses vizinhos olham quase o mesmo ano, não são provas separadas:", "",
-            "| Ordem | Corte | Meses | De cima | De baixo |", "|---|---|---|---|---|",
-            *(f"| {x['ordem']} | {x['corte']} | {x['meses']} | {cel(x['cima'])} | {cel(x['baixo'])} |" for x in linhas)]
+            "| Ordem | Corte | Meses | De cima | De baixo | Anos em que a de cima foi melhor | Ações diferentes em cima |", "|---|---|---|---|---|---|---|",
+            *(f"| {x['ordem']} | {x['corte']} | {x['meses']} | {cel(x['cima'])} | {cel(x['baixo'])} | {x['anos_cima']} de {x['anos']} | {x['acoes']} |" for x in linhas)]
 
 
 # ------------------------------------------------------------ dados
