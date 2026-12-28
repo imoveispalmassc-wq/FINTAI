@@ -76,14 +76,14 @@ def test_fonte_fora_do_ar_deixa_so_a_agenda(monkeypatch):
     assert r["faixa"] is None and r["chances"] == [] and "espera" not in r and len(r["agenda"]) == 3
 
 
-def test_bloco_so_para_quem_chega_a_terceira_etapa_nos_eua():
+def test_bloco_em_todas_as_acoes_dos_eua():
     juros = {"faixa": (4.0, 4.25), "espera": "alta", "rumo": "Parada", "chances": [{"mes": "janeiro", "tipo": "alta", "pct": 85}, {"mes": "março", "tipo": "corte", "pct": 10}],
              "agenda": [{"dia": "08/01", "nome": "Emprego", "hora": "10h30", "fed": False}, {"dia": "27/01", "nome": "Decisão do Fed", "hora": "16h", "fed": True}]}
     t = html({**_montar(eua()), "juros": juros})
     assert all(x in t for x in ("Final: juros dos EUA", "Alta esperada", "4,00 a 4,25%", "Alta em janeiro", "85%", "Corte em março", "10h30", "Decisão do Fed"))
     assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade"))
-    for outra in (_montar(_p()), _montar({**eua(), "lpa": -1.0})):          # Brasil; parou no Crescimento
-        assert "juros dos EUA" not in html({**outra, "juros": juros})
+    assert "juros dos EUA" in html({**_montar({**eua(), "lpa": -1.0}), "juros": juros})          # parou no Crescimento: mesmo desenho
+    assert "juros dos EUA" not in html({**_montar(_p()), "juros": juros})                         # sem a entrada, sem o bloco
     assert "juros dos EUA" not in html({**_montar(eua()), "juros": {}}) and "juros dos EUA" not in html(_montar(eua()))
     so_agenda = html({**_montar(eua()), "juros": {"agenda": juros["agenda"]}})
     assert "Só informa" in so_agenda and "Juro hoje" not in so_agenda

@@ -136,7 +136,7 @@ def _quantitativo(p: dict) -> list[dict]:
 
 
 def _juros(j: dict) -> str:
-    """Bloco final, só nas ações dos EUA que chegam à 3ª etapa (`utils.juros_eua.quadro`): só informa, e o que não veio some."""
+    """Bloco final das ações dos EUA, em todas desde 28/12/2026 (`utils.juros_eua.quadro`): só informa, e o que não veio some."""
     espera = {"alta": "Alta esperada", "corte": "Corte esperado", "nada": "Sem mudança esperada"}.get(j.get("espera"), "Só informa")
     itens = []
     if j.get("faixa"):
@@ -232,9 +232,11 @@ def notas(p: dict, criterios: list[dict]) -> dict:
 
 
 def quadros(p: dict, criterios: list[dict]) -> dict:
-    """{módulo: [quadros]} só das etapas avaliadas."""
+    """{módulo: [quadros]} de todas as etapas, no mesmo desenho (28/12/2026, pedido do usuário). Na que não foi avaliada os números só
+    informam, sem verde nem vermelho nos quadros."""
     regras = dict(zip(MODULOS, (_crescimento, _conservador, _quantitativo)), Dividendos=_dividendos)
-    return {c["modulo"]: regras[c["modulo"]](p) if c["avaliado"] else [] for c in criterios}
+    todos = {c["modulo"]: (c["avaliado"], regras[c["modulo"]](p)) for c in criterios}
+    return {m: itens if avaliado else [q if "regua" in q or "barra" in q else {**q, "ok": None} for q in itens] for m, (avaliado, itens) in todos.items()}
 
 
 def _cor(ok: bool | None) -> str:
@@ -268,7 +270,7 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
     else:
         classe, marca, estado = "nao", "✕", "Reprovada"
     regua = bool(itens) and "regua" in itens[0]
-    if regua and not c["passa"]:               # a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
+    if regua and c["avaliado"] and not c["passa"]:               # a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
         classe, marca, estado = "ressalva", str(n), ("Falta tocar a entrada", "Tocou por um lado", "Falta fechar na entrada")[itens[0]["tocou"]]
     pergunta = f"<p>{'A ação e o índice tocaram a entrada?' if regua else PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
     corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
