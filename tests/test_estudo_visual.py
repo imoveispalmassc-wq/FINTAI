@@ -188,9 +188,9 @@ def test_bolinhas_no_preco_de_agora_e_etapa_pelo_fechamento():
         p |= {"minimasAgora": agora and lados(*agora, "28/12")}
         return p, html(_montar(p))
     p, aberto = montar((90.0, 90.0), (85.86, 88.0), 85.88)
-    assert "85,88</b>" in aberto and "85,86" not in aberto and "Falta tocar a entrada" in aberto and "A etapa vale pelo último fechamento, de 24/12." in aberto
+    assert "85,88</strong>" in aberto and "85,86" not in aberto and "Falta tocar a entrada" in aberto and "A etapa vale pelo último fechamento, de 24/12." in aberto
     viva = cotacao_viva(p)
-    assert viva["titulo"] == "2 de 3 etapas" and len(viva["etapas"]) == 3 and "data-etapa='3'" in viva["etapas"][2] and "85,88</b>" in viva["etapas"][2]
+    assert viva["titulo"] == "2 de 3 etapas" and len(viva["etapas"]) == 3 and "data-etapa='3'" in viva["etapas"][2] and "85,88</strong>" in viva["etapas"][2]
     # tocou agora, mas o fechamento ainda não: a etapa espera
     p, texto = montar((90.0, 90.0), (79.0, 79.0), 79.0)
     assert "Falta fechar na entrada" in texto and texto.count("já tocou a entrada") == 2 and avaliar(p)["passa"] == 2
@@ -229,3 +229,10 @@ def test_etapa_nao_avaliada_mostra_os_numeros_sem_julgar():
         assert t.count("7 dias atrás") == 2 and "Falta tocar" not in t and "Tocou por" not in t and "Falta fechar" not in t
         assert all(q["ok"] is None for m in ("Conservador",) for q in a["quadros"].get(m, []))
         assert "Distância até a média dos preços baixos" not in t             # a barra já traz a comparação com o índice
+
+
+def test_preco_de_agora_fica_ao_lado_do_nome_e_nao_entre_a_barra_e_os_riscos():
+    """28/12/2026, pedido do usuário (print da CIEN): Entrada e Fundo ficam logo acima da barra."""
+    t = html(_montar(eua()))
+    assert "XYZ <strong>69,00</strong>" in t and "Nasdaq <strong>900</strong>" in t and "ev-hj" not in t
+    assert t.count("</b></span></div><div class='ev-tr'>") == 2

@@ -85,7 +85,8 @@ def _conservador(p: dict) -> list[dict]:
 
 def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]) -> str:
     """Uma barra da 3ª etapa, no formato da Força da tendência: o preço cai da esquerda para a direita. Bolinha, riscos e ponto antigo ficam
-    sempre na posição real; só o texto se afasta da borda ou do vizinho."""
+    sempre na posição real; só o texto se afasta da borda ou do vizinho. O preço de agora fica ao lado do nome, para Entrada e Fundo
+    ficarem encostados nos riscos deles (28/12/2026, pedido do usuário)."""
     topo, base = escala
     pos = lambda v: (topo - (v / x["entrada"] - 1) * 100) / (topo - base) * 100      # noqa: E731
     texto = lambda v, m: f"left:clamp({m}px,{pos(v):.1f}%,calc(100% - {m}px))"      # noqa: E731
@@ -98,8 +99,8 @@ def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]
     nomes = "".join(f"<span style='{lugar[r]}'>{r}<b>{_f(v, casas)}</b></span>" for r, v in (esq, dir_))
     lado = "já tocou a entrada" if x["tocou"] else f"falta cair <b>{_ate(x['hoje'], x['entrada'])}</b>"
     x1, x2 = pos(x["entrada"]), pos(min(x["entrada"], x["fundo"]))
-    return (f"<div class='ev-b {cor}'><div class='ev-bt'><b>{escape(nome)}</b><span class='{'sim' if x['tocou'] else ''}'>{lado}</span></div>"
-            f"<div class='ev-leg'>{nomes}</div><div class='ev-hj'><b style='{texto(x['hoje'], 28)}'>{_f(x['hoje'], casas)}</b></div>"
+    return (f"<div class='ev-b {cor}'><div class='ev-bt'><b>{escape(nome)} <strong>{_f(x['hoje'], casas)}</strong></b><span class='{'sim' if x['tocou'] else ''}'>{lado}</span></div>"
+            f"<div class='ev-leg'>{nomes}</div>"
             f"<div class='ev-tr'><u style='left:{x1:.1f}%;width:{x2 - x1:.1f}%'></u><u class='fim' style='left:{x2:.1f}%'></u>"
             f"<s style='left:{x1:.1f}%'></s><s style='left:{pos(x['fundo']):.1f}%'></s><q style='left:{pos(x['antes']):.1f}%'></q><i style='left:{pos(x['hoje']):.1f}%'></i></div>"
             f"<div class='ev-leg era'><span style='{texto(x['antes'], 38)}'>7 dias atrás<b>{_f(x['antes'], casas)}</b></span></div></div>")
@@ -382,14 +383,13 @@ CSS = """<style>
 .ev li.informa > i { border-color:#8c99b0; background:#8c99b01f; color:#c3ccdd; } .ev li.informa .ev-t em { color:#c3ccdd; }
 .ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:10px 14px; }
 .ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:12px; margin-top:12px; }
-.ev-b.acao .ev-bt > b, .ev-b.acao .ev-hj, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-b.indice .ev-hj, .ev-dist .indice b { color:#c084fc; }
-.ev-bt { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#c3ccdd; } .ev-bt b { font-size:15px; } .ev-bt span b { color:#fff; } .ev-bt .sim { color:#34d399; font-weight:700; }
-.ev-leg { position:relative; height:34px; margin-top:8px; font-size:12px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
-.ev-leg span, .ev-hj b { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; }
-.ev-hj { position:relative; height:26px; font-size:15px; }
-.ev-tr { position:relative; height:11px; margin-top:3px; border-radius:6px; background:#46536f; }
+.ev-b.acao .ev-bt > b, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-dist .indice b { color:#c084fc; }
+.ev-bt { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#c3ccdd; } .ev-bt b { font-size:15px; } .ev-bt strong { font-size:17px; margin-left:5px; } .ev-bt span b { color:#fff; } .ev-bt .sim { color:#34d399; font-weight:700; }
+.ev-leg { position:relative; height:32px; margin-top:10px; font-size:12px; line-height:15px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
+.ev-leg span { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; }
+.ev-tr { position:relative; height:11px; margin-top:8px; border-radius:6px; background:#46536f; }
 .ev-tr u { position:absolute; top:0; bottom:0; background:#a0e2c4; } .ev-tr u.fim { right:0; background:#3c7f5d; border-radius:0 6px 6px 0; }
-.ev-tr s { position:absolute; top:-5px; width:3px; height:21px; margin-left:-1.5px; border-radius:2px; background:#e6ebf5; }
+.ev-tr s { position:absolute; top:-8px; width:3px; height:24px; margin-left:-1.5px; border-radius:2px; background:#e6ebf5; }
 .ev-tr q { position:absolute; top:0; width:11px; height:11px; margin-left:-5.5px; border-radius:50%; background:#0e131d; border:3px solid #8c99b0; box-sizing:border-box; quotes:none; }
 .ev-tr i { position:absolute; top:-5px; width:21px; height:21px; margin-left:-10.5px; border-radius:50%; background:#e6ebf5; border:4px solid #7aa2ff; box-shadow:0 0 0 4px #7aa2ff2b; box-sizing:border-box; }
 .ev-b.indice .ev-tr i { border-color:#c084fc; }
