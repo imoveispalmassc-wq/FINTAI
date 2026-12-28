@@ -11,7 +11,9 @@ export default function (component) {
   if (!quadro || !e) return;
   const topo = quadro.querySelector('.ev-topo > div'), hoje = quadro.querySelector('[data-vivo]');
   if (topo && e.topo) topo.innerHTML = e.topo;
-  if (hoje && e.preco) hoje.outerHTML = e.preco;
+  const soInforma = hoje && hoje.closest('li.informa');      // no Brasil o Conservador só informa: troca o bloco inteiro, sem cor de aprovado
+  if (soInforma && e.informa) soInforma.outerHTML = e.informa;
+  else if (hoje && e.preco) hoje.outerHTML = e.preco;
   const titulo = quadro.querySelector('[data-titulo]');
   if (titulo) titulo.textContent = e.titulo;
   e.etapas.forEach((li, i) => { const velha = quadro.querySelector(`li[data-etapa="${i + 1}"]`); if (velha) velha.outerHTML = li; });

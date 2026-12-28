@@ -48,7 +48,7 @@ def cotacao_viva(p: dict) -> dict:
     """O que muda no Estudo com a cotação de cada minuto (`tela/cotacao.js`): o topo, as etapas e o quadro "Preço hoje"."""
     hoje, a = _conservador(p), avaliar(p)
     a |= {"quadros": quadros(p, a["criterios"]), "notas": notas(p, a["criterios"])}
-    return {"topo": cotacao(p), "preco": _html_quadro(hoje[0]) if hoje else "", "titulo": titulo(a), "etapas": _etapas(a)}
+    return {"topo": cotacao(p), "preco": _html_quadro(hoje[0]) if hoje else "", "informa": informa(p), "titulo": titulo(a), "etapas": _etapas(a)}
 
 
 def _crescimento(p: dict) -> list[dict]:
@@ -173,14 +173,14 @@ def _dividendos(p: dict) -> list[dict]:
 
 
 def informa(p: dict) -> str:
-    """Bloco final das ações da B3 (28/12/2026, pedido do usuário): onde o preço está na Faixa do Conservador, sem aprovar nem reprovar."""
+    """Bloco final das ações da B3 (28/12/2026, pedido do usuário): onde o preço está na Faixa do Conservador, sem aprovar nem reprovar.
+    Fora da faixa, o próprio quadro diz quanto falta cair. As folgas daqui e do CSS fazem o quadro inteiro caber num print do celular."""
     itens = _conservador(p) if brasil(p) else []
     if not itens:
         return ""
     dentro = itens[0]["ok"]
     itens = [{**q, "ok": None} for q in itens]
-    return (f"<li class='juros informa'><i>i</i><div><div class='ev-t'><b>Conservador</b><em>Só informa</em></div>"
-            f"<p>{'O preço está na Faixa inferior.' if dentro else 'O preço ainda não está na Faixa inferior.'}</p>"
+    return (f"<li class='juros informa'><i>i</i><div><div class='ev-t'><b>Conservador</b><em>Só informa{': na Faixa inferior' if dentro else ''}</em></div>"
             f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div></div></li>")
 
 
@@ -220,13 +220,13 @@ def _juros_brasil(j: dict) -> str:
 
 
 def _notas(p: dict, c: dict) -> list[str]:
-    """O que os números não dizem: falta de dado, a ressalva de quem passa e o salto do lucro (só aviso)."""
+    """O que os números não dizem: falta de dado, a ressalva de quem passa. O salto do lucro fica ao lado do título (`pagina`)."""
     saida = [c["motivo"]] if c["passa"] is None else []
     if c["modulo"] != MODULOS[0]:
         return saida
     if c["passa"]:
         em_alta, texto = inadimplencia(p)
-        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else "", "Salto: lucro mais de 4 vezes o de um ano antes" if salto(p) else ""]
+        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else ""]
     return [t[:1].upper() + t[1:] for t in saida if t]
 
 
@@ -332,7 +332,7 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
     acende = ",".join([f'{a} .ev-troca button[data-estudo="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-troca button:first-child"])
     troca = "" if len(nomes) == 1 else "<div class='ev-troca'>" + "".join(
         f"<button type='button' data-estudo='{n}'>{n}</button>" for n in nomes) + "</div>"
-    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(t.removesuffix('.SA'))}</b><div>{a.get('cotacao') or ''}</div></div><h3><span data-titulo>{escape(titulo(a))}</span>{"<span class='ev-salto'>salto no lucro</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
+    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(t.removesuffix('.SA'))}</b><div>{a.get('cotacao') or ''}</div></div><h3><span data-titulo>{escape(titulo(a))}</span>{"<span class='ev-salto'>salto: lucro mais de 4x o de 1 ano antes</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
                        for i, (n, (t, a)) in enumerate(zip(nomes, estudos)))
     return f"<style>{mostra} {{ display:block; }} {acende} {{ background:#e6ebf5; color:#0e131d; }}</style>{troca}{quadros_}"
 
@@ -345,14 +345,14 @@ CSS = """<style>
 .ev-topo strong { font-size:16px; font-weight:700; }
 .ev-topo small { margin-left:auto; display:flex; flex-direction:column; text-align:right; font-size:11px; font-weight:400; line-height:1.35; color:#8c99b0; }
 .ev-topo .sobe { color:#34d399; } .ev-topo .cai { color:#f87171; }
-.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 10px !important; padding:7px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
+.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 8px !important; padding:6px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
 .ev-salto { margin-left:8px; padding:2px 8px; border-radius:8px; background:#fbbf2422; color:#fbbf24; font-size:12px; font-weight:600; white-space:nowrap; }
 .ev-troca { display:flex; gap:8px; overflow-x:auto; margin-top:-6px; padding:6px 0 14px; scrollbar-width:none; }
 .ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
 .ev-troca button.na-mao { position:relative; z-index:2; border-color:#7aa2ff; box-shadow:0 6px 18px rgba(0,0,0,.45); }
 .ev { font-size:14px; line-height:1.35; color:#e6ebf5; }
 .ev ol { list-style:none; margin:0 !important; padding:0 !important; }
-.ev li { display:flex; gap:10px; margin:0 !important; padding:0 0 10px !important; position:relative; font-size:14px; }
+.ev li { display:flex; gap:10px; margin:0 !important; padding:0 0 6px !important; position:relative; font-size:14px; }
 .ev li:not(:last-child)::before { content:""; position:absolute; left:12px; top:26px; bottom:0; width:2px; background:#2a3550; }
 .ev li > i { flex:0 0 26px; height:26px; box-sizing:border-box; font-size:12px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; border:2px solid #46536f; color:#8c99b0; }
 .ev li > div { flex:1; min-width:0; padding-top:2px; }
@@ -382,12 +382,12 @@ CSS = """<style>
 .ev-ag { margin-top:10px; background:#161f33; border-radius:10px; padding:9px 11px; }
 .ev-ag > div { display:grid; grid-template-columns:52px 1fr auto; gap:8px; padding:5px 0; font-weight:600; } .ev-ag > div + div { border-top:1px solid #2a3550; } .ev-ag .fed { color:#fbbf24; } .ev p.ev-fonte { margin:10px 0 0 !important; font-size:12px; } .ev-ag.ano > div { grid-template-columns:88px 1fr auto; } .ev-ag > div small { display:inline; font-weight:400; opacity:.75; margin-left:4px; }
 .ev li.informa > i { border-color:#8c99b0; background:#8c99b01f; color:#c3ccdd; } .ev li.informa .ev-t em { color:#c3ccdd; }
-.ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:8px 14px; }
-.ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:7px; margin-top:7px; }
+.ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:6px 14px; }
+.ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:5px; margin-top:5px; }
 .ev-b.acao .ev-bt > b, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-dist .indice b { color:#c084fc; }
 .ev-bt { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#c3ccdd; } .ev-bt b { font-size:15px; } .ev-bt strong { font-size:17px; margin-left:5px; } .ev-bt span b { color:#fff; } .ev-bt .sim { color:#34d399; font-weight:700; }
 .ev-leg { position:relative; height:30px; margin-top:4px; font-size:12px; line-height:15px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
-.ev-leg.era, .ev-leg.uma { height:15px; } .ev-leg.era { margin-top:7px; } .ev-leg.era b, .ev-leg.uma b { display:inline; }
+.ev-leg.era, .ev-leg.uma { height:15px; } .ev-leg.era { margin-top:6px; } .ev-leg.era b, .ev-leg.uma b { display:inline; }
 .ev-leg u { position:absolute; bottom:-1px; height:2px; background:#e6ebf5; }
 .ev-leg span { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; }
 .ev-tr { position:relative; height:11px; margin-top:8px; border-radius:6px; background:#46536f; }
