@@ -83,20 +83,25 @@ def _conservador(p: dict) -> list[dict]:
     return [{**_quadro("Preço hoje", _f(preco), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), "vivo": True}, _quadro("Faixa inferior", f"até {_f(limite)}")]
 
 
-def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]) -> str:
+def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
     """Uma barra da 3ª etapa, no formato da Força da tendência: o preço cai da esquerda para a direita. Bolinha, riscos e ponto antigo ficam
-    sempre na posição real; só o texto se afasta da borda ou do vizinho. O preço de agora fica ao lado do nome, para Entrada e Fundo
-    ficarem encostados nos riscos deles (28/12/2026, pedido do usuário)."""
-    topo, base = escala
+    sempre na posição real, na escala da própria barra (28/12/2026, pedido do usuário: na escala comum os riscos do índice se encostavam).
+    Entrada e Fundo ficam centrados em cima do risco; só se afastam se não couberem lado a lado, com um traço ligando o número ao risco."""
+    longe = [(x[k] / x["entrada"] - 1) * 100 for k in ("entrada", "hoje", "fundo", "antes")]
+    folga = max((max(longe) - min(longe)) * 0.12, 0.5)
+    topo, base = max(longe) + folga, min(longe) - folga
     pos = lambda v: (topo - (v / x["entrada"] - 1) * 100) / (topo - base) * 100      # noqa: E731
     texto = lambda v, m: f"left:clamp({m}px,{pos(v):.1f}%,calc(100% - {m}px))"      # noqa: E731
-    esq, dir_ = sorted((("Entrada", x["entrada"]), ("Fundo", x["fundo"])), key=lambda r: pos(r[1]))
-    if pos(dir_[1]) - pos(esq[1]) < 24:        # riscos perto: um nome termina no risco dele e o outro começa no dele
-        lugar = {esq[0]: f"left:clamp(58px,{pos(esq[1]):.1f}%,calc(100% - 66px));transform:translateX(calc(-100% - 5px))",
-                 dir_[0]: f"left:clamp(66px,{pos(dir_[1]):.1f}%,calc(100% - 58px));transform:translateX(5px)"}
-    else:
-        lugar = {r: texto(v, 28) for r, v in (esq, dir_)}
-    nomes = "".join(f"<span style='{lugar[r]}'>{r}<b>{_f(v, casas)}</b></span>" for r, v in (esq, dir_))
+    lados = sorted((("Entrada", x["entrada"], 45), ("Fundo", x["fundo"], 36)), key=lambda r: pos(r[1]))
+    largura = [max(n, 7.7 * len(_f(v, casas))) for _, v, n in lados]
+    a, b = pos(lados[0][1]), pos(lados[1][1])
+    vao = f"max({sum(largura) / 2 + 7:.0f}px,{b - a:.1f}%)"                         # distância entre os dois números: a dos riscos, se couber
+    meio = f"clamp({largura[0] / 2:.0f}px + {vao} / 2,{(a + b) / 2:.1f}%,100% - {largura[1] / 2:.0f}px - {vao} / 2)"
+    nomes = ""
+    for (r, v, _), sinal, risco in zip(lados, "-+", (a, b)):
+        onde = f"calc({meio} {sinal} {vao} / 2)"
+        nomes += (f"<span style='left:{onde}'>{r}<b>{_f(v, casas)}</b></span>"
+                  f"<u style='left:min({onde},{risco:.1f}%);width:calc(max({onde},{risco:.1f}%) - min({onde},{risco:.1f}%) - 2px)'></u>")
     lado = "já tocou a entrada" if x["tocou"] else f"falta cair <b>{_ate(x['hoje'], x['entrada'])}</b>"
     x1, x2 = pos(x["entrada"]), pos(min(x["entrada"], x["fundo"]))
     return (f"<div class='ev-b {cor}'><div class='ev-bt'><b>{escape(nome)} <strong>{_f(x['hoje'], casas)}</strong></b><span class='{'sim' if x['tocou'] else ''}'>{lado}</span></div>"
@@ -107,15 +112,12 @@ def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]
 
 
 def _regua(p: dict, e: dict, fechou: str = "") -> str:
-    """As duas barras na mesma escala (% a partir da entrada de cada um, que fica alinhada) e a distância entre ação e índice."""
-    longe = [(x[k] / x["entrada"] - 1) * 100 for x in e.values() for k in ("hoje", "fundo", "antes")] + [0.0]
-    folga = max((max(longe) - min(longe)) * 0.12, 1)
-    escala = max(longe) + folga, min(longe) - folga
+    """As duas barras e a distância entre ação e índice."""
     acao, nome, f = p.get("ticker") or "Ação", p.get("indiceGrafico") or "Índice", forca(p)
     sinal = lambda v: ("+" if v > 0 else "−" if v < 0 else "") + _f(abs(v), 1)      # noqa: E731
     dif = f"<b>{_f(abs(f['dif']), 1)} {'ponto' if abs(f['dif']) < 2 else 'pontos'}</b> {'à frente' if f['dif'] > 0 else 'atrás'} do" if f["dif"] else "igual ao"
     aviso = f"<div class='ev-dist'><small>Preço de agora. A etapa vale pelo último fechamento, de {escape(fechou)}.</small></div>" if fechou else ""
-    return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', 2, escala)}{_barra(nome, e['indice'], 'indice', 0, escala)}"
+    return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', 2)}{_barra(nome, e['indice'], 'indice', 0)}"
             f"<div class='ev-dist'>{escape(acao)} está {dif} {escape(nome)}<div><span class='acao'>{escape(acao)} <b>{sinal(f['acao'])}%</b></span>"
             f"<span class='indice'>{escape(nome)} <b>{sinal(f['indice'])}%</b></span></div><small>contra a média das mínimas de 12 meses</small></div>"
             f"{aviso}</div>")
@@ -386,6 +388,7 @@ CSS = """<style>
 .ev-b.acao .ev-bt > b, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-dist .indice b { color:#c084fc; }
 .ev-bt { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#c3ccdd; } .ev-bt b { font-size:15px; } .ev-bt strong { font-size:17px; margin-left:5px; } .ev-bt span b { color:#fff; } .ev-bt .sim { color:#34d399; font-weight:700; }
 .ev-leg { position:relative; height:32px; margin-top:10px; font-size:12px; line-height:15px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
+.ev-leg u { position:absolute; bottom:-1px; height:2px; background:#e6ebf5; }
 .ev-leg span { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; }
 .ev-tr { position:relative; height:11px; margin-top:8px; border-radius:6px; background:#46536f; }
 .ev-tr u { position:absolute; top:0; bottom:0; background:#a0e2c4; } .ev-tr u.fim { right:0; background:#3c7f5d; border-radius:0 6px 6px 0; }
