@@ -1,5 +1,5 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import MODULOS, avaliar, conservador, crescimento, etapas, quantitativo, titulo
+from tela.estudo import MODULOS, avaliar, conservador, crescimento, entrada, etapas, quantitativo, titulo
 from tela.estudo_visual import html
 from tela.montagem_js import js_da_tela
 from utils.lynch import peg_realizado
@@ -252,3 +252,20 @@ def test_motivo_lista_cada_fundamento_em_alerta():
     calmo = {**inad, "emAlerta": False, "linha": "Inadimplência estável"}
     texto = html(avaliar(_p(alertaBancario={"nivel": 1, "titulo": "Observar", "inadimplencia": calmo, "motivos": [calmo, outros[1]]})))
     assert "1 de 4 em alerta" in texto and "ev-f neutro'><b>Inadimplência estável" in texto and "ev-f nao'><b>ROE em queda" in texto
+
+
+def eua(acao=80.0, indice=950.0, **k):
+    """`_p` com a entrada dos EUA: ação hoje 69, índice hoje 900."""
+    lado = lambda v: {"entrada": v, "fundo": v * .9, "antes": v * 1.1}      # noqa: E731
+    return _p(ticker="XYZ", minimas={**_p()["minimas"], "entrada": {"acao": lado(acao), "indice": lado(indice)}}, **k)
+
+
+def test_eua_pede_acao_e_indice_na_entrada():
+    """28/12/2026, pedido do usuário: um só não aprova; a entrada da ação nunca fica acima da Faixa inferior."""
+    assert entrada(_p()) is None and entrada(eua())["acao"]["entrada"] == 70.0 and avaliar(eua())["passa"] == 3
+    assert "ação 69,00, entrada 70,00; Nasdaq 900,00, entrada 950,00; precisa dos dois" in quantitativo(eua())[1]
+    for p, falta in ((eua(60.0), "preço cair 13,0%"), (eua(indice=850.0), "índice cair 5,6%"), (eua(60.0, 850.0), "cair 13,0%, índice 5,6%")):
+        a = avaliar(p)
+        assert a["passa"] == 2 and a["falta"] == falta
+    e = etapas(eua(indice=850.0))["simons"]
+    assert e["estado"] == "nao" and e["motivo"] == "Ação: tocou a entrada; Nasdaq: falta cair 5,6% até a entrada (precisa dos dois)"

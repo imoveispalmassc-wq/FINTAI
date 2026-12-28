@@ -17,13 +17,14 @@ LIMITE = 4.0              # pontos percentuais
 LIMITE_INDICE = 1.0       # variação do índice no dia, em %
 MESES = 12                # o mês atual + 11
 HORIZONTES = (5, 20)      # pregões
+ATRAS = 7                 # pregões do ponto "7 dias atrás", como na Força da tendência
 MINIMO = 10               # menos casos que isso: não mostra o depois
 DEGRAUS = (4, 3, 2, 1)    # mês sem queda de 4 pontos usa a de 3, 2 ou 1; sem nenhuma, o menor fechamento do mês
 NOME_MES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 
 
-def _pregoes(hist: pd.DataFrame, ind_hist, dia_fechado) -> tuple[pd.DataFrame, dict] | None:
-    """Pregões fechados que existem nos dois, com a variação % do dia de cada um, só dos últimos 12 meses.
+def _pregoes(hist: pd.DataFrame, ind_hist, dia_fechado, meses: int = MESES) -> tuple[pd.DataFrame, dict] | None:
+    """Pregões fechados que existem nos dois, com a variação % do dia de cada um, só dos últimos `meses`.
     `dia_fechado(data)`: o pregão já acabou? O de hoje, aberto, não entra."""
     h, ind = _sem_fuso(hist).dropna(subset=["Close"]), _fechamentos(ind_hist)
     if h.empty or ind.empty:
@@ -38,7 +39,7 @@ def _pregoes(hist: pd.DataFrame, ind_hist, dia_fechado) -> tuple[pd.DataFrame, d
     d = d[(d["va"] == d["vi"]) & pd.Series([dia_fechado(x.date()) for x in d.index], d.index, dtype=bool)]
     if d.empty:
         return None
-    comeco = (d.index[-1].to_period("M") - (MESES - 1)).start_time
+    comeco = (d.index[-1].to_period("M") - (meses - 1)).start_time
     d = d[d.index >= comeco].copy()
     d["pa"], d["pi"] = (d["a"] * 100).round(2), (d["i"] * 100).round(2)
     d["dif"] = (d["pa"] - d["pi"]).round(2)
@@ -130,6 +131,23 @@ def _so_pelo_dividendo(minimas: dict | None, hist: pd.DataFrame, ind_hist, dia_f
     return {"dist": com["acao"]["dist"]} if com and not com["acao"]["abaixo"] else None
 
 
+def entrada_e_fundo(d: pd.DataFrame, minimas: dict) -> dict:
+    """Entrada e fundo da 3ª etapa do Estudo nos EUA (28/12/2026, pedido do usuário; medido em `tools/teste_do_funil.py`).
+    Ação: das 12 mínimas marcadas até a VÉSPERA, em pontos contra o índice no mesmo dia, a média só das mais fundas que a média; a entrada é
+    o preço em que a distância de hoje toca essa linha (sempre pior que o índice). Índice: a média das 12 mínimas dele. Fundo: menor
+    fechamento de 3 meses. `d`: um mês a mais que as mínimas, para a véspera ter 12 meses no primeiro pregão do mês."""
+    ma, mi = (sum(m[lado]["valor"] for m in minimas["meses"]) / MESES for lado in ("acao", "indice"))
+    vespera = [g for _, g in d.iloc[:-1].groupby(d.index[:-1].to_period("M"))][-MESES:]
+    if len(vespera) < MESES:                   # ação com 12 meses exatos: as mínimas de hoje
+        vespera = [g for _, g in d.groupby(d.index.to_period("M"))][-MESES:]
+    marcas = d.iloc[[_extremo(g, d.index, "c", "dif", DEGRAUS, False)["i"] for g in vespera]]
+    quedas = (marcas["c"] / ma - marcas["ci"] / mi) * 100
+    linha = min(quedas[quedas <= quedas.mean()].mean(), 0.0)
+    recente = d[d.index > d.index[-1] - pd.DateOffset(months=3)]
+    lado = lambda col, entrada: {"entrada": _n(entrada, 4), "fundo": _n(recente[col].min(), 4), "antes": _n(d[col].iloc[-1 - ATRAS], 4)}      # noqa: E731
+    return {"acao": lado("c", ma * (d["ci"].iloc[-1] / mi + linha / 100)), "indice": lado("ci", mi)}
+
+
 def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool = False) -> dict | None:
     """Os blocos do índice no Quantitativo, todos dos últimos 12 meses (pedidos do usuário, 23 e 24/12/2026).
     `proventos`: o índice é o Ibovespa, que já inclui dividendos; aí a média das mínimas avisa quando a ação só passa por causa deles."""
@@ -143,4 +161,6 @@ def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool 
     aviso = _so_pelo_dividendo(minimas, hist, ind_hist, dia_fechado) if proventos else None
     if aviso:
         minimas["comDividendos"] = aviso
+    if minimas and not proventos:              # EUA; no Brasil a regra continua a das duas médias, até ser medida
+        minimas["entrada"] = entrada_e_fundo(_pregoes(hist, ind_hist, dia_fechado, MESES + 1)[0], minimas)
     return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": minimas, "maximas": media_dos_extremos(d, True)}

@@ -486,9 +486,13 @@ function montar(root, d) {
       const M = d.minimas;
       if (M) {
         const linha = (q, x, v) => `<li><span class="${x.abaixo ? 'sim' : 'nao'}">${x.abaixo ? '✓' : '✕'}</span><span><b>${q} abaixo da média? ${x.abaixo ? 'Sim' : 'Não'}</b><small>${v(x.hoje)}, média ${v(x.media)} (${sinal(x.dist, 1)})</small></span></li>`;
+        // EUA (28/12/2026): a etapa do Estudo pede os dois na entrada (tela.estudo.entrada); no Brasil, os dois abaixo da média
+        const E = M.entrada, alvo = E && Math.min(E.acao.entrada, d.conservadorFaixa?.oportunidadeAte ?? Infinity), ok = E ? M.acao.hoje <= alvo && M.indice.hoje <= E.indice.entrada : M.fecha;
+        const criterio = E ? `No Estudo, os dois na entrada: ${d.ticker} até ${din(alvo)} e ${d.indiceGrafico} até ${f(E.indice.entrada)}. ${ok ? 'Atendido.' : 'Ainda não atendido.'}`
+          : ok ? 'Os dois abaixo: critério do Quantitativo atendido.' : 'Critério do Quantitativo: os dois abaixo. Ainda não atendido.';
         extra = `<div class="tarjas"><b>Média das mínimas de 12 meses</b> <small>fechamento de ${M.data}</small>
           <ul class="num">${linha(d.ticker, M.acao, din)}${linha(d.indiceGrafico, M.indice, v => f(v))}</ul>
-          <small>${M.fecha ? 'Os dois abaixo: critério do Quantitativo atendido.' : 'Critério do Quantitativo: os dois abaixo. Ainda não atendido.'}</small></div>`;
+          <small>${criterio}</small></div>`;
       }
     }
     const nome = document.createElement('div'); nome.className = 'razao'; nome.textContent = `${d.razao} · ${d.ticker}`;

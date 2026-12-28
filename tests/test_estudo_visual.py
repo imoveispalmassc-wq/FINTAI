@@ -1,11 +1,12 @@
 """Quadro visual do Estudo (27/12/2026, pedido do usuário): os quadros mostram os mesmos números e o mesmo resultado da regra."""
 import itertools
+import re
 from pathlib import Path
 
 from tela.estudo import avaliar
 from tela.estudo_visual import html, notas, pagina, quadros
 from tela.montagem_js import js_da_tela
-from tests.test_estudo import _p
+from tests.test_estudo import _p, eua
 
 
 def _montar(p):
@@ -109,3 +110,29 @@ def test_toque_vale_mesmo_com_o_app_aberto_durante_a_atualizacao():
     abrir, manter = ((tela / n).read_text(encoding="utf-8") for n in ("abrir_aba.js", "manter_aba.js"))
     assert "removeEventListener('click', estado.aoTocar, true)" in abrir and "removeEventListener(tipo, guarda.parar, true)" in manter
     assert "ouvindo" not in abrir + manter
+
+
+def test_barras_dos_eua_estado_e_posicao_real():
+    """28/12/2026, pedido do usuário: ticker e índice em duas barras, com entrada, fundo e 7 dias atrás."""
+    dois, um, nenhum = (html(_montar(p)) for p in (eua(), eua(indice=850.0), eua(60.0, 850.0)))
+    assert dois.count("Aprovada") == 3 and dois.count("já tocou a entrada") == 2 and "Tocou por um lado" in um and "Falta tocar a entrada" in nenhum
+    for t in (dois, um, nenhum):
+        assert "Reprovada" not in t and "Não segue" not in t and "só informa" not in t and t.count("7 dias atrás") == 2
+        assert "XYZ está <b>3,8 pontos</b> atrás do Nasdaq" in t
+        assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade", "barat"))
+    # entrada alinhada nas duas barras; quem ainda não tocou fica antes do risco, quem tocou, depois
+    for t, passou in ((dois, (True, True)), (um, (True, False)), (nenhum, (False, False))):
+        riscos, bolas = re.findall(r"</u><s style='left:([\d.]+)%", t), re.findall(r"<i style='left:([\d.]+)%", t)
+        assert riscos[0] == riscos[1] and tuple(float(b) >= float(r) for b, r in zip(bolas, riscos)) == passou
+        assert all(0 <= float(x) <= 100 for x in re.findall(r"<[siq] style='left:([\d.-]+)%", t))
+    assert "<script" not in html(_montar({**eua(), "ticker": "<script>", "indiceGrafico": "<script>"}))
+
+
+def test_nomes_de_entrada_e_fundo_nao_se_encostam():
+    p = eua()
+    p["minimas"]["entrada"]["acao"] |= {"fundo": 69.5, "antes": 100.0}          # a menos de 1% da entrada, em uma escala larga
+    t = html(_montar(p))
+    assert "translateX(-100%)'>Entrada" in t and "transform:none'>Fundo" in t
+    p["minimas"]["entrada"]["acao"]["fundo"] = 70.5                                # fundo acima da entrada: troca de lado
+    t = html(_montar(p))
+    assert "translateX(-100%)'>Fundo" in t and "transform:none'>Entrada" in t
