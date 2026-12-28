@@ -121,18 +121,8 @@ def media_dos_extremos(d: pd.DataFrame, alta: bool) -> dict | None:
     return r if alta else {**r, "fecha": r["acao"]["abaixo"] and r["indice"]["abaixo"]}
 
 
-def _so_pelo_dividendo(minimas: dict | None, hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
-    """Aviso (26/12/2026, pedido do usuário): a ação está abaixo da média das mínimas, mas com os dividendos somados não estaria.
-    `dist`: distância da média com o preço ajustado. Só informa; a regra (`fecha`) continua no preço da tela."""
-    if not minimas or not minimas["acao"]["abaixo"] or "Adj Close" not in hist:
-        return None
-    base = _pregoes(hist.assign(Close=hist["Adj Close"], Dividends=0.0), ind_hist, dia_fechado)
-    com = base and media_dos_extremos(base[0], False)
-    return {"dist": com["acao"]["dist"]} if com and not com["acao"]["abaixo"] else None
-
-
 def entrada_e_fundo(d: pd.DataFrame, minimas: dict) -> dict:
-    """Entrada e fundo da 3ª etapa do Estudo nos EUA (28/12/2026, pedido do usuário; medido em `tools/teste_do_funil.py`).
+    """Entrada e fundo do Quantitativo no Estudo (28/12/2026, pedido do usuário; medido em `tools/teste_do_funil.py`).
     Ação: das 12 mínimas marcadas até a VÉSPERA, em pontos contra o índice no mesmo dia, a média só das mais fundas que a média; a entrada é
     o preço em que a distância de hoje toca essa linha (sempre pior que o índice). Índice: a média das 12 mínimas dele. Fundo: menor
     fechamento de 3 meses. `d`: um mês a mais que as mínimas, para a véspera ter 12 meses no primeiro pregão do mês."""
@@ -148,9 +138,23 @@ def entrada_e_fundo(d: pd.DataFrame, minimas: dict) -> dict:
     return {"acao": lado("c", ma * (d["ci"].iloc[-1] / mi + linha / 100)), "indice": lado("ci", mi)}
 
 
+def _entrada_brasil(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
+    """Entrada e fundo na B3 (28/12/2026, pedido do usuário; medido em 10 anos): a mesma conta dos EUA, com o preço da ação ajustado pelos
+    dividendos, porque o Ibovespa já os inclui. A entrada volta ao preço da tela; o fundo e o dia anterior são fechamentos reais."""
+    ajustado = hist.assign(Close=hist["Adj Close"] if "Adj Close" in hist else hist["Close"], Dividends=0.0)
+    base, longa, real = _pregoes(ajustado, ind_hist, dia_fechado), _pregoes(ajustado, ind_hist, dia_fechado, MESES + 1), _pregoes(hist, ind_hist, dia_fechado)
+    com = base and media_dos_extremos(base[0], False)
+    if not com or not real:
+        return None
+    e, d = entrada_e_fundo(longa[0], com), real[0]
+    recente = d["c"][d.index > d.index[-1] - pd.DateOffset(months=3)]
+    e["acao"] = {"entrada": _n(e["acao"]["entrada"] * d["c"].iloc[-1] / base[0]["c"].iloc[-1], 4), "fundo": _n(recente.min(), 4), "antes": _n(d["c"].iloc[-1 - ATRAS], 4)}
+    return e
+
+
 def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool = False) -> dict | None:
     """Os blocos do índice no Quantitativo, todos dos últimos 12 meses (pedidos do usuário, 23 e 24/12/2026).
-    `proventos`: o índice é o Ibovespa, que já inclui dividendos; aí a média das mínimas avisa quando a ação só passa por causa deles."""
+    `proventos`: o índice é o Ibovespa, que já inclui dividendos; aí a entrada da ação usa o preço ajustado por eles."""
     base = _pregoes(hist, ind_hist, dia_fechado)
     if base is None:
         return None
@@ -158,9 +162,9 @@ def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool 
     blocos = {nome: {**info, "limite": limite, "queda": conta(d, False), "alta": conta(d, True)}
               for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
     minimas = media_dos_extremos(d, False)
-    aviso = _so_pelo_dividendo(minimas, hist, ind_hist, dia_fechado) if proventos else None
-    if aviso:
-        minimas["comDividendos"] = aviso
-    if minimas and not proventos:              # EUA; no Brasil a regra continua a das duas médias, até ser medida
+    if minimas and proventos:
+        if e := _entrada_brasil(hist, ind_hist, dia_fechado):
+            minimas |= {"entrada": e, "semLimite": True}          # B3: a Faixa inferior não limita a entrada
+    elif minimas:
         minimas["entrada"] = entrada_e_fundo(_pregoes(hist, ind_hist, dia_fechado, MESES + 1)[0], minimas)
     return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": minimas, "maximas": media_dos_extremos(d, True)}

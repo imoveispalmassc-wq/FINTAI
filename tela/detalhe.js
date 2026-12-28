@@ -141,8 +141,8 @@ function montar(root, d) {
     if (!E) return '';
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const R = { sim: '✓ Atendida', nao: '✕ Não atendida', sem: '? Sem dado' }[E.estado];
-    return `<div class="etapa ${E.estado}"><div class="etapa-t"><b>Etapa ${E.n} de 3 · ${E.modulo}</b><em>${R}</em></div>
-      <div>${esc(E.motivo)}.</div>${E.nota ? `<div>${esc(E.nota)}</div>` : ''}${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
+    return `<div class="etapa ${E.n ? E.estado : 'sem'}"><div class="etapa-t"><b>${E.n ? `Etapa ${E.n} de 3 · ` : ''}${E.modulo}</b><em>${E.n ? R : 'Só informa'}</em></div>
+      <div>${esc(E.motivo)}.</div>${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
   };
   // prejuízo: sempre no topo, nas 3 abas e para qualquer empresa
   const prejuizoHtml = () => !d.prejuizo ? '' : `<div class="selo-fund-topo prejuizo ${d.prejuizo.doze ? 'selo-fund-3' : 'selo-fund-2'}"><b>⛔ ${d.prejuizo.titulo}</b><span class="sub">${d.prejuizo.texto}</span></div>`;
@@ -399,7 +399,7 @@ function montar(root, d) {
     io.observe(sentinela);
     limpar.push(() => io.disconnect());
   }
-  let modo = 'lynch';     // ordem do usuário (24/12/2026): Crescimento, Conservador, Quantitativo
+  let modo = 'lynch';     // ordem do usuário (28/12/2026): Crescimento, Quantitativo, Conservador
   try { modo = sessionStorage.getItem('fintai-modo') || 'lynch'; } catch (e) { /* sem armazenamento */ }
   if (!['graham', 'lynch', 'simons'].includes(modo)) modo = 'lynch';
   /* Aba Crescimento (24/12/2026, pedido do usuário, caso SNDK): abre também sem PEG, com o motivo dentro da aba. Só fica
@@ -486,8 +486,8 @@ function montar(root, d) {
       const M = d.minimas;
       if (M) {
         const linha = (q, x, v) => `<li><span class="${x.abaixo ? 'sim' : 'nao'}">${x.abaixo ? '✓' : '✕'}</span><span><b>${q} abaixo da média? ${x.abaixo ? 'Sim' : 'Não'}</b><small>${v(x.hoje)}, média ${v(x.media)} (${sinal(x.dist, 1)})</small></span></li>`;
-        // EUA (28/12/2026): a etapa do Estudo pede os dois na entrada (tela.estudo.entrada); no Brasil, os dois abaixo da média
-        const E = M.entrada, alvo = E && Math.min(E.acao.entrada, d.conservadorFaixa?.oportunidadeAte ?? Infinity), ok = E ? M.acao.hoje <= alvo && M.indice.hoje <= E.indice.entrada : M.fecha;
+        // 28/12/2026: a etapa do Estudo pede os dois na entrada (tela.estudo.entrada)
+        const E = M.entrada, alvo = E && Math.min(E.acao.entrada, M.semLimite ? Infinity : d.conservadorFaixa?.oportunidadeAte ?? Infinity), ok = E ? M.acao.hoje <= alvo && M.indice.hoje <= E.indice.entrada : M.fecha;
         const criterio = E ? `No Estudo, os dois na entrada: ${d.ticker} até ${din(alvo)} e ${d.indiceGrafico} até ${f(E.indice.entrada)}. ${ok ? 'Atendido.' : 'Ainda não atendido.'}`
           : ok ? 'Os dois abaixo: critério do Quantitativo atendido.' : 'Critério do Quantitativo: os dois abaixo. Ainda não atendido.';
         extra = `<div class="tarjas"><b>Média das mínimas de 12 meses</b> <small>fechamento de ${M.data}</small>

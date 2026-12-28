@@ -14,14 +14,21 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   depende do ano em que a conta começa (PETR4). Ele só informa, e quem decide é o trimestre, como nas ações sem PEG.
   Saiu de prejuízo para lucro (24/12/2026, pedido do usuário; B3 e EUA; AXIA3): não há porcentagem sobre um prejuízo, mas o lucro é maior que
   um ano antes, então conta como alta. A receita e o lucro de 12 meses continuam exigidos (USIM5: a receita caiu, não passa).
-- Quantitativo, no último pregão fechado: no Brasil, ação E índice abaixo da média das 12 mínimas mensais de cada um
-  (`tela.quedas_indice.media_dos_extremos`). Nos EUA (28/12/2026, pedido do usuário, medido em 10 anos), ação E índice na ENTRADA de cada um
-  (`tela.quedas_indice.entrada_e_fundo`); a da ação nunca fica acima da Faixa inferior. O fundo só informa."""
+- Quantitativo, no último pregão fechado: ação E índice na ENTRADA de cada um (28/12/2026, pedido do usuário, medido em 10 anos;
+  `tela.quedas_indice.entrada_e_fundo`). Nos EUA a da ação nunca fica acima da Faixa inferior. O fundo só informa.
+- B3 (28/12/2026, pedido do usuário, medido em 10 anos): Crescimento, Quantitativo e Dividendos (4% do preço ou mais em 12 meses). Lá a queda de 30%
+  costumou vir antes de o lucro piorar, então o Conservador só informa."""
 from __future__ import annotations
 
 from utils.formato import num
 
 MODULOS = ("Crescimento", "Conservador", "Quantitativo")
+MODULOS_BR = ("Crescimento", "Quantitativo", "Dividendos")       # B3 (28/12/2026, pedido do usuário): o Conservador só informa, no fim
+MARCA_DIVIDENDO = 4      # % ao ano, medida em 10 anos nas ações da B3
+
+
+def brasil(p: dict) -> bool:
+    return p.get("codMoeda") == "BRL"
 
 
 def _f(v: float, casas: int = 2, sinal: bool = False) -> str:
@@ -41,6 +48,23 @@ def conservador(p: dict) -> tuple[bool | None, str]:
         return True, f"preço na Faixa inferior (até {_f(limite)}), {media}"
     zona = "Faixa superior" if preco > (faixa.get("caroAcima") or ancora * 1.30) else "Zona neutra"
     return False, f"preço na {zona}, {media}; a Faixa inferior vai até {_f(limite)}"
+
+
+def dividendo_ano(p: dict) -> float | None:
+    """Dividendos pagos em 12 meses sobre o preço, em % (antes do imposto): o mesmo DY do Comparativo."""
+    pago, preco = p.get("dividendo"), p.get("preco")
+    return None if pago is None or not preco else pago / preco * 100
+
+
+def dividendos(p: dict) -> tuple[bool | None, str]:
+    dy = dividendo_ano(p)
+    if dy is None:
+        return None, "sem os dividendos pagos em 12 meses"
+    return dy >= MARCA_DIVIDENDO, f"dividendos de {_f(dy)}% do preço em 12 meses, antes do imposto; precisa de {MARCA_DIVIDENDO}% ou mais"
+
+
+def modulos(p: dict) -> tuple[str, ...]:
+    return MODULOS_BR if brasil(p) else MODULOS
 
 
 def _peg_que_decide(lynch: dict) -> float | None:
@@ -174,12 +198,12 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
 
 
 def entrada(p: dict) -> dict | None:
-    """{"acao" | "indice": {"hoje", "entrada", "fundo", "antes", "tocou"}} nos EUA; None no Brasil ou sem as mínimas."""
+    """{"acao" | "indice": {"hoje", "entrada", "fundo", "antes", "tocou"}}, ou None sem as mínimas."""
     m = p.get("minimas") or {}
     if not m.get("entrada"):
         return None
     lados, limite = {k: {"hoje": m[k]["hoje"], **m["entrada"][k]} for k in ("acao", "indice")}, (p.get("conservadorFaixa") or {}).get("oportunidadeAte")
-    if limite is not None:
+    if limite is not None and not m.get("semLimite"):
         lados["acao"]["entrada"] = min(lados["acao"]["entrada"], limite)
     return {k: {**x, "tocou": x["hoje"] <= x["entrada"]} for k, x in lados.items()}
 
@@ -189,6 +213,8 @@ def quantitativo(p: dict) -> tuple[bool | None, str]:
     if not m:
         return None, "sem 12 meses de pregões ou sem o índice para comparar"
     e = entrada(p)
+    if brasil(p) and not e:
+        return None, "sem a entrada da ação e do índice"
     if e:
         return e["acao"]["tocou"] and e["indice"]["tocou"], (f"no fechamento de {m['data']}: " + "; ".join(
             f"{n} {_f(x['hoje'])}, entrada {_f(x['entrada'])}" for n, x in (("ação", e["acao"]), (nome, e["indice"]))) + "; precisa dos dois na entrada")
@@ -211,6 +237,8 @@ def falta(p: dict, modulo: str, passa: bool | None) -> str:
         return "sem dado"
     if modulo == "Conservador":
         return "preço cair " + _ate(p["preco"], p["conservadorFaixa"]["oportunidadeAte"])
+    if modulo == "Dividendos":
+        return f"dividendo {_f(dividendo_ano(p), 1)}% → {MARCA_DIVIDENDO}%"
     if modulo == "Quantitativo":
         m = p["minimas"]
         e = entrada(p)
@@ -245,17 +273,20 @@ def forca(p: dict) -> dict | None:
     return {"dif": dif, "acao": a, "indice": i, "nome": nome, "data": m["data"]}
 
 
+REGRAS = {"Crescimento": crescimento, "Conservador": conservador, "Quantitativo": quantitativo, "Dividendos": dividendos}
+
+
 def avaliar(p: dict) -> dict:
     """{"passa": etapas passadas em sequência, "falta": o que falta na etapa em que parou ou None, "criterios": [{"modulo", "avaliado", "passa", "motivo"}], "alerta": título do selo de
     fundamentos ou None}. Sem dado também para o funil."""
     criterios, parou, resta = [], None, None
-    for modulo, regra in zip(MODULOS, (crescimento, conservador, quantitativo)):
-        passa, motivo = regra(p) if parou is None else (None, f"parou no {parou}")
+    for modulo in modulos(p):
+        passa, motivo = REGRAS[modulo](p) if parou is None else (None, f"parou no {parou}")
         criterios.append({"modulo": modulo, "avaliado": parou is None, "passa": passa, "motivo": motivo})
         if parou is None and passa is not True:
             parou, resta = modulo, falta(p, modulo, passa)
     quadro = fundamentos(p)
-    return {"passa": sum(c["passa"] is True for c in criterios), "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
+    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
             "forca": forca(p)}
 
 
@@ -269,10 +300,15 @@ def chave_de_ordem(p: dict, a: dict) -> tuple:
 
 def etapas(p: dict) -> dict:
     """Linha no topo de cada aba da ação: a etapa, o resultado da regra DELA (a mesma do Estudo) e, se o funil já tinha parado antes,
-    onde. {modo da tela: {"n", "modulo", "estado": "sim" | "nao" | "sem", "motivo", "parou": texto ou None}}."""
+    onde. {modo da tela: {"n", "modulo", "estado": "sim" | "nao" | "sem", "motivo", "parou": texto ou None}}. "n" None: fora do funil, só
+    informa (o Conservador na B3). Os dividendos não têm aba: a etapa deles aparece só no Estudo."""
     saida, parou = {}, None
-    for n, (modo, modulo, regra) in enumerate(zip(("lynch", "graham", "simons"), MODULOS, (crescimento, conservador, quantitativo)), 1):
-        passa, motivo = regra(p)
+    modos, ordem = {"Crescimento": "lynch", "Conservador": "graham", "Quantitativo": "simons"}, modulos(p)
+    for modulo in dict.fromkeys((*ordem, *MODULOS)):
+        modo, n = modos.get(modulo), ordem.index(modulo) + 1 if modulo in ordem else None
+        if modo is None:
+            continue
+        passa, motivo = REGRAS[modulo](p)
         m = p.get("minimas")
         if modo == "simons" and m:             # curto: os números completos estão no card do preço, logo abaixo
             lado = lambda x: f"{_f(abs(x['dist']), 1)}% {'abaixo' if x['abaixo'] else 'acima'}"      # noqa: E731
@@ -280,12 +316,10 @@ def etapas(p: dict) -> dict:
             if e := entrada(p):
                 lado = lambda x: "tocou a entrada" if x["tocou"] else f"falta cair {_ate(x['hoje'], x['entrada'])} até a entrada"      # noqa: E731
                 motivo = f"ação: {lado(e['acao'])}; {p.get('indiceGrafico') or 'índice'}: {lado(e['indice'])} (precisa dos dois)"
-        com = m.get("comDividendos") if modo == "simons" and m else None
         saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
                        "motivo": motivo[:1].upper() + motivo[1:],
-                       "nota": com and f"Com os dividendos, a ação está {f'{_f(com['dist'], 1)}% acima da' if com['dist'] else 'na'} média.",
-                       "parou": f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou else None}
-        if parou is None and passa is not True:
+                       "parou": f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou and n else None}
+        if n and parou is None and passa is not True:
             parou = (n, modulo)
     return saida
 

@@ -8,9 +8,9 @@ from __future__ import annotations
 import re
 from html import escape
 
-from tela.estudo import MODULOS, _ate, _f, _peg_que_decide, entrada, forca, inadimplencia, so_com_ganho, titulo
+from tela.estudo import MARCA_DIVIDENDO, MODULOS, _ate, _f, _peg_que_decide, brasil, dividendo_ano, entrada, forca, inadimplencia, so_com_ganho, titulo
 
-PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")))
+PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")), Dividendos=f"A ação pagou {MARCA_DIVIDENDO}% ou mais em 12 meses?")
 
 
 def _quadro(rotulo: str, valor: str, ok: bool | None = None, nota: str = "") -> dict:
@@ -67,8 +67,8 @@ def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]
     texto = lambda v, m: f"left:clamp({m}px,{pos(v):.1f}%,calc(100% - {m}px))"      # noqa: E731
     esq, dir_ = sorted((("Entrada", x["entrada"]), ("Fundo", x["fundo"])), key=lambda r: pos(r[1]))
     if pos(dir_[1]) - pos(esq[1]) < 24:        # riscos perto: um nome termina no risco dele e o outro começa no dele
-        lugar = {esq[0]: f"left:clamp(58px,{pos(esq[1]):.1f}%,calc(100% - 66px));transform:translateX(-100%)",
-                 dir_[0]: f"left:clamp(66px,{pos(dir_[1]):.1f}%,calc(100% - 58px));transform:none"}
+        lugar = {esq[0]: f"left:clamp(58px,{pos(esq[1]):.1f}%,calc(100% - 66px));transform:translateX(calc(-100% - 5px))",
+                 dir_[0]: f"left:clamp(66px,{pos(dir_[1]):.1f}%,calc(100% - 58px));transform:translateX(5px)"}
     else:
         lugar = {r: texto(v, 28) for r, v in (esq, dir_)}
     nomes = "".join(f"<span style='{lugar[r]}'>{r}<b>{_f(v, casas)}</b></span>" for r, v in (esq, dir_))
@@ -122,6 +122,69 @@ def _juros(j: dict) -> str:
             + (f"<div class='ev-ag'><small>Próximos avisos, hora de Brasília</small>{avisos}</div>" if avisos else "") + "</div></li>")
 
 
+def _dividendos(p: dict) -> list[dict]:
+    """O que a ação pagou em 12 meses sobre o preço, com a marca de 4%. Os valores são os do Comparativo (Yahoo, antes do imposto)."""
+    dy, pago = dividendo_ano(p), p.get("dividendo")
+    if dy is None:
+        return []
+    topo = max(dy, MARCA_DIVIDENDO) * 1.25
+    pos, marca = dy / topo * 100, MARCA_DIVIDENDO / topo * 100
+    passa = dy >= MARCA_DIVIDENDO
+    lado = "não pagou em 12 meses" if not pago else f"{'passou dos' if passa else 'precisa de'} {MARCA_DIVIDENDO}%"
+    onde = lambda v: f"left:clamp(28px,{v:.1f}%,calc(100% - 28px))"      # noqa: E731
+    return [{"ok": passa, "barra": (f"<div class='ev-regua'><div class='ev-b acao'><div class='ev-bt'><b>{_f(dy, 1)}% em 12 meses</b><span class='{'sim' if passa else ''}'>{lado}</span></div>"
+            f"<div class='ev-leg uma'><span style='{onde(marca)}'>Mínimo<b>{MARCA_DIVIDENDO}%</b></span></div>"
+            f"<div class='ev-tr'><u style='left:{marca:.1f}%;width:{100 - marca:.1f}%;border-radius:0 8px 8px 0'></u><s style='left:{marca:.1f}%'></s><i style='left:{pos:.1f}%'></i></div>"
+            f"<p style='padding-top:10px'>{_f(pago)} por ação, antes do imposto</p></div></div>")}]
+
+
+def informa(p: dict) -> str:
+    """Bloco final das ações da B3 (28/12/2026, pedido do usuário): onde o preço está na Faixa do Conservador, sem aprovar nem reprovar."""
+    itens = _conservador(p) if brasil(p) else []
+    if not itens:
+        return ""
+    dentro = itens[0]["ok"]
+    itens = [{**q, "ok": None} for q in itens]
+    return (f"<li class='juros informa'><i>i</i><div><div class='ev-t'><b>Conservador</b><em>Só informa</em></div>"
+            f"<p>{'O preço está na Faixa inferior.' if dentro else 'O preço ainda não está na Faixa inferior.'}</p>"
+            f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div></div></li>")
+
+
+def _juros_brasil(j: dict) -> str:
+    """Bloco final das ações da B3 (28/12/2026, pedido do usuário; `utils.juros_br.quadro`): só informa, e o que não veio some."""
+    itens, fim = [], j.get("fim")
+    if j.get("selic") is not None:
+        antes = j.get("selicAntes")
+        seta = "" if antes is None else "↑ " if j["selic"] > antes else "↓ "
+        itens.append(("Selic hoje", f"{seta}{_f(j['selic'])}%", "ao ano" if antes is None else f"era {_f(antes)}% antes de {j['selicDesde']}"))
+    if fim:
+        seta = "" if j.get("selic") is None or fim["selic"] == j["selic"] else "↑ " if fim["selic"] > j["selic"] else "↓ "
+        itens.append((f"Previsão, fim de {fim['ano']}", f"{seta}{_f(fim['selic'])}%", "" if fim["antes"] is None else f"há 3 meses era {_f(fim['antes'])}%"))
+    if j.get("inflacao") is not None:
+        antes = j.get("inflacaoAntes")
+        seta = "" if antes is None or antes == j["inflacao"] else "↑ " if j["inflacao"] > antes else "↓ "
+        itens.append((f"Inflação até {j['mes']}", f"{seta}{_f(j['inflacao'])}%", "em 12 meses" if antes is None else f"em {j['mesAntes']} era {_f(antes)}%"))
+    if j.get("ipcaPrevisto") is not None:
+        itens.append(("Inflação prevista", f"{_f(j['ipcaPrevisto'])}%", "próximos 12 meses"))
+    if j.get("meta") is not None and len(itens) > 1:
+        itens.append(("Meta de inflação", f"{_f(j['meta'])}%", "ao ano"))
+    if not itens:
+        return ""
+    blocos = "".join(f"<div class='ev-q neutro'><span>{r}</span><b>{v}</b>{f'<small>{n}</small>' if n else ''}</div>" for r, v, n in itens)
+    linhas = ""
+    for d in j.get("decisoes") or []:
+        futura, muda = d.get("futura"), d["mudou"]
+        verbo = ("Subir" if muda > 0 else "Cair" if muda else "Manter") if futura else ("Subiu" if muda > 0 else "Caiu" if muda else "Manteve")
+        resto = "previsão" if futura else "" if d.get("previsto") is None else "como previsto" if d["previsto"] == d["selic"] else f"previa {_f(d['previsto'])}%"
+        linhas += f"<div{' class=fed' if futura and muda else ''}><span>{d['dia']}</span><span>{verbo}{f' <small>{resto}</small>' if resto else ''}</span><em>{_f(d['selic'])}%</em></div>"
+    focus = f". Previsões: boletim Focus, pesquisa de {j['pesquisa']}" if j.get("pesquisa") else ""
+    p = j.get("primeira")
+    frase = f"O mercado prevê a próxima {p['tipo']} em {p['mes']}." if p else f"O mercado prevê a Selic parada até o fim de {fim['ano']}." if fim else "A Selic hoje."
+    return (f"<li class='juros informa'><i>%</i><div><div class='ev-t'><b>Juros do Brasil</b><em>Só informa</em></div><p>{frase}</p><div class='ev-qs'>{blocos}</div>"
+            + (f"<div class='ev-ag ano'><small>Decisões e previsões</small>{linhas}</div>" if linhas else "")
+            + f"<p class='ev-fonte'>Fonte: Banco Central{focus}.</p></div></li>")
+
+
 def _notas(p: dict, c: dict) -> list[str]:
     """O que os números não dizem: falta de dado, PEG que não decide, avisos do PEG e a ressalva de quem passa."""
     saida = [c["motivo"]] if c["passa"] is None else []
@@ -147,7 +210,7 @@ def notas(p: dict, criterios: list[dict]) -> dict:
 
 def quadros(p: dict, criterios: list[dict]) -> dict:
     """{módulo: [quadros]} só das etapas avaliadas."""
-    regras = dict(zip(MODULOS, (_crescimento, _conservador, _quantitativo)))
+    regras = dict(zip(MODULOS, (_crescimento, _conservador, _quantitativo)), Dividendos=_dividendos)
     return {c["modulo"]: regras[c["modulo"]](p) if c["avaliado"] else [] for c in criterios}
 
 
@@ -156,17 +219,19 @@ def _cor(ok: bool | None) -> str:
 
 
 def _html_quadro(q: dict) -> str:
-    if "regua" in q:
-        return q["regua"]
+    if "regua" in q or "barra" in q:
+        return q.get("regua") or q["barra"]
     nota = f"<small>{escape(q['nota'])}</small>" if q["nota"] else ""
     return f"<div class='ev-q {_cor(q['ok'])}'><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
 
 
-def _para_aqui(n: int, reprovada: bool) -> str:
+def _para_aqui(n: int, reprovada: bool, espera: bool = False) -> str:
     """Por que as próximas ficam cinza (27/12/2026, pedido do usuário)."""
     if n == len(MODULOS):
         return ""
     resto = "a próxima etapa" if n == 2 else "as próximas etapas"
+    if espera:                                 # a entrada ainda pode ser tocada (28/12/2026)
+        return f"<div class='ev-para espera'>Ainda não segue para {resto}.</div>"
     return f"<div class='ev-para'>{'Reprovada na' if reprovada else 'Sem dado para a'} etapa {n}. Não segue para {resto}.</div>"
 
 
@@ -180,13 +245,13 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
     else:
         classe, marca, estado = "nao", "✕", "Reprovada"
     regua = bool(itens) and "regua" in itens[0]
-    if regua and not c["passa"]:               # EUA: a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
+    if regua and not c["passa"]:               # a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
         classe, marca, estado = "ressalva", str(n), "Tocou por um lado" if itens[0]["tocou"] else "Falta tocar a entrada"
     pergunta = f"<p>{'A ação e o índice tocaram a entrada?' if regua else PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
     corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
     corpo += "".join(f"<p>{escape(t)}.</p>" for t in avisos)
     if c["avaliado"] and c["passa"] is not True:
-        corpo += _para_aqui(n, c["passa"] is False)
+        corpo += _para_aqui(n, c["passa"] is False, regua)
     return (f"<li class='{classe}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{pergunta}{corpo}</div></li>")
 
 
@@ -219,8 +284,10 @@ def html(a: dict) -> str:
     etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
                      for n, c in enumerate(a["criterios"], 1))
     com_regua = any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)      # ela já traz a comparação com o índice
+    if com_regua:
+        etapas += a.get("informa") or ""
     if com_regua and a.get("juros"):
-        etapas += _juros(a["juros"])
+        etapas += (_juros_brasil if a.get("brasil") else _juros)(a["juros"])
     return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{'' if com_regua else _comparacao(a.get('forca'))}</div>"
 
 
@@ -261,6 +328,7 @@ CSS = """<style>
 .ev li.sim em { color:#34d399; } .ev li.ressalva em { color:#fbbf24; } .ev li.nao em { color:#f87171; }
 .ev p { margin:2px 0 0 !important; font-size:13px; color:#8c99b0; }
 .ev-para { margin-top:10px; padding:9px 11px; border-radius:10px; background:#f8717118; color:#f8b4b4; font-size:13px; font-weight:600; }
+.ev li .ev-para.espera { background:#fbbf241f; color:#fcd34d; }
 .ev li.vazia .ev-para { background:#8c99b01f; color:#c3ccdd; }
 .ev-qs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
 .ev-q, .ev-f { background:#161f33; border-radius:10px; padding:9px 11px; border-left:3px solid #46536f; min-width:0; }
@@ -274,7 +342,8 @@ CSS = """<style>
 .ev li.juros > i { border-color:#fbbf24; background:#fbbf2422; color:#fbbf24; } .ev li.juros .ev-t em { color:#fbbf24; }
 .ev-q.forte { border-color:#fbbf24; } .ev-q.forte b { color:#fbbf24; }
 .ev-ag { margin-top:10px; background:#161f33; border-radius:10px; padding:9px 11px; }
-.ev-ag > div { display:grid; grid-template-columns:52px 1fr auto; gap:8px; padding:5px 0; font-weight:600; } .ev-ag > div + div { border-top:1px solid #2a3550; } .ev-ag .fed { color:#fbbf24; }
+.ev-ag > div { display:grid; grid-template-columns:52px 1fr auto; gap:8px; padding:5px 0; font-weight:600; } .ev-ag > div + div { border-top:1px solid #2a3550; } .ev-ag .fed { color:#fbbf24; } .ev p.ev-fonte { margin:10px 0 0 !important; font-size:12px; } .ev-ag.ano > div { grid-template-columns:88px 1fr auto; } .ev-ag > div small { display:inline; font-weight:400; opacity:.75; margin-left:4px; }
+.ev li.informa > i { border-color:#8c99b0; background:#8c99b01f; color:#c3ccdd; } .ev li.informa .ev-t em { color:#c3ccdd; }
 .ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:10px 14px; }
 .ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:12px; margin-top:12px; }
 .ev-b.acao .ev-bt > b, .ev-b.acao .ev-hj, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-b.indice .ev-hj, .ev-dist .indice b { color:#c084fc; }

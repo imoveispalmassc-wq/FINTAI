@@ -13,7 +13,7 @@ APP = (TELA.parent / "app.py").read_text(encoding="utf-8")
 def test_modulos_so_na_barra_e_na_ordem():
     antes, barra = HTML.split('<nav class="barra-modos"')
     assert "data-modo" not in antes and "hidden" not in barra.split("\n")[0]
-    assert re.findall(r'data-modo="(\w+)"', barra) == ["lynch", "graham", "simons"]
+    assert re.findall(r'data-modo="(\w+)"', barra) == ["lynch", "simons", "graham"]      # pedido do usuário, 28/12/2026
 
 
 def test_comparativo_e_estudo_pelo_nome_da_aba_e_escondidos_sem_lista():

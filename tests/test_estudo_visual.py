@@ -4,14 +4,14 @@ import re
 from pathlib import Path
 
 from tela.estudo import avaliar
-from tela.estudo_visual import html, notas, pagina, quadros
+from tela.estudo_visual import html, informa, notas, pagina, quadros
 from tela.montagem_js import js_da_tela
-from tests.test_estudo import _p, eua
+from tests.test_estudo import _p, b3, eua
 
 
 def _montar(p):
     a = avaliar(p)
-    return {**a, "quadros": quadros(p, a["criterios"]), "notas": notas(p, a["criterios"])}
+    return {**a, "quadros": quadros(p, a["criterios"]), "notas": notas(p, a["criterios"]), "informa": informa(p)}
 
 
 def test_quadros_concordam_com_a_etapa():
@@ -132,7 +132,24 @@ def test_nomes_de_entrada_e_fundo_nao_se_encostam():
     p = eua()
     p["minimas"]["entrada"]["acao"] |= {"fundo": 69.5, "antes": 100.0}          # a menos de 1% da entrada, em uma escala larga
     t = html(_montar(p))
-    assert "translateX(-100%)'>Entrada" in t and "transform:none'>Fundo" in t
+    assert "translateX(calc(-100% - 5px))'>Entrada" in t and "transform:translateX(5px)'>Fundo" in t
     p["minimas"]["entrada"]["acao"]["fundo"] = 70.5                                # fundo acima da entrada: troca de lado
     t = html(_montar(p))
-    assert "translateX(-100%)'>Fundo" in t and "transform:none'>Entrada" in t
+    assert "translateX(calc(-100% - 5px))'>Fundo" in t and "transform:translateX(5px)'>Entrada" in t
+
+
+def test_quadro_do_brasil():
+    """28/12/2026, pedido do usuário: Dividendos aprova ou reprova; Conservador e juros do Brasil só informam; nada dos juros dos EUA."""
+    juros = {"selic": 13.75, "inflacao": 4.82, "mes": "nov/26"}
+    t = html({**_montar(b3()), "juros": juros})
+    ordem = [t.index(x) for x in ("1. Crescimento", "2. Quantitativo", "3. Dividendos", "<b>Conservador</b>", "Juros do Brasil")]
+    assert ordem == sorted(ordem) and t.count("Aprovada") == 3 and t.count("Só informa") == 2 and "juros dos EUA" not in t
+    assert all(x in t for x in ("5,0% em 12 meses", "passou dos 4%", "4,00 por ação, antes do imposto", "13,75%", "4,82%", "Inflação até nov/26"))
+    pouco = html(_montar(b3(dividendo=1.6)))
+    assert "Reprovada" in pouco and "precisa de 4%" in pouco and "Não segue" not in pouco
+    assert "não pagou em 12 meses" in html(_montar(b3(dividendo=0.0))) and "Sem dado" in html(_montar(b3(dividendo=None)))
+    espera = html(_montar(b3(60.0)))
+    assert "Ainda não segue para a próxima etapa" in espera and "Reprovada" not in espera and espera.count("Não avaliada") == 1 and "precisa de 4%" not in espera
+    assert "<b>Conservador</b>" not in html({**_montar(b3(lpa=-1.0)), "juros": juros}) and "Juros do Brasil" not in html(_montar(b3()))
+    for texto in (t, pouco, espera):
+        assert not any(x in texto.lower() for x in ("compr", "vend", "oportunidade", "barat"))

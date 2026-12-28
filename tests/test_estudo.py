@@ -115,7 +115,7 @@ def test_funil_crescimento_primeiro_e_queda_por_ultimo():
 
 def test_tela_abre_no_crescimento_e_os_botoes_seguem_a_ordem():
     html = open("tela/detalhe.html", encoding="utf-8").read()
-    assert html.index('data-modo="lynch"') < html.index('data-modo="graham"') < html.index('data-modo="simons"')
+    assert html.index('data-modo="lynch"') < html.index('data-modo="simons"') < html.index('data-modo="graham"')
     assert all("getItem('fintai-modo') || 'lynch'" in js_da_tela(t) for t in ("detalhe", "detalhe_fundo"))
 
 
@@ -209,13 +209,32 @@ def test_acao_x_indice_so_informa():
     assert "uma conta do app. Fechamento de 24/12." in texto and "só informa" not in outro
 
 
-def test_nota_do_dividendo_so_na_etapa_3():
-    m = _p()["minimas"]
-    e = etapas(_p(minimas={**m, "comDividendos": {"dist": 3.5}}))
-    assert e["simons"]["nota"] == "Com os dividendos, a ação está 3,5% acima da média." and e["simons"]["estado"] == "sim"
-    assert e["lynch"]["nota"] is None and e["graham"]["nota"] is None and etapas(_p())["simons"]["nota"] is None
-    assert etapas(_p(minimas={**m, "comDividendos": {"dist": 0.0}}))["simons"]["nota"] == "Com os dividendos, a ação está na média."
-    assert "E.nota" in js_da_tela("detalhe")
+def b3(acao=80.0, indice=950.0, dividendo=4.0, **k):
+    p = eua(acao, indice, **{"codMoeda": "BRL", "indiceGrafico": "Ibovespa", "dividendo": dividendo, "preco": 80.0, **k})
+    p["minimas"]["semLimite"] = True
+    return p
+
+
+def test_brasil_tem_quantitativo_e_dividendos_e_o_conservador_so_informa():
+    """28/12/2026, pedido do usuário, medido em 10 anos: na B3 a queda de 30% não aprova nem reprova."""
+    a = avaliar(b3())
+    assert [c["modulo"] for c in a["criterios"]] == ["Crescimento", "Quantitativo", "Dividendos"] and a["passa"] == 3 and a["brasil"]
+    assert conservador(b3())[0] is False and entrada(b3())["acao"]["entrada"] == 80.0        # fora da Faixa inferior, e ela não limita a entrada
+    assert avaliar(b3(dividendo=3.19))["passa"] == 2 and avaliar(b3(dividendo=3.2))["passa"] == 3           # 4% do preço de 80
+    assert avaliar(b3(dividendo=1.6))["falta"] == "dividendo 2,0% → 4%" and avaliar(b3(dividendo=None))["falta"] == "sem dado"
+    parada = avaliar(b3(60.0))
+    assert parada["passa"] == 1 and parada["falta"] == "preço cair 13,0%" and parada["criterios"][2]["avaliado"] is False
+    assert [c["modulo"] for c in avaliar(eua())["criterios"]] == list(MODULOS)                # EUA não mudam
+    sem = b3()
+    del sem["minimas"]["entrada"]
+    assert quantitativo(sem)[0] is None
+
+
+def test_linha_da_aba_no_brasil():
+    e = etapas(b3(60.0))
+    assert [e[m]["n"] for m in ("lynch", "simons", "graham")] == [1, 2, None] and e["graham"]["parou"] is None and e["graham"]["estado"] == "nao"
+    assert [etapas(eua())[m]["n"] for m in ("lynch", "graham", "simons")] == [1, 2, 3]
+    assert "'Só informa'" in js_da_tela("detalhe") and "M.semLimite" in js_da_tela("detalhe")
 
 
 def test_inadimplencia_do_banco_so_avisa():
