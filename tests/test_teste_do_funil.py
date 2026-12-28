@@ -19,7 +19,8 @@ def serie():
     return acao, prov, ind
 
 JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True],
-         **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas", "zona", "ind_zona", "ou_zona", "faixa")},
+         **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas", "zona", "ind_zona", "ou_zona", "faixa",
+                                      "entrada", "entrada_so_ind", "entrada_dois", "fundo", "ind_fundo")}, "nem_entrada": [False, True], "nem_fundo": [False, True],
          "nem_fundas": [False, True], "nem_zona": [False, True], "nem_todas": [False, True], "sem_todas": [False, True]}
 
 
@@ -217,3 +218,39 @@ def test_linha_do_indice_toca_so_com_a_queda_dele():
     ind.iloc[-1] *= 0.85
     fim = tf.quedas_fundas(acao, pd.Series(0.0, ind.index), ind).iloc[-1]
     assert fim["ind_fundas"] and fim["ind_todas"] and not fim["fundas"] and not fim["todas"]
+
+
+def test_fundo_e_o_menor_fechamento_ate_a_vespera():
+    c = pd.Series(np.arange(200.0, 100.0, -1), pd.bdate_range("2024-01-01", periods=100))
+    f = tf.fundo(c)
+    assert np.isnan(f.iloc[62]) and f.iloc[63] == c.iloc[62]
+    assert (c <= f).iloc[63:].all()
+
+
+def test_em_partes_o_que_nao_foi_usado_fica_parado():
+    dias = pd.bdate_range("2023-01-02", periods=400)
+    ind, sinal = pd.Series(100.0, dias), pd.Series(False, dias)
+    sinal.iloc[100] = True
+    c = pd.Series(100.0, dias)
+    c.iloc[50] = 80.0                                                # fundo de 3 meses no dia da entrada
+    c.iloc[120:130], c.iloc[130:] = 80.0, 120.0
+    q = tf.em_partes(c, ind, sinal)
+    assert q.drop(q.index[100]).isna().all().all()                    # só onde houve entrada
+    x = q.iloc[100]
+    assert x["dias_fixo"] == 20 and x["p_entrada"] == pytest.approx(20) and x["p_fundo_fixo"] == pytest.approx(50) and x["p_metade_fixo"] == pytest.approx(35)
+    c.iloc[120:130] = 95.0                                           # não volta ao fundo daquele dia; o de cada dia, sim
+    y = tf.em_partes(c, ind, sinal).iloc[100]
+    assert np.isnan(y["dias_fixo"]) and y["p_fundo_fixo"] == 0 and y["p_metade_fixo"] == pytest.approx(10)
+    assert y["dias_movel"] == 14                                     # a mínima antiga saiu da janela de 3 meses
+    curto = tf.em_partes(c.iloc[:300], ind.iloc[:300], sinal.iloc[:300])
+    assert curto.isna().all().all()                                  # sem 1 ano completo, não entra
+
+
+def test_quadro_de_entrada_e_fundo_neutro_e_some_sem_casos():
+    n = "As três etapas, entrada pela ação ou pelo índice"
+    assert tf.texto_partes(pd.DataFrame({"grupo": [n]})) == []
+    t = pd.DataFrame({"grupo": [n, n, "Outro"], "ano_cheio": [1.0, 1.0, 1.0], "dias_fixo": [0.0, 30.0, 1.0], "dias_movel": [0.0, np.nan, 1.0],
+                      **{k: [10.0, -4.0, 99.0] for k in ("p_entrada", "p_metade_fixo", "p_metade_movel", "p_fundo_fixo", "p_fundo_movel")}})
+    x = "\n".join(tf.texto_partes(t))
+    assert "2 entradas" in x and "| +3,0 | +3,0 | 50% |" in x and "já na entrada 50%" in x and "em 1 mês 50%, em 3 meses 100%" in x
+    assert not any(p in x.lower() for p in ("comprar", "vender", "oportunidade"))
