@@ -1,9 +1,11 @@
 {
   "ABCB4": {
+    "antes_imposto": 345464000.0,
+    "antes_imposto_antes": 325225000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 273691000.0,
     "lucro_antes": 256811000.0,
     "periodo": "30/09/2026",
@@ -14,10 +16,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162027"
   },
   "ABEV3": {
+    "antes_imposto": 5248440000.0,
+    "antes_imposto_antes": 5213892000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 4245393000.0,
     "lucro_antes": 4745128000.0,
     "periodo": "30/09/2026",
@@ -28,10 +32,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161890"
   },
   "ALOS3": {
+    "antes_imposto": 407027000.0,
+    "antes_imposto_antes": 207019000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 291260000.0,
     "lucro_antes": 125865000.0,
     "periodo": "30/09/2026",
@@ -42,10 +48,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162058"
   },
   "ALUP11": {
+    "antes_imposto": 292486000.0,
+    "antes_imposto_antes": 724421000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 133523000.0,
     "lucro_antes": 489390000.0,
     "periodo": "30/09/2026",
@@ -56,10 +64,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162063"
   },
   "AMER3": {
+    "antes_imposto": -351000000.0,
+    "antes_imposto_antes": 409000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -353000000.0,
     "lucro_antes": 408000000.0,
     "periodo": "30/09/2026",
@@ -70,10 +80,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162351"
   },
   "ASAI3": {
+    "antes_imposto": 546000000.0,
+    "antes_imposto_antes": 124000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 384000000.0,
     "lucro_antes": 152000000.0,
     "periodo": "30/09/2026",
@@ -84,10 +96,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162076"
   },
   "AURA33": {
+    "antes_imposto": 915273000.0,
+    "antes_imposto_antes": 182634000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (lucro consolidado)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 693456000.0,
     "lucro_antes": 30655000.0,
     "periodo": "30/09/2026",
@@ -98,10 +112,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162081"
   },
   "AURE3": {
+    "antes_imposto": 188907000.0,
+    "antes_imposto_antes": -368326000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 39508000.0,
     "lucro_antes": -397034000.0,
     "periodo": "30/09/2026",
@@ -112,10 +128,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162234"
   },
   "AXIA3": {
+    "antes_imposto": 749917000.0,
+    "antes_imposto_antes": -5221930000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1111913000.0,
     "lucro_antes": -5449628000.0,
     "periodo": "30/09/2026",
@@ -126,10 +144,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161996"
   },
   "AZUL3": {
+    "antes_imposto": -538049000.0,
+    "antes_imposto_antes": -1366462000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -538049000.0,
     "lucro_antes": -1366462000.0,
     "periodo": "30/09/2026",
@@ -140,10 +160,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162371"
   },
   "AZUL4": {
+    "antes_imposto": -538049000.0,
+    "antes_imposto_antes": -1366462000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -538049000.0,
     "lucro_antes": -1366462000.0,
     "periodo": "30/09/2026",
@@ -154,10 +176,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162371"
   },
   "B3SA3": {
+    "antes_imposto": 1886084000.0,
+    "antes_imposto_antes": 1707414000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1626439000.0,
     "lucro_antes": 1246111000.0,
     "periodo": "30/09/2026",
@@ -168,10 +192,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162472"
   },
   "BBAS3": {
+    "antes_imposto": -2148665000.0,
+    "antes_imposto_antes": 929375000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 981680000.0,
     "lucro_antes": 2237301000.0,
     "periodo": "30/09/2026",
@@ -182,10 +208,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162333"
   },
   "BBDC3": {
+    "antes_imposto": 7602062000.0,
+    "antes_imposto_antes": 4880344000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 7330161000.0,
     "lucro_antes": 5500665000.0,
     "periodo": "30/09/2026",
@@ -196,10 +224,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161840"
   },
   "BBDC4": {
+    "antes_imposto": 7602062000.0,
+    "antes_imposto_antes": 4880344000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 7330161000.0,
     "lucro_antes": 5500665000.0,
     "periodo": "30/09/2026",
@@ -210,10 +240,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161840"
   },
   "BBSE3": {
+    "antes_imposto": 2839230000.0,
+    "antes_imposto_antes": 2848890000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2333322000.0,
     "lucro_antes": 2334345000.0,
     "periodo": "30/09/2026",
@@ -224,10 +256,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161945"
   },
   "BEEF3": {
+    "antes_imposto": -713029000.0,
+    "antes_imposto_antes": 56215000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -719146000.0,
     "lucro_antes": 118114000.0,
     "periodo": "30/09/2026",
@@ -238,10 +272,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162308"
   },
   "BPAC11": {
+    "antes_imposto": 6658945000.0,
+    "antes_imposto_antes": 5804713000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 5011447000.0,
     "lucro_antes": 4408733000.0,
     "periodo": "30/09/2026",
@@ -252,10 +288,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162649"
   },
   "BPAC3": {
+    "antes_imposto": 6658945000.0,
+    "antes_imposto_antes": 5804713000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 5011447000.0,
     "lucro_antes": 4408733000.0,
     "periodo": "30/09/2026",
@@ -266,10 +304,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162649"
   },
   "BRAV3": {
+    "antes_imposto": -413946000.0,
+    "antes_imposto_antes": -460277000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -155682000.0,
     "lucro_antes": 120698000.0,
     "periodo": "30/09/2026",
@@ -280,10 +320,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162192"
   },
   "BRSR6": {
+    "antes_imposto": 140912000.0,
+    "antes_imposto_antes": 496067000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 146253000.0,
     "lucro_antes": 365601000.0,
     "periodo": "30/09/2026",
@@ -294,10 +336,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162366"
   },
   "CMIG4": {
+    "antes_imposto": 2310333000.0,
+    "antes_imposto_antes": 846529000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1716508000.0,
     "lucro_antes": 796267000.0,
     "periodo": "30/09/2026",
@@ -308,10 +352,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162485"
   },
   "CPLE3": {
+    "antes_imposto": 1027506000.0,
+    "antes_imposto_antes": 539612000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 686917000.0,
     "lucro_antes": 365324000.0,
     "periodo": "30/09/2026",
@@ -322,10 +368,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162420"
   },
   "CSMG3": {
+    "antes_imposto": 451017000.0,
+    "antes_imposto_antes": 451113000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 335744000.0,
     "lucro_antes": 360830000.0,
     "periodo": "30/09/2026",
@@ -336,10 +384,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162144"
   },
   "CSNA3": {
+    "antes_imposto": -1932958000.0,
+    "antes_imposto_antes": 280596000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -1119141000.0,
     "lucro_antes": -137080000.0,
     "periodo": "30/09/2026",
@@ -350,10 +400,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162507"
   },
   "CURY3": {
+    "antes_imposto": 419118000.0,
+    "antes_imposto_antes": 319973000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 313913000.0,
     "lucro_antes": 255253000.0,
     "periodo": "30/09/2026",
@@ -364,10 +416,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162236"
   },
   "CXSE3": {
+    "antes_imposto": 1314414000.0,
+    "antes_imposto_antes": 1283704000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1179453000.0,
     "lucro_antes": 1140754000.0,
     "periodo": "30/09/2026",
@@ -378,10 +432,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162175"
   },
   "CYRE3": {
+    "antes_imposto": 614600000.0,
+    "antes_imposto_antes": 738803000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 481452000.0,
     "lucro_antes": 609115000.0,
     "periodo": "30/09/2026",
@@ -392,10 +448,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162416"
   },
   "DIRR3": {
+    "antes_imposto": 288424000.0,
+    "antes_imposto_antes": 310374000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 200736000.0,
     "lucro_antes": 229652000.0,
     "periodo": "30/09/2026",
@@ -406,10 +464,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162147"
   },
   "EGIE3": {
+    "antes_imposto": 907989000.0,
+    "antes_imposto_antes": 960882000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 656848000.0,
     "lucro_antes": 680406000.0,
     "periodo": "30/09/2026",
@@ -420,10 +480,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162248"
   },
   "ELET3": {
+    "antes_imposto": 749917000.0,
+    "antes_imposto_antes": -5221930000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1111913000.0,
     "lucro_antes": -5449628000.0,
     "periodo": "30/09/2026",
@@ -434,10 +496,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161996"
   },
   "EMBJ3": {
+    "antes_imposto": 441612000.0,
+    "antes_imposto_antes": 571786000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 366675000.0,
     "lucro_antes": 622725000.0,
     "periodo": "30/09/2026",
@@ -448,10 +512,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162196"
   },
   "ENGI11": {
+    "antes_imposto": 1206246000.0,
+    "antes_imposto_antes": 899826000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 732726000.0,
     "lucro_antes": 438520000.0,
     "periodo": "30/09/2026",
@@ -462,10 +528,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162254"
   },
   "EQTL3": {
+    "antes_imposto": 1048564000.0,
+    "antes_imposto_antes": 585888000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 757483000.0,
     "lucro_antes": 291913000.0,
     "periodo": "30/09/2026",
@@ -476,10 +544,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162294"
   },
   "FIQE3": {
+    "antes_imposto": 84097000.0,
+    "antes_imposto_antes": 81121000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 67309000.0,
     "lucro_antes": 64679000.0,
     "periodo": "30/09/2026",
@@ -490,10 +560,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162292"
   },
   "FLRY3": {
+    "antes_imposto": 319841000.0,
+    "antes_imposto_antes": 236153000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 264307000.0,
     "lucro_antes": 184917000.0,
     "periodo": "30/09/2026",
@@ -504,10 +576,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162045"
   },
   "GGBR4": {
+    "antes_imposto": 2284981000.0,
+    "antes_imposto_antes": 1435964000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1554156000.0,
     "lucro_antes": 1079395000.0,
     "periodo": "30/09/2026",
@@ -518,10 +592,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161844"
   },
   "HAPV3": {
+    "antes_imposto": 43928000.0,
+    "antes_imposto_antes": 32915000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 101066000.0,
     "lucro_antes": 87134000.0,
     "periodo": "30/09/2026",
@@ -532,10 +608,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162334"
   },
   "INBR32": {
+    "antes_imposto": 513576000.0,
+    "antes_imposto_antes": 417925000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 425243000.0,
     "lucro_antes": 336345000.0,
     "periodo": "30/09/2026",
@@ -546,10 +624,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162407"
   },
   "ISAE4": {
+    "antes_imposto": 1037956000.0,
+    "antes_imposto_antes": 986399000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 913850000.0,
     "lucro_antes": 784821000.0,
     "periodo": "30/09/2026",
@@ -560,10 +640,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161951"
   },
   "ITSA4": {
+    "antes_imposto": 4795000000.0,
+    "antes_imposto_antes": 4155000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 4955000000.0,
     "lucro_antes": 4207000000.0,
     "periodo": "30/09/2026",
@@ -574,10 +656,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162174"
   },
   "ITUB4": {
+    "antes_imposto": 14289000000.0,
+    "antes_imposto_antes": 13719000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 12227000000.0,
     "lucro_antes": 11306000000.0,
     "periodo": "30/09/2026",
@@ -588,10 +672,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161944"
   },
   "JBSS3": {
+    "antes_imposto": 665208000.0,
+    "antes_imposto_antes": 4437953000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 576557000.0,
     "lucro_antes": 3160736000.0,
     "periodo": "30/09/2026",
@@ -602,10 +688,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162166"
   },
   "JBSS32": {
+    "antes_imposto": 1007610000.0,
+    "antes_imposto_antes": 4441665000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 844724000.0,
     "lucro_antes": 3164449000.0,
     "periodo": "30/09/2026",
@@ -616,10 +704,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162165"
   },
   "JHSF3": {
+    "antes_imposto": 435147000.0,
+    "antes_imposto_antes": 325748000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 287000000.0,
     "lucro_antes": 298871000.0,
     "periodo": "30/09/2026",
@@ -630,10 +720,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162417"
   },
   "KLBN11": {
+    "antes_imposto": 561693000.0,
+    "antes_imposto_antes": 688629000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 241068000.0,
     "lucro_antes": 348574000.0,
     "periodo": "30/09/2026",
@@ -644,10 +736,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161867"
   },
   "KLBN3": {
+    "antes_imposto": 561693000.0,
+    "antes_imposto_antes": 688629000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 241068000.0,
     "lucro_antes": 348574000.0,
     "periodo": "30/09/2026",
@@ -658,10 +752,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161867"
   },
   "KLBN4": {
+    "antes_imposto": 561693000.0,
+    "antes_imposto_antes": 688629000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 241068000.0,
     "lucro_antes": 348574000.0,
     "periodo": "30/09/2026",
@@ -672,10 +768,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161867"
   },
   "LEVE3": {
+    "antes_imposto": 236890000.0,
+    "antes_imposto_antes": 272541000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 157510000.0,
     "lucro_antes": 187247000.0,
     "periodo": "30/09/2026",
@@ -686,10 +784,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162288"
   },
   "LREN3": {
+    "antes_imposto": 239100000.0,
+    "antes_imposto_antes": 259599000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 246446000.0,
     "lucro_antes": 279395000.0,
     "periodo": "30/09/2026",
@@ -700,10 +800,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162059"
   },
   "MBRF3": {
+    "antes_imposto": -294614000.0,
+    "antes_imposto_antes": 162599000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 210170000.0,
     "lucro_antes": 94022000.0,
     "periodo": "30/09/2026",
@@ -714,10 +816,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162437"
   },
   "MGLU3": {
+    "antes_imposto": -147041000.0,
+    "antes_imposto_antes": -837000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": -10701000.0,
     "lucro_antes": 84585000.0,
     "periodo": "30/09/2026",
@@ -728,10 +832,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162170"
   },
   "MOTV3": {
+    "antes_imposto": 1114000000.0,
+    "antes_imposto_antes": 1967000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 601000000.0,
     "lucro_antes": 1151000000.0,
     "periodo": "30/09/2026",
@@ -742,10 +848,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161880"
   },
   "MRVE3": {
+    "antes_imposto": 219324000.0,
+    "antes_imposto_antes": 158789000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 152691000.0,
     "lucro_antes": 87006000.0,
     "periodo": "30/09/2026",
@@ -756,10 +864,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162323"
   },
   "MULT3": {
+    "antes_imposto": 409752000.0,
+    "antes_imposto_antes": 240858000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 383175000.0,
     "lucro_antes": 221141000.0,
     "periodo": "30/09/2026",
@@ -770,10 +880,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161900"
   },
   "PETR4": {
+    "antes_imposto": 56410000000.0,
+    "antes_imposto_antes": 44951000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 39750000000.0,
     "lucro_antes": 32705000000.0,
     "periodo": "30/09/2026",
@@ -784,10 +896,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162255"
   },
   "PRIO3": {
+    "antes_imposto": 3667791000.0,
+    "antes_imposto_antes": -156750000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2636054000.0,
     "lucro_antes": 348705000.0,
     "periodo": "30/09/2026",
@@ -798,10 +912,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161976"
   },
   "PSSA3": {
+    "antes_imposto": 873365000.0,
+    "antes_imposto_antes": 1197051000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 839012000.0,
     "lucro_antes": 831901000.0,
     "periodo": "30/09/2026",
@@ -812,10 +928,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028"
   },
   "RDOR3": {
+    "antes_imposto": 1713651000.0,
+    "antes_imposto_antes": 1899020000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1276482000.0,
     "lucro_antes": 1473893000.0,
     "periodo": "30/09/2026",
@@ -826,10 +944,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162401"
   },
   "RENT3": {
+    "antes_imposto": 1267281000.0,
+    "antes_imposto_antes": 112354000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1125365000.0,
     "lucro_antes": 259361000.0,
     "periodo": "30/09/2026",
@@ -840,10 +960,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162080"
   },
   "SANB11": {
+    "antes_imposto": 3423588000.0,
+    "antes_imposto_antes": 5084474000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (consolidado em IFRS)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2784303000.0,
     "lucro_antes": 3464450000.0,
     "periodo": "30/09/2026",
@@ -854,10 +976,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161875"
   },
   "SAPR11": {
+    "antes_imposto": 501905000.0,
+    "antes_imposto_antes": 449500000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 302532000.0,
     "lucro_antes": 246401000.0,
     "periodo": "30/09/2026",
@@ -868,10 +992,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162447"
   },
   "SBSP3": {
+    "antes_imposto": 2023987000.0,
+    "antes_imposto_antes": 3240859000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1383788000.0,
     "lucro_antes": 2158565000.0,
     "periodo": "30/09/2026",
@@ -882,10 +1008,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162048"
   },
   "SMTO3": {
+    "antes_imposto": 36560000.0,
+    "antes_imposto_antes": 158828000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 50903000.0,
     "lucro_antes": 176416000.0,
     "periodo": "30/09/2026",
@@ -896,10 +1024,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162186"
   },
   "SUZB3": {
+    "antes_imposto": 2749509000.0,
+    "antes_imposto_antes": 3021316000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2103937000.0,
     "lucro_antes": 1953516000.0,
     "periodo": "30/09/2026",
@@ -910,10 +1040,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162068"
   },
   "TAEE11": {
+    "antes_imposto": 372595000.0,
+    "antes_imposto_antes": 305548000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 360728000.0,
     "lucro_antes": 340606000.0,
     "periodo": "30/09/2026",
@@ -940,10 +1072,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162171"
   },
   "TOTS3": {
+    "antes_imposto": 254270000.0,
+    "antes_imposto_antes": 282068000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 213919000.0,
     "lucro_antes": 228995000.0,
     "periodo": "30/09/2026",
@@ -954,10 +1088,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161966"
   },
   "UGPA3": {
+    "antes_imposto": 3891431000.0,
+    "antes_imposto_antes": 1031917000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026 (operações que continuam)",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2620503000.0,
     "lucro_antes": 710984000.0,
     "periodo": "30/09/2026",
@@ -968,10 +1104,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162321"
   },
   "USIM5": {
+    "antes_imposto": 330612000.0,
+    "antes_imposto_antes": -2142150000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 229193000.0,
     "lucro_antes": -3539981000.0,
     "periodo": "30/09/2026",
@@ -982,10 +1120,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161914"
   },
   "VALE3": {
+    "antes_imposto": 7876000000.0,
+    "antes_imposto_antes": 14227000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 6436000000.0,
     "lucro_antes": 14617000000.0,
     "periodo": "30/09/2026",
@@ -996,10 +1136,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161911"
   },
   "VBBR3": {
+    "antes_imposto": 3247000000.0,
+    "antes_imposto_antes": 602000000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2462000000.0,
     "lucro_antes": 412000000.0,
     "periodo": "30/09/2026",
@@ -1010,10 +1152,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162001"
   },
   "VIVA3": {
+    "antes_imposto": 86586204.0,
+    "antes_imposto_antes": 175251922.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 106481471.0,
     "lucro_antes": 175847455.0,
     "periodo": "30/09/2026",
@@ -1024,10 +1168,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162150"
   },
   "VIVT3": {
+    "antes_imposto": 2773412000.0,
+    "antes_imposto_antes": 2102267000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 2456420000.0,
     "lucro_antes": 1888359000.0,
     "periodo": "30/09/2026",
@@ -1038,10 +1184,12 @@
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224"
   },
   "WEGE3": {
+    "antes_imposto": 2104077000.0,
+    "antes_imposto_antes": 2070313000.0,
     "fim": "30/09/2026",
     "fim_antes": "30/09/2025",
     "fonte": "CVM, ITR de 30/09/2026",
-    "last_updated": "2026-12-24",
+    "last_updated": "2026-12-28",
     "lucro": 1665222000.0,
     "lucro_antes": 1650469000.0,
     "periodo": "30/09/2026",
