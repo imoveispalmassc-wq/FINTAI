@@ -301,19 +301,25 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    fechamento do mês) e o do índice entre os dias de queda de 1% ou mais (sem nenhum, o menor do mês). Sempre 12 números; a média é
    simples. Tarja em cada uma, na tabela (vermelha nas
    mínimas, verde nas máximas). As máximas são a mesma regra ao contrário (maior fechamento nos dias de alta) e só informam. Gráficos (0% = a
-   média de cada um, um ponto por mês) nas abas "Mín.", a primeira, e "Alta", a última, só no Quantitativo. Critério do Quantitativo no Estudo, no Brasil: ação E índice
-   abaixo da própria média no último pregão fechado. Nos EUA (28/12/2026, pedido do usuário, `quedas_indice.entrada_e_fundo`, `estudo.entrada`):
-   ação E índice na ENTRADA. Ação: a média só das quedas mais fundas entre as 12 marcadas (em pontos contra o índice no mesmo dia, até a véspera),
-   nunca acima da Faixa inferior; índice: a média das 12 mínimas dele. Um só: "Tocou por um lado", não passa. Fundo (menor fechamento de 3 meses) e
+   média de cada um, um ponto por mês) nas abas "Mín.", a primeira, e "Alta", a última, só no Quantitativo. Critério do Quantitativo no Estudo
+   (28/12/2026, pedido do usuário, `quedas_indice.entrada_e_fundo`, `estudo.entrada`): ação E índice na ENTRADA, no último pregão fechado. Ação: a média só das quedas mais fundas entre as 12 marcadas (em pontos contra o índice no mesmo dia, até a véspera),
+   nos EUA nunca acima da Faixa inferior; índice: a média das 12 mínimas dele. Um só: "Tocou por um lado", não passa. Fundo (menor fechamento de 3 meses) e
    "7 dias atrás" (7 pregões) só informam. As 2 barras usam a mesma escala, com a entrada alinhada. Em 10 anos (127 ações): os dois juntos, 68% venceram
    o índice em 1 ano (44 casos, 13 meses); um ou outro, 62% (77 de 78 casos, não filtra); dividir entre entrada e fundo não melhorou. Menos de 12 meses de pregões: sem o bloco. Teste em 188 ações, 2023-2026, só com o
    que se sabia em cada dia: venceu o índice em 61% (3 meses), 55% (6) e 56% (12), contra 49%, 48% e 46% de um dia qualquer; poucos
    períodos de queda na amostra. No histórico longo a vantagem encolhe: 12 meses depois, 56% x 54% (2007-2016) e 52% x 49%
    (2017-2025), só com ações que existem hoje; 13 fórmulas alternativas não foram claramente melhores. É filtro de estudo, nunca sinal.
-   Dividendos (26/12/2026, pedido do usuário, só B3): a regra segue no preço da tela. Se com o preço ajustado a ação não ficaria abaixo
-   da média, a etapa 3 mostra uma linha a mais ("Com os dividendos, a ação está X% acima da média."), que só informa. Não virou regra: na
-   B3, 2020-2025, 12 meses depois, venceu o Ibovespa em 49,4% (preço) x 48,8% (com dividendos).
+   Na B3 (`_entrada_brasil`) a entrada da ação usa o preço ajustado pelos dividendos (o Ibovespa já os inclui) e volta ao preço da tela; a Faixa
+   inferior não a limita (`semLimite`). Fundo e "7 dias atrás" são fechamentos reais.
 
+- Estudo na B3 (28/12/2026, pedido do usuário, `estudo.MODULOS_BR`): 1º Crescimento, 2º Quantitativo, 3º Dividendos (pagos em 12 meses, antes do
+  imposto, ≥ 4% do preço; o mesmo DY do Comparativo). O Conservador, com os mesmos 30%, só informa, no fim. Em 10 anos (56 ações, sem bancos, 1 ano, contra
+  o Ibovespa, com dividendos): com a queda de 30%, 29% venceram (34 casos); sem ela, 61% (102); sem ela e com 4% de dividendos, 71% (51 casos, 21
+  meses). O limite de 4% foi escolhido depois de ver o resultado. EUA não mudam. Dividendos não têm aba própria: valem no Estudo e no Comparativo.
+- "Juros do Brasil" no Estudo (28/12/2026, pedido do usuário, `utils/juros_br.py`): só informa. Selic meta, IPCA de 12 meses e meta (SGS); previsão da
+  Selic por reunião e do IPCA (Focus, mediana); última decisão contra a previsão da véspera; datas em `utils/agenda_copom.json` (Comunicado 45.452; incluir
+  2028 no fim de 2027). B3 (juros futuros) recusa leitura automática: fora. Focus, 2016-2026: direção certa em 91% (reunião seguinte) e 83% (4 à frente);
+  a direção prevista não separou quem venceu o Ibovespa, por isso não é regra.
 - "Final: juros dos EUA" no Estudo (28/12/2026, pedido do usuário, `utils/juros_eua.py`): só para ação dos EUA que chega à 3ª
   etapa; só informa, nunca aprova nem reprova. Faixa e expectativa do Fed (título de 2 anos, corte de 0,25 ponto); chance por
   reunião = conta do app com os contratos futuros ZQ (Yahoo), dito em "Como ler o Estudo". Agenda em `utils/agenda_eua.json`,
@@ -541,7 +547,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - O modo ativo passa da 1ª para a 2ª metade pelo evento `fintai-modo-mudou` + `sessionStorage`.
 - Cabeçalho fixo: estado normal mostra nome + bolsa, no lugar dele (nunca fixo antes de rolar: cobria o logo); rolado mostra ticker + cotação (com moeda) +
   variação. Usa sentinela + `IntersectionObserver` (não evento de scroll) e desconta a barra do Streamlit.
-- Barra de baixo (26/12/2026, pedido do usuário, `.barra-modos`): único lugar dos 3 módulos, do Comparativo e do Estudo;
+- Barra de baixo (26/12/2026, pedido do usuário, `.barra-modos`): único lugar dos 3 módulos (Crescimento, Quantitativo, Conservador; ordem do usuário, 28/12/2026), do Comparativo e do Estudo;
   não há mais botões dentro da página. O toque num módulo troca e abre do começo dele; Comparativo/Estudo sobem até a tabela. As abas do
   Streamlit só reaparecem se não houver barra na tela (ação que falhou). A hospedagem gratuita do Streamlit põe 2 logos fixos no canto de
   baixo à direita, sem forma oficial de tirar: a barra termina antes deles (`.com-logos`), nunca se esconde o logo por código.
@@ -595,12 +601,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (não é um 4º modo da ação): mostra UMA ação
   por vez, a que está aberta (27/12/2026, pedido do usuário); a lista fica só no Comparativo. Com mais de uma, os botões do topo trocam de ação
-  (`estudo_visual.pagina`, `html[data-fintai-estudo]`), sem refazer a página. É um FUNIL (24/12/2026, pedido do usuário): 1º Crescimento, 2º Conservador, 3º Quantitativo; quem
+  (`estudo_visual.pagina`, `html[data-fintai-estudo]`), sem refazer a página. É um FUNIL (24/12/2026, pedido do usuário): 1º Crescimento, 2º Conservador, 3º Quantitativo (na B3 a ordem e a 3ª etapa são outras, seção 3.4); quem
   não passa numa etapa (ou está sem dado nela) para ali e as seguintes não são avaliadas. Conservador = Faixa inferior; Crescimento = PEG < 1 com
   lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda recente: VIVA3; sem o dado do trimestre, vale o PEG
   e o texto avisa) ou, sem PEG, lucro por ação E receita do trimestre
   maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
-  índice abaixo da média das mínimas de 12 meses (item 8 da seção 3.4). Lucro oscilante (24/12/2026, pedido do usuário): se na janela do
+  índice na entrada (item 8 da seção 3.4). Lucro oscilante (24/12/2026, pedido do usuário): se na janela do
   PEG o lucro anual caiu 20% ou mais, ou houve ano de prejuízo (`oscilou` em `peg_realizado`; crescer rápido sozinho não conta), o PEG
   aparece mas não decide: vale a regra das ações sem PEG. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
   Texto "falta" (24/12/2026, `tela.estudo.falta`): na etapa em que parou, a queda até o limite (preço, ação, índice), o PEG até 1 ou o

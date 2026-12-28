@@ -56,6 +56,7 @@ import utils.formato
 import utils.guardados
 import utils.guidance_padroes
 import utils.isolamento
+import utils.juros_br
 import utils.juros_eua
 import utils.trava_acoes
 import utils.lista_fintai
@@ -70,7 +71,7 @@ import utils.signals
 import utils.simons
 
 for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
-                utils.benchmarks, utils.lynch, utils.lista_fintai, utils.override,
+                utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
@@ -1412,20 +1413,30 @@ def _juros_eua() -> dict:
     guardado.update(novo, dia=agora.date())
     return {k: v for k, v in guardado.items() if k != "dia"}
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def _juros_br(vez: int = 0) -> dict:
+    """Guardado por 1 hora; `vez` muda quando a resposta veio incompleta, para pedir de novo em 1 minuto."""
+    return utils.juros_br.quadro(pd.Timestamp.now("America/Sao_Paulo").tz_localize(None).normalize())
+
+def _juros_br_do_dia() -> dict:
+    r = _juros_br()
+    return r if utils.juros_br.completo(r) else _juros_br(int(pd.Timestamp.now().timestamp() // 60))
+
 def _com_juros(estudos: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
-    """Juros dos EUA no fim de quem chegou à 3ª etapa com as barras; busca só se houver alguém. Demorou ou falhou: sai sem o bloco e, com a
+    """Juros do país no fim de quem chegou às barras da entrada; busca só se houver alguém. Demorou ou falhou: sai sem o bloco e, com a
     resposta já guardada, ele entra na próxima volta do painel."""
-    if not any("regua" in q for _, a in estudos for itens in (a.get("quadros") or {}).values() for q in itens):
-        return estudos
-    try:
-        juros = em_paralelo(_juros_eua).result(timeout=4)
-    except Exception:  # noqa: BLE001 - o Estudo nunca espera nem cai por causa dos juros
-        return estudos
-    return [(t, {**a, "juros": juros}) for t, a in estudos]
+    paises = {bool(a.get("brasil")) for _, a in estudos if any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)}
+    pedidos, juros = {br: em_paralelo(_juros_br_do_dia if br else _juros_eua) for br in paises}, {}
+    for br, pedido in pedidos.items():
+        try:
+            juros[br] = pedido.result(timeout=4)
+        except Exception:  # noqa: BLE001, S112 - o Estudo nunca espera nem cai por causa dos juros
+            continue
+    return [(t, {**a, "juros": juros.get(bool(a.get("brasil")))}) for t, a in estudos]
 
 def avaliar_com_quadros(p: dict) -> dict:
     a = tela.estudo.avaliar(p)
-    return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"])}
+    return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"]), "informa": tela.estudo_visual.informa(p)}
 
 
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
@@ -1442,8 +1453,11 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     with st.expander("Como ler o Estudo"):
         st.markdown("Quem não passa numa etapa para nela. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
                     "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
-                    "2. **Conservador:** preço na Faixa inferior.\n"
-                    "3. **Quantitativo:** no Brasil, ação e índice abaixo da média das mínimas de 12 meses de cada um. Nos EUA, os dois na entrada: a da ação é a média das quedas mais fundas dela contra o índice em 12 meses, sempre dentro da Faixa inferior; a do índice, a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa.\n\n"
+                    "**Nos EUA**, a 2ª etapa é o Conservador e a 3ª, o Quantitativo. **No Brasil**, a 2ª é o Quantitativo e a 3ª, os Dividendos; o Conservador só informa.\n\n"
+                    "**Conservador:** preço na Faixa inferior.\n\n"
+                    "**Quantitativo:** a ação e o índice na entrada. A da ação é a média das quedas mais fundas dela contra o índice em 12 meses (nos EUA, sempre dentro da Faixa inferior; no Brasil, contando os dividendos). A do índice é a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa.\n\n"
+                    "**Dividendos:** pagos em 12 meses, antes do imposto, de 4% do preço ou mais (Yahoo Finance).\n\n"
+                    "**Juros do Brasil:** só informa. a previsão é a mediana do boletim Focus, do Banco Central, e pode mudar. De 2016 a 2026 ela acertou a direção da Selic em 91% das vezes para a reunião seguinte e em 83% para quatro reuniões à frente.\n\n"
                     "**Final, juros dos EUA:** só informa, nas ações dos EUA que chegam à 3ª etapa. Juro e expectativa são do Fed (o título de 2 anos contra o juro atual e contra 3 meses antes). A chance de alta ou corte é uma conta do app com os contratos futuros de juros (Yahoo Finance), supondo mudanças de 0,25 ponto.\n\n"
                     "**Ação x índice:** cada um é comparado com a média dos seus 12 preços baixos, um por mês. Conta do app, só informa.")
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")

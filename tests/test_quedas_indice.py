@@ -195,27 +195,23 @@ def test_uma_janela_so_e_ordem_das_abas():
     assert js.index('data-e="min"') < js.index("${ESCALAS.map(([k, r])") < js.index('data-e="alta"')
 
 
-def test_avisa_quando_so_fica_abaixo_da_media_por_causa_do_dividendo():
-    # 20 de dividendo no fim: o preço vai de 100 a 80, e o ajustado (80 antes também) fica parado
+def test_entrada_no_brasil_conta_os_dividendos_no_preco_da_tela():
+    """28/12/2026: o Ibovespa já inclui dividendos, então a entrada da ação usa o preço ajustado; fundo e dia anterior são fechamentos reais."""
     h, i = _par(quedas=[(795, -20.0)], prov={795: 20.0})
-    h["Adj Close"] = 80.0
+    sem = blocos_do_indice(h.assign(**{"Adj Close": h["Close"]}), i, FECHADO, True)["minimas"]
+    h["Adj Close"] = 80.0                                          # o ajustado fica parado: só caiu pelo dividendo
     m = blocos_do_indice(h, i, FECHADO, True)["minimas"]
-    assert m["acao"]["abaixo"] and m["comDividendos"] == {"dist": 0.0}
-    assert "comDividendos" not in blocos_do_indice(h, i, FECHADO)["minimas"]                  # índice sem dividendos (EUA): não compara
-    regra = {k: v for k, v in m.items() if k != "comDividendos"}
-    assert regra == {k: v for k, v in blocos_do_indice(h, i, FECHADO)["minimas"].items() if k != "entrada"}                                # só informa: a regra não muda
-    # queda de verdade: com o preço ajustado também fica abaixo, sem aviso
-    h, i = _par(quedas=[(795, -20.0)])
-    h["Adj Close"] = h["Close"]
-    assert "comDividendos" not in blocos_do_indice(h, i, FECHADO, True)["minimas"]
-    assert "comDividendos" not in blocos_do_indice(h.drop(columns="Adj Close"), i, FECHADO, True)["minimas"]
+    assert m["semLimite"] and m["acao"] == sem["acao"] and m["acao"]["hoje"] == 80.0
+    assert m["entrada"]["acao"] == {"entrada": 80.0, "fundo": 80.0, "antes": sem["entrada"]["acao"]["antes"]}
+    assert m["entrada"]["indice"] == sem["entrada"]["indice"]
+    assert blocos_do_indice(h.drop(columns="Adj Close"), i, FECHADO, True)["minimas"]["entrada"]["acao"]["fundo"] == 80.0
 
 
-def test_entrada_e_fundo_so_fora_do_ibovespa():
+def test_entrada_e_fundo_nos_eua():
     h, i = _par(quedas=[(795, -6.0)])
     m = blocos_do_indice(h, i, FECHADO)["minimas"]
     e = m["entrada"]
-    assert "entrada" not in blocos_do_indice(h, i, FECHADO, True)["minimas"]
+    assert "semLimite" not in m
     assert e["acao"]["fundo"] == 94.0 and e["acao"]["antes"] == 100.0 and e["indice"] == {"entrada": 1000.0, "fundo": 1000.0, "antes": 1000.0}
     assert e["acao"]["entrada"] == pytest.approx(94.0)            # só uma queda mais funda que a média: a linha é ela
 
