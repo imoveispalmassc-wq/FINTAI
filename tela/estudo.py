@@ -348,5 +348,5 @@ def etapas(p: dict) -> dict:
     return saida
 
 
-def titulo(ticker: str, a: dict) -> str:
-    return f"{ticker.removesuffix('.SA')} · {a['passa']} de 3" + (f" · {a['alerta']}" if a["alerta"] else "")
+def titulo(a: dict) -> str:
+    return f"{a['passa']} de 3 etapas" + (f" · {a['alerta']}" if a["alerta"] else "")

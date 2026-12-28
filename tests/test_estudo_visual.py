@@ -156,3 +156,21 @@ def test_quadro_do_brasil():
     assert "<b>Conservador</b>" not in html({**_montar(b3(lpa=-1.0)), "juros": juros}) and "Juros do Brasil" not in html(_montar(b3()))
     for texto in (t, pouco, espera):
         assert not any(x in texto.lower() for x in ("compr", "vend", "oportunidade", "barat"))
+
+
+def test_topo_do_estudo_mostra_a_cotacao_e_se_renova():
+    from pathlib import Path
+
+    from tela.estudo_visual import CSS, cotacao, cotacao_viva
+    p = {**_p(), "moeda": "US$", "preco": 87.53, "varDia": -0.41, "after": {"tipo": "pos", "preco": 88.1, "variacao": 0.65}}
+    topo = cotacao(p)
+    assert "<strong class='cai'>US$ 87,53</strong>" in topo and "▼ -0,41%" in topo and "After 88,10" in topo and "▲ +0,65%" in topo
+    assert "Pré 88,10" in cotacao({**p, "after": {**p["after"], "tipo": "pre"}})
+    so_preco = cotacao({**p, "varDia": None, "after": None})
+    assert "87,53" in so_preco and "%" not in so_preco and "After" not in so_preco and cotacao({**p, "preco": None}) == ""
+    assert topo in pagina([("MU", {**_montar(p), "cotacao": topo})])
+    viva = cotacao_viva({**p, "conservadorFaixa": {"ancora1a": 143.0, "oportunidadeAte": 100.1}})
+    assert viva["topo"] == topo and "data-vivo" in viva["preco"] and "87,53" in viva["preco"]
+    assert cotacao_viva({**p, "conservadorFaixa": None})["preco"] == ""
+    js = (Path(__file__).resolve().parent.parent / "tela" / "cotacao.js").read_text(encoding="utf-8")
+    assert ".ev-topo > div" in js and "[data-vivo]" in js and "position:sticky" in CSS

@@ -112,8 +112,8 @@ def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
     a = avaliar({"preco": 10.0, "seloFundamentos": {"nivel": 2, "titulo": "Fundamentos em alerta"}})
     assert a["passa"] == 0 and [c["avaliado"] for c in a["criterios"]] == [True, False, False]
     lista = [("BBB", avaliar(_p())), ("AAA.SA", a)]
-    blocos = [(titulo(t, x), " ".join(c["motivo"] for c in x["criterios"])) for t, x in lista]
-    assert blocos[0][0] == "BBB · 3 de 3" and blocos[1][0] == "AAA · 0 de 3 · Fundamentos em alerta"
+    blocos = [(titulo(x), " ".join(c["motivo"] for c in x["criterios"])) for t, x in lista]
+    assert blocos[0][0] == "3 de 3 etapas" and blocos[1][0] == "0 de 3 etapas · Fundamentos em alerta"
     assert a["criterios"][0]["passa"] is None and a["alerta"] and not lista[0][1]["alerta"]
     junto = " ".join(t + x for t, x in blocos).lower()
     assert not any(x in junto for x in ("compr", "vend", "oportunidade", "barat"))
@@ -263,7 +263,7 @@ def test_motivo_lista_cada_fundamento_em_alerta():
     outros = [{"chave": c, "linha": t} for c, t in (("lucro", "Lucro em queda"), ("roe", "ROE em queda (6,6%)"), ("dividendo", "Dividendo reduzido"))]
     a = avaliar(_p(lpa=-1.0, alertaBancario={"nivel": 3, "titulo": "Fundamentos em alerta", "inadimplencia": inad, "motivos": [inad, *outros]}))
     texto = html(a)
-    assert titulo("BBAS3.SA", a) == "BBAS3 · 0 de 3 · Fundamentos em alerta" and "4 de 4 em alerta" in texto
+    assert titulo(a) == "0 de 3 etapas · Fundamentos em alerta" and "4 de 4 em alerta" in texto
     ordem = [texto.index(t) for t in ("Inadimplência em alta</b><small>6,08% no 3T26, contra 5,17% no 4T25", "Lucro em queda", "ROE em queda</b><small>6,6%", "Dividendo reduzido")]
     assert ordem == sorted(ordem)
     a = avaliar(_p(seloFundamentos={"nivel": 2, "titulo": "Fundamentos em alerta", "motivos": ["Lucro em queda", "Dividendo reduzido"]}))
