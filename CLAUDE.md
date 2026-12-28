@@ -590,7 +590,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
   Caixa de busca (24/12/2026): vírgula sempre separa; espaço só separa tickers, nunca nome de empresa (`busca_nome.separar`).
   Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`) quando já está salva. Ação não salva abre
-  SOZINHA, também no Comparativo e no Estudo (`lista_junto`, 27/12/2026, pedido do usuário); limpar a caixa ou "Voltar para minha lista" traz a lista.
+  SOZINHA, também no Comparativo e no Estudo (`lista_junto`, 27/12/2026, pedido do usuário); limpar a caixa ou tocar em "Minha lista" traz a lista.
   Menus e botões do Streamlit (só em inglês) são traduzidos em `tela/menu_portugues.js`.
   O menu da coluna mostra só as 2 ordenações (CSS em `app.py`).
   Colunas na largura do conteúdo (numéricas com px fixo em `LARGURA_COLUNA`): o ticker da B3 aparece sem ".SA".
@@ -644,7 +644,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - O app abre com a escolha "Minha lista" / "FINTAI EUA" / "FINTAI Brasil", lado a lado (27 e 28/12/2026, pedido do usuário): nenhuma lista abre sozinha, nem ao
   recarregar (`texto_ao_abrir`). Link de ação (?t=MU) abre a ação. No botão, FINTAI como na logo (AI em verde).
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
-  se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
+  se soma a eles. Os botões das listas (Minha lista, FINTAI EUA, FINTAI Brasil) ficam sempre à vista: tocar em outro troca, tocar no da lista aberta fecha. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
 - **Listas FINTAI EUA e FINTAI Brasil** (28/12/2026, pedido do usuário, `utils/lista_fintai.py`; separadas porque a regra do Estudo é outra em cada país):
   um botão por país na tela inicial, ao lado de "Minha lista", com até 20 ações, uma por empresa. Critérios: bolsa principal (NYSE, Nasdaq, B3; balcão não); liquidez de
   pelo menos 100 milhões por dia, em US$ ou R$ (mediana de 60 pregões: sem liquidez não se consegue vender); passar no Crescimento. Ordem

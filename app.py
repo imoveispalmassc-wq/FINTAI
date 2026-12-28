@@ -199,6 +199,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 0 !important; min-width:0 !important; }
 .st-key-escolher_lista button p { white-space:nowrap; }
+.st-key-escolher_lista button[kind=primary] { background:#e6ebf5; border-color:#e6ebf5; color:#0e131d; }
 .st-key-botoes_lista button, .st-key-escolher_lista button { padding-left:8px; padding-right:8px; }
 html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
@@ -1573,35 +1574,25 @@ for _t, _antigo in _antigos.items():
 _fintai = get_lista_fintai()
 _pais = st.session_state.get("_pronta")
 _pronta = _fintai[_pais]["tickers"] if _pais in _fintai else []
-_nome_pronta = f"{NOME_FINTAI} {utils.lista_fintai.PAISES.get(_pais, '')}"
 _da_lista = lista_junto(_digitados, _pronta or [t for t in st.session_state["_abertos"] if t not in _antigos], _pronta or st.session_state["lista"])
 tickers, _abrir = ordem_das_abas(_digitados, _da_lista)
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
 
-_inicio = not _pronta and not _digitados and not st.session_state["_abertos"]
-_escolha = st.empty()          # some na hora ao abrir uma lista: sem isto, um botão ficava apagado ao lado dos outros enquanto carrega
-if _inicio and (st.session_state["lista"] or _fintai):          # as 3 listas lado a lado (28/12/2026, pedido do usuário)
-    with _escolha.container().container(horizontal=True, key="escolher_lista"):
+_aberta = (_pais if _pronta else "minha" if st.session_state["_abertos"] else None) if _da_lista or not _digitados else None
+if st.session_state["lista"] or _fintai:          # as 3 listas sempre à vista, a aberta em destaque: tocar em outra troca, tocar nela fecha (28/12/2026, pedido do usuário)
+    with st.container(horizontal=True, key="escolher_lista"):
         if st.session_state["lista"]:
-            st.button("Minha lista", on_click=abrir_lista, key="abrir_lista", width="stretch")
+            _e_ela = _aberta == "minha"
+            st.button("Minha lista", on_click=fechar_lista if _e_ela else abrir_lista, key="abrir_lista", type="primary" if _e_ela else "secondary", width="stretch")
         for _p, _lugar in utils.lista_fintai.PAISES.items():
             if _p in _fintai:
-                st.button(f"{NOME_FINTAI} {_lugar}", on_click=abrir_lista_fintai, args=(_p,), key=f"abrir_fintai_{_p}", width="stretch")
-elif st.session_state["lista"] or _fintai:
-    _escolha.empty()
+                _e_ela = _aberta == _p
+                st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
+                          key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
+if _aberta:
     with st.container(horizontal=True, key="botoes_lista"):
-        if _pronta and _digitados and not _da_lista:
-            st.button(f"Voltar para a Lista {_nome_pronta}", icon=":material/arrow_back:", on_click=abrir_lista_fintai, args=(_pais,), key="voltar_fintai")
-        elif _pronta:
-            st.button(f"Fechar Lista {_nome_pronta}", icon=":material/close:", on_click=fechar_lista, key="fechar_fintai")
-        elif st.session_state["_abertos"] and _digitados and not _da_lista:
-            st.button("Voltar para minha lista", icon=":material/arrow_back:", on_click=abrir_lista, key="voltar_lista")
-        elif st.session_state["_abertos"]:
-            st.button("Fechar minha lista", icon=":material/close:", on_click=fechar_lista, key="fechar_lista")
-        if not _pronta and not (st.session_state["_abertos"] and _digitados and not _da_lista) and set(st.session_state["_abertos"]) != set(st.session_state["lista"]):
-            st.button("Abrir minha lista", icon=":material/bookmarks:", on_click=abrir_lista, key="abrir_lista")
         if st.session_state["_abertos"] and (_da_lista or not _digitados):      # só com a lista aberta (27/12/2026, pedido do usuário)
             with st.popover("Organizar lista", icon=":material/swap_vert:"):
                 st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
