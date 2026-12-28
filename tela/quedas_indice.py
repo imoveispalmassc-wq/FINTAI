@@ -152,6 +152,31 @@ def _entrada_brasil(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
     return e
 
 
+def _minimas_com_entrada(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool, d: pd.DataFrame) -> dict | None:
+    minimas = media_dos_extremos(d, False)
+    if minimas and proventos:
+        if e := _entrada_brasil(hist, ind_hist, dia_fechado):
+            minimas |= {"entrada": e, "semLimite": True}          # B3: a Faixa inferior não limita a entrada
+    elif minimas:
+        minimas["entrada"] = entrada_e_fundo(_pregoes(hist, ind_hist, dia_fechado, MESES + 1)[0], minimas)
+    return minimas
+
+
+def minimas_agora(hist: pd.DataFrame, ind_hist, ind_hoje, dia_fechado, proventos: bool = False) -> dict | None:
+    """Com o pregão aberto, as mesmas contas como se ele fechasse agora: posição das barras do Estudo (28/12/2026, pedido do usuário). A
+    etapa continua decidida pelo fechamento. `ind_hoje`: gráfico do índice de hoje. None com o pregão fechado ou sem o preço dos dois."""
+    agora, ind = _fechamentos(ind_hoje), _fechamentos(ind_hist)
+    if agora.empty or ind.empty or dia_fechado(agora.index[-1].date()):
+        return None
+    dia = agora.index[-1].normalize()
+    ind = pd.concat([ind[ind.index.normalize() < dia], pd.Series([agora.iloc[-1]], [dia])]).to_frame("Close")
+    base = _pregoes(hist, ind, lambda _: True)
+    if base is None or base[0].index[-1] != dia:
+        return None
+    m = _minimas_com_entrada(hist, ind, lambda _: True, proventos, base[0])
+    return {k: v for k, v in m.items() if k not in ("meses", "serie")} if m else None
+
+
 def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool = False) -> dict | None:
     """Os blocos do índice no Quantitativo, todos dos últimos 12 meses (pedidos do usuário, 23 e 24/12/2026).
     `proventos`: o índice é o Ibovespa, que já inclui dividendos; aí a entrada da ação usa o preço ajustado por eles."""
@@ -161,10 +186,5 @@ def blocos_do_indice(hist: pd.DataFrame, ind_hist, dia_fechado, proventos: bool 
     d, info = base
     blocos = {nome: {**info, "limite": limite, "queda": conta(d, False), "alta": conta(d, True)}
               for nome, limite, conta in (("contra", LIMITE, _contra_indice), ("indice", LIMITE_INDICE, _dias_do_indice))}
-    minimas = media_dos_extremos(d, False)
-    if minimas and proventos:
-        if e := _entrada_brasil(hist, ind_hist, dia_fechado):
-            minimas |= {"entrada": e, "semLimite": True}          # B3: a Faixa inferior não limita a entrada
-    elif minimas:
-        minimas["entrada"] = entrada_e_fundo(_pregoes(hist, ind_hist, dia_fechado, MESES + 1)[0], minimas)
+    minimas = _minimas_com_entrada(hist, ind_hist, dia_fechado, proventos, d)
     return {**blocos, "topo": queda_do_topo(hist, ind_hist), "minimas": minimas, "maximas": media_dos_extremos(d, True)}

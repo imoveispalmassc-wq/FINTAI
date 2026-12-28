@@ -174,3 +174,26 @@ def test_topo_do_estudo_mostra_a_cotacao_e_se_renova():
     assert cotacao_viva({**p, "conservadorFaixa": None})["preco"] == ""
     js = (Path(__file__).resolve().parent.parent / "tela" / "cotacao.js").read_text(encoding="utf-8")
     assert ".ev-topo > div" in js and "[data-vivo]" in js and "position:sticky" in CSS
+
+
+def test_bolinhas_no_preco_de_agora_e_etapa_pelo_fechamento():
+    from tela.estudo_visual import cotacao_viva
+
+    def lados(acao, indice, data):
+        lado = lambda hoje: {"hoje": hoje, "media": 100.0, "dist": hoje - 100, "abaixo": hoje < 100}      # noqa: E731
+        return {"data": data, "fecha": True, "acao": lado(acao), "indice": lado(indice), "entrada": {k: {"entrada": 80.0, "fundo": 70.0, "antes": 95.0} for k in ("acao", "indice")}}
+    def montar(ontem, agora, preco):
+        p = {**_p(minimas=lados(*ontem, "24/12")), "preco": preco, "ticker": "SNDK", "conservadorFaixa": {"ancora1a": 200.0, "oportunidadeAte": 140.0}}
+        p |= {"minimasAgora": agora and lados(*agora, "28/12")}
+        return p, html(_montar(p))
+    p, aberto = montar((90.0, 90.0), (85.86, 88.0), 85.88)
+    assert "85,88</b>" in aberto and "85,86" not in aberto and "Falta tocar a entrada" in aberto and "A etapa vale pelo último fechamento, de 24/12." in aberto
+    viva = cotacao_viva(p)
+    assert viva["titulo"] == "2 de 3 etapas" and len(viva["etapas"]) == 3 and "data-etapa='3'" in viva["etapas"][2] and "85,88</b>" in viva["etapas"][2]
+    # tocou agora, mas o fechamento ainda não: a etapa espera
+    p, texto = montar((90.0, 90.0), (79.0, 79.0), 79.0)
+    assert "Falta fechar na entrada" in texto and texto.count("já tocou a entrada") == 2 and avaliar(p)["passa"] == 2
+    # fechou na entrada e agora voltou: continua valendo o fechamento
+    p, texto = montar((79.0, 79.0), (85.0, 85.0), 85.0)
+    assert texto.count("Aprovada") == 3 and "falta cair" in texto and avaliar(p)["passa"] == 3
+    assert "Preço de agora" not in montar((90.0, 90.0), None, 90.0)[1]

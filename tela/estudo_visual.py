@@ -9,7 +9,7 @@ import re
 from html import escape
 
 from tela.estudo import (
-    MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
+    MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, avaliar, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
     inadimplencia, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
 )
 
@@ -43,9 +43,10 @@ def cotacao(p: dict) -> str:
 
 
 def cotacao_viva(p: dict) -> dict:
-    """O que muda no Estudo com a cotação de cada minuto (`tela/cotacao.js`): o topo e o quadro "Preço hoje"."""
-    hoje = _conservador(p)
-    return {"topo": cotacao(p), "preco": _html_quadro(hoje[0]) if hoje else ""}
+    """O que muda no Estudo com a cotação de cada minuto (`tela/cotacao.js`): o topo, as etapas e o quadro "Preço hoje"."""
+    hoje, a = _conservador(p), avaliar(p)
+    a |= {"quadros": quadros(p, a["criterios"]), "notas": notas(p, a["criterios"])}
+    return {"topo": cotacao(p), "preco": _html_quadro(hoje[0]) if hoje else "", "titulo": titulo(a), "etapas": _etapas(a)}
 
 
 def _crescimento(p: dict) -> list[dict]:
@@ -101,7 +102,7 @@ def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]
             f"<div class='ev-leg era'><span style='{texto(x['antes'], 38)}'>7 dias atrás<b>{_f(x['antes'], casas)}</b></span></div></div>")
 
 
-def _regua(p: dict, e: dict) -> str:
+def _regua(p: dict, e: dict, fechou: str = "") -> str:
     """As duas barras na mesma escala (% a partir da entrada de cada um, que fica alinhada) e a distância entre ação e índice."""
     longe = [(x[k] / x["entrada"] - 1) * 100 for x in e.values() for k in ("hoje", "fundo", "antes")] + [0.0]
     folga = max((max(longe) - min(longe)) * 0.12, 1)
@@ -109,15 +110,22 @@ def _regua(p: dict, e: dict) -> str:
     acao, nome, f = p.get("ticker") or "Ação", p.get("indiceGrafico") or "Índice", forca(p)
     sinal = lambda v: ("+" if v > 0 else "−" if v < 0 else "") + _f(abs(v), 1)      # noqa: E731
     dif = f"<b>{_f(abs(f['dif']), 1)} {'ponto' if abs(f['dif']) < 2 else 'pontos'}</b> {'à frente' if f['dif'] > 0 else 'atrás'} do" if f["dif"] else "igual ao"
+    aviso = f"<div class='ev-dist'><small>Preço de agora. A etapa vale pelo último fechamento, de {escape(fechou)}.</small></div>" if fechou else ""
     return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', 2, escala)}{_barra(nome, e['indice'], 'indice', 0, escala)}"
             f"<div class='ev-dist'>{escape(acao)} está {dif} {escape(nome)}<div><span class='acao'>{escape(acao)} <b>{sinal(f['acao'])}%</b></span>"
-            f"<span class='indice'>{escape(nome)} <b>{sinal(f['indice'])}%</b></span></div><small>contra a média das mínimas de 12 meses</small></div></div>")
+            f"<span class='indice'>{escape(nome)} <b>{sinal(f['indice'])}%</b></span></div><small>contra a média das mínimas de 12 meses</small></div>"
+            f"{aviso}</div>")
 
 
 def _quantitativo(p: dict) -> list[dict]:
     m = p.get("minimas")
     if not m:
         return []
+    agora = p.get("minimasAgora")
+    if agora and p.get("preco"):               # a bolinha da ação no mesmo preço do topo, centavo por centavo
+        agora = {**agora, "acao": {**agora["acao"], "hoje": p["preco"], "dist": round((p["preco"] / agora["acao"]["media"] - 1) * 100, 1)}}
+    if entrada(p) and agora and (e := entrada(q := {**p, "minimas": agora})):      # pregão aberto: preço de agora
+        return [{"regua": _regua(q, e, m["data"]), "tocou": e["acao"]["tocou"] + e["indice"]["tocou"]}]
     if e := entrada(p):
         return [{"regua": _regua(p, e), "tocou": e["acao"]["tocou"] + e["indice"]["tocou"]}]
     return [_quadro(nome, _seta(x["dist"]), x["abaixo"], "da média dos preços baixos" if x["abaixo"] else f"falta cair {_ate(x['hoje'], x['media'])}")
@@ -258,13 +266,13 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
         classe, marca, estado = "nao", "✕", "Reprovada"
     regua = bool(itens) and "regua" in itens[0]
     if regua and not c["passa"]:               # a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
-        classe, marca, estado = "ressalva", str(n), "Tocou por um lado" if itens[0]["tocou"] else "Falta tocar a entrada"
+        classe, marca, estado = "ressalva", str(n), ("Falta tocar a entrada", "Tocou por um lado", "Falta fechar na entrada")[itens[0]["tocou"]]
     pergunta = f"<p>{'A ação e o índice tocaram a entrada?' if regua else PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
     corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
     corpo += "".join(f"<p>{escape(t)}.</p>" for t in avisos)
     if c["avaliado"] and c["passa"] is not True:
         corpo += _para_aqui(n, c["passa"] is False, regua)
-    return (f"<li class='{classe}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{pergunta}{corpo}</div></li>")
+    return (f"<li class='{classe}' data-etapa='{n}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{pergunta}{corpo}</div></li>")
 
 
 def _fundamentos(f: dict) -> str:
@@ -291,10 +299,14 @@ def _comparacao(f: dict | None) -> str:
             f"<p>Distância até a média dos preços baixos de 12 meses, uma conta do app. Fechamento de {escape(f['data'])}.</p>")
 
 
+def _etapas(a: dict) -> list[str]:
+    return [_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
+            for n, c in enumerate(a["criterios"], 1)]
+
+
 def html(a: dict) -> str:
     """O quadro de uma ação, a partir de `tela.estudo.avaliar` com os `quadros` dela."""
-    etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
-                     for n, c in enumerate(a["criterios"], 1))
+    etapas = "".join(_etapas(a))
     com_regua = any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)      # ela já traz a comparação com o índice
     if com_regua:
         etapas += a.get("informa") or ""
@@ -313,7 +325,7 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
     acende = ",".join([f'{a} .ev-troca button[data-estudo="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-troca button:first-child"])
     troca = "" if len(nomes) == 1 else "<div class='ev-troca'>" + "".join(
         f"<button type='button' data-estudo='{n}'>{n}</button>" for n in nomes) + "</div>"
-    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(t.removesuffix('.SA'))}</b><div>{a.get('cotacao') or ''}</div></div><h3>{escape(titulo(a))}{"<span class='ev-salto'>salto no lucro</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
+    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(t.removesuffix('.SA'))}</b><div>{a.get('cotacao') or ''}</div></div><h3><span data-titulo>{escape(titulo(a))}</span>{"<span class='ev-salto'>salto no lucro</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
                        for i, (n, (t, a)) in enumerate(zip(nomes, estudos)))
     return f"<style>{mostra} {{ display:block; }} {acende} {{ background:#e6ebf5; color:#0e131d; }}</style>{troca}{quadros_}"
 
