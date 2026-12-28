@@ -14,8 +14,9 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   depende do ano em que a conta começa (PETR4). Ele só informa, e quem decide é o trimestre, como nas ações sem PEG.
   Saiu de prejuízo para lucro (24/12/2026, pedido do usuário; B3 e EUA; AXIA3): não há porcentagem sobre um prejuízo, mas o lucro é maior que
   um ano antes, então conta como alta. A receita e o lucro de 12 meses continuam exigidos (USIM5: a receita caiu, não passa).
-- Quantitativo: ação E índice abaixo da média das 12 mínimas mensais de cada um (`tela.quedas_indice.media_dos_extremos`), no último
-  pregão fechado."""
+- Quantitativo, no último pregão fechado: no Brasil, ação E índice abaixo da média das 12 mínimas mensais de cada um
+  (`tela.quedas_indice.media_dos_extremos`). Nos EUA (28/12/2026, pedido do usuário, medido em 10 anos), ação E índice na ENTRADA de cada um
+  (`tela.quedas_indice.entrada_e_fundo`); a da ação nunca fica acima da Faixa inferior. O fundo só informa."""
 from __future__ import annotations
 
 from utils.formato import num
@@ -172,10 +173,25 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
     return passa, texto
 
 
+def entrada(p: dict) -> dict | None:
+    """{"acao" | "indice": {"hoje", "entrada", "fundo", "antes", "tocou"}} nos EUA; None no Brasil ou sem as mínimas."""
+    m = p.get("minimas") or {}
+    if not m.get("entrada"):
+        return None
+    lados, limite = {k: {"hoje": m[k]["hoje"], **m["entrada"][k]} for k in ("acao", "indice")}, (p.get("conservadorFaixa") or {}).get("oportunidadeAte")
+    if limite is not None:
+        lados["acao"]["entrada"] = min(lados["acao"]["entrada"], limite)
+    return {k: {**x, "tocou": x["hoje"] <= x["entrada"]} for k, x in lados.items()}
+
+
 def quantitativo(p: dict) -> tuple[bool | None, str]:
     m, nome = p.get("minimas"), p.get("indiceGrafico") or "índice"
     if not m:
         return None, "sem 12 meses de pregões ou sem o índice para comparar"
+    e = entrada(p)
+    if e:
+        return e["acao"]["tocou"] and e["indice"]["tocou"], (f"no fechamento de {m['data']}: " + "; ".join(
+            f"{n} {_f(x['hoje'])}, entrada {_f(x['entrada'])}" for n, x in (("ação", e["acao"]), (nome, e["indice"]))) + "; precisa dos dois na entrada")
     def lado(x):
         return f"{_f(abs(x['dist']), 1)}% {'abaixo' if x['abaixo'] else 'acima'} ({_f(x['hoje'])} x {_f(x['media'])})"
     return m["fecha"], (f"média das mínimas de 12 meses, no fechamento de {m['data']}: ação {lado(m['acao'])}; "
@@ -197,7 +213,9 @@ def falta(p: dict, modulo: str, passa: bool | None) -> str:
         return "preço cair " + _ate(p["preco"], p["conservadorFaixa"]["oportunidadeAte"])
     if modulo == "Quantitativo":
         m = p["minimas"]
-        acao, indice = (None if x["abaixo"] else _ate(x["hoje"], x["media"]) for x in (m["acao"], m["indice"]))
+        e = entrada(p)
+        acao, indice = (None if x["tocou"] else _ate(x["hoje"], x["entrada"]) for x in e.values()) if e else (
+            None if x["abaixo"] else _ate(x["hoje"], x["media"]) for x in (m["acao"], m["indice"]))
         return f"cair {acao}, índice {indice}" if acao and indice else f"preço cair {acao}" if acao else f"índice cair {indice}"
     lynch = p.get("lynch") or {}
     peg, lucro, receita = _peg_que_decide(lynch), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
@@ -259,6 +277,9 @@ def etapas(p: dict) -> dict:
         if modo == "simons" and m:             # curto: os números completos estão no card do preço, logo abaixo
             lado = lambda x: f"{_f(abs(x['dist']), 1)}% {'abaixo' if x['abaixo'] else 'acima'}"      # noqa: E731
             motivo = f"ação {lado(m['acao'])} e {p.get('indiceGrafico') or 'índice'} {lado(m['indice'])} da média das mínimas (precisa dos dois abaixo)"
+            if e := entrada(p):
+                lado = lambda x: "tocou a entrada" if x["tocou"] else f"falta cair {_ate(x['hoje'], x['entrada'])} até a entrada"      # noqa: E731
+                motivo = f"ação: {lado(e['acao'])}; {p.get('indiceGrafico') or 'índice'}: {lado(e['indice'])} (precisa dos dois)"
         com = m.get("comDividendos") if modo == "simons" and m else None
         saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
                        "motivo": motivo[:1].upper() + motivo[1:],

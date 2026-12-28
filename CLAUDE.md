@@ -301,8 +301,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    fechamento do mês) e o do índice entre os dias de queda de 1% ou mais (sem nenhum, o menor do mês). Sempre 12 números; a média é
    simples. Tarja em cada uma, na tabela (vermelha nas
    mínimas, verde nas máximas). As máximas são a mesma regra ao contrário (maior fechamento nos dias de alta) e só informam. Gráficos (0% = a
-   média de cada um, um ponto por mês) nas abas "Mín.", a primeira, e "Alta", a última, só no Quantitativo. Critério do Quantitativo no Estudo: ação E índice
-   abaixo da própria média no último pregão fechado. Menos de 12 meses de pregões: sem o bloco. Teste em 188 ações, 2023-2026, só com o
+   média de cada um, um ponto por mês) nas abas "Mín.", a primeira, e "Alta", a última, só no Quantitativo. Critério do Quantitativo no Estudo, no Brasil: ação E índice
+   abaixo da própria média no último pregão fechado. Nos EUA (28/12/2026, pedido do usuário, `quedas_indice.entrada_e_fundo`, `estudo.entrada`):
+   ação E índice na ENTRADA. Ação: a média só das quedas mais fundas entre as 12 marcadas (em pontos contra o índice no mesmo dia, até a véspera),
+   nunca acima da Faixa inferior; índice: a média das 12 mínimas dele. Um só: "Tocou por um lado", não passa. Fundo (menor fechamento de 3 meses) e
+   "7 dias atrás" (7 pregões) só informam. As 2 barras usam a mesma escala, com a entrada alinhada. Em 10 anos (127 ações): os dois juntos, 68% venceram
+   o índice em 1 ano (44 casos, 13 meses); um ou outro, 62% (77 de 78 casos, não filtra); dividir entre entrada e fundo não melhorou. Menos de 12 meses de pregões: sem o bloco. Teste em 188 ações, 2023-2026, só com o
    que se sabia em cada dia: venceu o índice em 61% (3 meses), 55% (6) e 56% (12), contra 49%, 48% e 46% de um dia qualquer; poucos
    períodos de queda na amostra. No histórico longo a vantagem encolhe: 12 meses depois, 56% x 54% (2007-2016) e 52% x 49%
    (2017-2025), só com ações que existem hoje; 13 fórmulas alternativas não foram claramente melhores. É filtro de estudo, nunca sinal.

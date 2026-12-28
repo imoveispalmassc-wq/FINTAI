@@ -203,9 +203,25 @@ def test_avisa_quando_so_fica_abaixo_da_media_por_causa_do_dividendo():
     assert m["acao"]["abaixo"] and m["comDividendos"] == {"dist": 0.0}
     assert "comDividendos" not in blocos_do_indice(h, i, FECHADO)["minimas"]                  # índice sem dividendos (EUA): não compara
     regra = {k: v for k, v in m.items() if k != "comDividendos"}
-    assert regra == blocos_do_indice(h, i, FECHADO)["minimas"]                                # só informa: a regra não muda
+    assert regra == {k: v for k, v in blocos_do_indice(h, i, FECHADO)["minimas"].items() if k != "entrada"}                                # só informa: a regra não muda
     # queda de verdade: com o preço ajustado também fica abaixo, sem aviso
     h, i = _par(quedas=[(795, -20.0)])
     h["Adj Close"] = h["Close"]
     assert "comDividendos" not in blocos_do_indice(h, i, FECHADO, True)["minimas"]
     assert "comDividendos" not in blocos_do_indice(h.drop(columns="Adj Close"), i, FECHADO, True)["minimas"]
+
+
+def test_entrada_e_fundo_so_fora_do_ibovespa():
+    h, i = _par(quedas=[(795, -6.0)])
+    m = blocos_do_indice(h, i, FECHADO)["minimas"]
+    e = m["entrada"]
+    assert "entrada" not in blocos_do_indice(h, i, FECHADO, True)["minimas"]
+    assert e["acao"]["fundo"] == 94.0 and e["acao"]["antes"] == 100.0 and e["indice"] == {"entrada": 1000.0, "fundo": 1000.0, "antes": 1000.0}
+    assert e["acao"]["entrada"] == pytest.approx(94.0)            # só uma queda mais funda que a média: a linha é ela
+
+
+def test_entrada_no_primeiro_pregao_do_mes_e_com_12_meses_exatos():
+    h, i = _par(fim="2026-12-01", quedas=[(700, -6.0)])
+    assert blocos_do_indice(h, i, FECHADO)["minimas"]["entrada"]["acao"]["entrada"] > 0
+    curta = h[h.index >= "2026-01-05"]
+    assert blocos_do_indice(curta, i, FECHADO)["minimas"]["entrada"]["acao"]["entrada"] > 0

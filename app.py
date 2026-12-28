@@ -1417,7 +1417,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
         st.markdown("Quem não passa numa etapa para nela. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
                     "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
-                    "3. **Quantitativo:** ação e índice abaixo da média das mínimas de 12 meses de cada um.\n\n"
+                    "3. **Quantitativo:** no Brasil, ação e índice abaixo da média das mínimas de 12 meses de cada um. Nos EUA, os dois na entrada: a da ação é a média das quedas mais fundas dela contra o índice em 12 meses, sempre dentro da Faixa inferior; a do índice, a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa.\n\n"
                     "**Ação x índice:** cada um é comparado com a média dos seus 12 preços baixos, um por mês. Conta do app, só informa.")
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
@@ -1433,7 +1433,7 @@ def resumo(tickers: list[str], prontos: dict):
             cot = cotacoes.get(t, {})
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
-            com_preco = {**p, "preco": preco}
+            com_preco = {**p, "preco": preco, "ticker": curto(t)}
             estudo = avaliar_com_quadros(com_preco)
             return {
                 "_estudo": estudo, "_ordem": tela.estudo.chave_de_ordem(com_preco, estudo),

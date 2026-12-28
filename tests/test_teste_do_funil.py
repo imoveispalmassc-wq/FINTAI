@@ -254,3 +254,20 @@ def test_quadro_de_entrada_e_fundo_neutro_e_some_sem_casos():
     x = "\n".join(tf.texto_partes(t))
     assert "2 entradas" in x and "| +3,0 | +3,0 | 50% |" in x and "já na entrada 50%" in x and "em 1 mês 50%, em 3 meses 100%" in x
     assert not any(p in x.lower() for p in ("comprar", "vender", "oportunidade"))
+
+
+def test_entrada_da_tela_igual_a_do_teste(serie):
+    """28/12/2026: a etapa da tela nos EUA é a mesma medida em 10 anos (linha das fundas da ação e média das mínimas do índice)."""
+    c, prov, ind = serie
+    q, vistos = tf.quedas_fundas(c, prov, ind), set()
+    for k in [*range(300, len(c), 23), *np.flatnonzero(q["fundas"].eq(True))[::9]]:
+        h = pd.DataFrame({"Close": c, "Dividends": prov}).iloc[:k + 1]
+        m = qi.blocos_do_indice(h, pd.DataFrame({"Close": ind.iloc[:k + 1]}), lambda _d: True)["minimas"]
+        if m:
+            e, linha = m["entrada"], q.iloc[k]
+            assert (m["acao"]["hoje"] <= e["acao"]["entrada"]) == bool(linha["fundas"]), c.index[k]
+            alvo = min(linha["linha_fundas"], 0) - linha["hoje"]              # pontos que faltam, em preço
+            assert e["acao"]["entrada"] == pytest.approx(m["acao"]["hoje"] + alvo / 100 * m["acao"]["media"], rel=1e-4)
+            assert e["acao"]["antes"] == pytest.approx(c.iloc[k - 7], abs=1e-4) and e["indice"]["entrada"] == m["indice"]["media"]
+            vistos.add(bool(linha["fundas"]))
+    assert vistos == {True, False}

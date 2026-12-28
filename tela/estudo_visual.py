@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from html import escape
 
-from tela.estudo import MODULOS, _ate, _f, _peg_que_decide, inadimplencia, so_com_ganho, titulo
+from tela.estudo import MODULOS, _ate, _f, _peg_que_decide, entrada, forca, inadimplencia, so_com_ganho, titulo
 
 PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")))
 
@@ -59,10 +59,47 @@ def _conservador(p: dict) -> list[dict]:
     return [_quadro("Preço hoje", _f(preco), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), _quadro("Faixa inferior", f"até {_f(limite)}")]
 
 
+def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]) -> str:
+    """Uma barra da 3ª etapa, no formato da Força da tendência: o preço cai da esquerda para a direita. Bolinha, riscos e ponto antigo ficam
+    sempre na posição real; só o texto se afasta da borda ou do vizinho."""
+    topo, base = escala
+    pos = lambda v: (topo - (v / x["entrada"] - 1) * 100) / (topo - base) * 100      # noqa: E731
+    texto = lambda v, m: f"left:clamp({m}px,{pos(v):.1f}%,calc(100% - {m}px))"      # noqa: E731
+    esq, dir_ = sorted((("Entrada", x["entrada"]), ("Fundo", x["fundo"])), key=lambda r: pos(r[1]))
+    if pos(dir_[1]) - pos(esq[1]) < 24:        # riscos perto: um nome termina no risco dele e o outro começa no dele
+        lugar = {esq[0]: f"left:clamp(58px,{pos(esq[1]):.1f}%,calc(100% - 66px));transform:translateX(-100%)",
+                 dir_[0]: f"left:clamp(66px,{pos(dir_[1]):.1f}%,calc(100% - 58px));transform:none"}
+    else:
+        lugar = {r: texto(v, 28) for r, v in (esq, dir_)}
+    nomes = "".join(f"<span style='{lugar[r]}'>{r}<b>{_f(v, casas)}</b></span>" for r, v in (esq, dir_))
+    lado = "já tocou a entrada" if x["tocou"] else f"falta cair <b>{_ate(x['hoje'], x['entrada'])}</b>"
+    x1, x2 = pos(x["entrada"]), pos(min(x["entrada"], x["fundo"]))
+    return (f"<div class='ev-b {cor}'><div class='ev-bt'><b>{escape(nome)}</b><span class='{'sim' if x['tocou'] else ''}'>{lado}</span></div>"
+            f"<div class='ev-leg'>{nomes}</div><div class='ev-hj'><b style='{texto(x['hoje'], 28)}'>{_f(x['hoje'], casas)}</b></div>"
+            f"<div class='ev-tr'><u style='left:{x1:.1f}%;width:{x2 - x1:.1f}%'></u><u class='fim' style='left:{x2:.1f}%'></u>"
+            f"<s style='left:{x1:.1f}%'></s><s style='left:{pos(x['fundo']):.1f}%'></s><q style='left:{pos(x['antes']):.1f}%'></q><i style='left:{pos(x['hoje']):.1f}%'></i></div>"
+            f"<div class='ev-leg era'><span style='{texto(x['antes'], 38)}'>7 dias atrás<b>{_f(x['antes'], casas)}</b></span></div></div>")
+
+
+def _regua(p: dict, e: dict) -> str:
+    """As duas barras na mesma escala (% a partir da entrada de cada um, que fica alinhada) e a distância entre ação e índice."""
+    longe = [(x[k] / x["entrada"] - 1) * 100 for x in e.values() for k in ("hoje", "fundo", "antes")] + [0.0]
+    folga = max((max(longe) - min(longe)) * 0.12, 1)
+    escala = max(longe) + folga, min(longe) - folga
+    acao, nome, f = p.get("ticker") or "Ação", p.get("indiceGrafico") or "Índice", forca(p)
+    sinal = lambda v: ("+" if v > 0 else "−" if v < 0 else "") + _f(abs(v), 1)      # noqa: E731
+    dif = f"<b>{_f(abs(f['dif']), 1)} {'ponto' if abs(f['dif']) < 2 else 'pontos'}</b> {'à frente' if f['dif'] > 0 else 'atrás'} do" if f["dif"] else "igual ao"
+    return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', 2, escala)}{_barra(nome, e['indice'], 'indice', 0, escala)}"
+            f"<div class='ev-dist'>{escape(acao)} está {dif} {escape(nome)}<div><span class='acao'>{escape(acao)} <b>{sinal(f['acao'])}%</b></span>"
+            f"<span class='indice'>{escape(nome)} <b>{sinal(f['indice'])}%</b></span></div><small>contra a média das mínimas de 12 meses</small></div></div>")
+
+
 def _quantitativo(p: dict) -> list[dict]:
     m = p.get("minimas")
     if not m:
         return []
+    if e := entrada(p):
+        return [{"regua": _regua(p, e), "tocou": e["acao"]["tocou"] + e["indice"]["tocou"]}]
     return [_quadro(nome, _seta(x["dist"]), x["abaixo"], "da média dos preços baixos" if x["abaixo"] else f"falta cair {_ate(x['hoje'], x['media'])}")
             for nome, x in (("Ação", m["acao"]), (p.get("indiceGrafico") or "Índice", m["indice"]))]
 
@@ -101,6 +138,8 @@ def _cor(ok: bool | None) -> str:
 
 
 def _html_quadro(q: dict) -> str:
+    if "regua" in q:
+        return q["regua"]
     nota = f"<small>{escape(q['nota'])}</small>" if q["nota"] else ""
     return f"<div class='ev-q {_cor(q['ok'])}'><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
 
@@ -122,7 +161,10 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
         classe, marca, estado = ("ressalva", "✓*", "Aprovada com ressalva") if ressalva else ("sim", "✓", "Aprovada")
     else:
         classe, marca, estado = "nao", "✕", "Reprovada"
-    pergunta = f"<p>{PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
+    regua = bool(itens) and "regua" in itens[0]
+    if regua and not c["passa"]:               # EUA: a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
+        classe, marca, estado = "ressalva", str(n), "Tocou por um lado" if itens[0]["tocou"] else "Falta tocar a entrada"
+    pergunta = f"<p>{'A ação e o índice tocaram a entrada?' if regua else PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
     corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
     corpo += "".join(f"<p>{escape(t)}.</p>" for t in avisos)
     if c["avaliado"] and c["passa"] is not True:
@@ -158,7 +200,8 @@ def html(a: dict) -> str:
     """O quadro de uma ação, a partir de `tela.estudo.avaliar` com os `quadros` dela."""
     etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
                      for n, c in enumerate(a["criterios"], 1))
-    return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{_comparacao(a.get('forca'))}</div>"
+    com_regua = any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)      # ela já traz a comparação com o índice
+    return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{'' if com_regua else _comparacao(a.get('forca'))}</div>"
 
 
 def pagina(estudos: list[tuple[str, dict]]) -> str:
@@ -208,6 +251,20 @@ CSS = """<style>
 .ev-q.nao, .ev-f.nao { border-color:#f87171; } .ev-q.nao b { color:#f87171; }
 .ev h4 { font-size:16px !important; font-weight:700; margin:6px 0 0 !important; padding:12px 0 0 !important; border-top:1px solid #2a3550; display:flex; justify-content:space-between; align-items:baseline; }
 .ev .ev-qs + h4 { margin-top:16px !important; }
+.ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:10px 14px; }
+.ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:12px; margin-top:12px; }
+.ev-b.acao .ev-bt > b, .ev-b.acao .ev-hj, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-b.indice .ev-hj, .ev-dist .indice b { color:#c084fc; }
+.ev-bt { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#c3ccdd; } .ev-bt b { font-size:15px; } .ev-bt span b { color:#fff; } .ev-bt .sim { color:#34d399; font-weight:700; }
+.ev-leg { position:relative; height:34px; margin-top:8px; font-size:12px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
+.ev-leg span, .ev-hj b { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; }
+.ev-hj { position:relative; height:26px; font-size:15px; }
+.ev-tr { position:relative; height:11px; margin-top:3px; border-radius:6px; background:#46536f; }
+.ev-tr u { position:absolute; top:0; bottom:0; background:#a0e2c4; } .ev-tr u.fim { right:0; background:#3c7f5d; border-radius:0 6px 6px 0; }
+.ev-tr s { position:absolute; top:-5px; width:3px; height:21px; margin-left:-1.5px; border-radius:2px; background:#e6ebf5; }
+.ev-tr q { position:absolute; top:0; width:11px; height:11px; margin-left:-5.5px; border-radius:50%; background:#0e131d; border:3px solid #8c99b0; box-sizing:border-box; quotes:none; }
+.ev-tr i { position:absolute; top:-5px; width:21px; height:21px; margin-left:-10.5px; border-radius:50%; background:#e6ebf5; border:4px solid #7aa2ff; box-shadow:0 0 0 4px #7aa2ff2b; box-sizing:border-box; }
+.ev-b.indice .ev-tr i { border-color:#c084fc; }
+.ev-dist { text-align:center; font-size:13px; color:#c3ccdd; } .ev-dist b { font-size:15px; color:#e6ebf5; } .ev-dist > div { display:flex; justify-content:center; gap:22px; margin-top:7px; } .ev-dist small { margin-top:6px; }
 .ev p.ev-r { margin-top:10px !important; font-size:15px; font-weight:700; color:#e6ebf5; }
 .ev p.ev-r.sim { color:#34d399; } .ev p.ev-r.nao { color:#f87171; }
 </style>"""
