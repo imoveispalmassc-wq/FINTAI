@@ -221,3 +221,19 @@ def test_entrada_no_primeiro_pregao_do_mes_e_com_12_meses_exatos():
     assert blocos_do_indice(h, i, FECHADO)["minimas"]["entrada"]["acao"]["entrada"] > 0
     curta = h[h.index >= "2026-01-05"]
     assert blocos_do_indice(curta, i, FECHADO)["minimas"]["entrada"]["acao"]["entrada"] > 0
+
+
+def test_minimas_de_agora_com_o_pregao_aberto():
+    from tela.quedas_indice import minimas_agora
+    h, i = _par(quedas={797: -6.0, 799: -3.0})
+    dia = h.index[-1]
+    aberto, hoje = (lambda d: d < dia.date()), pd.DataFrame({"Close": [99.0, 98.0]}, [dia + pd.Timedelta(hours=10), dia + pd.Timedelta(hours=11)])
+    ontem, agora = blocos_do_indice(h, i, aberto)["minimas"], minimas_agora(h, i, hoje, aberto)
+    assert agora["acao"]["hoje"] == pytest.approx(h["Close"].iloc[-1], abs=1e-4) and agora["indice"]["hoje"] == 98.0      # o de agora, não o da série diária
+    assert ontem["acao"]["hoje"] == pytest.approx(h["Close"].iloc[-2], abs=1e-4) and "meses" not in agora
+    # é a conta do fechamento, com o preço de agora no lugar dele
+    fim = i.copy()
+    fim.iloc[-1] = 98.0
+    assert agora["entrada"] == blocos_do_indice(h, fim, FECHADO)["minimas"]["entrada"]
+    assert minimas_agora(h, i, hoje, FECHADO) is None and minimas_agora(h, i, None, aberto) is None
+    assert minimas_agora(h.iloc[:-1], i, hoje, aberto) is None            # ação sem negócio hoje

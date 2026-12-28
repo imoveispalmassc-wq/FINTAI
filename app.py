@@ -444,7 +444,8 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     except Exception:
         return dados
     blocos = tentar(tela.quedas_indice.blocos_do_indice, d["hist"], diario, fechado, simbolo == "^BVSP") or {}
-    return {**dados, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
+    agora_ = tentar(tela.quedas_indice.minimas_agora, d["hist"], diario, intraday["hoje"], fechado, simbolo == "^BVSP")
+    return {**dados, "minimasAgora": agora_, "series": series, "indiceGrafico": nome, "contraIndice": blocos.get("contra"), "diasDoIndice": blocos.get("indice"),
             "quedaDoTopo": blocos.get("topo"), "minimas": blocos.get("minimas"), "maximas": blocos.get("maximas")}
 
 def _extrair_precos(bruto: pd.DataFrame | None, tickers: list[str]) -> dict[str, dict]:
@@ -1458,7 +1459,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
                     "1. **Crescimento:** sem prejuízo e, no último trimestre, lucro 10% ou mais e receita 5% ou mais acima de um ano antes. Banco e seguradora: só o lucro, 5% ou mais. O PEG só informa. “Salto no lucro” (mais de 300%) é um aviso: a base de comparação pode ter sido baixa.\n"
                     "**Nos EUA**, a 2ª etapa é o Conservador e a 3ª, o Quantitativo. **No Brasil**, a 2ª é o Quantitativo e a 3ª, os Dividendos; o Conservador só informa.\n\n"
                     "**Conservador:** preço na Faixa inferior.\n\n"
-                    "**Quantitativo:** a ação e o índice na entrada. A da ação é a média das quedas mais fundas dela contra o índice em 12 meses (nos EUA, sempre dentro da Faixa inferior; no Brasil, contando os dividendos). A do índice é a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa.\n\n"
+                    "**Quantitativo:** a ação e o índice na entrada. A da ação é a média das quedas mais fundas dela contra o índice em 12 meses (nos EUA, sempre dentro da Faixa inferior; no Brasil, contando os dividendos). A do índice é a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa. Com o pregão aberto, as barras mostram o preço de agora; a etapa vale pelo último fechamento.\n\n"
                     "**Dividendos:** pagos em 12 meses, antes do imposto, de 4% do preço ou mais (Yahoo Finance).\n\n"
                     "**Juros do Brasil:** só informa. a previsão é a mediana do boletim Focus, do Banco Central, e pode mudar. De 2016 a 2026 ela acertou a direção da Selic em 91% das vezes para a reunião seguinte e em 83% para quatro reuniões à frente.\n\n"
                     "**Final, juros dos EUA:** só informa, nas ações dos EUA que chegam à 3ª etapa. Juro e expectativa são do Fed (o título de 2 anos contra o juro atual e contra 3 meses antes). A chance de alta ou corte é uma conta do app com os contratos futuros de juros (Yahoo Finance), supondo mudanças de 0,25 ponto.\n\n"

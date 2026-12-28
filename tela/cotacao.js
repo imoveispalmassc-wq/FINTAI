@@ -12,4 +12,7 @@ export default function (component) {
   const topo = quadro.querySelector('.ev-topo > div'), hoje = quadro.querySelector('[data-vivo]');
   if (topo && e.topo) topo.innerHTML = e.topo;
   if (hoje && e.preco) hoje.outerHTML = e.preco;
+  const titulo = quadro.querySelector('[data-titulo]');
+  if (titulo) titulo.textContent = e.titulo;
+  e.etapas.forEach((li, i) => { const velha = quadro.querySelector(`li[data-etapa="${i + 1}"]`); if (velha) velha.outerHTML = li; });
 }
