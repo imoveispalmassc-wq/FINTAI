@@ -25,6 +25,29 @@ def _seta(v: float, casas: int = 1) -> str:
     return f"{'' if not texto.strip('0,') else '↑ ' if v > 0 else '↓ '}{texto}%"
 
 
+def cotacao(p: dict) -> str:
+    """Preço, variação do dia e pré/after no topo do quadro: os mesmos números do cabeçalho das outras abas (`tela/detalhe.js`)."""
+    if p.get("preco") is None:
+        return ""
+    def variacao(v: float) -> str:
+        texto = _f(abs(v))
+        sinal = "" if not texto.strip("0,") else "+" if v > 0 else "-"
+        return f"<span class='{'sobe' if v >= 0 else 'cai'}'>{'▲' if v >= 0 else '▼'} {sinal}{texto}%</span>"
+    var, fora = p.get("varDia"), p.get("after")
+    partes = [f"<strong class='{'' if var is None else 'sobe' if var >= 0 else 'cai'}'>{escape(p.get('moeda') or '')} {_f(p['preco'])}</strong>"]
+    if var is not None:
+        partes.append(variacao(var))
+    if fora:
+        partes.append(f"<small><span>{'Pré' if fora['tipo'] == 'pre' else 'After'} {_f(fora['preco'])}</span>{variacao(fora['variacao'])}</small>")
+    return "".join(partes)
+
+
+def cotacao_viva(p: dict) -> dict:
+    """O que muda no Estudo com a cotação de cada minuto (`tela/cotacao.js`): o topo e o quadro "Preço hoje"."""
+    hoje = _conservador(p)
+    return {"topo": cotacao(p), "preco": _html_quadro(hoje[0]) if hoje else ""}
+
+
 def _crescimento(p: dict) -> list[dict]:
     if p.get("lpa") is not None and p["lpa"] <= 0:
         return [_quadro("Lucro em 12 meses", "Prejuízo", False)]
@@ -53,7 +76,7 @@ def _conservador(p: dict) -> list[dict]:
     limite = faixa.get("oportunidadeAte")
     if not faixa.get("ancora1a") or limite is None or preco is None:
         return []
-    return [_quadro("Preço hoje", _f(preco), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), _quadro("Faixa inferior", f"até {_f(limite)}")]
+    return [{**_quadro("Preço hoje", _f(preco), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), "vivo": True}, _quadro("Faixa inferior", f"até {_f(limite)}")]
 
 
 def _barra(nome: str, x: dict, cor: str, casas: int, escala: tuple[float, float]) -> str:
@@ -211,7 +234,7 @@ def _html_quadro(q: dict) -> str:
     if "regua" in q or "barra" in q:
         return q.get("regua") or q["barra"]
     nota = f"<small>{escape(q['nota'])}</small>" if q["nota"] else ""
-    return f"<div class='ev-q {_cor(q['ok'])}'><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
+    return f"<div class='ev-q {_cor(q['ok'])}'{' data-vivo' if q.get('vivo') else ''}><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
 
 
 def _para_aqui(n: int, reprovada: bool, espera: bool = False) -> str:
@@ -290,14 +313,20 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
     acende = ",".join([f'{a} .ev-troca button[data-estudo="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-troca button:first-child"])
     troca = "" if len(nomes) == 1 else "<div class='ev-troca'>" + "".join(
         f"<button type='button' data-estudo='{n}'>{n}</button>" for n in nomes) + "</div>"
-    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><h3>{escape(titulo(t, a))}{"<span class='ev-salto'>salto no lucro</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
+    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(t.removesuffix('.SA'))}</b><div>{a.get('cotacao') or ''}</div></div><h3>{escape(titulo(a))}{"<span class='ev-salto'>salto no lucro</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
                        for i, (n, (t, a)) in enumerate(zip(nomes, estudos)))
     return f"<style>{mostra} {{ display:block; }} {acende} {{ background:#e6ebf5; color:#0e131d; }}</style>{troca}{quadros_}"
 
 
 CSS = """<style>
 .ev-ind { display:none; border:1px solid #2a3550; border-radius:12px; padding:0 16px 16px; }
-.ev-ind h3 { font-size:16px !important; font-weight:600; margin:0 -16px 16px !important; padding:12px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; border-radius:12px 12px 0 0; }
+.ev-topo { position:sticky; top:var(--altura-barra, 60px); z-index:5; display:flex; align-items:center; gap:16px; min-height:46px; margin:0 -16px; padding:6px 16px; background:#131a28; border-bottom:1px solid #2a3550; border-radius:12px 12px 0 0; color:#e6ebf5; }
+.ev-topo > b { font-size:19px; font-weight:700; }
+.ev-topo > div { flex:1; display:flex; align-items:center; gap:12px; white-space:nowrap; font-size:13px; font-weight:700; }
+.ev-topo strong { font-size:17px; font-weight:700; }
+.ev-topo small { margin-left:auto; display:flex; flex-direction:column; text-align:right; font-size:11px; font-weight:400; line-height:1.35; color:#8c99b0; }
+.ev-topo .sobe { color:#34d399; } .ev-topo .cai { color:#f87171; }
+.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 16px !important; padding:10px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
 .ev-salto { margin-left:8px; padding:2px 8px; border-radius:8px; background:#fbbf2422; color:#fbbf24; font-size:12px; font-weight:600; white-space:nowrap; }
 .ev-troca { display:flex; gap:8px; overflow-x:auto; margin-top:-6px; padding:6px 0 14px; scrollbar-width:none; }
 .ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }

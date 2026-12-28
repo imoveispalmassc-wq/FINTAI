@@ -1207,7 +1207,7 @@ def cotacao_viva(ticker: str, aberto_em: str, da_biblioteca: bool):
         if da_biblioteca or dados["data"] != aberto_em:
             st.rerun()
         dados = com_fora_do_pregao(ticker, dados)
-        tela_cotacao(data={"cotacao": {k: dados.get(k) for k in CAMPOS_COTACAO}}, key=f"tela_cotacao_{ticker}")
+        tela_cotacao(data={"cotacao": {k: dados.get(k) for k in CAMPOS_COTACAO}, "estudo": tela.estudo_visual.cotacao_viva(dados)}, key=f"tela_cotacao_{ticker}")
 
 @st.fragment
 def painel(ticker: str):
@@ -1478,7 +1478,7 @@ def resumo(tickers: list[str], prontos: dict):
             preco = _preco_comparativo(p, cot)
             dy = p["dividendo"] / preco * 100 if p["dividendo"] is not None and preco else None
             com_preco = {**p, "preco": preco, "ticker": curto(t)}
-            estudo = avaliar_com_quadros(com_preco)
+            estudo = {**avaliar_com_quadros(com_preco), "cotacao": tela.estudo_visual.cotacao({**fora, "preco": preco})}
             return {
                 "_estudo": estudo, "_ordem": tela.estudo.dados_de_ordem(com_preco, estudo),
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
