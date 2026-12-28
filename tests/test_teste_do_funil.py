@@ -303,13 +303,16 @@ def test_preco_de_entrada_e_onde_a_acao_toca_a_linha(serie):
 def test_classificacao_separa_quem_a_ordem_poe_em_cima():
     """30 ações: quanto maior a receita ÷ P/L, melhor o ano seguinte; o preço não diz nada."""
     r = np.random.default_rng(3)
-    quadros = [pd.DataFrame({"novo": [True, False], "pl": 10.0, "receita": 6.0 + k, "salto": k == 29, "preco_media": r.random(2), "preco_entrada": r.random(2), "cons": False,
+    quadros = [pd.DataFrame({"novo": [True, False], "pl": 10.0, "receita": 6.0 + k, "lucro": np.nan if k == 0 else 50.0 - k, "salto": k == 29, "preco_media": r.random(2), "preco_entrada": r.random(2), "cons": False,
                              "entrada_dois": False, "1 ano x": k - 14.5, "ticker": f"T{k:02d}", "mes": ["2022-01", "2022-02"]}) for k in range(30)]
     linhas = tf.classificacao(quadros)
     por = {(x["ordem"], x["corte"]): x for x in linhas}
     so = por["Só Crescimento (receita ÷ P/L)", "metade"]
     assert so["meses"] == 1 and so["cima"] == {"n": 15, "bateu": 100, "mediana": 7.5, "media": 7.5} and so["baixo"]["bateu"] == 0
     assert por["Só Crescimento (receita ÷ P/L)", "20 primeiras"]["cima"]["n"] == 20
+    receita, lucro = por["Só receita (a que mais cresceu)", "metade"], por["Só lucro (o que mais cresceu)", "metade"]
+    assert receita["cima"]["bateu"] == 100 and (receita["anos_cima"], receita["anos"], receita["acoes"]) == (1, 1, 15)
+    assert lucro["cima"] == {"n": 15, "bateu": 0, "mediana": -7.5, "media": -7.5} and lucro["anos_cima"] == 0      # sem % (saiu de prejuízo) vem na frente
     texto = "\n".join(tf.texto_classificacao(linhas))
     assert "não são provas separadas" in texto and tf.classificacao(quadros[:5]) == [] and tf.texto_classificacao([]) == []
 
