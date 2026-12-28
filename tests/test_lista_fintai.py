@@ -44,8 +44,16 @@ def test_tela_so_aceita_lista_boa_e_recente_e_um_pais_nao_derruba_o_outro():
 
 def test_app_tem_um_botao_por_pais_dentro_do_limite_de_acoes():
     fonte = open("app.py", encoding="utf-8").read()
-    assert 'key=f"abrir_fintai_{_p}"' in fonte and "args=(_p,)" in fonte and "args=(_pais,)" in fonte
+    assert 'key=f"abrir_fintai_{_p}"' in fonte and "else (_p,)" in fonte
     assert f"MAX_TICKERS = {lista_fintai.POR_PAIS}\n" in fonte
+
+
+def test_as_tres_listas_ficam_sempre_a_vista_para_alternar():
+    """28/12/2026, pedido do usuário (prints do BBAS3 e da Lista EUA): com ação digitada ou lista aberta, as 3 continuam na tela."""
+    fonte = open("app.py", encoding="utf-8").read()
+    antes, bloco = fonte.split('key="escolher_lista"):', 1)
+    assert antes.rstrip().splitlines()[-2].startswith('if st.session_state["lista"] or _fintai:')
+    assert bloco.split("if _aberta:")[0].count("fechar_lista if _e_ela else") == 2
 
 
 def test_robo_nao_troca_a_lista_com_leitura_incompleta(tmp_path):
