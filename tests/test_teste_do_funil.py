@@ -21,6 +21,7 @@ def serie():
 JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True],
          **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas", "zona", "ind_zona", "ou_zona", "faixa",
                                       "entrada", "entrada_so_ind", "entrada_dois", "fundo", "ind_fundo")}, "nem_entrada": [False, True], "nem_fundo": [False, True],
+         "novo": [True, False], "novo_nao": [False, True], "cresc_nao": [False, True], "salto": [True, False], "sem_salto": [False, True],
          "nem_fundas": [False, True], "nem_zona": [False, True], "nem_todas": [False, True], "sem_todas": [False, True]}
 
 
@@ -113,7 +114,7 @@ def test_quem_subiria_com_o_quantitativo_antes_e_so_quem_esta_fora_da_faixa_infe
 
 
 def test_regras_mais_leves_sempre_com_crescimento_e_sem_mudar_a_da_tela():
-    assert all(e[0] == "cresc" for nome, e in tf.GRUPOS.items() if not nome.startswith("Só preço"))
+    assert all(e[0] in ("cresc", "novo") for nome, e in tf.GRUPOS.items() if not nome.startswith("Só preço"))
     dias = pd.bdate_range("2020-01-01", periods=600)
     c = pd.Series(100.0, dias)
     c.iloc[-1] = 76.0                                                # 24% abaixo da média de 1 ano
@@ -271,3 +272,42 @@ def test_entrada_da_tela_igual_a_do_teste(serie):
             assert e["acao"]["antes"] == pytest.approx(c.iloc[k - 7], abs=1e-4) and e["indice"]["entrada"] == m["indice"]["media"]
             vistos.add(bool(linha["fundas"]))
     assert vistos == {True, False}
+
+
+def test_crescimento_novo_nao_usa_o_peg_e_pede_lucro_e_receita():
+    """28/12/2026, em estudo a pedido do usuário; a tela segue com a regra dela."""
+    novo = lambda lucro, receita, lpa=5.0, **k: tf.crescimento_novo(lpa, {"lucroTrimestre": lucro, "receitaTrimestre": receita, **k})      # noqa: E731
+    assert novo(10, 5) is True and novo(795, 366) is True
+    assert novo(9.9, 50) is False and novo(50, 4.9) is False and novo(50, 50, lpa=-1) is False
+    assert novo(None, 20, saiuDePrejuizo=True) is True and novo(None, 20) is None and novo(50, None) is None
+    assert novo(None, 20, trimestrePrejuizo=True) is False
+
+
+def test_os_dois_crescimentos_saem_do_mesmo_balanco():
+    dias = pd.bdate_range("2025-10-01", "2025-12-31")
+    c, sem = pd.Series(30.0, dias), pd.Series([], pd.DatetimeIndex([]), dtype=float)
+    d = tf.crescimentos(c, sem, _fatos(2.5))
+    assert d["cresc"].tolist() == tf.crescimento(c, sem, _fatos(2.5)).tolist()
+    ultimo = d.iloc[-1]
+    assert ultimo["novo"] is True and ultimo["lucro"] > 10 and ultimo["receita"] > 5 and ultimo["pl"] == pytest.approx(30 / (2.5 + 1.7 + 1.71 + 1.63), rel=.02)
+
+
+def test_preco_de_entrada_e_onde_a_acao_toca_a_linha(serie):
+    c, prov, ind = serie
+    q = tf.quedas_fundas(c, prov, ind)
+    v = q["preco_entrada"].notna() & (q["hoje"] < 0)
+    assert v.any() and ((c <= q["preco_entrada"]) == q["fundas"])[v].mean() > .99
+
+
+def test_classificacao_separa_quem_a_ordem_poe_em_cima():
+    """30 ações: quanto maior a receita ÷ P/L, melhor o ano seguinte; o preço não diz nada."""
+    r = np.random.default_rng(3)
+    quadros = [pd.DataFrame({"novo": [True, False], "pl": 10.0, "receita": 6.0 + k, "salto": k == 29, "preco_media": r.random(2), "preco_entrada": r.random(2), "cons": False,
+                             "entrada_dois": False, "1 ano x": k - 14.5, "ticker": f"T{k:02d}", "mes": ["2022-01", "2022-02"]}) for k in range(30)]
+    linhas = tf.classificacao(quadros)
+    por = {(x["ordem"], x["corte"]): x for x in linhas}
+    so = por["Só Crescimento (receita ÷ P/L)", "metade"]
+    assert so["meses"] == 1 and so["cima"] == {"n": 15, "bateu": 100, "mediana": 7.5, "media": 7.5} and so["baixo"]["bateu"] == 0
+    assert por["Só Crescimento (receita ÷ P/L)", "20 primeiras"]["cima"]["n"] == 20
+    texto = "\n".join(tf.texto_classificacao(linhas))
+    assert "não são provas separadas" in texto and tf.classificacao(quadros[:5]) == [] and tf.texto_classificacao([]) == []

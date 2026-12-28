@@ -88,18 +88,33 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Crescimento e Conservador, nenhum dos dois tocou a de todas": ("cresc", "cons", "nem_todas"),
           "Crescimento, ação ou índice tocou a linha das fundas": ("cresc", "ou_fundas"),
           "As três etapas": ("cresc", "cons", "quant"),
+          # Crescimento em estudo (28/12/2026, pedido do usuário): lucro +10% e receita +5% no trimestre em um ano, sem o PEG decidir; a tela segue com a regra atual
+          "Crescimento novo": ("novo",), "Crescimento atual que o novo reprova": ("cresc", "novo_nao"),
+          "Crescimento novo que o atual reprova": ("novo", "cresc_nao"),
+          "Crescimento novo, lucro acima de 300% (salto)": ("novo", "salto"), "Crescimento novo, sem salto": ("novo", "sem_salto"),
+          "Crescimento novo e Conservador": ("novo", "cons"),
+          "Crescimento novo e Conservador, entrada pelos dois juntos": ("novo", "cons", "entrada_dois"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
 
+LUCRO_MINIMO, RECEITA_MINIMA, SALTO = 10, 5, 300       # % em um ano, da regra em estudo
+MINIMO_NO_MES, TOPO = 12, 20                           # menos ações que isso num mês não separa; tamanho da Lista FINTAI
+
+
 # ------------------------------------------------------------ preço
-def conservador(c: pd.Series, limite: float = 0.70) -> pd.Series:
-    """Preço até `limite` (na tela, 0,70) × média dos fechamentos semanais do último ano (`calculos`: W-FRI, 52 semanas, a semana em curso com o preço do dia)."""
+def media_1a(c: pd.Series) -> pd.Series:
+    """Média dos fechamentos semanais do último ano (`calculos`: W-FRI, 52 semanas, a semana em curso com o preço do dia); vazio sem 1 ano."""
     fechadas = c.resample("W-FRI").last().dropna()
     soma, n = fechadas.rolling(51).sum(), fechadas.rolling(51).count()
     anterior = c.index.to_series().apply(lambda d: (d + pd.offsets.Week(weekday=4) if d.weekday() != 4 else d) - pd.Timedelta(days=7))
     media = (soma.reindex(anterior.values, method="ffill").to_numpy() + c.to_numpy()) / 52
     cheio = n.reindex(anterior.values, method="ffill").to_numpy() >= 51
-    return pd.Series(np.where(cheio, c.to_numpy() <= limite * media, False), c.index)
+    return pd.Series(np.where(cheio, media, np.nan), c.index)
+
+
+def conservador(c: pd.Series, limite: float = 0.70) -> pd.Series:
+    """Preço até `limite` (na tela, 0,70) × `media_1a`."""
+    return c <= limite * media_1a(c)
 
 
 def _minimas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple) -> np.ndarray:
@@ -204,6 +219,7 @@ def quedas_fundas(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame
     for k, linha in linhas.items():
         v = hoje["ind_" if k.startswith("ind_") else ""]
         q[k] = (v < 0) & (v <= linha)
+    q["preco_entrada"] = ma * (linhas["fundas"] / 100 + pi / mi)         # preço em que a ação toca a linha das fundas, com o índice de hoje
     return q.reindex(c.index)
 
 
@@ -276,9 +292,24 @@ def foto(fatos: dict, dia: str) -> dict:
             "tri": {**tri, "trimestrePrejuizo": gaap["trimestres"][-1]["lpa"] < 0}}
 
 
+def crescimento_novo(lpa: float | None, tri: dict) -> bool | None:
+    """Regra em estudo (28/12/2026): sem prejuízo, lucro do trimestre +10% (ou saiu de prejuízo) e receita +5% em um ano. O PEG não decide."""
+    lucro, receita = tri.get("lucroTrimestre"), tri.get("receitaTrimestre")
+    if (lpa is not None and lpa <= 0) or tri.get("trimestrePrejuizo"):
+        return False
+    if lpa is None or receita is None or (lucro is None and not tri.get("saiuDePrejuizo")):
+        return None
+    return (lucro is None or lucro >= LUCRO_MINIMO) and receita >= RECEITA_MINIMA
+
+
 def crescimento(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.Series:
-    """True, False ou None em cada pregão. O balanço entregue num dia só conta no pregão seguinte."""
-    saida, datas, fotos = pd.Series(None, c.index, dtype=object), entregas(fatos), {}
+    """A etapa da tela: True, False ou None em cada pregão."""
+    return crescimentos(c, splits, fatos)["cresc"]
+
+
+def crescimentos(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.DataFrame:
+    """A etapa da tela (`cresc`), a em estudo (`novo`) e o que as decide. O balanço entregue num dia só conta no pregão seguinte."""
+    saida, datas, fotos = [(None, None, None, None, None)] * len(c), entregas(fatos), {}
     pos = np.searchsorted(np.array(datas), [f"{d:%Y-%m-%d}" for d in c.index], side="left") - 1
     for n, (dia, preco) in enumerate(c.items()):
         if pos[n] < 0:
@@ -292,8 +323,10 @@ def crescimento(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.Series:
         if not x or (dia.date() - dt.date.fromisoformat(entrega)).days > fg.CONTABIL_IDADE_MAX:
             continue
         pl = preco * x["fator"] / x["lpa"] if x["lpa"] > 0 else None
-        saida.iloc[n] = estudo.crescimento({"lpa": x["lpa"], "pl": pl, "lynch": {"pegRealizado": peg_realizado(pl, x["anual"]), **x["tri"]}})[0]
-    return saida
+        passa = estudo.crescimento({"lpa": x["lpa"], "pl": pl, "lynch": {"pegRealizado": peg_realizado(pl, x["anual"]), **x["tri"]}})[0]
+        saida[n] = (passa, crescimento_novo(x["lpa"], x["tri"]), pl, x["tri"].get("lucroTrimestre"), x["tri"].get("receitaTrimestre"))
+    d = pd.DataFrame(saida, c.index, ["cresc", "novo", "pl", "lucro", "receita"], dtype=object)
+    return d.astype({"pl": float, "lucro": float, "receita": float})
 
 
 # ------------------------------------------------------------ o que veio depois
@@ -323,6 +356,46 @@ def resumo(tab: pd.DataFrame) -> dict:
         r[nome] = {"n": len(x), "retorno": round(v.median(), 1), "contra_indice": round(x.median(), 1), "media_contra": round(x.mean(), 1),
                    "bateu": round((x > 0).mean() * 100)} if len(x) else {"n": 0}
     return r
+
+
+def classificacao(quadros: list[pd.DataFrame]) -> list[dict]:
+    """O desempate da Lista FINTAI em estudo (28/12/2026, pedido do usuário): no 1º pregão de cada mês, ordena quem passa no Crescimento novo e
+    compara a metade de cima com a de baixo e as 20 primeiras com as outras, em 1 ano contra o índice. Posição em cada módulo: receita ÷ P/L,
+    preço ÷ média de 1 ano e preço ÷ entrada da ação; `Etapas` antes: quem passou em mais etapas vem primeiro, como na lista."""
+    t = pd.concat([q.drop_duplicates("mes") for q in quadros])
+    t = t[t["novo"].eq(True) & t[["pl", "receita", "preco_media", "preco_entrada", "1 ano x"]].notna().all(axis=1)].copy()
+    t = t[t.groupby("mes")["ticker"].transform("size") >= MINIMO_NO_MES]
+    if not len(t):
+        return []
+    pos = lambda v: v.groupby(t["mes"]).rank(method="first")      # noqa: E731
+    t = t.sort_values(["mes", "ticker"]).reset_index(drop=True)
+    cresc, cons, quant = pos(-t["receita"] / t["pl"]), pos(t["preco_media"]), pos(t["preco_entrada"])
+    com_salto = pos(-t["receita"] / t["pl"] + t["salto"] * 1e9)
+    etapas = t["cons"].astype(int) + (t["cons"] & t["entrada_dois"]).astype(int)
+    ordens = {"Só Crescimento (receita ÷ P/L)": cresc, "Só Conservador": cons, "Só Quantitativo": quant, "3 módulos, pesos iguais": cresc + cons + quant,
+              "3 módulos, Crescimento em dobro": 2 * cresc + cons + quant, "3 módulos, salto no fim do Crescimento": com_salto + cons + quant,
+              "Etapas antes, pesos iguais": cresc + cons + quant - etapas * 1e6, "Etapas antes, Crescimento em dobro": 2 * cresc + cons + quant - etapas * 1e6}
+    saida, n = [], t.groupby("mes")["ticker"].transform("size")
+    for nome, nota in ordens.items():
+        lugar = pos(nota)
+        for corte, cima, vale in (("metade", lugar <= n / 2, n > 0), (f"{TOPO} primeiras", lugar <= TOPO, n >= TOPO * 1.25)):
+            partes = {}
+            for lado, quem in (("cima", cima & vale), ("baixo", ~cima & vale)):
+                x = t.loc[quem, "1 ano x"]
+                partes[lado] = {"n": len(x), "bateu": round((x > 0).mean() * 100), "mediana": round(x.median(), 1), "media": round(x.mean(), 1)} if len(x) else {"n": 0}
+            saida.append({"ordem": nome, "corte": corte, "meses": int(t.loc[vale, "mes"].nunique()), **partes})
+    return saida
+
+
+def texto_classificacao(linhas: list[dict]) -> list[str]:
+    if not linhas:
+        return []
+    n1 = lambda v: f"{v:+.1f}".replace(".", ",")      # noqa: E731
+    cel = lambda x: f"{x['bateu']}% ({n1(x['mediana'])}; média {n1(x['media'])}; {x['n']})" if x["n"] else "sem dado"      # noqa: E731
+    return ["Desempate em estudo, entre quem passa no Crescimento novo, no 1º pregão de cada mês: em quantos % a ação foi melhor que o índice em 1 ano "
+            "(mediana e média em pontos; quantas). Meses vizinhos olham quase o mesmo ano, não são provas separadas:", "",
+            "| Ordem | Corte | Meses | De cima | De baixo |", "|---|---|---|---|---|",
+            *(f"| {x['ordem']} | {x['corte']} | {x['meses']} | {cel(x['cima'])} | {cel(x['baixo'])} |" for x in linhas)]
 
 
 # ------------------------------------------------------------ dados
@@ -380,7 +453,11 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     d = d.join(indices["juros"])
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
-        d["cresc"] = crescimento(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab))
+        d = d.join(crescimentos(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab)))
+        d["novo_nao"], d["cresc_nao"] = d["novo"].eq(False), d["cresc"].eq(False)
+        d["salto"] = d["lucro"] > SALTO
+        d["sem_salto"] = ~d["salto"]
+        d["preco_media"], d["preco_entrada"] = c / media_1a(c), c / fundas["preco_entrada"]
     d = pd.concat([d, depois(c, ind), em_partes(c, ind, d["cons"] & d["entrada"])], axis=1).iloc[252:]
     d["ticker"], d["mes"], d["dia"] = ticker, d.index.strftime("%Y-%m"), d.index.strftime("%Y-%m-%d")
     return d.reset_index(drop=True), {"pregoes": len(d)}
@@ -389,7 +466,7 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
 def comparar(quadros: list[pd.DataFrame], tem_lucro: bool) -> tuple[dict, pd.DataFrame]:
     grupos, todos = {}, []
     for nome, etapas in GRUPOS.items():
-        if "cresc" in etapas and not tem_lucro:
+        if not tem_lucro and {"cresc", "novo"} & set(etapas):
             continue
         partes = [q.iloc[casos(np.logical_and.reduce([q[e].eq(True).to_numpy() for e in etapas]))].assign(grupo=nome) for q in quadros]
         t = pd.concat(partes, ignore_index=True)       # cada ação traz a própria numeração de linhas
@@ -463,10 +540,11 @@ def main() -> int:
     grupos, todos = comparar(quadros, bool(cab))
     meta = {"acoes": len(quadros), "de": min(q["dia"].iloc[0] for q in quadros), "ate": max(q["dia"].iloc[-1] for q in quadros), "falhas": falhas,
             "fora": bancos}
-    partes = texto_partes(todos)
+    ordem = classificacao(quadros) if cab else []
+    partes = [*texto_partes(todos), "", *texto_classificacao(ordem)]
     pasta = Path(a.saida)
     pasta.mkdir(parents=True, exist_ok=True)
-    (pasta / "resumo.json").write_text(json.dumps({"meta": meta, "grupos": grupos}, ensure_ascii=False, indent=1), encoding="utf-8")
+    (pasta / "resumo.json").write_text(json.dumps({"meta": meta, "grupos": grupos, "classificacao": ordem}, ensure_ascii=False, indent=1), encoding="utf-8")
     todos.round(2).to_csv(pasta / "casos.csv", index=False)
     (pasta / "resumo.md").write_text("\n".join([texto(grupos, meta), "", *partes]) + "\n", encoding="utf-8")
     print("\n".join([texto(grupos, meta), "", *partes]))
