@@ -104,6 +104,24 @@ def _quantitativo(p: dict) -> list[dict]:
             for nome, x in (("Ação", m["acao"]), (p.get("indiceGrafico") or "Índice", m["indice"]))]
 
 
+def _juros(j: dict) -> str:
+    """Bloco final, só nas ações dos EUA que chegam à 3ª etapa (`utils.juros_eua.quadro`): só informa, e o que não veio some."""
+    espera = {"alta": "Alta esperada", "corte": "Corte esperado", "nada": "Sem mudança esperada"}.get(j.get("espera"), "Só informa")
+    itens = []
+    if j.get("faixa"):
+        itens.append(("", "Juro hoje", f"{_f(j['faixa'][0])} a {_f(j['faixa'][1])}%", ""))
+    if j.get("rumo"):
+        itens.append(("", "Expectativa", j["rumo"], "em 3 meses"))
+    itens += [("forte" if c["pct"] >= 50 else "", f"{'Alta' if c['tipo'] == 'alta' else 'Corte'} em {c['mes']}", f"{c['pct']}%", "de chance") for c in j.get("chances") or []]
+    blocos = "".join(f"<div class='ev-q neutro {k}'><span>{r}</span><b>{v}</b>{f'<small>{n}</small>' if n else ''}</div>" for k, r, v, n in itens)
+    avisos = "".join(f"<div{' class=fed' if a['fed'] else ''}><span>{a['dia']}</span><span>{escape(a['nome'])}</span><em>{a['hora']}</em></div>" for a in j.get("agenda") or [])
+    if not blocos and not avisos:
+        return ""
+    return (f"<li class='juros'><i>%</i><div><div class='ev-t'><b>Final: juros dos EUA</b><em>{espera}</em></div><p>O mercado espera juro maior?</p>"
+            + (f"<div class='ev-qs'>{blocos}</div>" if blocos else "")
+            + (f"<div class='ev-ag'><small>Próximos avisos, hora de Brasília</small>{avisos}</div>" if avisos else "") + "</div></li>")
+
+
 def _notas(p: dict, c: dict) -> list[str]:
     """O que os números não dizem: falta de dado, PEG que não decide, avisos do PEG e a ressalva de quem passa."""
     saida = [c["motivo"]] if c["passa"] is None else []
@@ -201,6 +219,8 @@ def html(a: dict) -> str:
     etapas = "".join(_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
                      for n, c in enumerate(a["criterios"], 1))
     com_regua = any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)      # ela já traz a comparação com o índice
+    if com_regua and a.get("juros"):
+        etapas += _juros(a["juros"])
     return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{'' if com_regua else _comparacao(a.get('forca'))}</div>"
 
 
@@ -251,6 +271,10 @@ CSS = """<style>
 .ev-q.nao, .ev-f.nao { border-color:#f87171; } .ev-q.nao b { color:#f87171; }
 .ev h4 { font-size:16px !important; font-weight:700; margin:6px 0 0 !important; padding:12px 0 0 !important; border-top:1px solid #2a3550; display:flex; justify-content:space-between; align-items:baseline; }
 .ev .ev-qs + h4 { margin-top:16px !important; }
+.ev li.juros > i { border-color:#fbbf24; background:#fbbf2422; color:#fbbf24; } .ev li.juros .ev-t em { color:#fbbf24; }
+.ev-q.forte { border-color:#fbbf24; } .ev-q.forte b { color:#fbbf24; }
+.ev-ag { margin-top:10px; background:#161f33; border-radius:10px; padding:9px 11px; }
+.ev-ag > div { display:grid; grid-template-columns:52px 1fr auto; gap:8px; padding:5px 0; font-weight:600; } .ev-ag > div + div { border-top:1px solid #2a3550; } .ev-ag .fed { color:#fbbf24; }
 .ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:10px 14px; }
 .ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:12px; margin-top:12px; }
 .ev-b.acao .ev-bt > b, .ev-b.acao .ev-hj, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-b.indice .ev-hj, .ev-dist .indice b { color:#c084fc; }

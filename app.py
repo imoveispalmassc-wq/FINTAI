@@ -56,6 +56,7 @@ import utils.formato
 import utils.guardados
 import utils.guidance_padroes
 import utils.isolamento
+import utils.juros_eua
 import utils.trava_acoes
 import utils.lista_fintai
 import utils.lynch
@@ -68,7 +69,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
@@ -1397,6 +1398,31 @@ def mostrar_comparativo(linhas: list[dict]):
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))])
 
 
+@st.cache_resource
+def _juros_do_dia() -> dict:
+    return {}
+
+@st.cache_data(ttl=1800, show_spinner=False)
+def _juros_eua() -> dict:
+    """Parte que falhou agora usa a última lida no mesmo dia."""
+    agora, guardado = dt.datetime.now(dt.timezone.utc), _juros_do_dia()
+    novo = {k: v for k, v in utils.juros_eua.quadro(agora).items() if v}
+    if guardado.get("dia") != agora.date():
+        guardado.clear()
+    guardado.update(novo, dia=agora.date())
+    return {k: v for k, v in guardado.items() if k != "dia"}
+
+def _com_juros(estudos: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
+    """Juros dos EUA no fim de quem chegou à 3ª etapa com as barras; busca só se houver alguém. Demorou ou falhou: sai sem o bloco e, com a
+    resposta já guardada, ele entra na próxima volta do painel."""
+    if not any("regua" in q for _, a in estudos for itens in (a.get("quadros") or {}).values() for q in itens):
+        return estudos
+    try:
+        juros = em_paralelo(_juros_eua).result(timeout=4)
+    except Exception:  # noqa: BLE001 - o Estudo nunca espera nem cai por causa dos juros
+        return estudos
+    return [(t, {**a, "juros": juros}) for t, a in estudos]
+
 def avaliar_com_quadros(p: dict) -> dict:
     a = tela.estudo.avaliar(p)
     return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"])}
@@ -1418,6 +1444,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
                     "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
                     "2. **Conservador:** preço na Faixa inferior.\n"
                     "3. **Quantitativo:** no Brasil, ação e índice abaixo da média das mínimas de 12 meses de cada um. Nos EUA, os dois na entrada: a da ação é a média das quedas mais fundas dela contra o índice em 12 meses, sempre dentro da Faixa inferior; a do índice, a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa.\n\n"
+                    "**Final, juros dos EUA:** só informa, nas ações dos EUA que chegam à 3ª etapa. Juro e expectativa são do Fed (o título de 2 anos contra o juro atual e contra 3 meses antes). A chance de alta ou corte é uma conta do app com os contratos futuros de juros (Yahoo Finance), supondo mudanças de 0,25 ponto.\n\n"
                     "**Ação x índice:** cada um é comparado com a média dos seus 12 preços baixos, um por mês. Conta do app, só informa.")
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
@@ -1458,7 +1485,7 @@ def resumo(tickers: list[str], prontos: dict):
         with aba_comparativo:
             mostrar_comparativo(linhas)
         with aba_estudo:
-            mostrar_estudo(estudos)
+            mostrar_estudo(_com_juros(estudos))
         for linha in linhas:
             if linha.get("_erro"):
                 st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")

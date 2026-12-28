@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import io
 import json
 import logging
 import sys
@@ -30,6 +29,7 @@ sys.path.insert(0, str(RAIZ))
 from tela import estudo, modos  # noqa: E402
 from tela.quedas_indice import DEGRAUS, LIMITE_INDICE, MESES  # noqa: E402
 from utils import fetch_guidance as fg  # noqa: E402
+from utils.juros_eua import FED_2_ANOS, FED_EFETIVA, MUDA as JURO_MUDA, serie_fed  # noqa: E402
 from utils.lynch import peg_realizado  # noqa: E402
 
 ANOS = 10
@@ -37,8 +37,6 @@ HORIZONTES = {"1 mês": 21, "3 meses": 63, "6 meses": 126, "1 ano": 252}
 SEPARA = 63                    # pregões sem contar de novo a mesma ação: dias seguidos são o mesmo caso
 FED = ("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series={}&lastobs=&from=01/01/{}&to=12/31/{}"
        "&filetype=csv&label=include&layout=seriescolumn&type=package")
-FED_2_ANOS, FED_EFETIVA = ("bf17364827e38702b42a58cf8eaa3f78", "RIFLGFCY02_N.B"), ("8e83f7f17c5cea4d190d85ae6737639f", "RIFSPFF_N.WW")
-JURO_MUDA = 0.25               # uma alta do Fed: abaixo disso a expectativa conta como parada
 GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "Crescimento e Quantitativo": ("cresc", "quant"),
           "Crescimento e Quantitativo, fora da Faixa inferior": ("cresc", "quant", "fora"),      # quem subiria se o Quantitativo viesse antes (27/12/2026)
           # regras mais leves, só para comparar, sempre com Crescimento (27/12/2026, pedido do usuário); a tela segue com 30% e com o índice
@@ -333,12 +331,6 @@ def precos(ticker: str) -> pd.DataFrame:
     h = yf.Ticker(ticker).history(period=f"{ANOS + 1}y", auto_adjust=False)
     h.index = h.index.tz_localize(None).normalize()
     return h[~h.index.duplicated(keep="last")].dropna(subset=["Close"])
-
-
-def serie_fed(texto_csv: str, codigo: str) -> pd.Series:
-    """Uma coluna do CSV H.15 do Fed (as 5 primeiras linhas são descrição; "ND" é dia sem dado)."""
-    t = pd.read_csv(io.StringIO(texto_csv), skiprows=5, index_col=0, parse_dates=True)
-    return pd.to_numeric(t[codigo], errors="coerce").dropna()
 
 
 def expectativa(dois_anos: pd.Series, efetiva: pd.Series, dias: pd.DatetimeIndex) -> pd.DataFrame:

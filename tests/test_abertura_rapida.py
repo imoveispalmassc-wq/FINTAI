@@ -88,7 +88,7 @@ def test_no_maximo_8_consultas_ao_mesmo_tempo():
 def test_consulta_da_fila_nunca_espera_a_propria_fila():
     """Quem ocupa uma vaga e espera outra trava o app quando a fila enche."""
     quem_pede = {n for n, c in FUNCOES.items() if "em_paralelo(" in c and n != "em_paralelo"}
-    assert quem_pede == {"_dados_lentos", "baixar", "com_indice_no_grafico", "pacote"}
+    assert quem_pede == {"_dados_lentos", "baixar", "com_indice_no_grafico", "pacote", "_com_juros"}
     depende = {n: {m for m in FUNCOES if m != n and f"{m}(" in FUNCOES[n]} for n in FUNCOES}
     def alcanca(n, vistos):
         for m in depende.get(n, ()):
@@ -96,7 +96,7 @@ def test_consulta_da_fila_nunca_espera_a_propria_fila():
                 vistos.add(m)
                 alcanca(m, vistos)
         return vistos
-    for direta in ("lpa_anual_eua", "dados_fixos_fonte", "_indice_hoje", "_indice_intraday"):
+    for direta in ("lpa_anual_eua", "dados_fixos_fonte", "_indice_hoje", "_indice_intraday", "_juros_eua"):
         assert direta in FUNCOES and not (alcanca(direta, set()) & quem_pede)
 
 
