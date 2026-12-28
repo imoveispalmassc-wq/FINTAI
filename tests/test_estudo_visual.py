@@ -197,3 +197,22 @@ def test_bolinhas_no_preco_de_agora_e_etapa_pelo_fechamento():
     p, texto = montar((79.0, 79.0), (85.0, 85.0), 85.0)
     assert texto.count("Aprovada") == 3 and "falta cair" in texto and avaliar(p)["passa"] == 3
     assert "Preço de agora" not in montar((90.0, 90.0), None, 90.0)[1]
+
+
+def test_indice_na_faixa_do_topo_em_todas_as_abas():
+    import pandas as pd
+
+    from tela.estudo_visual import cotacao
+    from tela.series import cotacao_do_indice
+    dias = pd.DataFrame({"Close": [100.0, 200.0, 190.0]}, pd.to_datetime(["2026-12-23", "2026-12-24", "2026-12-28"]).tz_localize("America/New_York"))
+    hoje = pd.DataFrame({"Close": [195.0, 198.0]}, pd.to_datetime(["2026-12-28 10:00", "2026-12-28 11:00"]).tz_localize("America/New_York"))
+    aberto, fechado = (lambda d: d.day < 28), (lambda d: True)
+    assert cotacao_do_indice("Nasdaq", dias, hoje, aberto) == {"nome": "Nasdaq", "valor": 198.0, "varDia": -1.0}        # aberto: o preço de agora
+    assert cotacao_do_indice("Nasdaq", dias, hoje, fechado)["valor"] == 190.0                                           # fechado: o oficial
+    assert cotacao_do_indice("Nasdaq", dias.iloc[:2], hoje, fechado)["varDia"] == -1.0                                  # diário ainda sem o dia
+    assert cotacao_do_indice("Nasdaq", dias, None, aberto)["varDia"] == -5.0 and cotacao_do_indice("Nasdaq", None, hoje, aberto) is None
+    p = {"preco": 85.71, "moeda": "US$", "varDia": -1.96, "indiceCotacao": {"nome": "S&P 500", "valor": 6842.4, "varDia": -0.93}}
+    assert "<span>S&amp;P 500 6.842 <span class='cai'>▼ -0,93%</span></span>" in cotacao(p) and "<small>" not in cotacao({**p, "indiceCotacao": None})
+    js = js_da_tela("detalhe")
+    assert "I = d.indiceCotacao" in js and "lado(I.nome" in js
+    assert '"indiceCotacao"' in Path("app.py").read_text(encoding="utf-8").split("CAMPOS_COTACAO = ")[1].split(")")[0]

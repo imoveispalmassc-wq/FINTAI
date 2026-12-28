@@ -439,6 +439,7 @@ def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     fuso, agora = str(d["hist"].index.tz or "America/New_York"), dt.datetime.now(dt.timezone.utc)
     def fechado(dia):
         return utils.fechamentos.dia_fechado(dia, fuso, agora)
+    dados = {**dados, "indiceCotacao": tentar(tela.series.cotacao_do_indice, nome, diario, intraday["hoje"], fechado)}
     try:
         series = tela.series.indice_nas_series(dados["series"], d["hist"], diario, intraday, fechado, simbolo == "^BVSP")
     except Exception:
@@ -1198,7 +1199,7 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
     st.caption(f"Fonte: Yahoo Finance - Dados até {dados.get('data', '')}.")
 
 # o que a cotação viva troca na tela: preço, variação, pré/after e a zona do preço (tela/detalhe.js, "fintai-cotacao")
-CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "decisao", "faixas", "conservadorFaixa", "simons", "etapas")
+CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "indiceCotacao", "decisao", "faixas", "conservadorFaixa", "simons", "etapas")
 
 @st.fragment(run_every=60)
 def cotacao_viva(ticker: str, aberto_em: str, da_biblioteca: bool):

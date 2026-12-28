@@ -26,19 +26,22 @@ def _seta(v: float, casas: int = 1) -> str:
 
 
 def cotacao(p: dict) -> str:
-    """Preço, variação do dia e pré/after no topo do quadro: os mesmos números do cabeçalho das outras abas (`tela/detalhe.js`)."""
+    """Preço, variação do dia, índice e pré/after no topo do quadro: os mesmos números do cabeçalho das outras abas (`tela/detalhe.js`)."""
     if p.get("preco") is None:
         return ""
     def variacao(v: float) -> str:
         texto = _f(abs(v))
         sinal = "" if not texto.strip("0,") else "+" if v > 0 else "-"
         return f"<span class='{'sobe' if v >= 0 else 'cai'}'>{'▲' if v >= 0 else '▼'} {sinal}{texto}%</span>"
-    var, fora = p.get("varDia"), p.get("after")
+    var, fora, ind = p.get("varDia"), p.get("after"), p.get("indiceCotacao")
     partes = [f"<strong class='{'' if var is None else 'sobe' if var >= 0 else 'cai'}'>{escape(p.get('moeda') or '')} {_f(p['preco'])}</strong>"]
     if var is not None:
         partes.append(variacao(var))
+    lado = [f"<span>{escape(ind['nome'])} {_f(ind['valor'], 0)} {variacao(ind['varDia'])}</span>"] if ind else []
     if fora:
-        partes.append(f"<small><span>{'Pré' if fora['tipo'] == 'pre' else 'After'} {_f(fora['preco'])}</span>{variacao(fora['variacao'])}</small>")
+        lado.append(f"<span>{'Pré' if fora['tipo'] == 'pre' else 'After'} {_f(fora['preco'])} {variacao(fora['variacao'])}</span>")
+    if lado:
+        partes.append(f"<small>{''.join(lado)}</small>")
     return "".join(partes)
 
 
@@ -332,10 +335,10 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
 
 CSS = """<style>
 .ev-ind { display:none; border:1px solid #2a3550; border-radius:12px; padding:0 16px 16px; }
-.ev-topo { position:sticky; top:var(--altura-barra, 60px); z-index:5; display:flex; align-items:center; gap:16px; min-height:46px; margin:0 -16px; padding:6px 16px; background:#131a28; border-bottom:1px solid #2a3550; border-radius:12px 12px 0 0; color:#e6ebf5; }
-.ev-topo > b { font-size:19px; font-weight:700; }
-.ev-topo > div { flex:1; display:flex; align-items:center; gap:12px; white-space:nowrap; font-size:13px; font-weight:700; }
-.ev-topo strong { font-size:17px; font-weight:700; }
+.ev-topo { position:sticky; top:var(--altura-barra, 60px); z-index:5; display:flex; align-items:center; gap:10px; min-height:46px; margin:0 -16px; padding:6px 11px; background:#131a28; border-bottom:1px solid #2a3550; border-radius:12px 12px 0 0; color:#e6ebf5; }
+.ev-topo > b { font-size:17px; font-weight:700; }
+.ev-topo > div { flex:1; display:flex; flex-wrap:wrap; align-items:center; gap:0 7px; white-space:nowrap; font-size:13px; font-weight:700; }
+.ev-topo strong { font-size:16px; font-weight:700; }
 .ev-topo small { margin-left:auto; display:flex; flex-direction:column; text-align:right; font-size:11px; font-weight:400; line-height:1.35; color:#8c99b0; }
 .ev-topo .sobe { color:#34d399; } .ev-topo .cai { color:#f87171; }
 .ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 16px !important; padding:10px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }

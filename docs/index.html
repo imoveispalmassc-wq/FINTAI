@@ -73,7 +73,7 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--azul); ou
 /* Afasta mais a cotação do ticker no estado rolado (pedido do usuário) - no estado normal o espaço
    já é maior porque .meio ocupa o resto da largura (flex: 1), então aqui só o gap entre ticker/
    cotação/variação precisa de um respiro extra. */
-.topo.rolou { gap: 18px; }
+.topo.rolou { gap: 0 14px; flex-wrap: wrap; }
 svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* cartão de decisão */
@@ -902,8 +902,9 @@ function montar(root, d) {
   $('t-preco').style.color = tem(d.varDia) ? cor(d.varDia) : '';
   $('t-var').textContent = tem(d.varDia) ? `${seta(d.varDia)} ${sinal(d.varDia)}` : '';
   $('t-var').style.color = tem(d.varDia) ? cor(d.varDia) : '';
-  // 2 linhas curtas à direita do cabeçalho rolado: cabe no celular sem empurrar a cotação
-  $('t-after').innerHTML = !d.after ? '' : `<span>${d.after.tipo === 'pre' ? 'Pré' : 'After'} ${f(d.after.preco)}</span><span style="color:${cor(d.after.variacao)}">${seta(d.after.variacao)} ${sinal(d.after.variacao)}</span>`;
+  // índice e, fora do pregão, pré/after: uma linha curta cada, à direita; sem espaço, descem para a linha de baixo
+  const lado = (nome, valor, v) => `<span>${nome} ${valor} <span style="color:${cor(v)}">${seta(v)} ${sinal(v)}</span></span>`, I = d.indiceCotacao;
+  $('t-after').innerHTML = (I ? lado(I.nome, f(I.valor, 0), I.varDia) : '') + (d.after ? lado(d.after.tipo === 'pre' ? 'Pré' : 'After', f(d.after.preco), d.after.variacao) : '');
   }
   $('t-ticker').textContent = d.ticker;
   cotacaoNoCabecalho();
