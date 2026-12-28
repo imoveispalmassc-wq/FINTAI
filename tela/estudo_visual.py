@@ -85,6 +85,7 @@ def _conservador(p: dict) -> list[dict]:
 def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
     """Uma barra da 3ª etapa, no formato da Força da tendência: o preço cai da esquerda para a direita. Bolinha, riscos e ponto antigo ficam
     sempre na posição real, na escala da própria barra (28/12/2026, pedido do usuário: na escala comum os riscos do índice se encostavam).
+    O ponto de 7 dias atrás fica por cima da bolinha de hoje: com preços quase iguais, ele sumia atrás dela.
     Entrada e Fundo ficam centrados em cima do risco; só se afastam se não couberem lado a lado, com um traço ligando o número ao risco."""
     longe = [(x[k] / x["entrada"] - 1) * 100 for k in ("entrada", "hoje", "fundo", "antes")]
     folga = max((max(longe) - min(longe)) * 0.12, 0.5)
@@ -107,7 +108,7 @@ def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
             f"<div class='ev-leg'>{nomes}</div>"
             f"<div class='ev-tr'><u style='left:{x1:.1f}%;width:{x2 - x1:.1f}%'></u><u class='fim' style='left:{x2:.1f}%'></u>"
             f"<s style='left:{x1:.1f}%'></s><s style='left:{pos(x['fundo']):.1f}%'></s><q style='left:{pos(x['antes']):.1f}%'></q><i style='left:{pos(x['hoje']):.1f}%'></i></div>"
-            f"<div class='ev-leg era'><span style='{texto(x['antes'], 64)}'>7 dias atrás <b>{_f(x['antes'], casas)}</b></span></div></div>")
+            f"<div class='ev-leg era'><span style='{texto(x['antes'], 72)}'><q></q>7 dias atrás <b>{_f(x['antes'], casas)}</b></span></div></div>")
 
 
 def _regua(p: dict, e: dict, fechou: str = "") -> str:
@@ -392,7 +393,9 @@ CSS = """<style>
 .ev-tr { position:relative; height:11px; margin-top:8px; border-radius:6px; background:#46536f; }
 .ev-tr u { position:absolute; top:0; bottom:0; background:#a0e2c4; } .ev-tr u.fim { right:0; background:#3c7f5d; border-radius:0 6px 6px 0; }
 .ev-tr s { position:absolute; top:-8px; width:3px; height:24px; margin-left:-1.5px; border-radius:2px; background:#e6ebf5; }
-.ev-tr q { position:absolute; top:0; width:11px; height:11px; margin-left:-5.5px; border-radius:50%; background:#0e131d; border:3px solid #8c99b0; box-sizing:border-box; quotes:none; }
+.ev-tr q { z-index:1; position:absolute; top:-2px; width:15px; height:15px; margin-left:-7.5px; }
+.ev-tr q, .ev-leg.era q { border-radius:50%; background:#05070b; border:2px solid #fff; box-sizing:border-box; quotes:none; }
+.ev-leg.era q { display:inline-block; width:11px; height:11px; margin-right:5px; vertical-align:-1px; }
 .ev-tr i { position:absolute; top:-5px; width:21px; height:21px; margin-left:-10.5px; border-radius:50%; background:#e6ebf5; border:4px solid #7aa2ff; box-shadow:0 0 0 4px #7aa2ff2b; box-sizing:border-box; }
 .ev-b.indice .ev-tr i { border-color:#c084fc; }
 .ev-dist { text-align:center; font-size:13px; color:#c3ccdd; } .ev-dist b { font-size:14px; color:#e6ebf5; } .ev-dist > div { display:flex; justify-content:center; gap:22px; margin-top:1px; } .ev-agora { text-align:center; margin-top:4px; font-size:11.5px; color:#8c99b0; }
