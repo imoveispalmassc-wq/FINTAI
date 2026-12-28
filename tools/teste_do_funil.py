@@ -58,6 +58,16 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Crescimento e Conservador, mercado não espera alta": ("cresc", "cons", "juro_sem_alta"),
           "Crescimento e Conservador, expectativa de juros subindo": ("cresc", "cons", "juro_subindo"),
           "Crescimento e Conservador, expectativa sem subir": ("cresc", "cons", "juro_sem_subir"),
+          # 3ª etapa pela média das quedas mais fundas, da ação contra o índice OU do índice (ideia do usuário, 28/12/2026)
+          "As três etapas, ação tocou a linha das fundas": ("cresc", "cons", "fundas"),
+          "As três etapas, índice tocou a linha das fundas": ("cresc", "cons", "ind_fundas"),
+          "As três etapas, ação ou índice tocou a linha das fundas": ("cresc", "cons", "ou_fundas"),
+          "Crescimento e Conservador, nenhum dos dois tocou a linha": ("cresc", "cons", "nem_fundas"),
+          "As três etapas, ação tocou a linha de todas as quedas": ("cresc", "cons", "todas"),
+          "As três etapas, índice tocou a linha de todas as quedas": ("cresc", "cons", "ind_todas"),
+          "As três etapas, ação ou índice tocou a linha de todas": ("cresc", "cons", "ou_todas"),
+          "Crescimento e Conservador, nenhum dos dois tocou a de todas": ("cresc", "cons", "nem_todas"),
+          "Crescimento, ação ou índice tocou a linha das fundas": ("cresc", "ou_fundas"),
           "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
@@ -120,6 +130,60 @@ def pontos(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame:
     d["media"] = (pd.Series(mes, d.index).map(fechados) + ate_hoje) / MESES
     d["passa"] = (d["pontos"] < 0) & (d["pontos"] < d["media"])
     return d[["pontos", "media", "passa"]].reindex(c.index)
+
+
+def marcas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple) -> np.ndarray:
+    """Posição das 12 quedas marcadas no gráfico (a mínima de cada mês, a mesma escolha de `_minimas`), vistas em cada pregão; -1 sem 12 meses."""
+    saida, fechados, i = np.full((len(preco), MESES), -1), [], 0
+    while i < len(preco):
+        j, menores = i, [-1] * (len(degraus) + 1)
+        while j < len(preco) and mes[j] == mes[i]:
+            for k, entra in enumerate([var[j] <= -g for g in degraus] + [True]):
+                if entra and (menores[k] < 0 or preco[j] < preco[menores[k]]):
+                    menores[k] = j
+            atual = next(m for m in menores if m >= 0)
+            if len(fechados) >= MESES - 1:
+                saida[j] = [*fechados[-(MESES - 1):], atual]
+            j += 1
+        fechados.append(atual)
+        i = j
+    return saida
+
+
+def _media_das_fundas(v: np.ndarray) -> float:
+    """Média só das quedas mais fundas que a média de todas."""
+    return v[v <= v.mean()].mean()
+
+
+def quedas_fundas(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame:
+    """Ideia do usuário (28/12/2026): mede todas as quedas, separa as mais fundas que a média e tira a média só delas; a etapa aprova quando a
+    distância de hoje toca essa linha. Na régua do gráfico (as médias de hoje) e só com as quedas vistas até a VÉSPERA.
+    Ação: em pontos contra o índice no MESMO dia, e hoje pior que ele. Índice (`ind_`): a distância dele até a média das mínimas dele, e hoje
+    abaixo dela. `fundas`: entre as 12 marcadas no gráfico. `todas`: entre todas as quedas fortes de 12 meses (ação, 4 pontos piores que o
+    índice, ou 3, 2 e 1 se houver menos de 12 dias; índice, 1%)."""
+    d, mes = _com_medias(c, prov, ind)
+    pc, pi, ma, mi = (d[k].to_numpy() for k in ("c", "ci", "ma", "mi"))
+    var_i = (d["i"] * 100).round(2).to_numpy()
+    dif = ((d["a"] * 100).round(2) - (d["i"] * 100).round(2)).round(2).to_numpy()
+    lados = {"": (dif, DEGRAUS, lambda x, t: (pc[x] / ma[t] - pi[x] / mi[t]) * 100, marcas(pc, dif, mes, DEGRAUS)),
+             "ind_": (var_i, (LIMITE_INDICE,), lambda x, t: (pi[x] / mi[t] - 1) * 100, marcas(pi, var_i, mes, (LIMITE_INDICE,)))}
+    linhas = {f"{lado}{nome}": np.full(len(d), np.nan) for lado in lados for nome in ("fundas", "todas")}
+    hoje = {lado: conta(np.arange(len(d)), np.arange(len(d))) for lado, (_, _, conta, _) in lados.items()}
+    for t in range(1, len(d)):
+        if np.isnan(ma[t]) or np.isnan(mi[t]):
+            continue
+        ini = max(0, t - 252)
+        for lado, (var, degraus, conta, pos) in lados.items():
+            if pos[t - 1, 0] >= 0:
+                linhas[f"{lado}fundas"][t] = _media_das_fundas(conta(pos[t - 1], t))
+            dias = next((x for g in degraus if len(x := ini + np.flatnonzero(var[ini:t] <= -g)) >= MESES), None)
+            if dias is not None:
+                linhas[f"{lado}todas"][t] = _media_das_fundas(conta(dias, t))
+    q = pd.DataFrame(linhas, d.index).add_prefix("linha_").assign(hoje=hoje[""], hoje_ind=hoje["ind_"])
+    for k, linha in linhas.items():
+        v = hoje["ind_" if k.startswith("ind_") else ""]
+        q[k] = (v < 0) & (v <= linha)
+    return q.reindex(c.index)
 
 
 def entregas(fatos: dict) -> list[str]:
@@ -242,6 +306,11 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     d["fora"], d["quant_acao"] = ~d["cons"], quantitativo(c, h["Dividends"], ind, com_indice=False)
     pts = pontos(c, h["Dividends"], ind)
     d["fora_do_padrao"], d["no_padrao"] = pts["passa"].eq(True), pts["media"].notna() & ~pts["passa"].eq(True)
+    fundas = quedas_fundas(c, h["Dividends"], ind)
+    d = d.join(fundas[["fundas", "todas", "ind_fundas", "ind_todas"]].eq(True))
+    for x in ("fundas", "todas"):
+        d[f"ou_{x}"] = d[x] | d[f"ind_{x}"]
+        d[f"nem_{x}"] = fundas[[f"linha_{x}", f"linha_ind_{x}"]].notna().all(axis=1) & ~d[f"ou_{x}"]
     d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
     d = d.join(indices["juros"])
     if cab:
