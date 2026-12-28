@@ -246,3 +246,12 @@ def test_etapas_compactas_para_caberem_em_uma_tela():
     """28/12/2026, pedido do usuário (print das 3 etapas): três quadros lado a lado, sem perguntas e com os avisos em uma linha."""
     t = html(_montar(_p(lynch={"lucroTrimestre": 20.0, "receitaTrimestre": 8.0, "pegRealizado": {"peg": 0.24}})))
     assert "<div class='ev-qs tres'>" in t and "Lucro em 1 ano" in t and "mínimo 10%" in t and "está crescendo?" not in t
+
+
+def test_ponto_de_7_dias_atras_fica_por_cima_da_bolinha_de_hoje():
+    """28/12/2026, relato do usuário (RENT3: 28,22 hoje e 28,29 há 7 dias): o ponto antigo sumia atrás da bolinha."""
+    import re
+    from pathlib import Path
+    css = (Path(__file__).parents[1] / "tela" / "estudo_visual.py").read_text(encoding="utf-8")
+    nivel = lambda alvo: int((re.search(r"z-index:(\d+)", re.search(rf"\.ev-tr {alvo} \{{([^}}]*)\}}", css).group(1)) or [0, 0])[1])      # noqa: E731
+    assert nivel("q") > nivel("i")
