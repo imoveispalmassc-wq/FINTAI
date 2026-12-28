@@ -1,5 +1,5 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
-from tela.estudo import MODULOS, avaliar, conservador, crescimento, entrada, etapas, quantitativo, titulo
+from tela.estudo import MODULOS, avaliar, conservador, crescimento, dados_de_ordem, entrada, etapas, ordenar, quantitativo, titulo
 from tela.estudo_visual import html
 from tela.montagem_js import js_da_tela
 from utils.lynch import peg_realizado
@@ -289,3 +289,16 @@ def test_eua_pede_acao_e_indice_na_entrada():
         assert a["passa"] == 2 and a["falta"] == falta
     e = etapas(eua(indice=850.0))["simons"]
     assert e["estado"] == "nao" and e["motivo"] == "Ação: tocou a entrada; Nasdaq: falta cair 5,6% até a entrada (precisa dos dois)"
+
+
+def test_ordem_de_cada_pais_no_empate():
+    """28/12/2026, pedido do usuário, medido em 10 anos: EUA pela receita; Brasil por receita ÷ P/L e dividendos. Banco usa o lucro."""
+    def x(passa=1, brasil=False, **k):
+        return {"antes": (-passa, False, False, False), "brasil": brasil, "cresce": None, "pl": 10.0, "dy": None, **k}
+    eua_ = {"MU": x(cresce=366.0), "ZETA": x(cresce=46.0, pl=266.0), "SNDK": x(2, cresce=50.0), "NADA": x()}
+    assert ordenar(eua_) == ["SNDK", "MU", "ZETA", "NADA"]                                   # o P/L não muda a ordem nos EUA
+    br = {"A": x(brasil=True, cresce=30.0, pl=5.0, dy=1.0), "B": x(brasil=True, cresce=20.0, pl=5.0, dy=9.0), "C": x(brasil=True, cresce=60.0, pl=60.0, dy=5.0)}
+    assert ordenar(br) == ["B", "A", "C"]                                                   # posições: A (1, 3), B (2, 1), C (3, 2)
+    assert set(ordenar({**eua_, **br})) == {*eua_, *br} and ordenar({}) == []
+    a = avaliar(_p())
+    assert dados_de_ordem(_p(), a)["cresce"] == 8.0 and dados_de_ordem(_p(financeira=True), a)["cresce"] == 20.0

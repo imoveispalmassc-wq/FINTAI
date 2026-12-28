@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 import tela.dados
+import tela.estudo
 from calculos import calcular, completar_ultimo_pregao, cotacao_do_grafico, fora_do_pregao_do_grafico
 from tela.dados import fora_do_pregao, montar
 from tests.test_app import _carregar_funcao
@@ -151,7 +152,7 @@ def test_coluna_do_comparativo():
 
 def test_comparativo_ordena_pela_variacao_e_mostra_o_texto():
     f = _carregar_funcao("_tabela_comparativo")
-    f.__globals__["pd"] = pd
+    f.__globals__.update(pd=pd, tela=tela)
     linha = lambda t, texto, v: {"Ticker": t, "Preço": 1.0, "Fora do pregão": texto, "_variacao_fora": v}
     tab = f([linha("ASML", "After 1.362,50 (-0,18%)", -0.18), linha("SPCX", "After 155,03 (+0,07%)", 0.07),
              linha("SNDK", "After 86,07 (-1,43%)", -1.43), linha("XYZ", "After 9,00 (+0,07%)", 0.07),
@@ -170,7 +171,7 @@ def test_comparativo_crescimento_ao_ano_e_o_mesmo_do_modo_crescimento():
     assert f({"lynch": {"pegRealizado": {"crescimento": -3.2}}}) == -3.2      # negativo real aparece
     assert f({"lynch": {"pegRealizado": {"crescimento": None}}}) is None and f({"lynch": None}) is None and f({}) is None
     tab = _carregar_funcao("_tabela_comparativo")
-    tab.__globals__["pd"] = pd
+    tab.__globals__.update(pd=pd, tela=tela)
     linha = lambda t, g: {"Ticker": t, "P/L": 10.0, "Lucro a.a. %": g}
     assert "Lucro a.a. %" in tab([linha("NVDA", 50.0), linha("PETR4.SA", None)]).data
     assert "Lucro a.a. %" not in tab([linha("VALE3.SA", None), linha("PETR4.SA", None)]).data
@@ -183,7 +184,7 @@ def test_comparativo_numero_de_acoes_e_o_mesmo_dos_indicadores():
     assert f({"acoes": None, "dadosFixos": {"status": "nao_encontrado"}}) is None and f({}) is None
     assert [q(v) for v in (1.2e12, 5.57e9, 148.5e6, 950000)] == ["1,20 tri", "5,57 bi", "148,50 mi", "950.000"]
     tab = _carregar_funcao("_tabela_comparativo")
-    tab.__globals__.update(pd=pd, _quantidade=q)
+    tab.__globals__.update(pd=pd, tela=tela, _quantidade=q)
     t = tab([{"Ticker": "MU", "Nº de ações": 1.12e9}, {"Ticker": "X", "Nº de ações": None}])
     assert t.data["Nº de ações"].iloc[0] == 1.12e9 and "1,12 bi" in t.to_html()      # número por baixo: ordena certo
     assert "Nº de ações" not in tab([{"Ticker": "X", "Nº de ações": None}]).data
@@ -191,7 +192,7 @@ def test_comparativo_numero_de_acoes_e_o_mesmo_dos_indicadores():
 
 def test_comparativo_com_virgula_e_prejuizo_no_lugar_do_pl_vazio():
     tab = _carregar_funcao("_tabela_comparativo")
-    tab.__globals__["pd"] = pd
+    tab.__globals__.update(pd=pd, tela=tela)
     linha = lambda t, preco, pl, prejuizo: {"Ticker": t, "Preço": preco, "P/L": pl, "_prejuizo": prejuizo}
     t = tab([linha("MGLU3.SA", 8.96, None, True), linha("LLY", 1362.5, 41.5, False), linha("HAPV3.SA", 9.0, None, False), {"Ticker": "RUIM", "_erro": "x"}])
     html = t.to_html()
@@ -314,29 +315,28 @@ def test_yahoo_recusou_a_cotacao_o_pre_vem_do_grafico():
 
 
 def test_titulo_do_ticker_ordena_pelo_estudo():
-    """27/12/2026, pedido do usuário: mais etapas aprovadas primeiro; no empate, ressalva, alerta, sem dado e distância da Faixa inferior."""
-    from tela.estudo import chave_de_ordem
-    def linha(ticker, passa, preco=100.0, ressalva=False, alerta=None, falta="PEG 2,00 → 1"):
+    """27/12/2026, pedido do usuário: mais etapas aprovadas primeiro; no empate, ressalva, alerta, sem dado e (28/12/2026) receita que mais cresceu."""
+    from tela.estudo import dados_de_ordem
+    def linha(ticker, passa, receita=10.0, ressalva=False, alerta=None, falta="preço cair 5,0%"):
         a = {"passa": passa, "ressalva": ressalva, "alerta": alerta, "falta": falta}
-        return {"Ticker": ticker, "Preço": preco, "_ordem": chave_de_ordem({"preco": preco, "conservadorFaixa": {"oportunidadeAte": 80.0}}, a)}
-    linhas = [{"Ticker": "ERRO", "_erro": "x"}, linha("SEMDADO", 0, falta="sem dado"), linha("LONGE", 1, 200.0), linha("ALERTA", 1, alerta="Fundamentos em alerta"),
-              linha("PERTO.SA", 1, 90.0), linha("RESSALVA", 1, 81.0, ressalva=True), linha("TRES", 3), linha("ZERO", 0, 300.0)]
+        return {"Ticker": ticker, "Preço": 100.0, "_ordem": dados_de_ordem({"preco": 100.0, "lynch": {"receitaTrimestre": receita}}, a)}
+    linhas = [{"Ticker": "ERRO", "_erro": "x"}, linha("SEMDADO", 0, falta="sem dado"), linha("MENOS", 1, 6.0), linha("ALERTA", 1, alerta="Fundamentos em alerta"),
+              linha("MAIS", 1, 90.0), linha("RESSALVA", 1, 99.0, ressalva=True), linha("TRES", 3), linha("ZERO", 0, 300.0)]
     montar = _carregar_funcao("_tabela_comparativo")
-    montar.__globals__["pd"] = pd
+    montar.__globals__.update(pd=pd, tela=tela)
     tabela = montar(linhas)
-    assert list(tabela.data.sort_values("Ticker").index) == ["TRES", "PERTO.SA", "LONGE", "ALERTA", "RESSALVA", "ZERO", "SEMDADO", "ERRO"]
-    assert "_ordem" not in tabela.data and "PERTO</td>" in tabela.to_html()       # mostra o ticker, nunca a posição
+    assert list(tabela.data.sort_values("Ticker").index) == ["TRES", "MAIS", "MENOS", "ALERTA", "RESSALVA", "ZERO", "SEMDADO", "ERRO"]
+    assert "_ordem" not in tabela.data and "MAIS</td>" in tabela.to_html()       # mostra o ticker, nunca a posição
     raiz = Path(__file__).parent.parent / "tela"       # uma ordem só: os dois arquivos procuram este título e esta largura
     app = (raiz.parent / "app.py").read_text(encoding="utf-8")
     assert '"Ticker ↕"' in app and "width=76 if" in app
     assert "LARGURA_TICKER = 76" in (raiz / "abrir_aba.js").read_text(encoding="utf-8")
-    assert chave_de_ordem({"preco": 10.0}, {"passa": 0, "ressalva": False, "alerta": None, "falta": "sem dado"})[-1] == float("inf")
 
 
 def test_sem_after_fica_no_fim_nas_duas_direcoes():
     """27/12/2026, pedido do usuário: vazio, a tabela trataria a ação sem after como 0% e ela cairia no meio ou no topo."""
     montar = _carregar_funcao("_tabela_comparativo")
-    montar.__globals__["pd"] = pd
+    montar.__globals__.update(pd=pd, tela=tela)
     linhas = [{"Ticker": "BBAS3.SA", "Preço": 1.0, "Fora do pregão": None, "_variacao_fora": None},
               {"Ticker": "MU", "Preço": 1.0, "Fora do pregão": "After 2,00 (-0,37%)", "_variacao_fora": -0.37},
               {"Ticker": "UPST", "Preço": 1.0, "Fora do pregão": "After 3,00 (+1,20%)", "_variacao_fora": 1.2}]

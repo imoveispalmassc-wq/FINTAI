@@ -1,4 +1,4 @@
-"""Lista FINTAI (27/12/2026, pedido do usuário): 10 ações dos EUA e 10 do Brasil que passam em mais etapas do Estudo."""
+"""Listas FINTAI EUA e Brasil (28/12/2026, pedido do usuário): 20 ações de cada país, as que passam em mais etapas do Estudo."""
 import datetime as dt
 import json
 
@@ -8,24 +8,44 @@ from utils import lista_fintai, registro_estudo
 HOJE = dt.date(2026, 12, 27)
 
 
-def _a(ticker, passa=1, ordem=0.0):
-    return {"ticker": ticker, "pregao": "2026-12-24", "passa": passa, "ordem": (-passa, False, False, False, ordem)}
+def _a(ticker, passa=1, cresce=10.0, giro=1e9, bolsa=None):
+    return {"ticker": ticker, "giro": giro, "bolsa": bolsa or ("São Paulo" if ticker.endswith(".SA") else "NasdaqGS"), "pregao": "2026-12-24", "passa": passa, 
+            "ordem": {"antes": (-passa, False, False, False), "brasil": ticker.endswith(".SA"), "cresce": cresce, "pl": 10.0, "dy": 5.0}}
 
 
-def test_dez_por_pais_na_ordem_do_estudo_uma_por_empresa_e_sem_reprovada():
-    eua = [_a(f"T{n:02d}", ordem=n) for n in range(12)] + [_a("DUAS", 2, 99.0)]
-    brasil = [_a("BBDC4.SA", ordem=1.0), _a("BBDC3.SA", ordem=1.1), _a("RENT3.SA", ordem=0.5), _a("ZERO3.SA", 0)]
+def test_vinte_por_pais_na_ordem_do_estudo_uma_por_empresa_e_sem_reprovada():
+    eua = [_a(f"T{n:02d}", cresce=100 - n, giro=1e9 + n) for n in range(22)] + [_a("DUAS", 2, 6.0)]
+    brasil = [_a("BBDC4.SA", giro=8e8), _a("BBDC3.SA", cresce=99.0, giro=2e8), _a("RENT3.SA", cresce=20.0, giro=3e8), _a("ZERO3.SA", 0)]
     lista = lista_fintai.montar(eua + brasil)
-    assert lista["eua"]["tickers"] == ["DUAS"] + [f"T{n:02d}" for n in range(9)]
-    assert lista["brasil"]["tickers"] == ["RENT3.SA", "BBDC4.SA"]       # sobra vaga: não completa com quem não passou em nenhuma
+    assert lista["eua"]["tickers"] == ["DUAS"] + [f"T{n:02d}" for n in range(19)]
+    assert lista["brasil"]["tickers"] == ["RENT3.SA", "BBDC4.SA"]       # da empresa, a mais negociada; sobra vaga: não completa com reprovada
 
 
-def test_tela_so_aceita_lista_inteira_e_recente():
+def test_so_bolsa_principal_e_com_liquidez():
+    """28/12/2026, pedido do usuário: "liquidez é importante para a venda"."""
+    a = [_a("MU", cresce=366.0, giro=25e9), _a("UPST", 2, giro=75e6), _a("OTC", 3, bolsa="OTC Markets OTCQX"), _a("CLS", bolsa="NYSE", giro=100e6), _a("SEMGIRO", 3, giro=None)]
+    assert lista_fintai.montar(a)["eua"]["tickers"] == ["MU", "CLS"]
+    dias = {"c": [10.0] * 70, "v": [1e6] * 69 + [9e9]}
+    assert lista_fintai.giro({"series": {"1a": dias}}) == 1e7                              # um dia fora do normal não muda
+    assert lista_fintai.giro({"series": {"1a": {"c": [10.0] * 20, "v": [1e6] * 20}}}) is None and lista_fintai.giro({}) is None
+
+
+def test_tela_so_aceita_lista_boa_e_recente_e_um_pais_nao_derruba_o_outro():
     boa = lista_fintai.montar([_a("MU"), _a("PETR4.SA")])
-    assert lista_fintai.conferir(boa, HOJE) == {"tickers": ["MU", "PETR4.SA"], "eua": 1, "brasil": 1, "pregao": dt.date(2026, 12, 24)}
-    assert lista_fintai.conferir(boa, HOJE + dt.timedelta(days=30)) is None
-    for ruim in (None, [], {}, {"eua": boa["eua"]}, {**boa, "brasil": {"pregao": "2026-12-24", "tickers": ["MU"]}}, {**boa, "eua": {"pregao": "x", "tickers": []}}):
-        assert lista_fintai.conferir(ruim, HOJE) is None
+    dia = dt.date(2026, 12, 24)
+    assert lista_fintai.conferir(boa, HOJE) == {"eua": {"tickers": ["MU"], "pregao": dia}, "brasil": {"tickers": ["PETR4.SA"], "pregao": dia}}
+    for ruim in (None, [], {}, {"eua": {"pregao": "x", "tickers": ["MU"]}}, {"eua": {"pregao": "2026-12-24", "tickers": []}}):
+        assert lista_fintai.conferir(ruim, HOJE) == {}
+    assert lista_fintai.conferir(boa, HOJE + dt.timedelta(days=30)) == {}
+    so_eua = {"eua": boa["eua"]}
+    assert list(lista_fintai.conferir({**boa, "brasil": {"pregao": "2026-12-24", "tickers": ["MU"]}}, HOJE)) == ["eua"]          # ação do país errado
+    assert list(lista_fintai.conferir({**so_eua, "brasil": {"pregao": "2026-11-01", "tickers": ["PETR4.SA"]}}, HOJE)) == ["eua"]
+
+
+def test_app_tem_um_botao_por_pais_dentro_do_limite_de_acoes():
+    fonte = open("app.py", encoding="utf-8").read()
+    assert 'key=f"abrir_fintai_{_p}"' in fonte and "args=(_p,)" in fonte and "args=(_pais,)" in fonte
+    assert f"MAX_TICKERS = {lista_fintai.POR_PAIS}\n" in fonte
 
 
 def test_robo_nao_troca_a_lista_com_leitura_incompleta(tmp_path):
@@ -34,7 +54,7 @@ def test_robo_nao_troca_a_lista_com_leitura_incompleta(tmp_path):
     assert not registro_estudo.gravar_lista(tmp_path, avaliadas[:1], 1)
     assert not (tmp_path / "lista.json").exists()
     assert registro_estudo.gravar_lista(tmp_path, avaliadas, 4)
-    assert lista_fintai.conferir(json.loads((tmp_path / "lista.json").read_text(encoding="utf-8")), HOJE)["tickers"] == ["MU", "PETR4.SA"]
+    assert lista_fintai.conferir(json.loads((tmp_path / "lista.json").read_text(encoding="utf-8")), HOJE)["eua"]["tickers"] == ["MU"]
 
 
 def test_reprovada_no_crescimento_fica_fora_mesmo_passando_nas_outras(monkeypatch):

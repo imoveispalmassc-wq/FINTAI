@@ -98,7 +98,7 @@ def acrescentar(pasta: Path, linhas: list[dict]) -> int:
 
 
 def gravar_lista(pasta: Path, avaliadas: list[dict], total: int) -> bool:
-    """Lista FINTAI do dia (utils/lista_fintai.py). Com menos de metade das ações lida ou sem um dos países, fica a de ontem."""
+    """Listas FINTAI do dia, EUA e Brasil (utils/lista_fintai.py). Com menos de metade das ações lida ou sem um dos países, fica a de ontem."""
     lista = lista_fintai.montar(avaliadas)
     if len(avaliadas) * 2 < total or len(lista) < 2:
         return False
@@ -120,7 +120,8 @@ def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO, avali
         avaliado = tela.estudo.avaliar(p)
         r = linha(t, p, avaliado, app.VERSAO_CALCULO[:8])
         if avaliadas is not None:
-            avaliadas.append({"ticker": t, "pregao": r["pregao"], "passa": avaliado["passa"], "ordem": tela.estudo.chave_de_ordem(p, avaliado)})
+            avaliadas.append({"ticker": t, "pregao": r["pregao"], "passa": avaliado["passa"], "ordem": tela.estudo.dados_de_ordem(p, avaliado),
+                              "bolsa": p.get("bolsa"), "giro": lista_fintai.giro(p)})
         return r
 
     linhas, fora = [], {}
@@ -162,7 +163,7 @@ def main(argv: list[str] | None = None) -> int:
     linhas, fora = ler(tickers, carregar_app(), dt.datetime.now(dt.timezone.utc), avaliadas=avaliadas)
     texto = relatorio(len(tickers), linhas, acrescentar(Path(a.pasta), linhas), fora)
     if not a.tickers:
-        texto += f"- Lista FINTAI: {'atualizada' if gravar_lista(Path(a.pasta), avaliadas, len(tickers)) else 'não trocada hoje (leitura incompleta)'}\n"
+        texto += f"- Listas FINTAI: {'atualizadas' if gravar_lista(Path(a.pasta), avaliadas, len(tickers)) else 'não trocadas hoje (leitura incompleta)'}\n"
     print(texto)
     if a.relatorio:
         with open(a.relatorio, "a", encoding="utf-8") as f:

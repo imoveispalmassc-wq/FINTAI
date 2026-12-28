@@ -145,7 +145,7 @@ def _versao_deploy() -> str:
 VERSAO_DEPLOY = _versao_deploy()
 MAX_TICKERS = 20
 LISTA_FINTAI = "LISTA-FINTAI"      # no endereço, no lugar das 20 ações
-NOME_FINTAI = "Lista **FINT**:green[**AI**]"      # como na logo: AI em verde (27/12/2026, pedido do usuário)
+NOME_FINTAI = "**FINT**:green[**AI**]"      # como na logo: AI em verde (27/12/2026, pedido do usuário)
 COTACOES_TTL = 60
 
 CSS = """
@@ -196,8 +196,10 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 /* barrinha do Streamlit (buscar, baixar, tela cheia...) cobria o botão Estudo ao tocar na tabela: fora, a pedido do usuário */
 .st-key-abas_lista [data-testid^="stElementToolbar"] { display:none !important; }
 /* os 3 botões da lista cabem numa linha no celular; "Minha ordem" é da tabela: some no Estudo e na tela da ação */
-.st-key-botoes_lista { gap:8px; }
-.st-key-botoes_lista button { padding-left:8px; padding-right:8px; }
+.st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
+.st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 0 !important; min-width:0 !important; }
+.st-key-escolher_lista button p { white-space:nowrap; }
+.st-key-botoes_lista button, .st-key-escolher_lista button { padding-left:8px; padding-right:8px; }
 html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
@@ -943,12 +945,12 @@ def abrir_lista():
     st.session_state["tickers"] = ""
 
 @st.cache_data(ttl=600, show_spinner=False)
-def get_lista_fintai() -> dict | None:
+def get_lista_fintai() -> dict:
     return utils.lista_fintai.baixar()
 
-def abrir_lista_fintai():
-    """Lista pronta (utils/lista_fintai.py): não entra na lista da pessoa nem no cookie."""
-    st.session_state["_abertos"], st.session_state["_pronta"] = [], True
+def abrir_lista_fintai(pais: str):
+    """Lista pronta do país (utils/lista_fintai.py): não entra na lista da pessoa nem no cookie."""
+    st.session_state["_abertos"], st.session_state["_pronta"] = [], pais
     st.session_state["tickers"] = ""
 
 def fechar_lista():
@@ -1329,8 +1331,9 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         df.loc[prejuizo, "P/L"] = float("inf")
     # coluna comum: o Streamlit não avisa o toque no índice. Guarda a posição pelo Estudo (1 = passou em mais etapas) e MOSTRA o ticker:
     # tocar no título ordena por ela (27/12/2026, pedido do usuário); ação que não abriu fica no fim
-    ordem = sorted(linhas, key=lambda linha: ("_ordem" not in linha, linha.get("_ordem") or ()))
-    df.insert(0, "Ticker", df.index.map({linha["Ticker"]: n for n, linha in enumerate(ordem, 1)}))
+    ordem = tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha})
+    ordem += [linha["Ticker"] for linha in linhas if "_ordem" not in linha]
+    df.insert(0, "Ticker", df.index.map({t: n for n, t in enumerate(ordem, 1)}))
     tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
     for ticker in df.index:
         tabela = tabela.format(lambda _, texto=ticker.removesuffix(".SA"): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
@@ -1477,7 +1480,7 @@ def resumo(tickers: list[str], prontos: dict):
             com_preco = {**p, "preco": preco, "ticker": curto(t)}
             estudo = avaliar_com_quadros(com_preco)
             return {
-                "_estudo": estudo, "_ordem": tela.estudo.chave_de_ordem(com_preco, estudo),
+                "_estudo": estudo, "_ordem": tela.estudo.dados_de_ordem(com_preco, estudo),
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
@@ -1566,19 +1569,31 @@ _antigos = {t: a for t in st.session_state.setdefault("_abertos", []) if (a := u
 for _t, _antigo in _antigos.items():
     mostrar_codigo_antigo(_antigo, trocar_na_lista, _t, "trocar na sua lista")
 _fintai = get_lista_fintai()
-_pronta = _fintai["tickers"] if _fintai and st.session_state.get("_pronta") else []
+_pais = st.session_state.get("_pronta")
+_pronta = _fintai[_pais]["tickers"] if _pais in _fintai else []
+_nome_pronta = f"{NOME_FINTAI} {utils.lista_fintai.PAISES.get(_pais, '')}"
 _da_lista = lista_junto(_digitados, _pronta or [t for t in st.session_state["_abertos"] if t not in _antigos], _pronta or st.session_state["lista"])
 tickers, _abrir = ordem_das_abas(_digitados, _da_lista)
 if len(tickers) > MAX_TICKERS:
     st.warning(f"Limite de {MAX_TICKERS} ações para manter rápido")
     tickers = tickers[:MAX_TICKERS]
 
-if st.session_state["lista"] or _fintai:
+_inicio = not _pronta and not _digitados and not st.session_state["_abertos"]
+_escolha = st.empty()          # some na hora ao abrir uma lista: sem isto, um botão ficava apagado ao lado dos outros enquanto carrega
+if _inicio and (st.session_state["lista"] or _fintai):          # as 3 listas lado a lado (28/12/2026, pedido do usuário)
+    with _escolha.container().container(horizontal=True, key="escolher_lista"):
+        if st.session_state["lista"]:
+            st.button("Minha lista", on_click=abrir_lista, key="abrir_lista", width="stretch")
+        for _p, _lugar in utils.lista_fintai.PAISES.items():
+            if _p in _fintai:
+                st.button(f"{NOME_FINTAI} {_lugar}", on_click=abrir_lista_fintai, args=(_p,), key=f"abrir_fintai_{_p}", width="stretch")
+elif st.session_state["lista"] or _fintai:
+    _escolha.empty()
     with st.container(horizontal=True, key="botoes_lista"):
         if _pronta and _digitados and not _da_lista:
-            st.button(f"Voltar para a {NOME_FINTAI}", icon=":material/arrow_back:", on_click=abrir_lista_fintai, key="voltar_fintai")
+            st.button(f"Voltar para a Lista {_nome_pronta}", icon=":material/arrow_back:", on_click=abrir_lista_fintai, args=(_pais,), key="voltar_fintai")
         elif _pronta:
-            st.button(f"Fechar {NOME_FINTAI}", icon=":material/close:", on_click=fechar_lista, key="fechar_fintai")
+            st.button(f"Fechar Lista {_nome_pronta}", icon=":material/close:", on_click=fechar_lista, key="fechar_fintai")
         elif st.session_state["_abertos"] and _digitados and not _da_lista:
             st.button("Voltar para minha lista", icon=":material/arrow_back:", on_click=abrir_lista, key="voltar_lista")
         elif st.session_state["_abertos"]:
@@ -1592,11 +1607,9 @@ if st.session_state["lista"] or _fintai:
                               on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
         if len(_da_lista) > 1:
             st.button("Ordem da lista" if _pronta else "Minha ordem", on_click=minha_ordem, key="minha_ordem")
-        if _fintai and not _pronta and not _digitados and not st.session_state["_abertos"]:
-            st.button(f"Abrir {NOME_FINTAI}", icon=":material/format_list_numbered:", on_click=abrir_lista_fintai, key="abrir_fintai")
     if _pronta and _da_lista:
-        st.caption(f"{_fintai['eua']} ações dos EUA e {_fintai['brasil']} do Brasil que passam em mais etapas do Estudo, no fechamento de "
-                   f"{_fintai['pregao']:%d/%m}. Filtro do app, não é recomendação.")
+        st.caption(f"{len(_pronta)} ações {'do Brasil' if _pais == 'brasil' else 'dos EUA'} com pelo menos {'R$' if _pais == 'brasil' else 'US$'} 100 milhões negociados por dia, na ordem das etapas do Estudo, no fechamento de "
+                   f"{_fintai[_pais]['pregao']:%d/%m}. Filtro do app, não é recomendação.")
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
@@ -1623,7 +1636,7 @@ if len(tickers) > 1:
     with _lugar_da_lista:
         resumo(tickers, _prontos)
 
-manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}|{'fintai' if _pronta else ''}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
+manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}|{_pais if _pronta else ''}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
            key="manter_aba")
 # a chave muda com o que foi digitado: sem isso, a tela ficaria na aba em que a pessoa já estava
 with st.container(key="acoes_bloco"):

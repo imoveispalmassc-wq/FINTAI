@@ -584,7 +584,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
   "Ticker" guarda a posição pelo Estudo e mostra o ticker: tocar no título (27/12/2026, pedido do usuário) põe primeiro quem passou em mais etapas;
-  no empate, sem ressalva, fundamentos fora de alerta, com dado e preço mais perto da Faixa inferior (`tela.estudo.chave_de_ordem`). Só ordena, e só
+  no empate, sem ressalva, fundamentos fora de alerta, com dado e, por último, o desempate do país (28/12/2026, `tela.estudo.ordenar`, a mesma ordem das Listas FINTAI). Só ordena, e só
   desse jeito: tocar de novo não inverte nem abre o menu das duas ordens (`tela/abrir_aba.js`). O botão "Minha ordem", ao lado de
   "Organizar lista", volta a tabela para a ordem da lista salva (27/12/2026, pedido do usuário).
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
@@ -641,14 +641,18 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
      `st.fragment`, e o clique só reroda o fragmento).
     3. Validade por `expires_at` (datetime), não `max_age`.
     4. Cada chamada de set/delete usa `key` única.
-- O app abre com a escolha "Abrir minha lista" / "Abrir Lista FINTAI" (27/12/2026, pedido do usuário): nenhuma lista abre sozinha, nem ao
+- O app abre com a escolha "Minha lista" / "FINTAI EUA" / "FINTAI Brasil", lado a lado (27 e 28/12/2026, pedido do usuário): nenhuma lista abre sozinha, nem ao
   recarregar (`texto_ao_abrir`). Link de ação (?t=MU) abre a ação. No botão, FINTAI como na logo (AI em verde).
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
   se soma a eles. "Fechar minha lista" tira todos. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
-- **Lista FINTAI** (27/12/2026, pedido do usuário, `utils/lista_fintai.py`): botão na tela inicial que abre até 10 ações dos EUA e 10 do Brasil
-  na ordem do Estudo (`chave_de_ordem`), uma por empresa. Só entra quem passou na 1ª etapa, Crescimento. O robô `registro-estudo.yml` grava `estudo/lista.json`
-  no ramo `dados-estudo` a cada noite; a tela lê só os tickers. Sem o arquivo, ou com ele velho (mais de 10 dias), o botão some. Não entra na lista
-  salva nem no cookie. Na tela, nunca "melhores": "passam em mais etapas do Estudo".
+- **Listas FINTAI EUA e FINTAI Brasil** (28/12/2026, pedido do usuário, `utils/lista_fintai.py`; separadas porque a regra do Estudo é outra em cada país):
+  um botão por país na tela inicial, ao lado de "Minha lista", com até 20 ações, uma por empresa. Critérios: bolsa principal (NYSE, Nasdaq, B3; balcão não); liquidez de
+  pelo menos 100 milhões por dia, em US$ ou R$ (mediana de 60 pregões: sem liquidez não se consegue vender); passar no Crescimento. Ordem
+  (`tela.estudo.ordenar`): mais etapas, sem ressalva, fora de alerta e, no empate, EUA: quem mais cresceu em receita no trimestre; Brasil: média da posição em
+  receita ÷ P/L e da posição em dividendos (banco e seguradora: lucro no lugar da receita). Medido em 10 anos: metade de cima 58% x 50% nos EUA e 57% x 46% no
+  Brasil; a soma dos 3 módulos não separou. O robô
+  `registro-estudo.yml` grava `estudo/lista.json` no ramo `dados-estudo` a cada noite; a tela lê só os tickers. Sem a lista de um país, ou com ela
+  velha (mais de 10 dias), o botão dele some. Não entra na lista salva nem no cookie. Na tela, nunca "melhores".
 - "Organizar lista" (só com a lista aberta; 27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
   a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.
