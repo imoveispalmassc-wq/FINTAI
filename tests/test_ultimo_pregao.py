@@ -344,3 +344,16 @@ def test_sem_after_fica_no_fim_nas_duas_direcoes():
     assert list(sobe.data["Fora do pregão"].sort_values().index) == ["MU", "UPST", "BBAS3.SA"]
     assert list(desce.data["Fora do pregão"].sort_values(ascending=False).index) == ["UPST", "MU", "BBAS3.SA"]
     assert "inf" not in sobe.to_html() and "—</td>" in desce.to_html()       # mostra o traço, nunca o valor interno
+
+
+def test_comparativo_mostra_quantas_etapas_do_estudo_a_acao_passou():
+    """28/12/2026, pedido do usuário (print da Lista Brasil): a contagem só aparecia dentro do Estudo."""
+    linhas = [{"Ticker": "SNDK", "Etapas": 3, "Preço": 1.0}, {"Ticker": "MU", "Etapas": 0, "Preço": 1.0}, {"Ticker": "RUIM", "_erro": "x"}]
+    montar = _carregar_funcao("_tabela_comparativo")
+    montar.__globals__.update(pd=pd, tela=tela)
+    tab = montar(linhas)
+    assert list(tab.data.columns)[:3] == ["Ticker", "Etapas", "Preço"]
+    pagina = tab.to_html()
+    assert "3 de 3" in pagina and "0 de 3" in pagina and "nan de 3" not in pagina and pagina.count("#34d399") == 1
+    fonte = open("app.py", encoding="utf-8").read()
+    assert '"Etapas": estudo["passa"]' in fonte          # o mesmo número do título do Estudo

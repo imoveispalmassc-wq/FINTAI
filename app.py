@@ -1285,7 +1285,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
-LARGURA_COLUNA = {"Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
+LARGURA_COLUNA = {"Etapas": 62, "Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 
 
@@ -1340,6 +1340,9 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
     tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
     for ticker in df.index:
         tabela = tabela.format(lambda _, texto=ticker.removesuffix(".SA"): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
+    if "Etapas" in df:          # a contagem do Estudo, com a mesma cor de lá (28/12/2026, pedido do usuário)
+        tabela = tabela.format(lambda v: f"{v:.0f} de 3", subset=["Etapas"], na_rep="—").map(
+            lambda v: "color: #34d399" if v == 3 else "color: #fbbf24" if v == 2 else "", subset=["Etapas"])
     if "Nº de ações" in df:
         tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
@@ -1390,7 +1393,8 @@ def mostrar_comparativo(linhas: list[dict]):
         width=76 if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # 76: cabe o título com a seta da ordem
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
-    for coluna, ajuda in (("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
+    for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Os detalhes ficam na aba Estudo."),
+                          ("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
                           ("Média 200d", "Preço médio dos últimos 200 pregões.")):
         colunas[coluna] = st.column_config.Column(help=ajuda, width=LARGURA_COLUNA[coluna], alignment="center")
     colunas["Lucro a.a. %"] = st.column_config.Column(
@@ -1484,7 +1488,7 @@ def resumo(tickers: list[str], prontos: dict):
             estudo = {**avaliar_com_quadros(com_preco), "cotacao": tela.estudo_visual.cotacao({**fora, "preco": preco})}
             return {
                 "_estudo": estudo, "_ordem": tela.estudo.dados_de_ordem(com_preco, estudo),
-                "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
+                "Ticker": t, "Etapas": estudo["passa"], "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
                 "P/L": p["pl"], "_prejuizo": p.get("lpa") is not None and p["lpa"] < 0, "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
