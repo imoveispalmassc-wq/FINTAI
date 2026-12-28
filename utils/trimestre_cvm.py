@@ -14,6 +14,8 @@ O robô (`fixos-cvm.yml`, semanal) grava em `utils/trimestre_br.json` por PR; a 
 - empresa que deixa zerada a linha da controladora E não entrega balanço individual (AURA33): vale o lucro consolidado, só se
   ela informa zero de não controladores nas duas colunas; a fonte na tela diz isso;
 - código que a empresa não preencheu certo no cadastro FCA: `EMPRESAS_SEM_CODIGO`, com o nome conferido no próprio ITR;
+- lucro antes do imposto (28/12/2026, pedido do usuário: o lucro limpo do Crescimento): a linha do mesmo balanço do lucro, nas duas colunas. É da
+  empresa inteira, com a parte de não controladores; só serve para a comparação com ela mesma um ano antes. Faltou numa coluna: fica sem as duas;
 - banco: a CVM traz o consolidado em IFRS; o lucro do release (contabil_br.json) segue outra norma. Só serve para a
   comparação daqui, nunca entra no LPA, no P/L nem no TTM."""
 from __future__ import annotations
@@ -34,6 +36,7 @@ EMPRESAS_SEM_CODIGO = fx.EMPRESAS_SEM_CODIGO
 CODIGOS_NOVOS = ("EMBJ3", "ISAE4", "KLBN3", "MBRF3")     # códigos atuais de EMBR3, TRPL4 e MRFG3 (não negociam mais) e a ON da Klabin
 RE_CONSOLIDADO = re.compile(r"lucro/preju[ií]zo consolidado do per[ií]odo")
 RE_MINORIA = re.compile(r"atribu[ií]do a s[óo]cios n[ãa]o controladores")
+RE_ANTES_IMPOSTO = re.compile(r"antes d(?:os|a) (?:tribut|impost|provis[ãa]o).*")
 RE_PERIODO = re.compile(r"lucro(?:/| ou )preju[ií]zo (?:l[ií]quido )?do per[ií]odo")
 
 
@@ -103,7 +106,8 @@ def _numeros(p: dict, continuas: bool = False) -> dict:
     if not lucro:
         raise fx.Fora("lucro do trimestre não encontrado nas tabelas da CVM")
     receita = contas.get("3.01")
-    return {"lucro": lucro - (fora_da_conta["ind"] if fora_da_conta[base] else 0.0), "receita": receita[1] if receita and receita[1] > 0 else None,
+    antes_imposto = next((v for c, (d, v, _) in contas.items() if RE_ANTES_IMPOSTO.search(d) and c.count(".") == 1 and v), None)
+    return {"lucro": lucro - (fora_da_conta["ind"] if fora_da_conta[base] else 0.0), "receita": receita[1] if receita and receita[1] > 0 else None, "antes_imposto": antes_imposto,
             "consolidado": consolidado, "banco_ifrs": base == "con" and bool(receita) and "intermedia" in receita[0], "fim": next(iter(contas.values()))[2]}
 
 
@@ -129,13 +133,16 @@ def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:
             raise fx.Fora("4º trimestre: falta o ITR de 9 meses")
         n9 = _numeros(_periodo(nove[0], quando, 9))
         numeros[quando] = {"lucro": ano["lucro"] - n9["lucro"], "fim": ano["fim"],
-                           "receita": ano["receita"] - n9["receita"] if ano["receita"] and n9["receita"] else None}
+                           "receita": ano["receita"] - n9["receita"] if ano["receita"] and n9["receita"] else None,
+                           "antes_imposto": ano["antes_imposto"] - n9["antes_imposto"] if ano["antes_imposto"] and n9["antes_imposto"] else None}
     a, b = numeros["atual"], numeros["antes"]
     individual = {}
     if tipo == "itr" and (a["receita"] is None) != (b["receita"] is None):
         ri, rj = (_periodo(doc, q, 3)["ind"].get("3.01", ("", 0))[1] for q in ("atual", "antes"))
         if ri > 0 and rj > 0:
             individual = {"receita_individual": ri, "receita_individual_antes": rj}
+    if a["antes_imposto"] is not None and b["antes_imposto"] is not None:
+        individual.update(antes_imposto=a["antes_imposto"], antes_imposto_antes=b["antes_imposto"])
     if a["fim"] != fim or not 360 <= (dt.date.fromisoformat(a["fim"]) - dt.date.fromisoformat(b["fim"])).days <= 370:
         raise fx.Fora("os dois trimestres não são o mesmo período com um ano de diferença")
     marca = _numeros(_periodo(doc, "atual", 3 if tipo == "itr" else 12), continuas)
@@ -145,7 +152,7 @@ def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:
             "fim_antes": br(b["fim"]), "lucro_antes": b["lucro"], "receita_antes": b["receita"],
             "fonte": f"CVM, {tipo.upper()} de {br(fim)}" + (" menos o ITR de 9 meses" if tipo == "dfp" else "")
             + (" (consolidado em IFRS)" if marca["banco_ifrs"] else " (lucro consolidado)" if marca["consolidado"] else " (operações que continuam)" if saiu else "")
-            + (" (receita do balanço individual)" if individual else ""), **individual,
+            + (" (receita do balanço individual)" if "receita_individual" in individual else ""), **individual,
             "url": doc["link"], "source_date": doc["recebido"], "last_updated": hoje.isoformat(), "updated_by": "utils/trimestre_cvm.py"}
 
 
@@ -154,6 +161,22 @@ def ler(arquivo: Path = ARQ) -> dict:
         return json.loads(arquivo.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
+
+
+def lucro_limpo(ticker: str, r: dict, avisos: dict | None = None) -> dict | None:
+    """Lucro do trimestre antes do imposto e sem os itens pontuais, contra o de um ano antes (28/12/2026, pedido do usuário: "checar no lucro se
+    não tem nada embutido como crédito tributário"). Os itens são os de `avisos_lucro.json` com `no_trimestre`: valor antes do imposto dentro
+    DESTE trimestre (`valor`) e, quando a empresa informa, do de um ano antes (`valor_antes`; perda é negativa), com fonte, link e página.
+    {"pct" (None sobre prejuízo), "atual", "antes", "fora": ["R$ 1,55 bi de créditos fiscais"]}, ou None sem o lucro antes do imposto."""
+    if r.get("antes_imposto") is None or r.get("antes_imposto_antes") is None:
+        return None
+    if avisos is None:
+        avisos = ler(ARQ.parent / "avisos_lucro.json")
+    itens = [a for a in avisos.get(ticker, []) if a.get("no_trimestre") and a.get("trimestre") == r["fim"]
+             and a.get("fonte") and a.get("pagina") and (a.get("link") or "").startswith("https://www.rad.cvm.gov.br/")]
+    atual = r["antes_imposto"] - sum(a["valor"] for a in itens)
+    antes = r["antes_imposto_antes"] - sum(a.get("valor_antes") or 0 for a in itens)
+    return {"pct": round((atual / antes - 1) * 100, 2) if antes > 0 else None, "atual": atual, "antes": antes, "fora": [a["no_trimestre"] for a in itens]}
 
 
 def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = None) -> dict:
@@ -166,7 +189,7 @@ def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = No
     var = lambda n, a: round((n / a - 1) * 100, 2) if n is not None and a and a > 0 else None      # noqa: E731
     return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(rec, rec_antes),
             "trimestreFim": r["fim"], "trimestreAntes": r["fim_antes"], "trimestreFonte": r["fonte"], "trimestreUrl": r["url"],
-            "trimestreRotulo": "Lucro no trimestre", "trimestrePrejuizo": r["lucro"] < 0,
+            "trimestreRotulo": "Lucro no trimestre", "lucroLimpo": lucro_limpo(ticker.upper().removesuffix(".SA"), r), "trimestrePrejuizo": r["lucro"] < 0,
             "saiuDePrejuizo": r["lucro_antes"] < 0 < r["lucro"],
             "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior" if r["lucro_antes"] <= 0 else
                                "a empresa não informa receita na CVM" if rec is None or rec_antes is None else ""}

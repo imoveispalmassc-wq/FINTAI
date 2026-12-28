@@ -10,7 +10,7 @@ from html import escape
 
 from tela.estudo import (
     MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, avaliar, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
-    inadimplencia, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
+    inadimplencia, limpo_reprova, lucro_limpo, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
 )
 
 
@@ -63,13 +63,16 @@ def _crescimento(p: dict) -> list[dict]:
         saida.append(_quadro("Lucro em 1 ano", _seta(lucro), chega(lucro, minimo), f"mínimo {minimo}%"))
     elif lynch.get("saiuDePrejuizo"):
         saida.append(_quadro("Lucro", "Saiu do prejuízo", True, "em um ano"))
+    if limpo := lucro_limpo(p):
+        pct = p["lynch"]["lucroLimpo"]["pct"]
+        saida.append(_quadro("Lucro limpo", _seta(pct) if pct is not None and limpo[1] != "prejuízo" else limpo[1].capitalize(), limpo[0] or (False if limpo_reprova(p) else None), "antes do imposto"))
     if receita is not None and not financeira(p):
         saida.append(_quadro("Receita em 1 ano", _seta(receita), chega(receita, RECEITA_MINIMA), f"mínimo {RECEITA_MINIMA}%"))
     if lucro is not None and (alerta := banco_em_alerta(p)) is not None:
         saida.append(_quadro("Lucro, ROE e dividendo", "Em alerta" if alerta else "Sem alerta", not alerta))
     if guia := pl_guidance(p):
         saida.append(_quadro(f"P/L guidance{guia[1]}", _f(guia[0]), guia[0] < p["pl"], f"menor que o P/L, {_f(p['pl'])}"))
-    if peg is not None:
+    if peg is not None and len(saida) < 3:       # com 3 quadros o PEG vai para a linha de baixo (`_notas`): o Estudo cabe num print
         saida.append(_quadro("PEG", _f(peg), None, "só informa"))
     return saida
 
@@ -224,6 +227,11 @@ def _notas(p: dict, c: dict) -> list[str]:
     saida = [c["motivo"]] if c["passa"] is None else []
     if c["modulo"] != MODULOS[0]:
         return saida
+    if fora := ((p.get("lynch") or {}).get("lucroLimpo") or {}).get("fora"):
+        saida.append("Fora da conta: " + " e ".join(fora))
+    peg = ((p.get("lynch") or {}).get("pegRealizado") or {}).get("peg")
+    if peg is not None and (feitos := _crescimento(p)) and feitos[-1]["rotulo"] != "PEG":
+        saida.append(f"PEG {_f(peg)}, só informa")
     if c["passa"]:
         em_alta, texto = inadimplencia(p)
         saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else ""]
@@ -345,14 +353,14 @@ CSS = """<style>
 .ev-topo strong { font-size:16px; font-weight:700; }
 .ev-topo small { margin-left:auto; display:flex; flex-direction:column; text-align:right; font-size:11px; font-weight:400; line-height:1.35; color:#8c99b0; }
 .ev-topo .sobe { color:#34d399; } .ev-topo .cai { color:#f87171; }
-.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 8px !important; padding:6px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
+.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 6px !important; padding:4px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
 .ev-salto { margin-left:8px; padding:2px 8px; border-radius:8px; background:#fbbf2422; color:#fbbf24; font-size:12px; font-weight:600; white-space:nowrap; }
 .ev-troca { display:flex; gap:8px; overflow-x:auto; margin-top:-6px; padding:6px 0 14px; scrollbar-width:none; }
 .ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
 .ev-troca button.na-mao { position:relative; z-index:2; border-color:#7aa2ff; box-shadow:0 6px 18px rgba(0,0,0,.45); }
 .ev { font-size:14px; line-height:1.35; color:#e6ebf5; }
 .ev ol { list-style:none; margin:0 !important; padding:0 !important; }
-.ev li { display:flex; gap:10px; margin:0 !important; padding:0 0 6px !important; position:relative; font-size:14px; }
+.ev li { display:flex; gap:10px; margin:0 !important; padding:0 0 5px !important; position:relative; font-size:14px; }
 .ev li:not(:last-child)::before { content:""; position:absolute; left:12px; top:26px; bottom:0; width:2px; background:#2a3550; }
 .ev li > i { flex:0 0 26px; height:26px; box-sizing:border-box; font-size:12px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; border:2px solid #46536f; color:#8c99b0; }
 .ev li > div { flex:1; min-width:0; padding-top:2px; }
@@ -364,7 +372,7 @@ CSS = """<style>
 .ev-t b { font-size:16px; }
 .ev em { font-style:normal; font-size:13px; font-weight:400; color:#8c99b0; }
 .ev li.sim em { color:#34d399; } .ev li.ressalva em { color:#fbbf24; } .ev li.nao em { color:#f87171; }
-.ev p { margin:2px 0 0 !important; font-size:13px; color:#8c99b0; }
+.ev p { margin:2px 0 0 !important; font-size:13px; line-height:1.35; color:#8c99b0; }
 .ev-para { margin-top:6px; padding:6px 11px; border-radius:8px; background:#f8717118; color:#f8b4b4; font-size:12px; font-weight:600; }
 .ev li .ev-para.espera { background:#fbbf241f; color:#fcd34d; }
 .ev li.vazia .ev-para { background:#8c99b01f; color:#c3ccdd; }

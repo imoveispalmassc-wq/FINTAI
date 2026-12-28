@@ -442,6 +442,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Tudo aparece num card só, "Indicadores". Não existe mais o bloco "Dados fixos".
 - Nunca calcular "preço do ADR em USD" por câmbio: ADR só com cotação real do ticker do ADR.
 
+- **Lucro limpo (28/12/2026, pedido do usuário; só B3 por enquanto)**: no Crescimento do Estudo, além do lucro oficial, o lucro do trimestre
+  antes do imposto e sem itens pontuais também tem de subir o mínimo (10%; financeira 5%). Só cresceu pelo imposto ou por ganho pontual:
+  "Reprovada", com o motivo; banco: "Aprovada com ressalva". O lucro antes do imposto vem do robô da CVM (`trimestre_br.json`); o item pontual
+  entra à mão em `avisos_lucro.json` com `no_trimestre`, `valor` e `valor_antes` (do mesmo trimestre um ano antes), sempre antes do imposto,
+  com fonte, link e página. Só compara trimestres: nunca entra no LPA, no P/L nem no TTM. `utils.trimestre_cvm.lucro_limpo`.
+
 ### 3.10 Selo de Fundamentos
 - 3 critérios: Lucro (contábil), ROE e Dividendo. Compara 2 trimestres mais recentes vs 2 anteriores.
   Lucro dos EUA (23/12/2026, pedido do usuário): os 2 mais recentes vs os MESMOS 2 do ano anterior

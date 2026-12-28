@@ -9,7 +9,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162321",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 1,55 bi de créditos fiscais",
+      "valor_antes": 319000000
     }
   ],
   "ASAI3": [
@@ -47,7 +49,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162485",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 1,07 bi de reversão de provisão",
+      "valor_antes": 22573000
     },
     {
       "trimestre": "31/12/2025",
@@ -108,7 +112,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162001",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 379 mi de recuperação de impostos",
+      "valor_antes": 78000000
     }
   ],
   "VIVT3": [
@@ -133,7 +139,8 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 366 mi com venda de ativos"
     },
     {
       "trimestre": "31/12/2025",
@@ -170,7 +177,8 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161844",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 244 mi de reavaliação da DFESA"
     },
     {
       "trimestre": "30/09/2026",
@@ -181,7 +189,8 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161844",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 60 mi de créditos e provisões"
     }
   ],
   "ALOS3": [
@@ -194,7 +203,8 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162058",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 122 mi de ganho em trocas de imóveis"
     }
   ],
   "PRIO3": [
@@ -207,10 +217,24 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161976",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "no_trimestre": "R$ 371 mi de seguro"
     }
   ],
   "RENT3": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "Um ano antes, no 3T25, o lucro teve perda de R$ 929 mi com a redução do IPI dos carros, antes do imposto. Sem ela, a empresa informa lucro 29,1% maior no 3T26.",
+      "valor": 0,
+      "fonte": "CVM, ITR de 30/09/2026, comentário do desempenho",
+      "pagina": 45,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162080",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-28",
+      "updated_by": "conferência manual no balanço",
+      "valor_antes": -929000000,
+      "no_trimestre": "perda de R$ 929 mi com o IPI no 3T25"
+    },
     {
       "trimestre": "31/03/2026",
       "texto": "O lucro do 1T26 inclui R$ 312 mi de ganho na venda da Voll, antes do imposto.",

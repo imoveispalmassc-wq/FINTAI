@@ -12,6 +12,9 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   guidance, ele tem de ser menor que o P/L de 12 meses. O PEG só informa (depende do ano em que a conta começa) e o P/L sozinho não decide.
   Saiu de prejuízo para lucro (24/12/2026, pedido do usuário; B3 e EUA; AXIA3): não há porcentagem sobre um prejuízo, mas o lucro é maior que
   um ano antes, então o mínimo do lucro conta como atingido. A receita e o lucro de 12 meses continuam exigidos.
+  Lucro limpo (28/12/2026, pedido do usuário; só B3 por enquanto): o lucro antes do imposto e sem itens pontuais também tem de subir o mínimo
+  (`utils.trimestre_cvm.lucro_limpo`). Quem só cresce pelo imposto ou por ganho pontual reprova, com o motivo. Banco
+  passa com ressalva: em 6 trimestres (2025 e 2026), 3 das 4 reprovações de banco foram do ITUB4, cujo imposto oscila muito de um tri para outro.
   Salto (lucro do trimestre mais de 300% maior): só um aviso, não muda etapa nem posição.
 - Quantitativo, no último pregão fechado: ação E índice na ENTRADA de cada um (28/12/2026, pedido do usuário, medido em 10 anos;
   `tela.quedas_indice.entrada_e_fundo`). Nos EUA a da ação nunca fica acima da Faixa inferior. O fundo só informa.
@@ -100,8 +103,27 @@ def pl_guidance(p: dict) -> tuple[float, str] | None:
     return guia, "" if card.get("plFuturo") is not None else " sem o ajuste" if ajustado.get("descontado") else " [Ajustado]"
 
 
+def lucro_limpo(p: dict) -> tuple[bool, str] | None:
+    """(passa, número curto) do lucro antes do imposto e sem itens pontuais, contra um ano antes; None sem o dado (a etapa segue sem ele)."""
+    x = (p.get("lynch") or {}).get("lucroLimpo")
+    if not x:
+        return None
+    if x["atual"] <= 0:
+        return False, "prejuízo"
+    if x["pct"] is None:
+        return True, "saiu do prejuízo"
+    return chega(x["pct"], lucro_minimo(p)), f"{_f(x['pct'], 1, True)}%"
+
+
+def limpo_reprova(p: dict) -> bool:
+    limpo = lucro_limpo(p)
+    return limpo is not None and not limpo[0] and not p.get("semReceita")
+
+
 def salto(p: dict) -> bool:
-    return ((p.get("lynch") or {}).get("lucroTrimestre") or 0) > SALTO
+    lynch = p.get("lynch") or {}
+    limpo = (lynch.get("lucroLimpo") or {}).get("pct")
+    return (lynch.get("lucroTrimestre") or 0) > SALTO and (limpo is None or limpo > SALTO)      # base fraca por perda pontual não é salto (RENT3)
 
 
 def queda_sem_ganho(p: dict) -> float | None:
@@ -117,6 +139,9 @@ def so_com_ganho(p: dict) -> str:
     imposto = next((a["variacaoAntesImposto"] for a in p.get("avisosLucro") or [] if a.get("variacaoAntesImposto") is not None), 0)
     if imposto <= -0.05:                                                       # PANW, 24/12/2026
         return f"Só passa com benefício de imposto: antes do imposto, o lucro do trimestre caiu {num(-imposto, 0)}% em um ano"
+    if (limpo := lucro_limpo(p)) and not limpo[0]:                             # só banco chega aqui: os outros reprovam
+        resto = "houve prejuízo" if limpo[1] == "prejuízo" else f"lucro {limpo[1]}"
+        return f"Só passa com imposto menor: sem ele, {resto}"
     queda = queda_sem_ganho(p)
     return "" if queda is None else f"Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
 
@@ -200,6 +225,9 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
         texto += f" e receita {_f(receita, 1, True)}% (mínimo {RECEITA_MINIMA}%)"
         passa = passa and chega(receita, RECEITA_MINIMA)
     texto += " em um ano"
+    if limpo := lucro_limpo(p):
+        texto += f"; lucro limpo, antes do imposto e sem itens pontuais: {limpo[1]}"
+        passa = passa and not limpo_reprova(p)
     if (alerta := banco_em_alerta(p)) is not None:
         texto += "; " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
         passa = passa and not alerta
@@ -269,6 +297,9 @@ def falta(p: dict, modulo: str, passa: bool | None) -> str:
         return f"lucro caiu {_f(-lucro, 1)}%" if lucro <= -0.05 else f"lucro {_f(lucro, 1, True)}% → {minimo}%"
     if receita is not None and not financeira(p) and not chega(receita, RECEITA_MINIMA):
         return f"receita caiu {_f(-receita, 1)}%" if receita <= -0.05 else f"receita {_f(receita, 1, True)}% → {RECEITA_MINIMA}%"
+    if limpo_reprova(p):
+        limpo = lucro_limpo(p)
+        return "prejuízo sem extras" if limpo[1] == "prejuízo" else f"lucro limpo {limpo[1]} → {minimo}%"
     return "fundamentos" if banco_em_alerta(p) else "P/L guidance"
 
 
