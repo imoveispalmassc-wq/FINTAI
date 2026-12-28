@@ -314,6 +314,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
    da média, a etapa 3 mostra uma linha a mais ("Com os dividendos, a ação está X% acima da média."), que só informa. Não virou regra: na
    B3, 2020-2025, 12 meses depois, venceu o Ibovespa em 49,4% (preço) x 48,8% (com dividendos).
 
+- "Final: juros dos EUA" no Estudo (28/12/2026, pedido do usuário, `utils/juros_eua.py`): só para ação dos EUA que chega à 3ª
+  etapa; só informa, nunca aprova nem reprova. Faixa e expectativa do Fed (título de 2 anos, corte de 0,25 ponto); chance por
+  reunião = conta do app com os contratos futuros ZQ (Yahoo), dito em "Como ler o Estudo". Agenda em `utils/agenda_eua.json`,
+  só com data oficial (Casa Branca/PFEI e Fed), a renovar no fim de cada ano. Parte que não veio some.
+
 ### 3.5 Tendência e Força
 - Direção da tendência (distância preço ÷ MM200): < −5% "Baixa"; −5% a +5% "Equilíbrio"; > +5% "Alta".
 - Régua de Força da tendência (−30% a +30%): Baixa < −10% | Equilíbrio −10% a +10% | Alta leve
