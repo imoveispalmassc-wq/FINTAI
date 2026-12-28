@@ -1591,6 +1591,13 @@ TAGS_RECEITA = ("RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues
                 "RevenueFromContractWithCustomerIncludingAssessedTax")
 
 
+# lucro limpo dos EUA (28/12/2026, pedido do usuário): as duas linhas que mostram ajuda do imposto ou de ganho fora da operação
+_ANTES_IMPOSTO = "IncomeLossFromContinuingOperationsBeforeIncomeTaxes"
+TAGS_LUCRO_LIMPO = {"antes_imposto": (_ANTES_IMPOSTO + "ExtraordinaryItemsNoncontrollingInterest",
+                                      _ANTES_IMPOSTO + "MinorityInterestAndIncomeLossFromEquityMethodInvestments"),
+                    "operacional": ("OperatingIncomeLoss",)}
+
+
 def _link_filing_sec(cik: str | None, accn: str | None) -> str:
     """Pasta do filing na SEC EDGAR (fonte rastreável de cada número do XBRL)."""
     if not cik or not accn:
@@ -1665,6 +1672,28 @@ def trimestres_anteriores_sec(lpa: dict, gaap: dict, cik: str | None) -> list[di
              "accn": lpa[f].get("accn", ""), "data": _data_br(lpa[f].get("filed", ""))} for f in fins]
 
 
+def lucro_limpo_sec(fatos: dict, cik: str | None, fim: dt.date) -> dict:
+    """{"fim", "fim_antes", "antes_imposto", "antes_imposto_antes", "operacional", "operacional_antes", "fonte", "url", "url_antes"}: o trimestre
+    que termina em `fim` contra o mesmo de um ano antes, em dólares, cada par da MESMA linha do XBRL. Só guarda, ainda não muda etapa nenhuma
+    (os números precisam ser vistos antes). Sem o par do lucro antes do imposto: {}; sem o da operação (bancos), só ele falta."""
+    saida = {}
+    for campo, tags in TAGS_LUCRO_LIMPO.items():
+        for tag in tags:
+            tri = trimestrais_sec(fatos, tag, "USD")
+            f_antes = _ano_antes(tri, fim) if fim in tri else None
+            if not f_antes:
+                continue
+            a, b = tri[fim], tri[f_antes]
+            saida.update({campo: round(a["val"], 2), f"{campo}_antes": round(b["val"], 2)})
+            if campo == "antes_imposto":
+                saida.update(fim=f"{fim:%d/%m/%Y}", fim_antes=f"{f_antes:%d/%m/%Y}", fonte=f"SEC {_balancos((a['form'], b['form']))}, lucro antes do imposto ({tag})",
+                             url=_link_filing_sec(cik, a.get("accn")), url_antes=_link_filing_sec(cik, b.get("accn")))
+            break
+        if "antes_imposto" not in saida:
+            return {}
+    return saida
+
+
 def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str | None = None) -> dict:
     """Campos extras para o registro de contabil_sec.json: `trimestre_ano_antes` (LPA GAAP do mesmo
     trimestre do ano anterior ao último da janela) e `receita_trimestres` (5 trimestres consecutivos
@@ -1684,6 +1713,8 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
             "fim": f"{f_antes:%d/%m/%Y}", "lpa": round(r["val"], 4), "tipo": "GAAP",
             "fonte": f"SEC {r['form']} (GAAP)" + (f", 4º tri = {r['q4']}" if r.get("q4") else ""),
             "url": r.get("url_release") or _link_filing_sec(cik, r.get("accn")), "data": _data_br(r.get("filed", ""))}
+    if limpo := lucro_limpo_sec(fatos, cik, fim_ultimo):
+        saida["lucro_limpo"] = limpo
     ant = trimestres_anteriores_sec(lpa, gaap, cik)
     if ant:
         saida["trimestres_anteriores"] = ant
