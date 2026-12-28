@@ -339,8 +339,9 @@ function montar(root, d) {
   $('t-preco').style.color = tem(d.varDia) ? cor(d.varDia) : '';
   $('t-var').textContent = tem(d.varDia) ? `${seta(d.varDia)} ${sinal(d.varDia)}` : '';
   $('t-var').style.color = tem(d.varDia) ? cor(d.varDia) : '';
-  // 2 linhas curtas à direita do cabeçalho rolado: cabe no celular sem empurrar a cotação
-  $('t-after').innerHTML = !d.after ? '' : `<span>${d.after.tipo === 'pre' ? 'Pré' : 'After'} ${f(d.after.preco)}</span><span style="color:${cor(d.after.variacao)}">${seta(d.after.variacao)} ${sinal(d.after.variacao)}</span>`;
+  // índice e, fora do pregão, pré/after: uma linha curta cada, à direita; sem espaço, descem para a linha de baixo
+  const lado = (nome, valor, v) => `<span>${nome} ${valor} <span style="color:${cor(v)}">${seta(v)} ${sinal(v)}</span></span>`, I = d.indiceCotacao;
+  $('t-after').innerHTML = (I ? lado(I.nome, f(I.valor, 0), I.varDia) : '') + (d.after ? lado(d.after.tipo === 'pre' ? 'Pré' : 'After', f(d.after.preco), d.after.variacao) : '');
   }
   $('t-ticker').textContent = d.ticker;
   cotacaoNoCabecalho();

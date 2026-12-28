@@ -105,6 +105,20 @@ def _fechamentos(df) -> pd.Series:
     return _sem_fuso(df)["Close"].dropna()
 
 
+def cotacao_do_indice(nome: str, diario, hoje, dia_fechado) -> dict | None:
+    """Índice na faixa do topo (28/12/2026, pedido do usuário): valor de agora (ou o último fechamento) e variação do dia."""
+    dias, agora = _fechamentos(diario), _fechamentos(hoje)
+    if dias.empty:
+        return None
+    if not agora.empty:
+        dia = agora.index[-1].normalize()
+        if not (dia_fechado(dia.date()) and dias.index[-1].normalize() >= dia):      # fechado e já na série diária: vale o fechamento oficial
+            dias = pd.concat([dias[dias.index.normalize() < dia], pd.Series([agora.iloc[-1]], [dia])])
+    if len(dias) < 2:
+        return None
+    return {"nome": nome, "valor": _n(dias.iloc[-1], 2), "varDia": _n((dias.iloc[-1] / dias.iloc[-2] - 1) * 100, 2)}
+
+
 def _fator_proventos(hist: pd.DataFrame) -> pd.Series | None:
     """Por dia, quanto do fechamento sobra no ajustado (Adj Close ÷ Close): o mesmo ajuste do Retorno com dividendos."""
     if "Adj Close" not in hist:
