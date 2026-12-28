@@ -134,3 +134,16 @@ def test_completa_o_ano_anterior_quando_o_ultimo_trimestre_veio_do_comunicado(mo
     novo = json.loads(arq.read_text(encoding="utf-8"))["NVDA"]
     assert novo["trimestre_ano_antes"]["lpa"] == 1.30 and "completar" not in novo
     assert {k: novo[k] for k in salvo} == salvo                              # o que já estava gravado não muda
+
+
+def test_guarda_o_lucro_antes_do_imposto_e_o_da_operacao():
+    """28/12/2026, pedido do usuário (lucro limpo dos EUA): cada par da mesma linha; 4º tri = ano - 9 meses; sem par, nada."""
+    imposto, operacao = fg.TAGS_LUCRO_LIMPO["antes_imposto"][1], "OperatingIncomeLoss"
+    fatos = {"facts": {"us-gaap": {**FATOS["facts"]["us-gaap"], **_q(imposto, "USD", REC), **_q(operacao, "USD", REC[-1:])}}}
+    r = fg.quinto_trimestre_sec(fatos, "0001045810", GAAP)["lucro_limpo"]
+    assert (r["fim"], r["fim_antes"], r["antes_imposto"], r["antes_imposto_antes"]) == ("25/10/2026", "26/10/2025", 95.0e9, 57.0e9)
+    assert r["url_antes"].endswith("/1045810/000104581025000230/") and "operacional" not in r
+    fatos["facts"]["us-gaap"].update(_q(operacao, "USD", REC))
+    assert fg.lucro_limpo_sec(fatos, "1", dt.date(2026, 1, 25)) == {}                                    # sem o de um ano antes
+    assert fg.lucro_limpo_sec(fatos, "1", dt.date(2026, 10, 25))["operacional_antes"] == 57.0e9
+    assert "lucro_limpo" not in fg.quinto_trimestre_sec(FATOS, "1", GAAP)
