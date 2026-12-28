@@ -300,12 +300,26 @@ def avaliar(p: dict) -> dict:
             "forca": forca(p)}
 
 
-def chave_de_ordem(p: dict, a: dict) -> tuple:
-    """Ordem do Comparativo ao tocar em "Ticker" (27/12/2026, pedido do usuário): quem passou em mais etapas vem antes. No empate, nesta
-    ordem: aprovada sem ressalva, fundamentos fora de alerta, etapa avaliada antes de "sem dado" e preço mais perto da Faixa inferior."""
-    limite, preco = (p.get("conservadorFaixa") or {}).get("oportunidadeAte"), p.get("preco")
-    distancia = preco / limite if preco is not None and limite else float("inf")
-    return -a["passa"], bool(a["ressalva"]), bool(a["alerta"]), a["falta"] == "sem dado", distancia
+def dados_de_ordem(p: dict, a: dict) -> dict:
+    """O que `ordenar` precisa de cada ação. "cresce": alta da receita do trimestre em um ano (banco e seguradora: do lucro)."""
+    lynch = p.get("lynch") or {}
+    return {"antes": (-a["passa"], bool(a["ressalva"]), bool(a["alerta"]), a["falta"] == "sem dado"), "brasil": brasil(p),
+            "cresce": lynch.get("lucroTrimestre" if financeira(p) else "receitaTrimestre"), "pl": p.get("pl"), "dy": dividendo_ano(p)}
+
+
+def ordenar(acoes: dict[str, dict]) -> list[str]:
+    """Ordem das Listas FINTAI e do toque em "Ticker" no Comparativo (28/12/2026, pedido do usuário, medida em 10 anos): mais etapas, sem
+    ressalva, fora de alerta e com dado. No empate, EUA: quem mais cresceu em receita; Brasil: a média de duas posições, a da receita
+    comparada ao P/L e a dos dividendos. A posição é entre as ações do mesmo país; sem o dado, a última."""
+    def posicoes(valores: dict[str, float | None]) -> dict[str, int]:
+        return {t: len(valores) if v is None else 1 + sum(x is not None and x > v for x in valores.values()) for t, v in valores.items()}
+    empate = {}
+    for br in (False, True):
+        pais = {t: x for t, x in acoes.items() if x["brasil"] is br}
+        cresce = {t: None if x["cresce"] is None or (br and not (x["pl"] or 0) > 0) else x["cresce"] / x["pl"] if br else x["cresce"] for t, x in pais.items()}
+        contas = [posicoes(cresce)] + ([posicoes({t: x["dy"] for t, x in pais.items()})] if br else [])
+        empate |= {t: sum(c[t] for c in contas) / len(contas) / len(pais) for t in pais}
+    return sorted(acoes, key=lambda t: (acoes[t]["antes"], empate[t], t))
 
 
 def etapas(p: dict) -> dict:

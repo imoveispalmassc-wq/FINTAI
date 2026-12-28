@@ -8,21 +8,22 @@ from utils import lista_fintai, registro_estudo
 HOJE = dt.date(2026, 12, 27)
 
 
-def _a(ticker, passa=1, ordem=0.0, giro=1e9, bolsa=None):
-    return {"ticker": ticker, "giro": giro, "bolsa": bolsa or ("São Paulo" if ticker.endswith(".SA") else "NasdaqGS"), "pregao": "2026-12-24", "passa": passa, "ordem": (-passa, False, False, False, ordem)}
+def _a(ticker, passa=1, cresce=10.0, giro=1e9, bolsa=None):
+    return {"ticker": ticker, "giro": giro, "bolsa": bolsa or ("São Paulo" if ticker.endswith(".SA") else "NasdaqGS"), "pregao": "2026-12-24", "passa": passa, 
+            "ordem": {"antes": (-passa, False, False, False), "brasil": ticker.endswith(".SA"), "cresce": cresce, "pl": 10.0, "dy": 5.0}}
 
 
 def test_vinte_por_pais_na_ordem_do_estudo_uma_por_empresa_e_sem_reprovada():
-    eua = [_a(f"T{n:02d}", ordem=22 - n, giro=1e9 - n) for n in range(22)] + [_a("DUAS", 2, 99.0)]
-    brasil = [_a("BBDC4.SA", giro=8e8), _a("BBDC3.SA", giro=2e8), _a("RENT3.SA", giro=9e8), _a("ZERO3.SA", 0)]
+    eua = [_a(f"T{n:02d}", cresce=100 - n, giro=1e9 + n) for n in range(22)] + [_a("DUAS", 2, 6.0)]
+    brasil = [_a("BBDC4.SA", giro=8e8), _a("BBDC3.SA", cresce=99.0, giro=2e8), _a("RENT3.SA", cresce=20.0, giro=3e8), _a("ZERO3.SA", 0)]
     lista = lista_fintai.montar(eua + brasil)
     assert lista["eua"]["tickers"] == ["DUAS"] + [f"T{n:02d}" for n in range(19)]
-    assert lista["brasil"]["tickers"] == ["RENT3.SA", "BBDC4.SA"]       # sobra vaga: não completa com quem não passou em nenhuma
+    assert lista["brasil"]["tickers"] == ["RENT3.SA", "BBDC4.SA"]       # da empresa, a mais negociada; sobra vaga: não completa com reprovada
 
 
 def test_so_bolsa_principal_e_com_liquidez():
     """28/12/2026, pedido do usuário: "liquidez é importante para a venda"."""
-    a = [_a("MU", giro=25e9), _a("UPST", 2, giro=75e6), _a("OTC", 3, bolsa="OTC Markets OTCQX"), _a("CLS", bolsa="NYSE", giro=100e6), _a("SEMGIRO", 3, giro=None)]
+    a = [_a("MU", cresce=366.0, giro=25e9), _a("UPST", 2, giro=75e6), _a("OTC", 3, bolsa="OTC Markets OTCQX"), _a("CLS", bolsa="NYSE", giro=100e6), _a("SEMGIRO", 3, giro=None)]
     assert lista_fintai.montar(a)["eua"]["tickers"] == ["MU", "CLS"]
     dias = {"c": [10.0] * 70, "v": [1e6] * 69 + [9e9]}
     assert lista_fintai.giro({"series": {"1a": dias}}) == 1e7                              # um dia fora do normal não muda

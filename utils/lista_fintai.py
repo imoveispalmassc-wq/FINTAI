@@ -2,8 +2,8 @@
 São separadas porque a regra do Estudo não é a mesma nos dois (`tela.estudo.modulos`).
 
 Critérios (28/12/2026, pedido do usuário): 1) bolsa principal (NYSE, Nasdaq ou B3); 2) liquidez, porque sem ela não se consegue vender: pelo menos
-100 milhões por dia, em dólar ou em real, na mediana de 60 pregões; 3) passar no Crescimento. Ordem: mais etapas, sem ressalva, fora de alerta e, no
-empate, a mais negociada (a distância até a Faixa inferior deixava ações como MU de fora por não terem caído).
+100 milhões por dia, em dólar ou em real, na mediana de 60 pregões; 3) passar no Crescimento. De cada empresa entra a ação mais negociada. A ordem
+é a de `tela.estudo.ordenar`, a mesma do toque em "Ticker" no Comparativo.
 
 Quem monta é o robô do registro diário (`utils/registro_estudo.py`), que grava em `estudo/lista.json` no ramo `dados-estudo`. A tela só lê os tickers: preço, etapas e tudo o mais ela calcula na hora."""
 from __future__ import annotations
@@ -44,18 +44,18 @@ def negociavel(a: dict) -> bool:
 
 
 def montar(avaliadas: list[dict]) -> dict:
-    """`avaliadas`: ticker, pregao, passa, ordem (chave_de_ordem), bolsa e giro. Só entra quem passou na 1ª etapa, Crescimento
+    """`avaliadas`: ticker, pregao, passa, ordem (`tela.estudo.dados_de_ordem`), bolsa e giro. Só entra quem passou na 1ª etapa, Crescimento
     (o funil para nela, então `passa` 0 = reprovada ou sem dado nela), uma ação por empresa; se
     sobrar vaga, a lista fica menor, nunca completa com reprovada."""
+    from tela.estudo import ordenar
     lista, cik = {}, _cik()
     for pais in PAISES:
         do_pais = [a for a in avaliadas if a["ticker"].endswith(".SA") == (pais == "brasil")]
-        escolhidas, empresas = [], set()
-        for a in sorted(do_pais, key=lambda a: (a["ordem"][:4], -(a.get("giro") or 0), a["ticker"])):
-            if a["passa"] < 1 or not negociavel(a) or len(escolhidas) == POR_PAIS or (empresa := _empresa(a["ticker"], cik)) in empresas:
-                continue
-            escolhidas.append(a["ticker"])
-            empresas.add(empresa)
+        empresas = {}
+        for a in sorted(do_pais, key=lambda a: -(a.get("giro") or 0)):
+            if a["passa"] >= 1 and negociavel(a):
+                empresas.setdefault(_empresa(a["ticker"], cik), a)
+        escolhidas = ordenar({a["ticker"]: a["ordem"] for a in empresas.values()})[:POR_PAIS]
         if escolhidas:
             lista[pais] = {"pregao": max(a["pregao"] for a in do_pais), "tickers": escolhidas}
     return lista

@@ -120,7 +120,7 @@ def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO, avali
         avaliado = tela.estudo.avaliar(p)
         r = linha(t, p, avaliado, app.VERSAO_CALCULO[:8])
         if avaliadas is not None:
-            avaliadas.append({"ticker": t, "pregao": r["pregao"], "passa": avaliado["passa"], "ordem": tela.estudo.chave_de_ordem(p, avaliado),
+            avaliadas.append({"ticker": t, "pregao": r["pregao"], "passa": avaliado["passa"], "ordem": tela.estudo.dados_de_ordem(p, avaliado),
                               "bolsa": p.get("bolsa"), "giro": lista_fintai.giro(p)})
         return r
 

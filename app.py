@@ -1331,8 +1331,9 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         df.loc[prejuizo, "P/L"] = float("inf")
     # coluna comum: o Streamlit não avisa o toque no índice. Guarda a posição pelo Estudo (1 = passou em mais etapas) e MOSTRA o ticker:
     # tocar no título ordena por ela (27/12/2026, pedido do usuário); ação que não abriu fica no fim
-    ordem = sorted(linhas, key=lambda linha: ("_ordem" not in linha, linha.get("_ordem") or ()))
-    df.insert(0, "Ticker", df.index.map({linha["Ticker"]: n for n, linha in enumerate(ordem, 1)}))
+    ordem = tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha})
+    ordem += [linha["Ticker"] for linha in linhas if "_ordem" not in linha]
+    df.insert(0, "Ticker", df.index.map({t: n for n, t in enumerate(ordem, 1)}))
     tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
     for ticker in df.index:
         tabela = tabela.format(lambda _, texto=ticker.removesuffix(".SA"): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
@@ -1479,7 +1480,7 @@ def resumo(tickers: list[str], prontos: dict):
             com_preco = {**p, "preco": preco, "ticker": curto(t)}
             estudo = avaliar_com_quadros(com_preco)
             return {
-                "_estudo": estudo, "_ordem": tela.estudo.chave_de_ordem(com_preco, estudo),
+                "_estudo": estudo, "_ordem": tela.estudo.dados_de_ordem(com_preco, estudo),
                 "Ticker": t, "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
