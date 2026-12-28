@@ -76,6 +76,14 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Tocou a linha das fundas, mercado não espera alta": ("cresc", "cons", "ou_fundas", "juro_sem_alta"),
           "Crescimento com o índice na faixa, espera alta de juros": ("cresc", "ind_zona", "juro_alta"),
           "Crescimento com o índice na faixa, não espera alta": ("cresc", "ind_zona", "juro_sem_alta"),
+          # desenho aprovado em 28/12/2026: entrada pela ação (linha das fundas) OU pelo índice (média das 12 mínimas dele); fundo, menor fechamento de 3 meses
+          "As três etapas, entrada pela ação ou pelo índice": ("cresc", "cons", "entrada"),
+          "As três etapas, entrada só pelo índice": ("cresc", "cons", "entrada_so_ind"),
+          "As três etapas, entrada pelos dois juntos": ("cresc", "cons", "entrada_dois"),
+          "Crescimento e Conservador, sem entrada": ("cresc", "cons", "nem_entrada"),
+          "Entrada tocada e ação no fundo de 3 meses": ("cresc", "cons", "entrada", "fundo"),
+          "Entrada tocada e índice no fundo de 3 meses": ("cresc", "cons", "entrada", "ind_fundo"),
+          "Entrada tocada e nenhum dos dois no fundo": ("cresc", "cons", "entrada", "nem_fundo"),
           "As três etapas, ação tocou a linha de todas as quedas": ("cresc", "cons", "todas"),
           "As três etapas, índice tocou a linha de todas as quedas": ("cresc", "cons", "ind_todas"),
           "As três etapas, ação ou índice tocou a linha de todas": ("cresc", "cons", "ou_todas"),
@@ -199,6 +207,50 @@ def quedas_fundas(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame
         v = hoje["ind_" if k.startswith("ind_") else ""]
         q[k] = (v < 0) & (v <= linha)
     return q.reindex(c.index)
+
+
+def fundo(c: pd.Series) -> pd.Series:
+    """Menor fechamento dos 3 meses (SEPARA pregões) até a VÉSPERA."""
+    return c.shift(1).rolling(SEPARA).min()
+
+
+def em_partes(c: pd.Series, ind: pd.Series, sinal: pd.Series) -> pd.DataFrame:
+    """Depois de cada entrada (compra no pregão seguinte): em quantos pregões, até 1 ano, a ação toca o fundo, e quanto rende em 1 ano contra o
+    índice comprado inteiro na entrada: tudo na entrada, metade na entrada e metade no fundo, e tudo só no fundo. O que não foi usado fica
+    parado, sem render. `fixo`: o fundo do dia da entrada. `movel`: o fundo de cada dia. Já no fundo na entrada: 0 pregão."""
+    p, i, piso, ano = c.to_numpy(), ind.reindex(c.index).ffill().to_numpy(), fundo(c).to_numpy(), HORIZONTES["1 ano"]
+    q = pd.DataFrame(np.nan, c.index, ["dias_fixo", "dias_movel", "p_entrada", "p_metade_fixo", "p_fundo_fixo", "p_metade_movel", "p_fundo_movel", "ano_cheio"])
+    for t in np.flatnonzero(sinal.to_numpy()):
+        fim = t + 1 + ano
+        if np.isnan(piso[t]) or fim >= len(p):
+            continue
+        indice, na_entrada = i[fim] / i[t + 1] - 1, p[fim] / p[t + 1] - 1
+        linha = {"ano_cheio": 1.0, "p_entrada": (na_entrada - indice) * 100}
+        for nome, alvo in (("fixo", piso[t]), ("movel", piso[t:fim - 1])):
+            achou = np.flatnonzero(p[t:fim - 1] <= alvo)
+            no_fundo = p[fim] / p[t + achou[0] + 1] - 1 if len(achou) else 0.0
+            linha |= {f"dias_{nome}": achou[0] if len(achou) else np.nan, f"p_metade_{nome}": ((na_entrada + no_fundo) / 2 - indice) * 100,
+                      f"p_fundo_{nome}": (no_fundo - indice) * 100}
+        q.iloc[t] = pd.Series(linha).reindex(q.columns)
+    return q
+
+
+def texto_partes(todos: pd.DataFrame) -> list[str]:
+    t = todos[(todos["grupo"] == "As três etapas, entrada pela ação ou pelo índice") & todos["ano_cheio"].eq(1)] if "ano_cheio" in todos else todos[:0]
+    if not len(t):
+        return []
+    n1 = lambda v: f"{v:+.1f}".replace(".", ",")      # noqa: E731
+    linhas = [f"Entrada e fundo ({len(t)} entradas com 1 ano completo depois), 1 ano contra o índice comprado inteiro na entrada:", "",
+              "| Como | Mediana | Média | Melhor que o índice | 10% piores casos |", "|---|---|---|---|---|"]
+    for nome, col in (("Tudo na entrada", "p_entrada"), ("Metade na entrada, metade no fundo do dia da entrada", "p_metade_fixo"), ("Metade na entrada, metade no fundo de cada dia", "p_metade_movel"),
+                      ("Tudo no fundo do dia da entrada", "p_fundo_fixo"), ("Tudo no fundo de cada dia", "p_fundo_movel")):
+        v = t[col]
+        linhas.append(f"| {nome} | {n1(v.median())} | {n1(v.mean())} | {(v > 0).mean() * 100:.0f}% | {n1(v.quantile(.1))} |")
+    for nome, col in (("fundo do dia da entrada", "dias_fixo"), ("fundo de cada dia", "dias_movel")):
+        d = t[col]
+        linhas += ["", f"Tocou o {nome}: já na entrada {(d == 0).mean() * 100:.0f}%, em 1 mês {(d <= 21).mean() * 100:.0f}%, em 3 meses {(d <= 63).mean() * 100:.0f}%, "
+                   f"em 1 ano {d.notna().mean() * 100:.0f}%; quem tocou depois da entrada esperou {d[d > 0].median():.0f} pregões (mediana)."]
+    return linhas
 
 
 def entregas(fatos: dict) -> list[str]:
@@ -327,12 +379,17 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
         d[f"ou_{x}"] = d[x] | d[f"ind_{x}"]
         d[f"nem_{x}"] = fundas[[f"linha_{x}", f"linha_ind_{x}"]].notna().all(axis=1) & ~d[f"ou_{x}"]
     d["faixa"] = d["ou_zona"] & ~d["ou_fundas"]
+    d["entrada"], d["entrada_so_ind"] = d["fundas"] | d["ind_zona"], d["ind_zona"] & ~d["fundas"]
+    d["entrada_dois"] = d["fundas"] & d["ind_zona"]
+    d["nem_entrada"] = fundas[["linha_fundas", "linha_ind_zona"]].notna().all(axis=1) & ~d["entrada"]
+    d["fundo"], d["ind_fundo"] = c <= fundo(c), ind <= fundo(ind)
+    d["nem_fundo"] = fundo(c).notna() & ~d["fundo"] & ~d["ind_fundo"]
     d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
     d = d.join(indices["juros"])
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
         d["cresc"] = crescimento(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab))
-    d = pd.concat([d, depois(c, ind)], axis=1).iloc[252:]
+    d = pd.concat([d, depois(c, ind), em_partes(c, ind, d["cons"] & d["entrada"])], axis=1).iloc[252:]
     d["ticker"], d["mes"], d["dia"] = ticker, d.index.strftime("%Y-%m"), d.index.strftime("%Y-%m-%d")
     return d.reset_index(drop=True), {"pregoes": len(d)}
 
@@ -414,12 +471,13 @@ def main() -> int:
     grupos, todos = comparar(quadros, bool(cab))
     meta = {"acoes": len(quadros), "de": min(q["dia"].iloc[0] for q in quadros), "ate": max(q["dia"].iloc[-1] for q in quadros), "falhas": falhas,
             "fora": bancos}
+    partes = texto_partes(todos)
     pasta = Path(a.saida)
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / "resumo.json").write_text(json.dumps({"meta": meta, "grupos": grupos}, ensure_ascii=False, indent=1), encoding="utf-8")
     todos.round(2).to_csv(pasta / "casos.csv", index=False)
-    (pasta / "resumo.md").write_text(texto(grupos, meta) + "\n", encoding="utf-8")
-    print(texto(grupos, meta))
+    (pasta / "resumo.md").write_text("\n".join([texto(grupos, meta), "", *partes]) + "\n", encoding="utf-8")
+    print("\n".join([texto(grupos, meta), "", *partes]))
     tres = todos[todos["grupo"] == "As três etapas"]
     if len(tres):                     # caso a caso, no log da rodada
         print("\n" + tres[["dia", "ticker", *(f"{h} x" for h in HORIZONTES)]].sort_values("dia").round(1).to_string(index=False))
