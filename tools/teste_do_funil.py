@@ -37,6 +37,7 @@ HORIZONTES = {"1 mês": 21, "3 meses": 63, "6 meses": 126, "1 ano": 252}
 SEPARA = 63                    # pregões sem contar de novo a mesma ação: dias seguidos são o mesmo caso
 FED = ("https://www.federalreserve.gov/datadownload/Output.aspx?rel=H15&series={}&lastobs=&from=01/01/{}&to=12/31/{}"
        "&filetype=csv&label=include&layout=seriescolumn&type=package")
+FAIXAS = {"lucro": (0, 10, 25, 50, 100, 300), "receita": (0, 5, 15, 30, 60)}      # % em um ano; a última é aberta
 GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", "cons"), "Crescimento e Quantitativo": ("cresc", "quant"),
           "Crescimento e Quantitativo, fora da Faixa inferior": ("cresc", "quant", "fora"),      # quem subiria se o Quantitativo viesse antes (27/12/2026)
           # regras mais leves, só para comparar, sempre com Crescimento (27/12/2026, pedido do usuário); a tela segue com 30% e com o índice
@@ -94,7 +95,17 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Crescimento novo, lucro acima de 300% (salto)": ("novo", "salto"), "Crescimento novo, sem salto": ("novo", "sem_salto"),
           "Crescimento novo e Conservador": ("novo", "cons"),
           "Crescimento novo e Conservador, entrada pelos dois juntos": ("novo", "cons", "entrada_dois"),
+          # sem mínimo de crescimento (28/12/2026, pedido do usuário): qualquer alta, e nem isso; e as faixas, para ver se algum limite ajuda
+          "Crescimento livre (qualquer alta de lucro e receita)": ("livre",), "Crescimento livre que o novo reprova (alta pequena)": ("livre", "novo_nao"),
+          "Sem exigir crescimento, só sem prejuízo": ("sem_prejuizo",), "Sem prejuízo, lucro ou receita sem crescer": ("sem_prejuizo", "livre_nao"),
+          "Crescimento livre e Conservador": ("livre", "cons"),
+          "Crescimento livre e Conservador, entrada pelos dois juntos": ("livre", "cons", "entrada_dois"),
+          "Sem prejuízo e Conservador": ("sem_prejuizo", "cons"),
+          "Sem prejuízo e Conservador, entrada pelos dois juntos": ("sem_prejuizo", "cons", "entrada_dois"),
+          **{f"Crescimento livre, {nome} {de}% a {ate}%" if ate else f"Crescimento livre, {nome} acima de {de}%": ("livre", f"{nome}_{de}")
+             for nome, cortes in FAIXAS.items() for de, ate in zip(cortes, (*cortes[1:], None))},
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
+DO_LUCRO = {"cresc", "novo", "livre", "sem_prejuizo"}      # etapas que só existem com os balanços da SEC
 
 
 LUCRO_MINIMO, RECEITA_MINIMA, SALTO = 10, 5, 300       # % em um ano, da regra em estudo
@@ -292,14 +303,16 @@ def foto(fatos: dict, dia: str) -> dict:
             "tri": {**tri, "trimestrePrejuizo": gaap["trimestres"][-1]["lpa"] < 0}}
 
 
-def crescimento_novo(lpa: float | None, tri: dict) -> bool | None:
-    """Regra em estudo (28/12/2026): sem prejuízo, lucro do trimestre +10% (ou saiu de prejuízo) e receita +5% em um ano. O PEG não decide."""
+def crescimento_novo(lpa: float | None, tri: dict, lucro_minimo: float = LUCRO_MINIMO, receita_minima: float = RECEITA_MINIMA) -> bool | None:
+    """Regra em estudo (28/12/2026): sem prejuízo, lucro do trimestre +10% (ou saiu de prejuízo) e receita +5% em um ano. O PEG não decide.
+    Com os dois mínimos em 0, "livre": qualquer alta serve, e igual a um ano antes não passa."""
     lucro, receita = tri.get("lucroTrimestre"), tri.get("receitaTrimestre")
     if (lpa is not None and lpa <= 0) or tri.get("trimestrePrejuizo"):
         return False
     if lpa is None or receita is None or (lucro is None and not tri.get("saiuDePrejuizo")):
         return None
-    return (lucro is None or lucro >= LUCRO_MINIMO) and receita >= RECEITA_MINIMA
+    chega = lambda v, minimo: v >= minimo and v > 0      # noqa: E731
+    return (lucro is None or chega(lucro, lucro_minimo)) and chega(receita, receita_minima)
 
 
 def crescimento(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.Series:
@@ -309,7 +322,7 @@ def crescimento(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.Series:
 
 def crescimentos(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.DataFrame:
     """A etapa da tela (`cresc`), a em estudo (`novo`) e o que as decide. O balanço entregue num dia só conta no pregão seguinte."""
-    saida, datas, fotos = [(None, None, None, None, None)] * len(c), entregas(fatos), {}
+    saida, datas, fotos = [(None,) * 7] * len(c), entregas(fatos), {}
     pos = np.searchsorted(np.array(datas), [f"{d:%Y-%m-%d}" for d in c.index], side="left") - 1
     for n, (dia, preco) in enumerate(c.items()):
         if pos[n] < 0:
@@ -324,8 +337,9 @@ def crescimentos(c: pd.Series, splits: pd.Series, fatos: dict) -> pd.DataFrame:
             continue
         pl = preco * x["fator"] / x["lpa"] if x["lpa"] > 0 else None
         passa = estudo.crescimento({"lpa": x["lpa"], "pl": pl, "lynch": {"pegRealizado": peg_realizado(pl, x["anual"]), **x["tri"]}})[0]
-        saida[n] = (passa, crescimento_novo(x["lpa"], x["tri"]), pl, x["tri"].get("lucroTrimestre"), x["tri"].get("receitaTrimestre"))
-    d = pd.DataFrame(saida, c.index, ["cresc", "novo", "pl", "lucro", "receita"], dtype=object)
+        saida[n] = (passa, crescimento_novo(x["lpa"], x["tri"]), crescimento_novo(x["lpa"], x["tri"], 0, 0),
+                    x["lpa"] > 0 and not x["tri"]["trimestrePrejuizo"], pl, x["tri"].get("lucroTrimestre"), x["tri"].get("receitaTrimestre"))
+    d = pd.DataFrame(saida, c.index, ["cresc", "novo", "livre", "sem_prejuizo", "pl", "lucro", "receita"], dtype=object)
     return d.astype({"pl": float, "lucro": float, "receita": float})
 
 
@@ -358,12 +372,12 @@ def resumo(tab: pd.DataFrame) -> dict:
     return r
 
 
-def classificacao(quadros: list[pd.DataFrame]) -> list[dict]:
-    """O desempate da Lista FINTAI em estudo (28/12/2026, pedido do usuário): no 1º pregão de cada mês, ordena quem passa no Crescimento novo e
+def classificacao(quadros: list[pd.DataFrame], regra: str = "novo") -> list[dict]:
+    """O desempate da Lista FINTAI em estudo (28/12/2026, pedido do usuário): no 1º pregão de cada mês, ordena quem passa em `regra` e
     compara a metade de cima com a de baixo e as 20 primeiras com as outras, em 1 ano contra o índice. Posição em cada módulo: receita ÷ P/L,
     preço ÷ média de 1 ano e preço ÷ entrada da ação; `Etapas` antes: quem passou em mais etapas vem primeiro, como na lista."""
     t = pd.concat([q.drop_duplicates("mes") for q in quadros])
-    t = t[t["novo"].eq(True) & t[["pl", "receita", "preco_media", "preco_entrada", "1 ano x"]].notna().all(axis=1)].copy()
+    t = t[t[regra].eq(True) & t[["pl", "receita", "preco_media", "preco_entrada", "1 ano x"]].notna().all(axis=1)].copy()
     t = t[t.groupby("mes")["ticker"].transform("size") >= MINIMO_NO_MES]
     if not len(t):
         return []
@@ -387,12 +401,12 @@ def classificacao(quadros: list[pd.DataFrame]) -> list[dict]:
     return saida
 
 
-def texto_classificacao(linhas: list[dict]) -> list[str]:
+def texto_classificacao(linhas: list[dict], regra: str = "Crescimento novo") -> list[str]:
     if not linhas:
         return []
     n1 = lambda v: f"{v:+.1f}".replace(".", ",")      # noqa: E731
     cel = lambda x: f"{x['bateu']}% ({n1(x['mediana'])}; média {n1(x['media'])}; {x['n']})" if x["n"] else "sem dado"      # noqa: E731
-    return ["Desempate em estudo, entre quem passa no Crescimento novo, no 1º pregão de cada mês: em quantos % a ação foi melhor que o índice em 1 ano "
+    return [f"Desempate em estudo, entre quem passa no {regra}, no 1º pregão de cada mês: em quantos % a ação foi melhor que o índice em 1 ano "
             "(mediana e média em pontos; quantas). Meses vizinhos olham quase o mesmo ano, não são provas separadas:", "",
             "| Ordem | Corte | Meses | De cima | De baixo |", "|---|---|---|---|---|",
             *(f"| {x['ordem']} | {x['corte']} | {x['meses']} | {cel(x['cima'])} | {cel(x['baixo'])} |" for x in linhas)]
@@ -454,7 +468,11 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     if cab:
         cik = fg.cik_do_ticker(ticker, cab)[0]
         d = d.join(crescimentos(c, h.loc[h["Stock Splits"] > 0, "Stock Splits"], fg.fatos_sec(ticker, cik, cab)))
-        d["novo_nao"], d["cresc_nao"] = d["novo"].eq(False), d["cresc"].eq(False)
+        for x in ("cresc", "novo", "livre"):
+            d[f"{x}_nao"] = d[x].eq(False)
+        for nome, cortes in FAIXAS.items():
+            for de, ate in zip(cortes, (*cortes[1:], np.inf)):
+                d[f"{nome}_{de}"] = d[nome].ge(de) & d[nome].lt(ate)
         d["salto"] = d["lucro"] > SALTO
         d["sem_salto"] = ~d["salto"]
         d["preco_media"], d["preco_entrada"] = c / media_1a(c), c / fundas["preco_entrada"]
@@ -466,7 +484,7 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
 def comparar(quadros: list[pd.DataFrame], tem_lucro: bool) -> tuple[dict, pd.DataFrame]:
     grupos, todos = {}, []
     for nome, etapas in GRUPOS.items():
-        if not tem_lucro and {"cresc", "novo"} & set(etapas):
+        if not tem_lucro and DO_LUCRO & set(etapas):
             continue
         partes = [q.iloc[casos(np.logical_and.reduce([q[e].eq(True).to_numpy() for e in etapas]))].assign(grupo=nome) for q in quadros]
         t = pd.concat(partes, ignore_index=True)       # cada ação traz a própria numeração de linhas
@@ -540,8 +558,8 @@ def main() -> int:
     grupos, todos = comparar(quadros, bool(cab))
     meta = {"acoes": len(quadros), "de": min(q["dia"].iloc[0] for q in quadros), "ate": max(q["dia"].iloc[-1] for q in quadros), "falhas": falhas,
             "fora": bancos}
-    ordem = classificacao(quadros) if cab else []
-    partes = [*texto_partes(todos), "", *texto_classificacao(ordem)]
+    ordem = {nome: classificacao(quadros, regra) if cab else [] for nome, regra in (("Crescimento novo", "novo"), ("Crescimento livre", "livre"))}
+    partes = [*texto_partes(todos), *(x for nome, linhas in ordem.items() for x in ("", *texto_classificacao(linhas, nome)))]
     pasta = Path(a.saida)
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / "resumo.json").write_text(json.dumps({"meta": meta, "grupos": grupos, "classificacao": ordem}, ensure_ascii=False, indent=1), encoding="utf-8")
