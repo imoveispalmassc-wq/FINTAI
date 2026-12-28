@@ -651,7 +651,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   (`tela.estudo.ordenar`): mais etapas, sem ressalva, fora de alerta e, no empate, EUA: quem mais cresceu em receita no trimestre; Brasil: média da posição em
   receita ÷ P/L e da posição em dividendos (banco e seguradora: lucro no lugar da receita). Medido em 10 anos: metade de cima 58% x 50% nos EUA e 57% x 46% no
   Brasil; a soma dos 3 módulos não separou. O robô
-  `registro-estudo.yml` grava `estudo/lista.json` no ramo `dados-estudo` a cada noite; a tela lê só os tickers. Sem a lista de um país, ou com ela
+  `registro-estudo.yml` grava `estudo/lista.json` no ramo `dados-estudo` a cada noite; a tela lê só os tickers e refaz a ordem com a contagem de agora (`linhas_em_ordem`), nunca a gravada. Sem a lista de um país, ou com ela
   velha (mais de 10 dias), o botão dele some. Não entra na lista salva nem no cookie. Na tela, nunca "melhores".
 - "Organizar lista" (só com a lista aberta; 27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
   a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
