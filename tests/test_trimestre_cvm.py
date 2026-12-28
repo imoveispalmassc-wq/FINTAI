@@ -90,12 +90,12 @@ def test_estudo_na_b3_usa_o_lucro_total_e_explica_o_que_falta():
         r = t.montar(_um(atual, antes), HOJE)
         return crescimento({"pl": 10.0, "lpa": 1.0, "lynch": {"pegRealizado": {"peg": None}, **t.para_tela("AAAA3", HOJE, {"AAAA3": r})}})
     ok, texto = estudo(_c(120.0, 1100.0), _c(100.0, 1000.0))
-    assert ok is True and "no trimestre, lucro +20,0% e receita +10,0%" in texto
+    assert ok is True and "no trimestre, lucro +20,0% (mínimo 10%) e receita +10,0% (mínimo 5%)" in texto
     assert estudo(_c(90.0, 1100.0), _c(100.0, 1000.0))[0] is False
     ok, texto = estudo(_c(120.0, 1100.0), _c(-100.0, 1000.0))
     assert ok is True and "saiu de prejuízo para lucro" in texto
-    assert estudo(_c(-120.0, 1100.0), _c(-100.0, 1000.0)) == (False, "sem PEG; prejuízo no último trimestre")
-    assert estudo(_c(120.0, 0.0), _c(100.0, 0.0)) == (None, "sem PEG; a empresa não informa receita na CVM")
+    assert estudo(_c(-120.0, 1100.0), _c(-100.0, 1000.0)) == (False, "prejuízo no último trimestre")
+    assert estudo(_c(120.0, 0.0), _c(100.0, 0.0)) == (None, "a empresa não informa receita na CVM")
 
 
 def test_arquivo_gravado_passa_nas_travas_e_trimestre_novo_e_atualizacao():

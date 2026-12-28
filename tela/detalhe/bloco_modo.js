@@ -193,8 +193,8 @@
         ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       const LA = lucroPorAcao();
       // sem dado, o quadrinho some (CLAUDE.md 2.3; 27/12/2026): nunca "—"; o motivo de não ter PEG fica na linha logo abaixo
-      // lucro que oscilou na janela (27/12/2026, pedido do usuário): aviso curto e PEG sem cor, porque ele não decide a etapa (tela/estudo.py)
-      const notaOscilou = P.oscilou ? `<div class="nota" style="margin:6px 2px 0">${P.oscilou[0].toUpperCase()}${P.oscilou.slice(1)}${(P.excluidos || []).length ? ', fora da conta' : ''}: este PEG não decide a etapa.</div>` : '';
+      // lucro que oscilou na janela (27/12/2026, pedido do usuário): aviso curto e PEG sem cor
+      const notaOscilou = P.oscilou ? `<div class="nota" style="margin:6px 2px 0">${P.oscilou[0].toUpperCase()}${P.oscilou.slice(1)}${(P.excluidos || []).length ? ', fora da conta' : ''}: o PEG muda conforme o ano em que a conta começa.</div>` : '';
       const tilesCresc = (tem(vezesP) ? mini(`Crescimento do lucro ${P.anoIni} → ${P.anoFim}`, `${f(vezesP, 2)}x`) : '')
         + (tem(P.crescimento) ? mini('Crescimento ao ano', `${f(P.crescimento, 1)}%`) : '');
       // o trimestre contra o do ano anterior já está no quadro Fundamentos; os 2 quadrinhos ficam só para quem não tem o quadro (banco da B3).

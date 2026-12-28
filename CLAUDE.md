@@ -464,7 +464,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   da receita. Cor pelo número de itens em queda (1, 2, 3+). Queda de dividendo é só informação: não conta (antecipações de dez/2025).
 - Prejuízo (24/12/2026, pedido do usuário): faixa vermelha no topo, nas 3 abas e para qualquer empresa, com LPA negativo em 12 meses;
   laranja quando só o último trimestre foi de prejuízo. Sem dado nunca vira prejuízo nem lucro.
-- Estudo, etapa Crescimento, banco sem receita oficial (`semReceita`): lucro do trimestre maior que um ano antes e nenhum fundamento em
+- Estudo, etapa Crescimento, banco sem receita oficial (`semReceita`): lucro do trimestre +5% ou mais em um ano e nenhum fundamento em
   alerta. Inadimplência de qualquer banco (26/12/2026): em alta (mesma regra do alerta), só avisa no motivo e marca ✓* no quadro, nunca
   tira da etapa; sem 4 trimestres oficiais, o motivo diz isso. Os 4 são sempre os seguidos mais
   recentes com fonte (`utils.biblioteca.janela_4_trimestres`, vale também para lucro, ROE e dividendo dos bancos), nunca lista fixa. Banco dos EUA:
@@ -602,14 +602,13 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Estudo dos 3 módulos** (24/12/2026, pedido do usuário, `tela/estudo.py`), aba "Estudo" ao lado da aba "Comparativo" (não é um 4º modo da ação): mostra UMA ação
   por vez, a que está aberta (27/12/2026, pedido do usuário); a lista fica só no Comparativo. Com mais de uma, os botões do topo trocam de ação
   (`estudo_visual.pagina`, `html[data-fintai-estudo]`), sem refazer a página. É um FUNIL (24/12/2026, pedido do usuário): 1º Crescimento, 2º Conservador, 3º Quantitativo (na B3 a ordem e a 3ª etapa são outras, seção 3.4); quem
-  não passa numa etapa (ou está sem dado nela) para ali e as seguintes não são avaliadas. Conservador = Faixa inferior; Crescimento = PEG < 1 com
-  lucro do último trimestre sem queda em um ano (o PEG usa anos fechados e não vê a queda recente: VIVA3; sem o dado do trimestre, vale o PEG
-  e o texto avisa) ou, sem PEG, lucro por ação E receita do trimestre
-  maiores que um ano antes (SEC; B3 pela CVM, 3.8) e P/L guidance (se houver) menor que o P/L; Quantitativo = ação E
-  índice na entrada (item 8 da seção 3.4). Lucro oscilante (24/12/2026, pedido do usuário): se na janela do
-  PEG o lucro anual caiu 20% ou mais, ou houve ano de prejuízo (`oscilou` em `peg_realizado`; crescer rápido sozinho não conta), o PEG
-  aparece mas não decide: vale a regra das ações sem PEG. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
-  Texto "falta" (24/12/2026, `tela.estudo.falta`): na etapa em que parou, a queda até o limite (preço, ação, índice), o PEG até 1 ou o
+  não passa numa etapa (ou está sem dado nela) para ali e as seguintes não são avaliadas. Conservador = Faixa inferior; Crescimento
+  (28/12/2026, pedido do usuário, `LUCRO_MINIMO`/`RECEITA_MINIMA`/`LUCRO_FINANCEIRA`) = sem prejuízo em 12 meses nem no trimestre e, contra o mesmo
+  trimestre do ano anterior (SEC; B3 pela CVM, 3.8), lucro +10% E receita +5% ou mais; banco e seguradora (`financeira`, pela indústria do Yahoo), só lucro,
+  +5% ou mais; P/L guidance (se houver) menor que o P/L; Quantitativo = ação E índice na entrada (item 8 da seção 3.4). O PEG só informa: depende do ano em
+  que a conta começa e não vê a queda recente. Medido em 10 anos (`tools/teste_do_funil.py`, só ações que existem hoje, sem bancos): 54% melhores que o índice em 1 ano nos EUA,
+  contra 52% da regra anterior. Salto (lucro acima de +300%): só aviso âmbar, não muda etapa nem posição. Sem dado nunca conta como passou. É filtro, nunca sinal de compra.
+  Texto "falta" (24/12/2026, `tela.estudo.falta`): na etapa em que parou, a queda até o limite (preço, ação, índice) ou o
   número que reprovou (lucro, receita, prejuízo); os mesmos números da regra, nunca previsão. Segue no registro diário (`dados-estudo`).
   Ação x índice (26/12/2026, pedido do usuário, `tela.estudo.forca`): distância da ação até a média das
   mínimas dela menos a do índice até a dele, em pontos; os mesmos números do Quantitativo. Só informa: não conta como
@@ -617,12 +616,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Quadro visual por ação (27/12/2026, pedido do usuário: menos texto, para leigo; `tela/estudo_visual.py`): as 3 etapas em linha do tempo
   com o número que decidiu cada uma, os fundamentos em alerta e a ação x índice, sem conta nova. Não há mais o motivo por
   extenso (pedido do usuário): etapa que passa mostra "Aprovada" (só no Estudo) e a que não passa, "Reprovada" e "Não segue para as próximas etapas"; sem
-  dado nunca vira "Reprovada". Ressalva do lucro, PEG que não decide e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
+  dado nunca vira "Reprovada". Ressalva do lucro, salto e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
   o Estudo", fechada.
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
-  Saiu de prejuízo para lucro (24/12/2026, pedido do usuário, B3 e EUA, `saiuDePrejuizo`): sem porcentagem sobre prejuízo, conta como lucro maior
-  que um ano antes; receita do trimestre maior e lucro em 12 meses continuam exigidos.
+  Saiu de prejuízo para lucro (24/12/2026, pedido do usuário, B3 e EUA, `saiuDePrejuizo`): sem porcentagem sobre prejuízo, conta como o mínimo
+  do lucro atingido; receita do trimestre +5% e lucro em 12 meses continuam exigidos.
   Ganho pontual (24/12/2026, pedido do usuário, `queda_sem_ganho`): a etapa Crescimento usa sempre o lucro oficial. Quem passa nela, mas cuja
   empresa informa lucro do último trimestre menor em um ano sem os ganhos pontuais (`variacao_sem_ganho` em `utils/avisos_lucro.json`, só com o número
   dito no balanço, nunca conta nossa), continua passando, com "✓*" âmbar no quadro e a ressalva escrita.

@@ -13,7 +13,7 @@ NOITE = dt.datetime(2026, 12, 23, 23, 40, tzinfo=dt.timezone.utc)
 def _p(**troca):
     p = {"data": "23/12/2026", "preco": 60.0, "codMoeda": "USD", "lpa": 5.0, "pl": 12.0, "indiceGrafico": "Nasdaq",
          "conservadorFaixa": {"ancora1a": 100.0, "oportunidadeAte": 70.0},
-         "lynch": {"pegRealizado": {"peg": .5}, "lucroTrimestre": 10.0, "receitaTrimestre": 0.0},
+         "lynch": {"pegRealizado": {"peg": .5}, "lucroTrimestre": 10.0, "receitaTrimestre": 5.0},
          "minimas": {"fecha": False, "data": "23/12", "acao": {"media": 65.0, "hoje": 60.0, "dist": -7.7, "abaixo": True},
                      "indice": {"media": 90.0, "hoje": 100.0, "dist": 11.1, "abaixo": False}}, **troca}
     return {**p, "etapas": tela.estudo.etapas(p)}
@@ -32,7 +32,8 @@ def test_linha_igual_ao_estudo_e_dado_ausente_fica_vazio():
     x = re_.linha("MU", p, tela.estudo.avaliar(p), "v1")
     assert list(x) == re_.CAMPOS
     assert (x["pregao"], x["passa"], x["crescimento"], x["conservador"], x["quantitativo"]) == ("2026-12-23", 2, "sim", "sim", "nao")
-    assert x["falta"] == "índice cair 10,0%" and x["receita_tri_pct"] == 0.0        # zero de verdade não some
+    zero = _p(lynch={"lucroTrimestre": 10.0, "receitaTrimestre": 0.0})
+    assert x["falta"] == "índice cair 10,0%" and re_.linha("MU", zero, tela.estudo.avaliar(zero), "v1")["receita_tri_pct"] == 0.0        # zero de verdade não some
     vazio = _p(minimas=None, conservadorFaixa=None, lpa=None, pl=None, lynch={})
     y = re_.linha("X", vazio, tela.estudo.avaliar(vazio), "v1")
     assert (y["passa"], y["crescimento"], y["lpa_12m"], y["media_minimas"], y["peg"]) == (0, "sem", "", "", "")

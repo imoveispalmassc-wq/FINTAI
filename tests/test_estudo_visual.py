@@ -17,7 +17,7 @@ def _montar(p):
 def test_quadros_concordam_com_a_etapa():
     """Etapa que passa: nenhum quadro vermelho. Etapa que não passa: pelo menos um. Nunca uma cor contra a regra."""
     vistos = set()
-    for peg, lucro, receita, virou, prejuizo, lpa in itertools.product((0.5, 1.2, None), (12.0, 0.0, -0.02, -9.0, None), (5.0, -3.0, None),
+    for peg, lucro, receita, virou, prejuizo, lpa in itertools.product((0.5, 1.2, None), (12.0, 0.0, -0.02, -9.0, None), (5.0, 1.0, -3.0, None),
                                                                       (True, False), (True, False), (2.0, -1.0)):
         lynch = {"pegRealizado": {"peg": peg}, "lucroTrimestre": lucro, "receitaTrimestre": receita, "saiuDePrejuizo": virou, "trimestrePrejuizo": prejuizo}
         a = _montar(_p(lpa=lpa, lynch=lynch))
@@ -29,7 +29,7 @@ def test_quadros_concordam_com_a_etapa():
 
 
 def test_guidance_e_banco_concordam_com_a_etapa():
-    base = {"lucroTrimestre": 9.0, "receitaTrimestre": 4.0, "pegRealizado": {}}
+    base = {"lucroTrimestre": 12.0, "receitaTrimestre": 6.0, "pegRealizado": {}}
     for guia, passa in ((8.0, True), (12.0, False)):
         a = _montar(_p(pl=10.0, lynch={**base, "cardFuturo": {"plFuturo": guia}}))
         assert a["criterios"][0]["passa"] is passa and a["quadros"]["Crescimento"][-1]["ok"] is passa
@@ -66,15 +66,18 @@ def test_reprovada_diz_que_as_proximas_nao_sao_avaliadas():
     tres = html(_montar(_p(minimas={**m, "fecha": False, "indice": {**m["indice"], "dist": 5.0, "abaixo": False}})))
     assert "Reprovada" in tres and "Não segue" not in tres
     sem = html(_montar(_p(lynch={})))
-    assert "Reprovada" not in sem and "Sem dado para a etapa 1. Não segue" in sem and "Sem PEG; sem lucro e receita" in sem
+    assert "Reprovada" not in sem and "Sem dado para a etapa 1. Não segue" in sem and "Sem lucro e receita oficiais" in sem
     passa = html(_montar(_p()))
     assert "Reprovada" not in passa and "Não segue" not in passa
 
 
-def test_ressalva_e_peg_que_nao_decide_continuam_na_tela():
+def test_ressalva_salto_e_peg_que_so_informa_aparecem_na_tela():
     """O que só estava no motivo por extenso veio para a etapa."""
     lynch = {"pegRealizado": {"peg": 0.24, "oscilou": "lucro caiu 23% em 2023"}, "lucroTrimestre": -11.8, "receitaTrimestre": -1.2}
-    assert "PEG 0,24 não decide: lucro caiu 23% em 2023." in html(_montar(_p(lynch=lynch)))
+    assert "<div class='ev-q neutro'><span>PEG</span><b>0,24</b><small>só informa</small>" in html(_montar(_p(lynch=lynch)))
+    mu = _montar(_p(lynch={"lucroTrimestre": 795.4, "receitaTrimestre": 366.3}))
+    assert "Salto: lucro do trimestre mais de 4 vezes o de um ano antes." in html(mu) and "salto no lucro</span></h3>" in pagina([("MU", mu)])
+    assert "salto no lucro" not in pagina([("NVDA", _montar(_p()))])
     a = html(_montar(_p(avisosLucro=[{"variacaoSemGanho": -12.0}])))
     assert "Aprovada com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
 
@@ -117,7 +120,7 @@ def test_barras_dos_eua_estado_e_posicao_real():
     dois, um, nenhum = (html(_montar(p)) for p in (eua(), eua(indice=850.0), eua(60.0, 850.0)))
     assert dois.count("Aprovada") == 3 and dois.count("já tocou a entrada") == 2 and "Tocou por um lado" in um and "Falta tocar a entrada" in nenhum
     for t in (dois, um, nenhum):
-        assert "Reprovada" not in t and "Não segue" not in t and "só informa" not in t and t.count("7 dias atrás") == 2
+        assert "Reprovada" not in t and "Não segue" not in t and "<em>só informa</em>" not in t and t.count("7 dias atrás") == 2
         assert "XYZ está <b>3,8 pontos</b> atrás do Nasdaq" in t
         assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade", "barat"))
     # entrada alinhada nas duas barras; quem ainda não tocou fica antes do risco, quem tocou, depois

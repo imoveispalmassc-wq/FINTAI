@@ -217,7 +217,7 @@ def test_peg_de_lucro_oscilante_tem_aviso_curto_e_sem_cor():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert peg_realizado(10.47, MU_SEC)["oscilou"] == "prejuízo em 2023"
-    assert "', fora da conta' : ''}: este PEG não decide a etapa." in js and "${notaOscilou}" in js
+    assert "', fora da conta' : ''}: o PEG muda conforme o ano em que a conta começa." in js and "${notaOscilou}" in js
     assert "P.oscilou ? 'inherit' : corPeg(P.peg)" in js
 
 

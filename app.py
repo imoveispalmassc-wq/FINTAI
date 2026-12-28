@@ -1452,7 +1452,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
             arrastar_fila(data={"ativo": [t for t, _ in estudos] == st.session_state["lista"], "nomes": [curto(t) for t, _ in estudos]}, key="arrastar_fila", on_ordem_change=fila_mudou)
     with st.expander("Como ler o Estudo"):
         st.markdown("Quem não passa numa etapa para nela. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
-                    "1. **Crescimento:** PEG abaixo de 1 e lucro do trimestre sem queda em um ano. Sem PEG, ou se o lucro oscilou nos anos da conta (caiu 20% ou mais, ou teve prejuízo), lucro e receita do trimestre maiores que um ano antes.\n"
+                    "1. **Crescimento:** sem prejuízo e, no último trimestre, lucro 10% ou mais e receita 5% ou mais acima de um ano antes. Banco e seguradora: só o lucro, 5% ou mais. O PEG só informa. “Salto no lucro” (mais de 300%) é um aviso: a base de comparação pode ter sido baixa.\n"
                     "**Nos EUA**, a 2ª etapa é o Conservador e a 3ª, o Quantitativo. **No Brasil**, a 2ª é o Quantitativo e a 3ª, os Dividendos; o Conservador só informa.\n\n"
                     "**Conservador:** preço na Faixa inferior.\n\n"
                     "**Quantitativo:** a ação e o índice na entrada. A da ação é a média das quedas mais fundas dela contra o índice em 12 meses (nos EUA, sempre dentro da Faixa inferior; no Brasil, contando os dividendos). A do índice é a média das mínimas dele. O fundo é o menor fechamento de 3 meses e só informa.\n\n"
