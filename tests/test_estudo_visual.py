@@ -123,22 +123,26 @@ def test_barras_dos_eua_estado_e_posicao_real():
         assert "Reprovada" not in t and "Não segue" not in t and "<em>só informa</em>" not in t and t.count("7 dias atrás") == 2
         assert "XYZ está <b>3,8 pontos</b> atrás do Nasdaq" in t
         assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade", "barat"))
-    # entrada alinhada nas duas barras; quem ainda não tocou fica antes do risco, quem tocou, depois
+    # cada barra na sua escala; quem ainda não tocou fica antes do risco, quem tocou, depois
     for t, passou in ((dois, (True, True)), (um, (True, False)), (nenhum, (False, False))):
         riscos, bolas = re.findall(r"</u><s style='left:([\d.]+)%", t), re.findall(r"<i style='left:([\d.]+)%", t)
-        assert riscos[0] == riscos[1] and tuple(float(b) >= float(r) for b, r in zip(bolas, riscos)) == passou
+        assert len(riscos) == 2 and tuple(float(b) >= float(r) for b, r in zip(bolas, riscos)) == passou
         assert all(0 <= float(x) <= 100 for x in re.findall(r"<[siq] style='left:([\d.-]+)%", t))
     assert "<script" not in html(_montar({**eua(), "ticker": "<script>", "indiceGrafico": "<script>"}))
 
 
-def test_nomes_de_entrada_e_fundo_nao_se_encostam():
+def test_nomes_de_entrada_e_fundo_ficam_em_cima_do_risco():
+    """28/12/2026, pedido do usuário (prints da CIEN e da NFLX): cada barra tem a sua escala e o número fica centrado no risco dele."""
     p = eua()
-    p["minimas"]["entrada"]["acao"] |= {"fundo": 69.5, "antes": 100.0}          # a menos de 1% da entrada, em uma escala larga
     t = html(_montar(p))
-    assert "translateX(calc(-100% - 5px))'>Entrada" in t and "transform:translateX(5px)'>Fundo" in t
-    p["minimas"]["entrada"]["acao"]["fundo"] = 70.5                                # fundo acima da entrada: troca de lado
+    assert "translateX(calc(" not in t and t.count(">Entrada<b>") == t.count(">Fundo<b>") == 2
+    riscos = lambda texto: [[float(v) for v in re.findall(r"<s style='left:([\d.]+)%", b)] for b in texto.split("class='ev-tr'")[1:3]]      # noqa: E731
+    indice = riscos(t)[1]
+    p["minimas"]["entrada"]["acao"]["antes"] = 200.0                               # a ação vai longe: a barra do índice não se espreme
+    assert riscos(html(_montar(p)))[1] == indice and abs(indice[0] - indice[1]) > 15
+    p["minimas"]["entrada"]["acao"]["fundo"] = 70.5                                # fundo acima da entrada: aparece antes
     t = html(_montar(p))
-    assert "translateX(calc(-100% - 5px))'>Fundo" in t and "transform:translateX(5px)'>Entrada" in t
+    assert t.index(">Fundo<b>70,50") < t.index(">Entrada<b>70,00") and t.count("<u style='left:min(") == 4
 
 
 def test_quadro_do_brasil():
@@ -235,4 +239,4 @@ def test_preco_de_agora_fica_ao_lado_do_nome_e_nao_entre_a_barra_e_os_riscos():
     """28/12/2026, pedido do usuário (print da CIEN): Entrada e Fundo ficam logo acima da barra."""
     t = html(_montar(eua()))
     assert "XYZ <strong>69,00</strong>" in t and "Nasdaq <strong>900</strong>" in t and "ev-hj" not in t
-    assert t.count("</b></span></div><div class='ev-tr'>") == 2
+    assert len(re.findall(r"</u></div><div class='ev-tr'>", t)) == 2
