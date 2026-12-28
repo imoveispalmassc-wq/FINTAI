@@ -21,7 +21,8 @@ def serie():
 JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True],
          **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas", "zona", "ind_zona", "ou_zona", "faixa",
                                       "entrada", "entrada_so_ind", "entrada_dois", "fundo", "ind_fundo")}, "nem_entrada": [False, True], "nem_fundo": [False, True],
-         "novo": [True, False], "novo_nao": [False, True], "cresc_nao": [False, True], "salto": [True, False], "sem_salto": [False, True],
+         "novo": [True, False], "novo_nao": [False, True], "livre": [True, False], "livre_nao": [False, True], "sem_prejuizo": [True, True],
+         **{f"{nome}_{de}": [True, False] for nome, cortes in tf.FAIXAS.items() for de in cortes}, "cresc_nao": [False, True], "salto": [True, False], "sem_salto": [False, True],
          "nem_fundas": [False, True], "nem_zona": [False, True], "nem_todas": [False, True], "sem_todas": [False, True]}
 
 
@@ -114,7 +115,7 @@ def test_quem_subiria_com_o_quantitativo_antes_e_so_quem_esta_fora_da_faixa_infe
 
 
 def test_regras_mais_leves_sempre_com_crescimento_e_sem_mudar_a_da_tela():
-    assert all(e[0] in ("cresc", "novo") for nome, e in tf.GRUPOS.items() if not nome.startswith("Só preço"))
+    assert all(e[0] in tf.DO_LUCRO for nome, e in tf.GRUPOS.items() if not nome.startswith("Só preço"))
     dias = pd.bdate_range("2020-01-01", periods=600)
     c = pd.Series(100.0, dias)
     c.iloc[-1] = 76.0                                                # 24% abaixo da média de 1 ano
@@ -311,3 +312,13 @@ def test_classificacao_separa_quem_a_ordem_poe_em_cima():
     assert por["Só Crescimento (receita ÷ P/L)", "20 primeiras"]["cima"]["n"] == 20
     texto = "\n".join(tf.texto_classificacao(linhas))
     assert "não são provas separadas" in texto and tf.classificacao(quadros[:5]) == [] and tf.texto_classificacao([]) == []
+
+
+def test_crescimento_livre_aceita_qualquer_alta_e_as_faixas_nao_se_repetem():
+    livre = lambda lucro, receita: tf.crescimento_novo(5.0, {"lucroTrimestre": lucro, "receitaTrimestre": receita}, 0, 0)      # noqa: E731
+    assert livre(0.1, 0.1) is True and livre(0, 5) is False and livre(5, 0) is False and livre(-1, 5) is False
+    dias = pd.bdate_range("2025-10-01", "2025-12-31")
+    d = tf.crescimentos(pd.Series(30.0, dias), pd.Series([], pd.DatetimeIndex([]), dtype=float), _fatos(1.75))      # lucro +1 a 4%
+    assert d["livre"].iloc[-1] is True and d["novo"].iloc[-1] is False and d["sem_prejuizo"].iloc[-1] is True
+    nomes = [n for n in tf.GRUPOS if n.startswith("Crescimento livre, ")]
+    assert "Crescimento livre, lucro 0% a 10%" in nomes and "Crescimento livre, receita acima de 60%" in nomes and len(nomes) == 11
