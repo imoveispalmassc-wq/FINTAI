@@ -38,12 +38,12 @@ def test_guidance_e_banco_concordam_com_a_etapa():
         assert a["criterios"][0]["passa"] is passa and a["quadros"]["Crescimento"][-1]["ok"] is passa
 
 
-def test_so_mostra_quadro_de_etapa_avaliada_e_quanto_falta():
+def test_quadro_mostra_quanto_falta_e_etapa_nao_avaliada_fica_sem_cor():
     m = {"data": "24/12", "fecha": False, "acao": {"hoje": 90.0, "media": 100.0, "dist": -10.0, "abaixo": True}, "indice": {"hoje": 105.0, "media": 100.0, "dist": 5.0, "abaixo": False}}
     texto = html(_montar(_p(minimas=m)))
     assert "falta cair 4,8%" in texto and "↓ 10,0%" in texto and "↑ 5,0%" in texto and "Ação 15,0 pontos abaixo do" in texto
     a = _montar(_p(lpa=-1.0))
-    assert a["quadros"]["Conservador"] == a["quadros"]["Quantitativo"] == [] and "Prejuízo" in html(a) and html(a).count("Não avaliada") == 2
+    assert a["quadros"]["Conservador"] and all(q["ok"] is None for m in ("Conservador", "Quantitativo") for q in a["quadros"][m]) and "Prejuízo" in html(a) and html(a).count("Não avaliada") == 2
 
 
 def test_fundamentos_viram_blocos_e_texto_neutro_e_seguro():
@@ -152,8 +152,9 @@ def test_quadro_do_brasil():
     assert "Reprovada" in pouco and "precisa de 4%" in pouco and "Não segue" not in pouco
     assert "não pagou em 12 meses" in html(_montar(b3(dividendo=0.0))) and "Sem dado" in html(_montar(b3(dividendo=None)))
     espera = html(_montar(b3(60.0)))
-    assert "Ainda não segue para a próxima etapa" in espera and "Reprovada" not in espera and espera.count("Não avaliada") == 1 and "precisa de 4%" not in espera
-    assert "<b>Conservador</b>" not in html({**_montar(b3(lpa=-1.0)), "juros": juros}) and "Juros do Brasil" not in html(_montar(b3()))
+    assert "Ainda não segue para a próxima etapa" in espera and "Reprovada" not in espera and espera.count("Não avaliada") == 1 and "passou dos 4%" in espera
+    reprovada = html({**_montar(b3(lpa=-1.0)), "juros": juros})        # mesmo desenho para quem parou no Crescimento
+    assert "<b>Conservador</b>" in reprovada and "Juros do Brasil" in reprovada and "Juros do Brasil" not in html(_montar(b3()))
     for texto in (t, pouco, espera):
         assert not any(x in texto.lower() for x in ("compr", "vend", "oportunidade", "barat"))
 
@@ -216,3 +217,15 @@ def test_indice_na_faixa_do_topo_em_todas_as_abas():
     js = js_da_tela("detalhe")
     assert "I = d.indiceCotacao" in js and "lado(I.nome" in js
     assert '"indiceCotacao"' in Path("app.py").read_text(encoding="utf-8").split("CAMPOS_COTACAO = ")[1].split(")")[0]
+
+
+def test_etapa_nao_avaliada_mostra_os_numeros_sem_julgar():
+    """28/12/2026, pedido do usuário (print da CIEN): as barras aparecem em todas; quem parou antes continua "Não avaliada"."""
+    lynch = {"lucroTrimestre": -9.0, "receitaTrimestre": 8.0}
+    for p in ({**eua(), "lynch": lynch}, {**b3(), "lynch": lynch}):
+        a = _montar(p)
+        t = html(a)
+        assert a["passa"] == 0 and t.count("Não avaliada") == 2 and t.count("Reprovada") >= 1 and "Aprovada" not in t
+        assert t.count("7 dias atrás") == 2 and "Falta tocar" not in t and "Tocou por" not in t and "Falta fechar" not in t
+        assert all(q["ok"] is None for m in ("Conservador",) for q in a["quadros"].get(m, []))
+        assert "Distância até a média dos preços baixos" not in t             # a barra já traz a comparação com o índice
