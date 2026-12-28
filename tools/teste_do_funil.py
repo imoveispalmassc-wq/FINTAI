@@ -58,15 +58,16 @@ GRUPOS = {"Só Crescimento": ("cresc",), "Crescimento e Conservador": ("cresc", 
           "Crescimento e Conservador, mercado não espera alta": ("cresc", "cons", "juro_sem_alta"),
           "Crescimento e Conservador, expectativa de juros subindo": ("cresc", "cons", "juro_subindo"),
           "Crescimento e Conservador, expectativa sem subir": ("cresc", "cons", "juro_sem_subir"),
-          # 3ª etapa pelas quedas cruzadas com o índice no mesmo dia (ideia do usuário, 27/12/2026)
-          "As três etapas, pior que a média das 12 quedas": ("cresc", "cons", "media12"),
-          "As três etapas, tocou as 4 quedas mais fundas": ("cresc", "cons", "toca4"),
-          "Crescimento e Conservador, sem tocar as 4 mais fundas": ("cresc", "cons", "sem_toca4"),
-          "As três etapas, tocou a média das 4 mais fundas": ("cresc", "cons", "media4"),
-          "As três etapas, tocou o quarto mais fundo de todas as quedas": ("cresc", "cons", "toca_todas"),
-          "Crescimento e Conservador, sem tocar o de todas as quedas": ("cresc", "cons", "sem_todas"),
-          "Crescimento, tocou as 4 quedas mais fundas": ("cresc", "toca4"),
-          "Crescimento, tocou o quarto mais fundo de todas as quedas": ("cresc", "toca_todas"),
+          # 3ª etapa pela média das quedas mais fundas, da ação contra o índice OU do índice (ideia do usuário, 28/12/2026)
+          "As três etapas, ação tocou a linha das fundas": ("cresc", "cons", "fundas"),
+          "As três etapas, índice tocou a linha das fundas": ("cresc", "cons", "ind_fundas"),
+          "As três etapas, ação ou índice tocou a linha das fundas": ("cresc", "cons", "ou_fundas"),
+          "Crescimento e Conservador, nenhum dos dois tocou a linha": ("cresc", "cons", "nem_fundas"),
+          "As três etapas, ação tocou a linha de todas as quedas": ("cresc", "cons", "todas"),
+          "As três etapas, índice tocou a linha de todas as quedas": ("cresc", "cons", "ind_todas"),
+          "As três etapas, ação ou índice tocou a linha de todas": ("cresc", "cons", "ou_todas"),
+          "Crescimento e Conservador, nenhum dos dois tocou a de todas": ("cresc", "cons", "nem_todas"),
+          "Crescimento, ação ou índice tocou a linha das fundas": ("cresc", "ou_fundas"),
           "As três etapas": ("cresc", "cons", "quant"),
           "Só preço (Conservador e Quantitativo)": ("cons", "quant")}
 
@@ -149,29 +150,40 @@ def marcas(preco: np.ndarray, var: np.ndarray, mes: np.ndarray, degraus: tuple) 
     return saida
 
 
+def _media_das_fundas(v: np.ndarray) -> float:
+    """Média só das quedas mais fundas que a média de todas."""
+    return v[v <= v.mean()].mean()
+
+
 def quedas_fundas(c: pd.Series, prov: pd.Series, ind: pd.Series) -> pd.DataFrame:
-    """Ideia do usuário (27/12/2026): cruzar cada queda da ação com o índice no MESMO dia, em pontos e na régua do gráfico (as médias de hoje),
-    e aprovar quando a diferença de hoje toca o nível das quedas mais fundas. As quedas são as vistas até a VÉSPERA; a ação também precisa estar
-    pior que o índice. `media12`: média das 12 marcadas. `toca4`: a 4ª mais funda das 12. `media4`: média das 4 mais fundas. `toca_todas`: o
-    quarto mais fundo de todas as quedas fortes de 12 meses (4 pontos piores que o índice; com menos de 12 dias assim, 3, 2 ou 1)."""
+    """Ideia do usuário (28/12/2026): mede todas as quedas, separa as mais fundas que a média e tira a média só delas; a etapa aprova quando a
+    distância de hoje toca essa linha. Na régua do gráfico (as médias de hoje) e só com as quedas vistas até a VÉSPERA.
+    Ação: em pontos contra o índice no MESMO dia, e hoje pior que ele. Índice (`ind_`): a distância dele até a média das mínimas dele, e hoje
+    abaixo dela. `fundas`: entre as 12 marcadas no gráfico. `todas`: entre todas as quedas fortes de 12 meses (ação, 4 pontos piores que o
+    índice, ou 3, 2 e 1 se houver menos de 12 dias; índice, 1%)."""
     d, mes = _com_medias(c, prov, ind)
     pc, pi, ma, mi = (d[k].to_numpy() for k in ("c", "ci", "ma", "mi"))
+    var_i = (d["i"] * 100).round(2).to_numpy()
     dif = ((d["a"] * 100).round(2) - (d["i"] * 100).round(2)).round(2).to_numpy()
-    hoje = (pc / ma - pi / mi) * 100
-    linhas = pd.DataFrame(np.nan, d.index, ["media12", "toca4", "media4", "toca_todas"])
-    pos = np.vstack([np.full((1, MESES), -1), marcas(pc, dif, mes, DEGRAUS)[:-1]])
-    ok = (pos[:, 0] >= 0) & ~np.isnan(ma) & ~np.isnan(mi)
-    fundas = np.sort((pc[pos[ok]] / ma[ok, None] - pi[pos[ok]] / mi[ok, None]) * 100, axis=1)
-    linhas.loc[ok, ["media12", "toca4", "media4"]] = np.column_stack([fundas.mean(axis=1), fundas[:, 3], fundas[:, :4].mean(axis=1)])
-    todas = np.full(len(d), np.nan)
-    for t in np.flatnonzero(ok):
+    lados = {"": (dif, DEGRAUS, lambda x, t: (pc[x] / ma[t] - pi[x] / mi[t]) * 100, marcas(pc, dif, mes, DEGRAUS)),
+             "ind_": (var_i, (LIMITE_INDICE,), lambda x, t: (pi[x] / mi[t] - 1) * 100, marcas(pi, var_i, mes, (LIMITE_INDICE,)))}
+    linhas = {f"{lado}{nome}": np.full(len(d), np.nan) for lado in lados for nome in ("fundas", "todas")}
+    hoje = {lado: conta(np.arange(len(d)), np.arange(len(d))) for lado, (_, _, conta, _) in lados.items()}
+    for t in range(1, len(d)):
+        if np.isnan(ma[t]) or np.isnan(mi[t]):
+            continue
         ini = max(0, t - 252)
-        dias = next((x for g in DEGRAUS if len(x := ini + np.flatnonzero(dif[ini:t] <= -g)) >= MESES), None)
-        if dias is not None:
-            todas[t] = np.percentile((pc[dias] / ma[t] - pi[dias] / mi[t]) * 100, 25)
-    linhas["toca_todas"] = todas
-    passa = linhas.apply(lambda linha: (hoje < 0) & (hoje <= linha))
-    return pd.concat([passa, linhas.add_prefix("linha_"), pd.Series(hoje, d.index, name="hoje")], axis=1).reindex(c.index)
+        for lado, (var, degraus, conta, pos) in lados.items():
+            if pos[t - 1, 0] >= 0:
+                linhas[f"{lado}fundas"][t] = _media_das_fundas(conta(pos[t - 1], t))
+            dias = next((x for g in degraus if len(x := ini + np.flatnonzero(var[ini:t] <= -g)) >= MESES), None)
+            if dias is not None:
+                linhas[f"{lado}todas"][t] = _media_das_fundas(conta(dias, t))
+    q = pd.DataFrame(linhas, d.index).add_prefix("linha_").assign(hoje=hoje[""], hoje_ind=hoje["ind_"])
+    for k, linha in linhas.items():
+        v = hoje["ind_" if k.startswith("ind_") else ""]
+        q[k] = (v < 0) & (v <= linha)
+    return q.reindex(c.index)
 
 
 def entregas(fatos: dict) -> list[str]:
@@ -295,9 +307,10 @@ def uma(ticker: str, info: dict, indices: dict, cab: dict | None) -> tuple[pd.Da
     pts = pontos(c, h["Dividends"], ind)
     d["fora_do_padrao"], d["no_padrao"] = pts["passa"].eq(True), pts["media"].notna() & ~pts["passa"].eq(True)
     fundas = quedas_fundas(c, h["Dividends"], ind)
-    d = d.join(fundas[["media12", "toca4", "media4", "toca_todas"]].eq(True))
-    d["sem_toca4"] = fundas["linha_toca4"].notna() & ~d["toca4"]
-    d["sem_todas"] = fundas["linha_toca_todas"].notna() & ~d["toca_todas"]
+    d = d.join(fundas[["fundas", "todas", "ind_fundas", "ind_todas"]].eq(True))
+    for x in ("fundas", "todas"):
+        d[f"ou_{x}"] = d[x] | d[f"ind_{x}"]
+        d[f"nem_{x}"] = fundas[[f"linha_{x}", f"linha_ind_{x}"]].notna().all(axis=1) & ~d[f"ou_{x}"]
     d["queda25"], d["queda20"] = conservador(c, 0.75), conservador(c, 0.80)
     d = d.join(indices["juros"])
     if cab:

@@ -19,7 +19,8 @@ def serie():
     return acao, prov, ind
 
 JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True],
-         **{k: [True, False] for k in ("media12", "toca4", "media4", "toca_todas")}, "sem_toca4": [False, True], "sem_todas": [False, True]}
+         **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas")},
+         "nem_fundas": [False, True], "nem_todas": [False, True], "sem_todas": [False, True]}
 
 
 def test_quantitativo_igual_ao_da_tela(serie):
@@ -178,16 +179,36 @@ def test_quedas_marcadas_sao_as_mesmas_da_media_das_minimas():
     assert cheio.any() and np.allclose(d["c"].to_numpy()[pos[cheio]].mean(axis=1), d["ma"].to_numpy()[cheio])
 
 
+def test_linha_e_a_media_so_das_quedas_mais_fundas_que_a_media():
+    assert tf._media_das_fundas(np.array([-40.0, -20.0, 0.0, 20.0])) == -30.0          # média -10: só -40 e -20 entram
+    assert tf._media_das_fundas(np.array([-5.0, -5.0])) == -5.0
+
+
+def _serra(fase, dente, onda):
+    x = np.arange(800)
+    return pd.Series(100 + onda * np.sin(x / 13) + np.where(x % 10 == fase, -dente, 0), pd.bdate_range("2022-01-03", periods=800))
+
+
 def test_quedas_fundas_aprova_ao_tocar_a_linha_sem_espiar_o_futuro():
-    dias = pd.bdate_range("2022-01-03", periods=800)
-    sem, ind = pd.Series(0.0, dias), pd.Series(100 + np.sin(np.arange(800) / 9), dias)
-    normal = pd.Series(100 + 5 * np.sin(np.arange(800) / 13) + np.where(np.arange(800) % 10 == 0, -5, 0), dias)      # queda forte a cada 10 pregões
-    caiu = normal.copy()
-    caiu.iloc[-1] *= 0.6
+    ind, acao = _serra(0, 2, 3), _serra(5, 5, 5)
+    sem = pd.Series(0.0, ind.index)
+    caiu = acao.copy()
+    caiu.iloc[-1] *= 0.6                                              # só a ação cai
     q = tf.quedas_fundas(caiu, sem, ind)
-    assert q[["media12", "toca4", "media4", "toca_todas"]].iloc[-1].eq(True).all() and q["hoje"].iloc[-1] < q["linha_media4"].iloc[-1] <= q["linha_toca4"].iloc[-1]
-    subiu = normal * np.linspace(1, 6, 800)                          # longe do fundo: nenhuma linha aprova
-    assert not tf.quedas_fundas(subiu, sem, ind)[["toca4", "media4", "toca_todas"]].iloc[-1].eq(True).any()
-    liso = tf.quedas_fundas(pd.Series(100 + np.sin(np.arange(800) / 13) / 9, dias), sem, ind).iloc[-1]
-    assert np.isnan(liso["linha_toca_todas"]) and not liso["toca_todas"]      # sem 12 quedas para medir: não aprova
+    fim = q.iloc[-1]
+    assert fim["fundas"] and fim["todas"] and not fim["ind_fundas"] and not fim["ind_todas"]
+    d, mes = tf._com_medias(caiu, sem, ind)
+    dif = ((d["a"] * 100).round(2) - (d["i"] * 100).round(2)).round(2).to_numpy()
+    vespera = tf.marcas(d["c"].to_numpy(), dif, mes, tf.DEGRAUS)[-2]          # a linha não usa a queda de hoje
+    v = (d["c"].to_numpy()[vespera] / d["ma"].iloc[-1] - d["ci"].to_numpy()[vespera] / d["mi"].iloc[-1]) * 100
+    assert np.isclose(fim["linha_fundas"], v[v <= v.mean()].mean())
     pd.testing.assert_frame_equal(tf.quedas_fundas(caiu.iloc[:700], sem.iloc[:700], ind.iloc[:700]), q.iloc[:700], check_dtype=False)
+    subiu = tf.quedas_fundas(acao * np.linspace(1, 6, 800), sem, ind).iloc[-1]          # longe do fundo
+    assert not subiu["fundas"] and not subiu["todas"]
+
+
+def test_linha_do_indice_toca_so_com_a_queda_dele():
+    ind, acao = _serra(0, 2, 3), _serra(5, 5, 5)
+    ind.iloc[-1] *= 0.85
+    fim = tf.quedas_fundas(acao, pd.Series(0.0, ind.index), ind).iloc[-1]
+    assert fim["ind_fundas"] and fim["ind_todas"] and not fim["fundas"] and not fim["todas"]
