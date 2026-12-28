@@ -76,8 +76,8 @@ def test_ressalva_salto_e_peg_que_so_informa_aparecem_na_tela():
     lynch = {"pegRealizado": {"peg": 0.24, "oscilou": "lucro caiu 23% em 2023"}, "lucroTrimestre": -11.8, "receitaTrimestre": -1.2}
     assert "<div class='ev-q neutro curto'><span>PEG</span><b>0,24</b><small>só informa</small>" in html(_montar(_p(lynch=lynch)))
     mu = _montar(_p(lynch={"lucroTrimestre": 795.4, "receitaTrimestre": 366.3}))
-    assert "Salto: lucro mais de 4 vezes o de um ano antes." in html(mu) and "salto no lucro</span></h3>" in pagina([("MU", mu)])
-    assert "salto no lucro" not in pagina([("NVDA", _montar(_p()))])
+    assert pagina([("MU", mu)]).count("salto: lucro mais de 4x o de 1 ano antes</span></h3>") == 1
+    assert "salto: lucro" not in pagina([("NVDA", _montar(_p()))])
     a = html(_montar(_p(avisosLucro=[{"variacaoSemGanho": -12.0}])))
     assert "Aprovada com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
 
@@ -255,3 +255,14 @@ def test_ponto_de_7_dias_atras_fica_por_cima_da_bolinha_de_hoje():
     css = (Path(__file__).parents[1] / "tela" / "estudo_visual.py").read_text(encoding="utf-8")
     nivel = lambda alvo: int((re.search(r"z-index:(\d+)", re.search(rf"\.ev-tr {alvo} \{{([^}}]*)\}}", css).group(1)) or [0, 0])[1])      # noqa: E731
     assert nivel("q") > nivel("i")
+
+
+def test_conservador_do_brasil_ao_vivo_so_informa():
+    """28/12/2026: a atualização ao vivo pintava o preço de verde, como se a etapa valesse no Brasil."""
+    from pathlib import Path
+
+    from tela.estudo_visual import cotacao_viva
+    viva = cotacao_viva(b3())["informa"]
+    assert "data-vivo" in viva and "ev-q sim" not in viva and "ev-q nao" not in viva and "Só informa" in viva
+    assert cotacao_viva(eua())["informa"] == ""
+    assert "soInforma.outerHTML = e.informa" in (Path(__file__).resolve().parent.parent / "tela" / "cotacao.js").read_text(encoding="utf-8")
