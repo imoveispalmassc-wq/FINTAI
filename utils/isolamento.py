@@ -5,7 +5,8 @@ tentativas, o passo do guidance estourou os 30 minutos do job e tudo o que vinha
 próximo resultado) foi pulado. Três proteções, da menor para a maior:
 
 1. `Disjuntor`: fonte (host) que não responde `FALHAS_SEGUIDAS` vezes seguidas fica de fora no resto da execução -
-   as próximas leituras nela falham na hora, sem esperar.
+   as próximas leituras nela falham na hora, sem esperar. Fonte que recusa por excesso de pedidos (429) descansa
+   `DESCANSO_S`: insistir renova o bloqueio (28/12/2026: 245 pedidos recusados pela SEC numa rodada).
 2. `rodar(segundos, fn)`: limite de tempo de UMA etapa de UM ticker, mesmo que ela esteja presa na rede.
    Estourou: `EtapaTravada` (erro comum), quem chamou registra e segue para o próximo.
 3. `timeout-minutes` de cada passo no workflow, para o que nem o limite acima interrompe (código nativo preso).
@@ -20,11 +21,13 @@ import logging
 import os
 import signal
 import threading
+import time
 from pathlib import Path
 
 log = logging.getLogger("isolamento")
 
 FALHAS_SEGUIDAS = 3          # sem resposta seguidas até a fonte ficar de fora no resto da execução
+DESCANSO_S = 600             # a SEC libera de novo uns 10 minutos depois do último excesso
 _REPETE_S = 5                # o alarme repete: se uma biblioteca engolir o primeiro, o próximo interrompe
 
 
@@ -70,11 +73,19 @@ class Disjuntor:
     """Conta, por host, as falhas de conexão seguidas da execução."""
 
     def __init__(self, limite: int = FALHAS_SEGUIDAS):
-        self.limite, self.seguidas, self.fora = limite, {}, set()
+        self.limite, self.seguidas, self.fora, self.descanso = limite, {}, set(), {}
 
     def checar(self, host: str) -> None:
         if host in self.fora:
             raise FonteForaDoAr(f"{host} fora do ar nesta rodada")
+        if time.monotonic() < self.descanso.get(host, 0):
+            raise FonteForaDoAr(f"{host} recusou por excesso de pedidos: em pausa")
+
+    def recusou(self, host: str, segundos: float | None = None) -> None:
+        """429: nenhum pedido a este host até o fim da pausa; depois, tenta normalmente."""
+        segundos = segundos or DESCANSO_S
+        self.descanso[host] = time.monotonic() + segundos
+        falha("todos", "rede", host, f"recusou por excesso de pedidos (429); pausa de {segundos / 60:.0f} min")
 
     def ok(self, host: str) -> None:
         self.seguidas.pop(host, None)

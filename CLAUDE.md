@@ -748,6 +748,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   seguidas é pulado no resto do passo, e cada passo do workflow tem `timeout-minutes` (a soma cabe no do job). Toda
   falha vai ao "Relatório da rodada" (`isolamento.falha`), junto do que foi lido no RI e na SEC para as datas. Etapa
   interrompida nunca grava valor pela metade nem marca documento como visto.
+  SEC (28/12/2026): o robô pede no máximo 6 a 7 vezes por segundo (o limite dela é 10); recusou (429), pausa de 10 min
+  sem pedir nada. Comunicado mais novo que não abriu nunca é trocado por um mais antigo sem revisão.
 - **Sem releitura na B3 (26/12/2026, `contabil_br` e `planejar_inicial`)**: com os 4 trimestres gravados ("ok"), o robô só
   abre documento de trimestre novo ou entregue depois do gravado (reapresentação); o gravado entra igual na soma e as travas
   (coluna, ações) continuam. Documento lido até o fim sem o número fica em `.guidance_cache/sem_numero.json` e não é

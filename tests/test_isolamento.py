@@ -54,6 +54,8 @@ def test_disjuntor_host_sem_resposta_sai_da_execucao_e_os_outros_seguem(monkeypa
     pedidos = []
 
     class Ok:
+        status_code = 200
+
         def raise_for_status(self):
             pass
 
@@ -84,6 +86,105 @@ def test_disjuntor_so_conta_falhas_seguidas(falhas):
         d.ok("a")
     d.checar("a")
     assert falhas() == []
+
+
+# ------------------------------------------------------------ SEC recusando por excesso de pedidos (28/12/2026)
+class Relogio:
+    def __init__(self, monkeypatch):
+        self.t = 1000.0
+        for modulo in (fg.time, iso.time):
+            monkeypatch.setattr(modulo, "monotonic", lambda: self.t)
+            monkeypatch.setattr(modulo, "sleep", lambda s: setattr(self, "t", self.t + s))
+
+
+def _resposta(status, **cabecalho):
+    r = requests.Response()
+    r.status_code, r._content = status, b"{}"
+    r.headers.update(cabecalho)
+    return r
+
+
+def test_robo_nao_passa_do_ritmo_da_sec(monkeypatch):
+    relogio, quando = Relogio(monkeypatch), []
+    monkeypatch.setattr(requests, "get", lambda url, **kw: quando.append(relogio.t) or _resposta(200))
+    with fg.cache_da_execucao():
+        for i in range(40):
+            fg._get_sec(f"https://www.sec.gov/{i}", CAB)
+    assert max(sum(t <= x < t + 1 for x in quando) for t in quando) < 10       # limite da SEC: 10 por segundo
+    quando.clear()
+    antes = relogio.t
+    fg._get_sec("https://www.sec.gov/x", CAB)        # fora do robô (tela) não espera
+    fg._get_sec("https://www.sec.gov/x", CAB)
+    assert relogio.t == antes
+
+
+@pytest.mark.parametrize("cabecalho, pausa", [({}, 600), ({"Retry-After": "120"}, 120), ({"Retry-After": "Mon, 28 Dec 2026"}, 600)])
+def test_sec_recusou_o_robo_para_de_pedir_e_volta_depois_da_pausa(monkeypatch, falhas, cabecalho, pausa):
+    relogio, pedidos, status = Relogio(monkeypatch), [], [429]
+    monkeypatch.setattr(requests, "get", lambda url, **kw: pedidos.append(url) or _resposta(status[0], **cabecalho))
+    with fg.cache_da_execucao():
+        with pytest.raises(requests.HTTPError):
+            fg._get_sec("https://www.sec.gov/a", CAB)
+        for _ in range(50):
+            with pytest.raises(iso.FonteForaDoAr):
+                fg._get_sec("https://www.sec.gov/a", CAB)
+        assert len(pedidos) == 1
+        status[0] = 200
+        fg._get_sec("https://data.sec.gov/a", CAB)      # outro endereço não é afetado
+        relogio.t += pausa
+        fg._get_sec("https://www.sec.gov/a", CAB)       # voltou
+    assert len(pedidos) == 3
+    assert [f["fonte"] for f in falhas()] == ["www.sec.gov"]
+
+
+DOCS_SEC = [{"form": "8-K", "data": "2026-11-05", "acc": "2", "cik": "1"}, {"form": "8-K", "data": "2026-08-05", "acc": "1", "cik": "1"}]
+TEXTO_EPS = "We expect fiscal 2026 adjusted EPS of approximately $5.50 to $5.80. Adjusted EPS of $5.50 to $5.80 for fiscal 2026."
+
+
+def _so_o_antigo_abre(doc, cab):
+    if doc["acc"] == "2":
+        raise iso.FonteForaDoAr("www.sec.gov em pausa")
+    return "https://www.sec.gov/antigo.htm", TEXTO_EPS
+
+
+def test_comunicado_mais_novo_nao_abriu_o_antigo_nao_publica_sozinho(falhas):
+    base = {"cabecalho": lambda: CAB, "buscar_cik": lambda t, c: ("1", "Empresa"), "ler_claude": lambda *a: None}
+    i = fg.planejar_ticker_eua("AAA", dt.date(2026, 12, 28), None, buscar_docs=lambda c, h: DOCS_SEC, ler_anexo=_so_o_antigo_abre,
+                               buscar_mercado=lambda t: {"preco": 100.0, "pl": 18.2}, **base)
+    assert i["acao"] == "pr" and "05/11/2026" in i["motivo"]
+    i = fg.planejar_ticker_eua("AAA", dt.date(2026, 12, 28), None, buscar_docs=lambda c, h: DOCS_SEC[:1], ler_anexo=_so_o_antigo_abre, **base)
+    assert i["acao"] == "nada" and "não abriram" in i["motivo"] and "sem guidance" not in i["motivo"]
+
+
+def test_projecao_inicial_com_documento_anterior_fechado_espera(tmp_path, monkeypatch):
+    def buscar(docs):
+        return fg.buscar_inicial_eua("AAA", "2026", cabecalho=lambda: CAB, buscar_cik=lambda t, c: ("1", "Empresa"),
+                                     buscar_docs=lambda *a: docs, ler=_so_o_antigo_abre)
+    assert buscar(DOCS_SEC[1:])[0]["lpa_min"] == 5.5
+    novo, motivo = buscar(DOCS_SEC)                     # um documento de antes não abriu: este pode ser a revisão
+    assert novo is None and "documento anterior não abriu" in motivo
+    novo, motivo = buscar(DOCS_SEC[:1])
+    assert novo is None and "não abriram" in motivo
+    monkeypatch.setattr(fg, "ARQ_INICIAL", tmp_path / "inicial.json")
+    falhou = {"ticker": "AAA", "inicial": {"ano": "2026", "novo": None, "motivo": "HTTPError: 429"}}
+    assert fg.aplicar_iniciais([falhou]) == 0 and not fg.ARQ_INICIAL.exists()      # não leu: não grava "não encontrada"
+    falhou["inicial"]["motivo"] = "sem projeção inicial encontrada"
+    assert fg.aplicar_iniciais([falhou]) == 1
+
+
+def test_outlook_mais_novo_nao_abriu_nao_volta_para_o_trimestre_anterior(tmp_path, monkeypatch, falhas):
+    arq = tmp_path / "tri.json"
+    monkeypatch.setattr(fg, "ARQ_OUTLOOK_TRI", arq)
+    monkeypatch.setattr(fg, "extrair_outlook_trimestral_eua", lambda texto: {"periodo": "3T FY2026", "moeda": "USD"})
+    monkeypatch.setattr(pr, "registrar_estimativa", lambda *a, **k: None)
+
+    def rodar(gravado):
+        arq.write_text(json.dumps(gravado), encoding="utf-8")
+        return fg.atualizar_outlook_trimestral_eua(["AAA"], cabecalho=lambda: CAB, buscar_cik=lambda t, c: ("1", "Empresa"),
+                                                   buscar_docs=lambda *a: DOCS_SEC, ler_anexo=_so_o_antigo_abre)
+    atual = {"AAA": {"periodo": "4T FY2026", "data": "05/11/2026"}}
+    assert rodar(atual) == atual
+    assert rodar({})["AAA"]["periodo"] == "3T FY2026"      # nada gravado: o que abriu serve
 
 
 # ------------------------------------------------------------ guidance: o caso de 19 e 20/12
