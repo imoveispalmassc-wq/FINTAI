@@ -19,8 +19,8 @@ def serie():
     return acao, prov, ind
 
 JUROS = {"juro_alta": [True, False], "juro_sem_alta": [False, True], "juro_subindo": [True, False], "juro_sem_subir": [False, True],
-         **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas")},
-         "nem_fundas": [False, True], "nem_todas": [False, True], "sem_todas": [False, True]}
+         **{k: [True, False] for k in ("fundas", "todas", "ind_fundas", "ind_todas", "ou_fundas", "ou_todas", "zona", "ind_zona", "ou_zona", "faixa")},
+         "nem_fundas": [False, True], "nem_zona": [False, True], "nem_todas": [False, True], "sem_todas": [False, True]}
 
 
 def test_quantitativo_igual_ao_da_tela(serie):
@@ -201,7 +201,12 @@ def test_quedas_fundas_aprova_ao_tocar_a_linha_sem_espiar_o_futuro():
     dif = ((d["a"] * 100).round(2) - (d["i"] * 100).round(2)).round(2).to_numpy()
     vespera = tf.marcas(d["c"].to_numpy(), dif, mes, tf.DEGRAUS)[-2]          # a linha não usa a queda de hoje
     v = (d["c"].to_numpy()[vespera] / d["ma"].iloc[-1] - d["ci"].to_numpy()[vespera] / d["mi"].iloc[-1]) * 100
-    assert np.isclose(fim["linha_fundas"], v[v <= v.mean()].mean())
+    assert np.isclose(fim["linha_fundas"], v[v <= v.mean()].mean()) and np.isclose(fim["linha_zona"], v.mean()) and fim["zona"]
+    meio = (fim["linha_fundas"] + fim["linha_zona"]) / 2 - fim["hoje"]          # sobe o preço de hoje até o meio da faixa
+    entre = caiu.copy()
+    entre.iloc[-1] += meio / 100 * d["ma"].iloc[-1]
+    faixa = tf.quedas_fundas(entre, sem, ind).iloc[-1]
+    assert faixa["zona"] and not faixa["fundas"]
     pd.testing.assert_frame_equal(tf.quedas_fundas(caiu.iloc[:700], sem.iloc[:700], ind.iloc[:700]), q.iloc[:700], check_dtype=False)
     subiu = tf.quedas_fundas(acao * np.linspace(1, 6, 800), sem, ind).iloc[-1]          # longe do fundo
     assert not subiu["fundas"] and not subiu["todas"]
