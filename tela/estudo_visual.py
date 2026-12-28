@@ -13,7 +13,6 @@ from tela.estudo import (
     inadimplencia, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
 )
 
-PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")), Dividendos=f"A ação pagou {MARCA_DIVIDENDO}% ou mais em 12 meses?")
 
 
 def _quadro(rotulo: str, valor: str, ok: bool | None = None, nota: str = "") -> dict:
@@ -61,15 +60,15 @@ def _crescimento(p: dict) -> list[dict]:
     if lynch.get("trimestrePrejuizo"):
         saida.append(_quadro("Lucro", "Prejuízo", False, "no último trimestre"))
     elif lucro is not None:
-        saida.append(_quadro("Lucro", _seta(lucro), chega(lucro, minimo), f"em um ano, mínimo {minimo}%"))
+        saida.append(_quadro("Lucro em 1 ano", _seta(lucro), chega(lucro, minimo), f"mínimo {minimo}%"))
     elif lynch.get("saiuDePrejuizo"):
         saida.append(_quadro("Lucro", "Saiu do prejuízo", True, "em um ano"))
     if receita is not None and not financeira(p):
-        saida.append(_quadro("Receita", _seta(receita), chega(receita, RECEITA_MINIMA), f"em um ano, mínimo {RECEITA_MINIMA}%"))
+        saida.append(_quadro("Receita em 1 ano", _seta(receita), chega(receita, RECEITA_MINIMA), f"mínimo {RECEITA_MINIMA}%"))
     if lucro is not None and (alerta := banco_em_alerta(p)) is not None:
         saida.append(_quadro("Lucro, ROE e dividendo", "Em alerta" if alerta else "Sem alerta", not alerta))
     if guia := pl_guidance(p):
-        saida.append(_quadro(f"P/L guidance{guia[1]}", _f(guia[0]), guia[0] < p["pl"], f"precisa ser menor que o P/L, {_f(p['pl'])}"))
+        saida.append(_quadro(f"P/L guidance{guia[1]}", _f(guia[0]), guia[0] < p["pl"], f"menor que o P/L, {_f(p['pl'])}"))
     if peg is not None:
         saida.append(_quadro("PEG", _f(peg), None, "só informa"))
     return saida
@@ -108,7 +107,7 @@ def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
             f"<div class='ev-leg'>{nomes}</div>"
             f"<div class='ev-tr'><u style='left:{x1:.1f}%;width:{x2 - x1:.1f}%'></u><u class='fim' style='left:{x2:.1f}%'></u>"
             f"<s style='left:{x1:.1f}%'></s><s style='left:{pos(x['fundo']):.1f}%'></s><q style='left:{pos(x['antes']):.1f}%'></q><i style='left:{pos(x['hoje']):.1f}%'></i></div>"
-            f"<div class='ev-leg era'><span style='{texto(x['antes'], 38)}'>7 dias atrás<b>{_f(x['antes'], casas)}</b></span></div></div>")
+            f"<div class='ev-leg era'><span style='{texto(x['antes'], 64)}'>7 dias atrás <b>{_f(x['antes'], casas)}</b></span></div></div>")
 
 
 def _regua(p: dict, e: dict, fechou: str = "") -> str:
@@ -116,7 +115,7 @@ def _regua(p: dict, e: dict, fechou: str = "") -> str:
     acao, nome, f = p.get("ticker") or "Ação", p.get("indiceGrafico") or "Índice", forca(p)
     sinal = lambda v: ("+" if v > 0 else "−" if v < 0 else "") + _f(abs(v), 1)      # noqa: E731
     dif = f"<b>{_f(abs(f['dif']), 1)} {'ponto' if abs(f['dif']) < 2 else 'pontos'}</b> {'à frente' if f['dif'] > 0 else 'atrás'} do" if f["dif"] else "igual ao"
-    aviso = f"<div class='ev-dist'><small>Preço de agora. A etapa vale pelo último fechamento, de {escape(fechou)}.</small></div>" if fechou else ""
+    aviso = f"<div class='ev-agora'>Preço de agora. A etapa vale pelo fechamento de {escape(fechou)}.</div>" if fechou else ""
     return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', 2)}{_barra(nome, e['indice'], 'indice', 0)}"
             f"<div class='ev-dist'>{escape(acao)} está {dif} {escape(nome)}<div><span class='acao'>{escape(acao)} <b>{sinal(f['acao'])}%</b></span>"
             f"<span class='indice'>{escape(nome)} <b>{sinal(f['indice'])}%</b></span></div><small>contra a média das mínimas de 12 meses</small></div>"
@@ -165,11 +164,11 @@ def _dividendos(p: dict) -> list[dict]:
     pos, marca = dy / topo * 100, MARCA_DIVIDENDO / topo * 100
     passa = dy >= MARCA_DIVIDENDO
     lado = "não pagou em 12 meses" if not pago else f"{'passou dos' if passa else 'precisa de'} {MARCA_DIVIDENDO}%"
-    onde = lambda v: f"left:clamp(28px,{v:.1f}%,calc(100% - 28px))"      # noqa: E731
+    onde = lambda v: f"left:clamp(36px,{v:.1f}%,calc(100% - 36px))"      # noqa: E731
     return [{"ok": passa, "barra": (f"<div class='ev-regua'><div class='ev-b acao'><div class='ev-bt'><b>{_f(dy, 1)}% em 12 meses</b><span class='{'sim' if passa else ''}'>{lado}</span></div>"
-            f"<div class='ev-leg uma'><span style='{onde(marca)}'>Mínimo<b>{MARCA_DIVIDENDO}%</b></span></div>"
+            f"<div class='ev-leg uma'><span style='{onde(marca)}'>Mínimo <b>{MARCA_DIVIDENDO}%</b></span></div>"
             f"<div class='ev-tr'><u style='left:{marca:.1f}%;width:{100 - marca:.1f}%;border-radius:0 8px 8px 0'></u><s style='left:{marca:.1f}%'></s><i style='left:{pos:.1f}%'></i></div>"
-            f"<p style='padding-top:10px'>{_f(pago)} por ação, antes do imposto</p></div></div>")}]
+            f"<p style='padding-top:6px'>{_f(pago)} por ação, antes do imposto</p></div></div>")}]
 
 
 def informa(p: dict) -> str:
@@ -226,7 +225,7 @@ def _notas(p: dict, c: dict) -> list[str]:
         return saida
     if c["passa"]:
         em_alta, texto = inadimplencia(p)
-        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else "", "Salto: lucro do trimestre mais de 4 vezes o de um ano antes" if salto(p) else ""]
+        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else "", "Salto: lucro mais de 4 vezes o de um ano antes" if salto(p) else ""]
     return [t[:1].upper() + t[1:] for t in saida if t]
 
 
@@ -250,16 +249,16 @@ def _html_quadro(q: dict) -> str:
     if "regua" in q or "barra" in q:
         return q.get("regua") or q["barra"]
     nota = f"<small>{escape(q['nota'])}</small>" if q["nota"] else ""
-    return f"<div class='ev-q {_cor(q['ok'])}'{' data-vivo' if q.get('vivo') else ''}><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
+    return f"<div class='ev-q {_cor(q['ok'])}{' curto' if len(q['valor']) < 12 else ''}'{' data-vivo' if q.get('vivo') else ''}><span>{escape(q['rotulo'])}</span><b>{escape(q['valor'])}</b>{nota}</div>"
 
 
 def _para_aqui(n: int, reprovada: bool, espera: bool = False) -> str:
     """Por que as próximas ficam cinza (27/12/2026, pedido do usuário)."""
     if n == len(MODULOS):
         return ""
-    resto = "a próxima etapa" if n == 2 else "as próximas etapas"
+    resto = "a próxima" if n == 2 else "as próximas"
     if espera:                                 # a entrada ainda pode ser tocada (28/12/2026)
-        return f"<div class='ev-para espera'>Ainda não segue para {resto}.</div>"
+        return f"<div class='ev-para espera'>Ainda não segue para {resto} etapa{'' if n == 2 else 's'}.</div>"
     return f"<div class='ev-para'>{'Reprovada na' if reprovada else 'Sem dado para a'} etapa {n}. Não segue para {resto}.</div>"
 
 
@@ -275,12 +274,11 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
     regua = bool(itens) and "regua" in itens[0]
     if regua and c["avaliado"] and not c["passa"]:               # a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
         classe, marca, estado = "ressalva", str(n), ("Falta tocar a entrada", "Tocou por um lado", "Falta fechar na entrada")[itens[0]["tocou"]]
-    pergunta = f"<p>{'A ação e o índice tocaram a entrada?' if regua else PERGUNTAS[c['modulo']]}</p>" if c["avaliado"] else ""
-    corpo = f"<div class='ev-qs'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
+    corpo = f"<div class='ev-qs{' tres' if len(itens) == 3 else ''}'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
     corpo += "".join(f"<p>{escape(t)}.</p>" for t in avisos)
     if c["avaliado"] and c["passa"] is not True:
         corpo += _para_aqui(n, c["passa"] is False, regua)
-    return (f"<li class='{classe}' data-etapa='{n}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{pergunta}{corpo}</div></li>")
+    return (f"<li class='{classe}' data-etapa='{n}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{corpo}</div></li>")
 
 
 def _fundamentos(f: dict) -> str:
@@ -346,17 +344,17 @@ CSS = """<style>
 .ev-topo strong { font-size:16px; font-weight:700; }
 .ev-topo small { margin-left:auto; display:flex; flex-direction:column; text-align:right; font-size:11px; font-weight:400; line-height:1.35; color:#8c99b0; }
 .ev-topo .sobe { color:#34d399; } .ev-topo .cai { color:#f87171; }
-.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 16px !important; padding:10px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
+.ev-ind h3 { font-size:15px !important; font-weight:600; margin:0 -16px 10px !important; padding:7px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; }
 .ev-salto { margin-left:8px; padding:2px 8px; border-radius:8px; background:#fbbf2422; color:#fbbf24; font-size:12px; font-weight:600; white-space:nowrap; }
 .ev-troca { display:flex; gap:8px; overflow-x:auto; margin-top:-6px; padding:6px 0 14px; scrollbar-width:none; }
 .ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
 .ev-troca button.na-mao { position:relative; z-index:2; border-color:#7aa2ff; box-shadow:0 6px 18px rgba(0,0,0,.45); }
 .ev { font-size:14px; line-height:1.35; color:#e6ebf5; }
 .ev ol { list-style:none; margin:0 !important; padding:0 !important; }
-.ev li { display:flex; gap:12px; margin:0 !important; padding:0 0 16px !important; position:relative; font-size:14px; }
-.ev li:not(:last-child)::before { content:""; position:absolute; left:15px; top:32px; bottom:0; width:2px; background:#2a3550; }
-.ev li > i { flex:0 0 32px; height:32px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; border:2px solid #46536f; color:#8c99b0; }
-.ev li > div { flex:1; min-width:0; padding-top:5px; }
+.ev li { display:flex; gap:10px; margin:0 !important; padding:0 0 10px !important; position:relative; font-size:14px; }
+.ev li:not(:last-child)::before { content:""; position:absolute; left:12px; top:26px; bottom:0; width:2px; background:#2a3550; }
+.ev li > i { flex:0 0 26px; height:26px; box-sizing:border-box; font-size:12px; border-radius:50%; display:grid; place-items:center; font-style:normal; font-weight:700; border:2px solid #46536f; color:#8c99b0; }
+.ev li > div { flex:1; min-width:0; padding-top:2px; }
 .ev li.sim > i { border-color:#34d399; background:#34d39922; color:#34d399; }
 .ev li.ressalva > i { border-color:#fbbf24; background:#fbbf2422; color:#fbbf24; }
 .ev li.nao > i { border-color:#f87171; background:#f8717122; color:#f87171; }
@@ -366,13 +364,13 @@ CSS = """<style>
 .ev em { font-style:normal; font-size:13px; font-weight:400; color:#8c99b0; }
 .ev li.sim em { color:#34d399; } .ev li.ressalva em { color:#fbbf24; } .ev li.nao em { color:#f87171; }
 .ev p { margin:2px 0 0 !important; font-size:13px; color:#8c99b0; }
-.ev-para { margin-top:10px; padding:9px 11px; border-radius:10px; background:#f8717118; color:#f8b4b4; font-size:13px; font-weight:600; }
+.ev-para { margin-top:6px; padding:6px 11px; border-radius:8px; background:#f8717118; color:#f8b4b4; font-size:12px; font-weight:600; }
 .ev li .ev-para.espera { background:#fbbf241f; color:#fcd34d; }
 .ev li.vazia .ev-para { background:#8c99b01f; color:#c3ccdd; }
-.ev-qs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-.ev-q, .ev-f { background:#161f33; border-radius:10px; padding:9px 11px; border-left:3px solid #46536f; min-width:0; }
+.ev-qs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; } .ev-qs.tres { grid-template-columns:repeat(3, auto); } .ev-qs.tres .curto b { white-space:nowrap; }
+.ev-q, .ev-f { background:#161f33; border-radius:10px; padding:6px 10px; border-left:3px solid #46536f; min-width:0; }
 .ev-q span, .ev small { display:block; font-size:12px; color:#8c99b0; }
-.ev-q b { display:block; font-size:19px; line-height:1.3; }
+.ev-q b { display:block; font-size:18px; line-height:1.25; } .ev-qs.tres .ev-q { padding:6px 6px 6px 8px; } .ev-qs.tres .ev-q span, .ev-qs.tres small { font-size:11px; } .ev-qs.tres b { font-size:min(16px, 3.9vw); }
 .ev-f b { font-size:14px; }
 .ev-q.sim { border-color:#34d399; } .ev-q.sim b { color:#34d399; }
 .ev-q.nao, .ev-f.nao { border-color:#f87171; } .ev-q.nao b { color:#f87171; }
@@ -383,11 +381,12 @@ CSS = """<style>
 .ev-ag { margin-top:10px; background:#161f33; border-radius:10px; padding:9px 11px; }
 .ev-ag > div { display:grid; grid-template-columns:52px 1fr auto; gap:8px; padding:5px 0; font-weight:600; } .ev-ag > div + div { border-top:1px solid #2a3550; } .ev-ag .fed { color:#fbbf24; } .ev p.ev-fonte { margin:10px 0 0 !important; font-size:12px; } .ev-ag.ano > div { grid-template-columns:88px 1fr auto; } .ev-ag > div small { display:inline; font-weight:400; opacity:.75; margin-left:4px; }
 .ev li.informa > i { border-color:#8c99b0; background:#8c99b01f; color:#c3ccdd; } .ev li.informa .ev-t em { color:#c3ccdd; }
-.ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:10px 14px; }
-.ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:12px; margin-top:12px; }
+.ev-regua { grid-column:1 / -1; background:#161f33; border-radius:10px; padding:8px 14px; }
+.ev-b + .ev-b, .ev-dist { border-top:1px solid #2a3550; padding-top:7px; margin-top:7px; }
 .ev-b.acao .ev-bt > b, .ev-dist .acao b { color:#7aa2ff; } .ev-b.indice .ev-bt > b, .ev-dist .indice b { color:#c084fc; }
 .ev-bt { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; color:#c3ccdd; } .ev-bt b { font-size:15px; } .ev-bt strong { font-size:17px; margin-left:5px; } .ev-bt span b { color:#fff; } .ev-bt .sim { color:#34d399; font-weight:700; }
-.ev-leg { position:relative; height:32px; margin-top:10px; font-size:12px; line-height:15px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
+.ev-leg { position:relative; height:30px; margin-top:4px; font-size:12px; line-height:15px; color:#8c99b0; } .ev-leg b { display:block; color:#e6ebf5; font-size:13px; }
+.ev-leg.era, .ev-leg.uma { height:15px; } .ev-leg.era { margin-top:7px; } .ev-leg.era b, .ev-leg.uma b { display:inline; }
 .ev-leg u { position:absolute; bottom:-1px; height:2px; background:#e6ebf5; }
 .ev-leg span { position:absolute; transform:translateX(-50%); text-align:center; white-space:nowrap; }
 .ev-tr { position:relative; height:11px; margin-top:8px; border-radius:6px; background:#46536f; }
@@ -396,7 +395,7 @@ CSS = """<style>
 .ev-tr q { position:absolute; top:0; width:11px; height:11px; margin-left:-5.5px; border-radius:50%; background:#0e131d; border:3px solid #8c99b0; box-sizing:border-box; quotes:none; }
 .ev-tr i { position:absolute; top:-5px; width:21px; height:21px; margin-left:-10.5px; border-radius:50%; background:#e6ebf5; border:4px solid #7aa2ff; box-shadow:0 0 0 4px #7aa2ff2b; box-sizing:border-box; }
 .ev-b.indice .ev-tr i { border-color:#c084fc; }
-.ev-dist { text-align:center; font-size:13px; color:#c3ccdd; } .ev-dist b { font-size:15px; color:#e6ebf5; } .ev-dist > div { display:flex; justify-content:center; gap:22px; margin-top:7px; } .ev-dist small { margin-top:6px; }
+.ev-dist { text-align:center; font-size:13px; color:#c3ccdd; } .ev-dist b { font-size:14px; color:#e6ebf5; } .ev-dist > div { display:flex; justify-content:center; gap:22px; margin-top:1px; } .ev-agora { text-align:center; margin-top:4px; font-size:11.5px; color:#8c99b0; }
 .ev p.ev-r { margin-top:10px !important; font-size:15px; font-weight:700; color:#e6ebf5; }
 .ev p.ev-r.sim { color:#34d399; } .ev p.ev-r.nao { color:#f87171; }
 </style>"""

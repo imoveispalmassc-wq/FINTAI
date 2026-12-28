@@ -60,8 +60,8 @@ def test_fundamentos_viram_blocos_e_texto_neutro_e_seguro():
 def test_reprovada_diz_que_as_proximas_nao_sao_avaliadas():
     """27/12/2026, pedido do usuário. Sem dado nunca vira "Reprovada"; quem passa nas 3 não tem aviso."""
     um = html(_montar(_p(lpa=-1.0)))
-    assert "Reprovada" in um and "Reprovada na etapa 1. Não segue para as próximas etapas." in um
-    assert "Reprovada na etapa 2. Não segue para a próxima etapa." in html(_montar(_p(preco=90.0)))
+    assert "Reprovada" in um and "Reprovada na etapa 1. Não segue para as próximas." in um
+    assert "Reprovada na etapa 2. Não segue para a próxima." in html(_montar(_p(preco=90.0)))
     m = _p()["minimas"]
     tres = html(_montar(_p(minimas={**m, "fecha": False, "indice": {**m["indice"], "dist": 5.0, "abaixo": False}})))
     assert "Reprovada" in tres and "Não segue" not in tres
@@ -74,9 +74,9 @@ def test_reprovada_diz_que_as_proximas_nao_sao_avaliadas():
 def test_ressalva_salto_e_peg_que_so_informa_aparecem_na_tela():
     """O que só estava no motivo por extenso veio para a etapa."""
     lynch = {"pegRealizado": {"peg": 0.24, "oscilou": "lucro caiu 23% em 2023"}, "lucroTrimestre": -11.8, "receitaTrimestre": -1.2}
-    assert "<div class='ev-q neutro'><span>PEG</span><b>0,24</b><small>só informa</small>" in html(_montar(_p(lynch=lynch)))
+    assert "<div class='ev-q neutro curto'><span>PEG</span><b>0,24</b><small>só informa</small>" in html(_montar(_p(lynch=lynch)))
     mu = _montar(_p(lynch={"lucroTrimestre": 795.4, "receitaTrimestre": 366.3}))
-    assert "Salto: lucro do trimestre mais de 4 vezes o de um ano antes." in html(mu) and "salto no lucro</span></h3>" in pagina([("MU", mu)])
+    assert "Salto: lucro mais de 4 vezes o de um ano antes." in html(mu) and "salto no lucro</span></h3>" in pagina([("MU", mu)])
     assert "salto no lucro" not in pagina([("NVDA", _montar(_p()))])
     a = html(_montar(_p(avisosLucro=[{"variacaoSemGanho": -12.0}])))
     assert "Aprovada com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
@@ -192,7 +192,7 @@ def test_bolinhas_no_preco_de_agora_e_etapa_pelo_fechamento():
         p |= {"minimasAgora": agora and lados(*agora, "28/12")}
         return p, html(_montar(p))
     p, aberto = montar((90.0, 90.0), (85.86, 88.0), 85.88)
-    assert "85,88</strong>" in aberto and "85,86" not in aberto and "Falta tocar a entrada" in aberto and "A etapa vale pelo último fechamento, de 24/12." in aberto
+    assert "85,88</strong>" in aberto and "85,86" not in aberto and "Falta tocar a entrada" in aberto and "A etapa vale pelo fechamento de 24/12." in aberto
     viva = cotacao_viva(p)
     assert viva["titulo"] == "2 de 3 etapas" and len(viva["etapas"]) == 3 and "data-etapa='3'" in viva["etapas"][2] and "85,88</strong>" in viva["etapas"][2]
     # tocou agora, mas o fechamento ainda não: a etapa espera
@@ -240,3 +240,9 @@ def test_preco_de_agora_fica_ao_lado_do_nome_e_nao_entre_a_barra_e_os_riscos():
     t = html(_montar(eua()))
     assert "XYZ <strong>69,00</strong>" in t and "Nasdaq <strong>900</strong>" in t and "ev-hj" not in t
     assert len(re.findall(r"</u></div><div class='ev-tr'>", t)) == 2
+
+
+def test_etapas_compactas_para_caberem_em_uma_tela():
+    """28/12/2026, pedido do usuário (print das 3 etapas): três quadros lado a lado, sem perguntas e com os avisos em uma linha."""
+    t = html(_montar(_p(lynch={"lucroTrimestre": 20.0, "receitaTrimestre": 8.0, "pegRealizado": {"peg": 0.24}})))
+    assert "<div class='ev-qs tres'>" in t and "Lucro em 1 ano" in t and "mínimo 10%" in t and "está crescendo?" not in t
