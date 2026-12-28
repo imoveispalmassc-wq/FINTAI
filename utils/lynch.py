@@ -77,7 +77,7 @@ def peg_realizado(pl: float | None, pontos: list[tuple[int, float]],
     Até 1 ano de prejuízo na janela sai da conta (mesma ideia da regra 3.6); 2 ou mais: sem PEG.
     Devolve sempre o período usado e, quando não calcula, o motivo. `ciclica` + `avisos` marcam
     lucro que oscila (o ano excluído conta como oscilação). `oscilou` diz em que ano o lucro caiu 20% ou
-    mais ou virou prejuízo: aí o PEG não decide a etapa do Estudo (só crescer rápido não conta)."""
+    mais ou virou prejuízo: a aba avisa e o PEG aparece sem cor (só crescer rápido não conta)."""
     p = sorted((int(a), float(v)) for a, v in pontos if v is not None and not math.isnan(float(v)))
     saida = {"peg": None, "crescimento": None, "anoIni": None, "anoFim": None, "anos": 0,
              "lpaIni": None, "lpaFim": None, "ciclica": False, "oscilou": "", "avisos": [], "motivo": "",

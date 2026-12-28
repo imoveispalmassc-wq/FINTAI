@@ -641,6 +641,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
                         (r.retorno_preco_1a, r.retorno_preco_3a, r.retorno_preco_5a), f["div_retorno"])]},
         "preco1AnoAtras": um_ano["c"][0] if um_ano else None,
         "data1AnoAtras": f"{pd.Timestamp(um_ano['t'][0], unit='ms'):%d/%m/%Y}" if um_ano else None,
+        "financeira": str(info.get("industry") or "").startswith(("Banks", "Capital Markets", "Insurance")),      # no Estudo, só o lucro decide
         "semReceita": str(info.get("industry") or "").startswith(("Banks", "Capital Markets")),
         "sedeEua": info.get("country") == "United States",
         "dadosFixos": dados_fixos_tela(dados_fixos, r.preco_atual, moeda_cotacao=cod),

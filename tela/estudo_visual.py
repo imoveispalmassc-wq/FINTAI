@@ -1,14 +1,17 @@
 """Quadro visual do Estudo (27/12/2026, pedido do usuário: "muito texto, precisava ser mais visual para leigo").
 
 Mostra as 3 etapas em linha do tempo, com o número que decidiu cada uma, os fundamentos e a comparação com o índice. Nenhuma conta nova: os
-números são os de `tela.estudo`. Etapa reprovada diz que não segue para as próximas; ressalva do lucro, PEG que não decide e falta de dado aparecem
+números são os de `tela.estudo`. Etapa reprovada diz que não segue para as próximas; ressalva do lucro, salto e falta de dado aparecem
 em uma linha curta na própria etapa."""
 from __future__ import annotations
 
 import re
 from html import escape
 
-from tela.estudo import MARCA_DIVIDENDO, MODULOS, _ate, _f, _peg_que_decide, brasil, dividendo_ano, entrada, forca, inadimplencia, so_com_ganho, titulo
+from tela.estudo import (
+    MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
+    inadimplencia, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
+)
 
 PERGUNTAS = dict(zip(MODULOS, ("O lucro do trimestre está crescendo?", "O preço está na Faixa inferior?", "A ação e o índice caíram o bastante?")), Dividendos=f"A ação pagou {MARCA_DIVIDENDO}% ou mais em 12 meses?")
 
@@ -26,28 +29,22 @@ def _crescimento(p: dict) -> list[dict]:
     if p.get("lpa") is not None and p["lpa"] <= 0:
         return [_quadro("Lucro em 12 meses", "Prejuízo", False)]
     lynch = p.get("lynch") or {}
-    peg, lucro, receita = _peg_que_decide(lynch), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
-    um_ano, saida = "em um ano", []
-    if peg is not None:
-        saida.append(_quadro("PEG", _f(peg), peg < 1, "precisa ser menor que 1"))
+    peg, lucro, receita = (lynch.get("pegRealizado") or {}).get("peg"), lynch.get("lucroTrimestre"), lynch.get("receitaTrimestre")
+    minimo, saida = lucro_minimo(p), []
     if lynch.get("trimestrePrejuizo"):
         saida.append(_quadro("Lucro", "Prejuízo", False, "no último trimestre"))
     elif lucro is not None:
-        saida.append(_quadro("Lucro", _seta(lucro), lucro > -0.05 if peg is not None else lucro > 0, um_ano))
+        saida.append(_quadro("Lucro", _seta(lucro), chega(lucro, minimo), f"em um ano, mínimo {minimo}%"))
     elif lynch.get("saiuDePrejuizo"):
-        saida.append(_quadro("Lucro", "Saiu do prejuízo", True, um_ano))
-    if peg is None and receita is not None:
-        saida.append(_quadro("Receita", _seta(receita), receita > 0, um_ano))
-    if peg is None and p.get("semReceita") and receita is None and lucro is not None:      # banco: a mesma regra de `tela.estudo._crescimento`
-        quadro = p.get("saude") or p.get("alertaBancario") or {}
-        alerta = quadro.get("fundamentosEmAlerta", quadro.get("nivel"))
+        saida.append(_quadro("Lucro", "Saiu do prejuízo", True, "em um ano"))
+    if receita is not None and not financeira(p):
+        saida.append(_quadro("Receita", _seta(receita), chega(receita, RECEITA_MINIMA), f"em um ano, mínimo {RECEITA_MINIMA}%"))
+    if lucro is not None and (alerta := banco_em_alerta(p)) is not None:
         saida.append(_quadro("Lucro, ROE e dividendo", "Em alerta" if alerta else "Sem alerta", not alerta))
-    card, pl = lynch.get("cardFuturo") or {}, p.get("pl")
-    ajustado = card.get("ajustado") or {}
-    guia = card.get("plFuturo") if card.get("plFuturo") is not None else ajustado.get("plFuturo")
-    if peg is None and receita is not None and guia is not None and pl is not None:
-        marca = "" if card.get("plFuturo") is not None else " sem o ajuste" if ajustado.get("descontado") else " [Ajustado]"
-        saida.append(_quadro(f"P/L guidance{marca}", _f(guia), guia < pl, f"precisa ser menor que o P/L, {_f(pl)}"))
+    if guia := pl_guidance(p):
+        saida.append(_quadro(f"P/L guidance{guia[1]}", _f(guia[0]), guia[0] < p["pl"], f"precisa ser menor que o P/L, {_f(p['pl'])}"))
+    if peg is not None:
+        saida.append(_quadro("PEG", _f(peg), None, "só informa"))
     return saida
 
 
@@ -186,21 +183,13 @@ def _juros_brasil(j: dict) -> str:
 
 
 def _notas(p: dict, c: dict) -> list[str]:
-    """O que os números não dizem: falta de dado, PEG que não decide, avisos do PEG e a ressalva de quem passa."""
+    """O que os números não dizem: falta de dado, a ressalva de quem passa e o salto do lucro (só aviso)."""
     saida = [c["motivo"]] if c["passa"] is None else []
     if c["modulo"] != MODULOS[0]:
         return saida
-    lynch = p.get("lynch") or {}
-    real = lynch.get("pegRealizado") or {}
-    if _peg_que_decide(lynch) is not None:
-        saida += (real.get("avisos") or [])[:1]
-        if c["passa"] and lynch.get("lucroTrimestre") is None and not lynch.get("saiuDePrejuizo"):
-            saida.append("sem o lucro do trimestre para conferir")
-    elif real.get("peg") is not None and c["passa"] is not None:
-        saida.append(f"PEG {_f(real['peg'])} não decide: {real['oscilou']}")
     if c["passa"]:
         em_alta, texto = inadimplencia(p)
-        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else ""]
+        saida += [so_com_ganho(p), texto.removeprefix("Atenção: ") if em_alta else "", "Salto: lucro do trimestre mais de 4 vezes o de um ano antes" if salto(p) else ""]
     return [t[:1].upper() + t[1:] for t in saida if t]
 
 
@@ -301,7 +290,7 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
     acende = ",".join([f'{a} .ev-troca button[data-estudo="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-troca button:first-child"])
     troca = "" if len(nomes) == 1 else "<div class='ev-troca'>" + "".join(
         f"<button type='button' data-estudo='{n}'>{n}</button>" for n in nomes) + "</div>"
-    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><h3>{escape(titulo(t, a))}</h3>{html(a)}</section>"
+    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><h3>{escape(titulo(t, a))}{"<span class='ev-salto'>salto no lucro</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
                        for i, (n, (t, a)) in enumerate(zip(nomes, estudos)))
     return f"<style>{mostra} {{ display:block; }} {acende} {{ background:#e6ebf5; color:#0e131d; }}</style>{troca}{quadros_}"
 
@@ -309,6 +298,7 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
 CSS = """<style>
 .ev-ind { display:none; border:1px solid #2a3550; border-radius:12px; padding:0 16px 16px; }
 .ev-ind h3 { font-size:16px !important; font-weight:600; margin:0 -16px 16px !important; padding:12px 16px !important; border-bottom:1px solid #2a3550; background:#131a28; border-radius:12px 12px 0 0; }
+.ev-salto { margin-left:8px; padding:2px 8px; border-radius:8px; background:#fbbf2422; color:#fbbf24; font-size:12px; font-weight:600; white-space:nowrap; }
 .ev-troca { display:flex; gap:8px; overflow-x:auto; margin-top:-6px; padding:6px 0 14px; scrollbar-width:none; }
 .ev-troca button { flex:0 0 auto; min-height:40px; padding:0 14px; border:1px solid #2a3550; border-radius:10px; background:none; color:#c3ccdd; font:600 14px inherit; font-family:inherit; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
 .ev-troca button.na-mao { position:relative; z-index:2; border-color:#7aa2ff; box-shadow:0 6px 18px rgba(0,0,0,.45); }

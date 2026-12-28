@@ -7,7 +7,7 @@ from utils.lynch import peg_realizado
 
 def _p(**k):
     return {"preco": 69.0, "pl": 10.0, "lpa": 6.9, "conservadorFaixa": {"ancora1a": 100.0, "oportunidadeAte": 70.0},
-            "lynch": {"pegRealizado": {"peg": 0.8, "avisos": []}}, "indiceGrafico": "Nasdaq",
+            "lynch": {"pegRealizado": {"peg": 0.8, "avisos": []}, "lucroTrimestre": 20.0, "receitaTrimestre": 8.0}, "indiceGrafico": "Nasdaq",
             "minimas": {"data": "20/11", "fecha": True, "acao": {"hoje": 69.0, "media": 80.0, "dist": -13.75, "abaixo": True},
                         "indice": {"hoje": 900.0, "media": 1000.0, "dist": -10.0, "abaixo": True}}, **k}
 
@@ -16,7 +16,6 @@ def test_passa_nos_tres_e_limites():
     a = avaliar(_p())
     assert a["passa"] == 3 and a["alerta"] is None
     assert conservador(_p(preco=70.0))[0] is True and conservador(_p(preco=70.01))[0] is False
-    assert crescimento(_p(lynch={"pegRealizado": {"peg": 1.0}}))[0] is False
 
 
 def test_conservador_fala_a_lingua_da_regua():
@@ -52,8 +51,8 @@ def test_coluna_falta_na_etapa_em_que_parou():
     assert f(minimas={**m, "fecha": False, "indice": acima}) == "índice cair 3,8%"
     assert f(minimas={**m, "fecha": False, "indice": acima, "acao": {**acima, "hoje": 1250.0}}) == "cair 20,0%, índice 3,8%"
     assert f(minimas=None) == "sem dado" and f(lpa=-1.0) == "prejuízo 12m"
-    sem = {"pegRealizado": {"peg": None}, "lucroTrimestre": 5.0, "receitaTrimestre": 5.0}
-    casos = {"PEG 2,04 → 1": {"pegRealizado": {"peg": 2.04}}, "lucro caiu 39,5%": {"pegRealizado": {"peg": 0.3}, "lucroTrimestre": -39.5},
+    sem = {"pegRealizado": {"peg": None}, "lucroTrimestre": 12.0, "receitaTrimestre": 5.0}
+    casos = {"lucro +2,8% → 10%": {**sem, "lucroTrimestre": 2.8}, "receita +0,2% → 5%": {**sem, "receitaTrimestre": 0.2}, "lucro caiu 39,5%": {"pegRealizado": {"peg": 0.3}, "lucroTrimestre": -39.5},
              "receita caiu 4,0%": {**sem, "receitaTrimestre": -4.0}, "lucro caiu 8,0%": {**sem, "lucroTrimestre": -8.0},
              "prejuízo no tri.": {**sem, "trimestrePrejuizo": True}, "P/L guidance": {**sem, "cardFuturo": {"plFuturo": 12.0}}}
     assert {f(lynch=v) for v in casos.values()} == set(casos) and all(f(lynch=v) == k for k, v in casos.items())
@@ -72,16 +71,32 @@ def test_linha_da_etapa_em_cada_aba():
     assert '"etapas")' in open("app.py", encoding="utf-8").read()
 
 
-def test_peg_baixo_com_lucro_do_trimestre_em_queda_nao_passa():
-    """VIVA3, 24/12/2026: PEG 0,32 com o lucro do trimestre 39,5% menor que um ano antes."""
-    peg = {"pegRealizado": {"peg": 0.32, "avisos": []}}
-    ok, texto = crescimento(_p(lynch={**peg, "lucroTrimestre": -39.5}))
-    assert ok is False and texto == "PEG 0,32 (limite 1,00), mas o lucro do trimestre caiu 39,5% em um ano"
-    assert crescimento(_p(lynch={**peg, "trimestrePrejuizo": True}))[0] is False
-    assert crescimento(_p(lynch={**peg, "lucroTrimestre": 3.4}))[0] is True
-    assert crescimento(_p(lynch={**peg, "lucroTrimestre": -0.02}))[0] is True               # igual a um ano antes (BBSE3)
-    ok, texto = crescimento(_p(lynch=peg))
-    assert ok is True and "sem o lucro do trimestre para conferir" in texto
+def test_minimos_do_lucro_e_da_receita_e_o_peg_so_informa():
+    """28/12/2026, pedido do usuário, medido em 10 anos: lucro +10% e receita +5%; o PEG não aprova nem reprova."""
+    def f(lucro, receita, **k):
+        return crescimento(_p(lynch={"lucroTrimestre": lucro, "receitaTrimestre": receita, **k}))
+    assert f(10.0, 5.0)[0] is True and f(9.96, 4.96)[0] is True                             # na tela aparecem 10,0% e 5,0%
+    assert f(9.9, 5.0)[0] is False and f(10.0, 4.9)[0] is False
+    alto, baixo = {"pegRealizado": {"peg": 1.45}}, {"pegRealizado": {"peg": 0.32}}
+    assert f(32.3, 18.8, **alto) == (True, "no trimestre, lucro por ação +32,3% (mínimo 10%) e receita +18,8% (mínimo 5%) em um ano; PEG 1,45 só informa")
+    assert f(-39.5, 20.0, **baixo)[0] is False and f(None, None, **baixo)[0] is None        # VIVA3; sem o trimestre, "sem dado"
+
+
+def test_banco_e_seguradora_so_o_lucro():
+    def f(lucro, receita=None, **k):
+        return avaliar(_p(financeira=True, lynch={"lucroTrimestre": lucro, "receitaTrimestre": receita}, **k))
+    assert f(5.0)["passa"] == 3 and f(13.7, -17.9)["passa"] == 3                            # BPAC11: a receita de banco não decide
+    assert f(0.8)["falta"] == "lucro +0,8% → 5%" and f(None, 30.0)["falta"] == "sem dado"
+    assert f(20.0, semReceita=True, alertaBancario={"fundamentosEmAlerta": 2})["falta"] == "fundamentos"
+    assert "receita" not in f(5.0)["criterios"][0]["motivo"]
+
+
+def test_salto_no_lucro_so_avisa():
+    """MU e SNDK (28/12/2026, pedido do usuário): "deixe o salto como aviso"."""
+    def f(lucro, **k):
+        return avaliar(_p(lynch={"lucroTrimestre": lucro, "receitaTrimestre": 366.0}, **k))
+    assert f(795.4)["salto"] and not f(300.0)["salto"] and not f(795.4, lpa=-1.0)["salto"]
+    assert f(795.4)["passa"] == f(300.0)["passa"] == 3 and not f(795.4)["ressalva"]
 
 
 def test_quantitativo_exige_acao_e_indice_abaixo_da_media():
@@ -107,7 +122,7 @@ def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
 def test_funil_crescimento_primeiro_e_queda_por_ultimo():
     """Pedido do usuário (24/12/2026): a queda nunca é avaliada antes do lucro e do preço."""
     assert MODULOS == ("Crescimento", "Conservador", "Quantitativo")
-    cara = avaliar(_p(lynch={"pegRealizado": {"peg": 1.5}}))
+    cara = avaliar(_p(lynch={"lucroTrimestre": -1.0, "receitaTrimestre": 8.0}))
     assert cara["passa"] == 0 and [c["avaliado"] for c in cara["criterios"]] == [True, False, False]     # preço e queda bons não salvam
     preco = avaliar(_p(preco=90.0))
     assert preco["passa"] == 1 and preco["criterios"][2]["motivo"] == "parou no Conservador"
@@ -119,25 +134,11 @@ def test_tela_abre_no_crescimento_e_os_botoes_seguem_a_ordem():
     assert all("getItem('fintai-modo') || 'lynch'" in js_da_tela(t) for t in ("detalhe", "detalhe_fundo"))
 
 
-def test_lucro_oscilante_quem_decide_e_o_trimestre():
-    """Pedido do usuário, 24/12/2026: na PETR4 o PEG depende do ano em que a conta começa."""
-    petr = peg_realizado(3.8, [(2021, 8.18), (2022, 14.44), (2023, 9.57), (2024, 2.84), (2025, 8.54)])
-    assert petr["peg"] > 1 and petr["oscilou"] == "lucro caiu 34% em 2023"
-    ok, texto = crescimento(_p(lynch={"pegRealizado": petr, "lucroTrimestre": 21.5, "receitaTrimestre": 32.4}))
-    assert ok is True and texto.startswith("PEG 3,") and "não decide (lucro caiu 34% em 2023); no trimestre, lucro por ação +21,5%" in texto
-    lren = peg_realizado(5.9, [(2021, .604), (2022, 1.206), (2023, .926), (2024, 1.138), (2025, 1.442)])
-    assert lren["peg"] < 1                                                                 # PEG baixo também não basta
-    a = avaliar(_p(lynch={"pegRealizado": lren, "lucroTrimestre": 5.0, "receitaTrimestre": -1.2}))
-    assert a["passa"] == 0 and a["falta"] == "receita caiu 1,2%"
-    assert crescimento(_p(lynch={"pegRealizado": lren}))[0] is None                        # sem o trimestre: sem dado, nunca "passa"
-    assert crescimento(_p(lynch={"pegRealizado": lren, "trimestrePrejuizo": True}))[0] is False
-
-
 def test_o_que_conta_como_lucro_oscilante():
     assert peg_realizado(10.0, [(2023, 2.0), (2024, -1.0), (2025, 3.0), (2026, 4.0)])["oscilou"] == "prejuízo em 2024"
     assert peg_realizado(10.0, [(2023, 2.0), (2024, 1.61), (2025, 3.0)])["oscilou"] == ""   # caiu 19,5%
-    rapido = peg_realizado(10.0, [(2023, 1.0), (2024, 1.6), (2025, 2.5)])                    # só cresceu rápido: o PEG continua decidindo
-    assert rapido["ciclica"] and rapido["oscilou"] == "" and crescimento(_p(lynch={"pegRealizado": rapido}))[0] is True
+    rapido = peg_realizado(10.0, [(2023, 1.0), (2024, 1.6), (2025, 2.5)])                    # só cresceu rápido
+    assert rapido["ciclica"] and rapido["oscilou"] == ""
 
 
 def test_marca_quem_so_passa_com_ganho_pontual():
@@ -154,15 +155,15 @@ def test_marca_quem_so_passa_com_ganho_pontual():
 
 def test_saiu_de_prejuizo_para_lucro_conta_como_alta():
     """AXIA3 e USIM5 (24/12/2026): sem porcentagem sobre prejuízo, mas receita e lucro de 12 meses continuam exigidos."""
-    lynch = {"pegRealizado": {"peg": None}, "lucroTrimestre": None, "receitaTrimestre": 0.3, "saiuDePrejuizo": True, "trimestreRotulo": "Lucro no trimestre"}
+    lynch = {"pegRealizado": {"peg": None}, "lucroTrimestre": None, "receitaTrimestre": 5.3, "saiuDePrejuizo": True, "trimestreRotulo": "Lucro no trimestre"}
     ok, texto = crescimento(_p(lynch=lynch))
-    assert ok is True and "no trimestre, saiu de prejuízo para lucro e receita" in texto and "receita +0,3%" in texto
+    assert ok is True and "no trimestre, saiu de prejuízo para lucro e receita" in texto and "receita +5,3%" in texto
     a = avaliar(_p(lynch={**lynch, "receitaTrimestre": -6.1}))
     assert a["passa"] == 0 and a["falta"] == "receita caiu 6,1%"
     assert crescimento(_p(lynch={**lynch, "receitaTrimestre": None}))[0] is None
     assert crescimento(_p(lpa=-1.0, lynch=lynch))[0] is False
     assert crescimento(_p(lynch={**lynch, "saiuDePrejuizo": False}))[0] is None
-    assert "saiu de prejuízo" in crescimento(_p(lynch={**lynch, "pegRealizado": {"peg": 0.8}}))[1]
+    assert avaliar(_p(lynch={**lynch, "receitaTrimestre": 0.3}))["falta"] == "receita +0,3% → 5%"                       # AXIA3
 
 
 def test_quando_marca_que_saiu_de_prejuizo():
