@@ -74,3 +74,18 @@ def test_reprovada_no_crescimento_fica_fora_mesmo_passando_nas_outras(monkeypatc
     passa = tela.estudo.avaliar({})["passa"]
     assert passa == 0
     assert "eua" not in lista_fintai.montar([_a("MU", passa)])
+
+
+def test_lista_fintai_abre_na_ordem_da_contagem_que_esta_na_tela():
+    """28/12/2026, print do usuário: a AXIA3, com 0 de 3, aparecia no meio das que tinham 1 de 3."""
+    import tela
+    from tests.test_app import _carregar_funcao
+
+    def linha(ticker, passa):
+        return {"Ticker": ticker, "_ordem": {"antes": (-passa, False, False, False), "brasil": True, "cresce": 0.1, "pl": 10.0, "dy": 5.0}}
+    f = _carregar_funcao("linhas_em_ordem")
+    f.__globals__["tela"] = tela
+    linhas = [{"Ticker": "RUIM", "_erro": "x"}, linha("AXIA3.SA", 0), linha("ITUB4.SA", 1), linha("RENT3.SA", 3)]
+    assert [x["Ticker"] for x in f(linhas)] == ["RENT3.SA", "ITUB4.SA", "AXIA3.SA", "RUIM"]
+    fonte = open("app.py", encoding="utf-8").read()
+    assert fonte.count("resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista))") == 2      # a lista da pessoa segue a ordem dela

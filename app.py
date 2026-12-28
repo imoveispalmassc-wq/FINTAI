@@ -1473,7 +1473,14 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
     st.caption("Filtro para escolher o que estudar. Passar nas três etapas não indica que o preço vai subir.")
 
 
-def resumo(tickers: list[str], prontos: dict):
+def linhas_em_ordem(linhas: list[dict]) -> list[dict]:
+    """Linhas do Comparativo na ordem do Estudo com os números de agora; ação que não abriu fica no fim."""
+    lugar = {t: n for n, t in enumerate(tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha}))}
+    return sorted(linhas, key=lambda linha: lugar.get(linha["Ticker"], len(lugar)))
+
+def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False):
+    """`em_ordem`: Lista FINTAI. O robô grava a ordem no fechamento e a contagem é de agora: na ordem gravada, um "0 de 3" aparecia
+    no meio dos "1 de 3" (28/12/2026, print do usuário)."""
     if not tickers:
         return
     cotacoes = get_cotacoes(tickers)
@@ -1500,6 +1507,8 @@ def resumo(tickers: list[str], prontos: dict):
     with st.spinner("Calculando o comparativo...") if len(tickers) > 1 else contextlib.nullcontext():
         with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
             linhas = list(executor.map(calcular_linha, tickers))
+    if em_ordem:
+        linhas = linhas_em_ordem(linhas)
     if len(tickers) == 1 and linhas[0].get("_erro"):
         return                      # a tela da ação já diz que não abriu
     estudos = [(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
@@ -1605,8 +1614,8 @@ if _aberta:
         if len(_da_lista) > 1:
             st.button("Ordem da lista" if _pronta else "Minha ordem", on_click=minha_ordem, key="minha_ordem")
     if _pronta and _da_lista:
-        st.caption(f"{len(_pronta)} ações {'do Brasil' if _pais == 'brasil' else 'dos EUA'} com pelo menos {'R$' if _pais == 'brasil' else 'US$'} 100 milhões negociados por dia, na ordem das etapas do Estudo, no fechamento de "
-                   f"{_fintai[_pais]['pregao']:%d/%m}. Filtro do app, não é recomendação.")
+        st.caption(f"{len(_pronta)} ações {'do Brasil' if _pais == 'brasil' else 'dos EUA'} com pelo menos {'R$' if _pais == 'brasil' else 'US$'} 100 milhões negociados por dia, escolhidas no fechamento de "
+                   f"{_fintai[_pais]['pregao']:%d/%m} e na ordem das etapas do Estudo. Filtro do app, não é recomendação.")
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
@@ -1631,7 +1640,7 @@ elif "_atualizado_as" in st.session_state:
 _lugar_da_lista = st.container()      # uma ação só: ela aparece primeiro e o Comparativo/Estudo dela entra aqui depois
 if len(tickers) > 1:
     with _lugar_da_lista:
-        resumo(tickers, _prontos)
+        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista))
 
 manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}|{_pais if _pronta else ''}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
            key="manter_aba")
@@ -1646,7 +1655,7 @@ for aba, t in zip(abas, tickers):
             st.error(f"{t}: {e}")
 if len(tickers) == 1:
     with _lugar_da_lista:
-        resumo(tickers, _prontos)
+        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista))
 
 menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."
