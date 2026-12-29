@@ -188,6 +188,9 @@ html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
 /* na tela da ação, o bloco da lista e este ficam vazios entre os botões e o nome da ação: as folgas dos dois viravam um vão (29/12/2026) */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-manter_aba { margin-top:-32px; }
+/* na tela da lista, o topo enxuto dá lugar a mais ações: o exemplo dentro do campo já diz o que digitar (29/12/2026) */
+html[data-fintai-barra][data-fintai-tela="lista"] .st-key-tickers [data-testid="stWidgetLabel"] { display:none; }
+html[data-fintai-barra][data-fintai-tela="lista"] .st-key-lista_bloco { margin-top:-16px; }
 html[data-fintai-tela="lista"] .st-key-acoes_bloco { flex:none; height:0; overflow:hidden; visibility:hidden; }
 html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
 .st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
@@ -1315,7 +1318,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
-LARGURA_COLUNA = {"Etapas": 62, "Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
+LARGURA_COLUNA = {"Etapas": 62, "Preço": 62, "Âncora": 66, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 
 
@@ -1358,16 +1361,14 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
     prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
-    # P/L sem o ganho extra (29/12/2026, pedido do usuário, tela.dados.pl_limpo): os dois números na célula, o oficial em cima
+    # P/L sem o ganho extra (29/12/2026, tela.dados.pl_limpo) em coluna própria: embaixo do oficial, dobrava a altura de todas as linhas
     extras = df["_pl_extra"].dropna().to_dict() if "_pl_extra" in df else {}
     df = df.drop(columns=["_pl_extra", "_variacao_fora", "_erro", "_prejuizo", "_ordem"], errors="ignore").rename_axis(None)
     if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
         df["P/L"] = pd.to_numeric(df["P/L"])
         df.loc[prejuizo, "P/L"] = float("inf")
-    oficiais = {}
-    if extras:         # só célula de TEXTO aceita duas linhas: guarda o P/L oficial com zeros à esquerda (ordena como número) e MOSTRA os dois
-        oficiais = pd.to_numeric(df["P/L"]).dropna().to_dict()
-        df["P/L"] = pd.Series({t: "~" if v == float("inf") else f"{v:012.4f}" for t, v in oficiais.items()}, dtype=object).reindex(df.index)
+    if extras:         # quem não tem ganho extra mostra "—"; o infinito é só para ficar no fim ao ordenar (vazia, a tabela trataria como 0)
+        df.insert(df.columns.get_loc("P/L") + 1, "P/L real", [float(extras.get(t, "inf")) for t in df.index])
     # coluna comum: o Streamlit não avisa o toque no índice. Guarda a posição pelo Estudo (1 = passou em mais etapas) e MOSTRA o ticker:
     # tocar no título ordena por ela (27/12/2026, pedido do usuário); ação que não abriu fica no fim
     ordem = tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha})
@@ -1383,10 +1384,8 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
-    for ticker, v in oficiais.items():
-        # o Streamlit troca "\n" por espaço: quem quebra a linha é a largura da coluna (92), e o \u00a0 segura "real" junto do número
-        texto = f"{v:.2f} {extras[ticker]:.2f}\u00a0real" if ticker in extras else f"{v:.2f}"
-        tabela = tabela.format(lambda _, texto=texto.replace(".", ","): texto, subset=pd.IndexSlice[[ticker], ["P/L"]])
+    if extras:
+        tabela = tabela.format(lambda v: "—" if v == float("inf") else f"{v:.2f}".replace(".", ","), subset=["P/L real"])
     if prejuizo:
         tabela = tabela.format(lambda _: "prejuízo", subset=pd.IndexSlice[prejuizo, ["P/L"]])
     return tabela
@@ -1415,10 +1414,9 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str]):
             st.session_state["_fora_desce"] = direcao == "desce"
 
     # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
-    dois_pl = tabela.data["P/L"].dtype == object if "P/L" in tabela.data else False
-    st.dataframe(tabela, width="content", height="content", row_height=65 if dois_pl else None, column_config=colunas, placeholder="—", hide_index=True,
+    st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
-    if dois_pl:
+    if "P/L real" in tabela.data:
         st.caption("P/L real: sem ganhos extras do lucro (valor aproximado).")
     # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
     ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers],
@@ -1447,8 +1445,9 @@ def mostrar_comparativo(linhas: list[dict]):
         help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
     for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
         colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
-    if tabela.data["P/L"].dtype == object:      # tem P/L real embaixo do oficial
-        colunas["P/L"] = st.column_config.Column(width=92, alignment="center")
+    if "P/L real" in colunas:
+        colunas["P/L real"] = st.column_config.Column(help="P/L sem os ganhos extras do lucro (valor aproximado). \"—\": sem ganho extra marcado.",
+                                                      width=LARGURA_COLUNA["P/L real"], alignment="center")
     # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))])

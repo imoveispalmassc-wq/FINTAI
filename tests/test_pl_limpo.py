@@ -50,17 +50,19 @@ def test_fica_no_mesmo_quadro_do_oficial():
 def test_comparativo_mostra_os_dois_e_ordena_pelo_oficial():
     import pandas as pd
 
-    import tela
+    import tela.estudo
     from tests.test_app import _carregar_funcao
     f = _carregar_funcao("_tabela_comparativo")
     f.__globals__.update(pd=pd, tela=tela)
     linhas = [{"Ticker": "A.SA", "P/L": 7.58, "_pl_extra": 23.05}, {"Ticker": "B.SA", "P/L": 100.0, "_pl_extra": None},
               {"Ticker": "C.SA", "P/L": None, "_prejuizo": True}, {"Ticker": "D.SA", "P/L": None}]
     t = f(linhas)
-    assert list(t.data["P/L"].dropna().sort_values().index) == ["A.SA", "B.SA", "C.SA"]              # texto que ordena como número
+    assert list(t.data.columns)[1:3] == ["P/L", "P/L real"]
+    assert list(t.data["P/L"].dropna().sort_values().index) == ["A.SA", "B.SA", "C.SA"]
+    assert t.data["P/L real"].sort_values().index[0] == "A.SA"                                       # quem não tem fica no fim
     html = t.to_html()
-    assert "7,58 23,05\u00a0real" in html and "100,00" in html and "prejuízo" in html
-    assert f([{**x, "_pl_extra": None} for x in linhas]).data["P/L"].dtype != object                # sem ganho extra, a coluna segue numérica
+    assert all(x in html for x in ("7,58", "23,05", "100,00", "prejuízo")) and "inf" not in html
+    assert f([{**x, "_pl_extra": None} for x in linhas]).data.columns.tolist() == ["Ticker", "P/L"]      # sem ganho extra na lista, a coluna some
 
 
 def test_desempate_do_brasil_usa_o_pl_real(monkeypatch):

@@ -471,7 +471,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - P/L real (nome dado pelo usuário; 29/12/2026, pedido do usuário, `tela.dados.pl_limpo`, só B3): LPA e P/L de 12 meses sem os itens de `avisos_lucro.json` com
   `tirar_do_ano`, no mesmo quadro do oficial no Crescimento ("P/L real: N"), e uma linha só abaixo: "Real: sem [`o_que`] (N% do lucro). Valor
-  aproximado." No Comparativo, na mesma célula, embaixo do oficial. Item "antes do imposto" sai com desconto de 34% (IRPJ + CSLL). Só informa: P/L oficial, PEG, Indicadores e aprovações não mudam. Única conta que o usa: o
+  aproximado." No Comparativo, em coluna própria ao lado do P/L (embaixo, dobrava a altura das linhas; 29/12/2026); sem ganho extra na lista, a coluna some. Item "antes do imposto" sai com desconto de 34% (IRPJ + CSLL). Só informa: P/L oficial, PEG, Indicadores e aprovações não mudam. Única conta que o usa: o
   desempate da ordem no Brasil (`tela.estudo.dados_de_ordem`).
   Menos de 1% do lucro: não aparece.
 - Aviso no topo (29/12/2026, pedido do usuário, `tela.saude.itens_pontuais`): uma linha "⚠" só no quadro "Fundamentos", abaixo de "Lucro em 12 meses",
