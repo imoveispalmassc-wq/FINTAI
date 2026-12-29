@@ -9,6 +9,8 @@ import math
 
 import pandas as pd
 
+from calculos import tem_historico
+
 
 def _n(v, casas: int = 6):
     """Número seguro para JSON: None no lugar de ausente, NaN ou infinito."""
@@ -71,6 +73,10 @@ def series_do_grafico(hist: pd.DataFrame, intraday: dict) -> dict:
         antes = h[h.index <= fim - pd.DateOffset(years=anos)]
         return h[h.index >= antes.index[-1]] if len(antes) else h
 
+    def periodo(anos, texto):
+        """"em 12 meses" só com os 12 meses (tolerância de 30 dias, `calculos.tem_historico`); senão, desde quando há preço."""
+        return texto if tem_historico(h, anos) else f"desde {h.index[0]:%d/%m/%Y}"
+
     um_ano = desde(1)
     cinco_d = desde(5)
     cinco = cinco_d.resample("W-FRI").agg(regra).dropna(subset=["Close"])
@@ -79,8 +85,8 @@ def series_do_grafico(hist: pd.DataFrame, intraday: dict) -> dict:
         "hoje": _serie(intraday.get("hoje"), "hora", "no dia", base=anterior),
         "1s": _serie(intraday.get("1s"), "dia", "em 7 dias"),
         "1m": _serie(intraday.get("1m"), "dia", "em 30 dias"),
-        "1a": _serie(um_ano, "mes", "em 12 meses", casas=1, soPreco=True),
-        "5a": _serie(cinco, "ano", "em 5 anos", base=cinco_d["Close"].iloc[0]),
+        "1a": _serie(um_ano, "mes", periodo(1, "em 12 meses"), casas=1, soPreco=True),
+        "5a": _serie(cinco, "ano", periodo(5, "em 5 anos"), base=cinco_d["Close"].iloc[0]),
         "max": _serie(tudo, "ano", "em todo o histórico"),
     }
 

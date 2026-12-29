@@ -348,6 +348,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - LPA do Yahoo mais de 50 vezes o preço da ação é erro da fonte (AZUL3 após o grupamento): fica sem dado.
 - Fechamento 10 vezes maior ou menor que o anterior é preço em outra escala (grupamento que o Yahoo não registrou: AZUL3; cotação que passou a ser por 100 ações: RAIZ55): o
   histórico começa depois do salto (29/12/2026, `calculos.cortar_outra_escala`). Nunca adivinhar o fator; sem pregões suficientes, a média some.
+- Ação com menos de 12 meses (ou de 5 anos) de preços: o gráfico e o mínimo/máximo dizem "desde DD/MM/AAAA", nunca "em 12 meses" (29/12/2026,
+  pedido do usuário; mesma tolerância de 30 dias da âncora, `calculos.tem_historico`).
 - Mudança de escala com documento oficial (29/12/2026, `utils/escala_preco.json`, com fator, conta, fonte e link): os preços antigos são
   convertidos em vez de cortados (AZUL3: grupamento e cotação por 1.000.000; RAIZ55: cotação por 100 ações desde 03/11/2026). Preço por
   lote: P/L e P/VP usam o preço de 1 ação, a tela diz "preço de 100 ações". Entrada nova só com ofício da B3, CVM ou RI.
