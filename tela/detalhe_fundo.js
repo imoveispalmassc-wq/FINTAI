@@ -48,7 +48,7 @@ function montar(root, d) {
   // won, iene, NT$ e HK$ sem centavos a partir de 1.000, como na lista da Ásia (₩ 181.100)
   const asia = ['₩', '¥', 'NT$', 'HK$'].includes(d.moeda);
   const f = (v, casas = 2) => numero(v, asia && casas === 2 && Math.abs(v) >= 1000 ? 0 : casas);
-  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${moeda ? numero(v, casas) : f(v, casas)}` : '—';
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda}\u00a0${moeda ? numero(v, casas) : f(v, casas)}` : '—';      // espaço que não quebra: o cifrão nunca fica numa linha e o número na outra
   const limpar = [];
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
