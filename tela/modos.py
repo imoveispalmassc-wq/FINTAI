@@ -305,6 +305,18 @@ def _ano_antes_gravado(lpa_sec: dict) -> dict:
     return ant if a and b and 350 <= (b - a).days <= 380 and (ant.get("tipo") or "GAAP") == "GAAP" else {}
 
 
+def lucro_limpo_sec(lpa_sec: dict) -> dict | None:
+    """Lucro do último trimestre antes do imposto contra o de um ano antes (29/12/2026, pedido do usuário), no formato de
+    `utils.trimestre_cvm.lucro_limpo`. Só com link da SEC, do MESMO trimestre do lucro por ação e ~1 ano entre os dois; senão None."""
+    x = lpa_sec.get("lucro_limpo") or {}
+    atual, antes = x.get("antes_imposto"), x.get("antes_imposto_antes")
+    a, b = _data_br(x.get("fim_antes")), _data_br(x.get("fim"))
+    if atual is None or antes is None or not (a and b and 350 <= (b - a).days <= 380) or x["fim"] != lpa_sec["trimestres"][-1].get("fim") \
+            or not (x.get("url") or "").startswith("https://www.sec.gov/"):
+        return None
+    return {"pct": round((atual / antes - 1) * 100, 2) if antes > 0 else None, "atual": atual, "antes": antes, "fora": [], "soImposto": True}
+
+
 def trimestre_oficial(lpa_sec: dict | None) -> dict:
     """Último trimestre contra o mesmo trimestre do ano anterior, só com dado oficial gravado pelo robô
     da SEC (`contabil_sec.json`: último dos 4 trimestres do TTM x `trimestre_ano_antes`; receita de
@@ -325,6 +337,7 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
                      trimestreFim=rec[-1].get("fim", ""), trimestreAntes=rec[0].get("fim", ""))
     if saida["lucroTrimestre"] is not None or saida["receitaTrimestre"] is not None:
         saida["trimestreFonte"] = "SEC 10-Q/10-K (GAAP)"
+    saida["lucroLimpo"] = lucro_limpo_sec(lpa_sec)
     # card "Últimos trimestres" (pedido do usuário): o mesmo trimestre do ano anterior + os 4 do TTM,
     # com lucro por ação e receita de cada um - só números gravados pelo robô da SEC
     if all(t.get("lpa") is not None for t in lpa_sec["trimestres"]):

@@ -4,6 +4,7 @@ import datetime as dt
 from tela import estudo
 from tela.estudo import avaliar
 from tela.estudo_visual import html, notas, quadros
+from tela.modos import lucro_limpo_sec
 from tests.test_estudo import _p
 from utils.trimestre_cvm import RECEITA_MINIMA, _numeros, lucro_limpo, para_tela, relatorio, sem_explicacao
 
@@ -48,10 +49,23 @@ def test_quem_so_cresce_com_imposto_ou_ganho_pontual_reprova():
     assert "Fora da conta: R$ 30 de crédito." in _tela(_limpo(20.0, fora=["R$ 30 de crédito"]))[1]
 
 
+def test_eua_usa_o_lucro_antes_do_imposto_da_sec():
+    x = {"antes_imposto": 104.0, "antes_imposto_antes": 100.0, "fim": "30/09/2026", "fim_antes": "30/09/2025", "url": "https://www.sec.gov/x"}
+    sec = lambda **k: lucro_limpo_sec({"trimestres": [{"fim": "30/09/2026"}], "lucro_limpo": {**x, **k}})      # noqa: E731
+    assert sec()["pct"] == 4.0 and sec(antes_imposto_antes=-5.0)["pct"] is None
+    assert all(sec(**k) is None for k in ({"fim": "30/06/2026"}, {"fim_antes": "30/06/2025"}, {"url": "https://x.com"}, {"antes_imposto": None}))
+    assert lucro_limpo_sec({"trimestres": [{"fim": "30/09/2026"}]}) is None
+    a = _tela(sec())[0]
+    motivo = next(c["motivo"] for c in a["criterios"] if c["modulo"] == "Crescimento")
+    assert a["passa"] == 0 and a["falta"] == "lucro limpo +4,0% → 10%" and "antes do imposto: +4,0%" in motivo and "itens pontuais" not in motivo
+
+
 def test_banco_passa_com_ressalva():
     a, tela = _tela(_limpo(4.2), semReceita=True)
     assert a["passa"] == 3 and a["ressalva"] and "Só passa com imposto menor: sem ele, lucro +4,2%." in tela
     assert not _tela(_limpo(5.0), semReceita=True)[0]["ressalva"]
+    tela = _tela({**_limpo(2.7), "soImposto": True}, semReceita=True)[1]          # EUA: lucro por ação sobe também com recompra
+    assert "Antes do imposto, lucro +2,7% (mínimo 5%)." in tela and "imposto menor" not in tela
 
 
 def test_base_fraca_nao_e_salto():

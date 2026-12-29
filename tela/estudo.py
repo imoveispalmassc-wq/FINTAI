@@ -141,6 +141,8 @@ def so_com_ganho(p: dict) -> str:
         return f"Só passa com benefício de imposto: antes do imposto, o lucro do trimestre caiu {num(-imposto, 0)}% em um ano"
     if (limpo := lucro_limpo(p)) and not limpo[0]:                             # só banco chega aqui: os outros reprovam
         resto = "houve prejuízo" if limpo[1] == "prejuízo" else f"lucro {limpo[1]}"
+        if p["lynch"]["lucroLimpo"].get("soImposto"):       # EUA: a etapa usa o lucro POR AÇÃO, que também sobe com recompra de ações
+            return f"Antes do imposto, {resto} (mínimo {lucro_minimo(p)}%)"
         return f"Só passa com imposto menor: sem ele, {resto}"
     queda = queda_sem_ganho(p)
     return "" if queda is None else f"Só passa com os ganhos pontuais: sem eles, a empresa informa lucro {num(queda, 0)}% menor em um ano"
@@ -226,7 +228,8 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
         passa = passa and chega(receita, RECEITA_MINIMA)
     texto += " em um ano"
     if limpo := lucro_limpo(p):
-        texto += f"; lucro limpo, antes do imposto e sem itens pontuais: {limpo[1]}"
+        itens = "" if lynch["lucroLimpo"].get("soImposto") else " e sem itens pontuais"        # EUA: os itens pontuais não são lidos
+        texto += f"; lucro limpo, antes do imposto{itens}: {limpo[1]}"
         passa = passa and not limpo_reprova(p)
     if (alerta := banco_em_alerta(p)) is not None:
         texto += "; " + ("fundamentos em alerta" if alerta else "nenhum fundamento em alerta")
