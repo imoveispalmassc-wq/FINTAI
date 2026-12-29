@@ -503,6 +503,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   nunca gravar "nonaccrual" nem atraso só do cartão como inadimplência de 90 dias (contas diferentes); o motivo diz que não é comparável. ✓* também marca quem só passa com ganho pontual.
   O quadro do Estudo lista cada item em alerta (27/12/2026, `estudo.fundamentos`); no banco, a inadimplência vem em 1º, em alta ou não.
 
+- Banco com imposto a favor (29/12/2026, pedido do usuário, BBAS3): linha "Imposto a favor do banco" no quadro do topo (Crescimento e
+  Conservador) quando ele é 30% ou mais do lucro de 12 meses, com valor e %; conta, norma (IFRS) e link da CVM em "Entenda". Vale para todo banco da
+  B3 (`utils.trimestre_cvm.doze_meses`, robô semanal). Nunca diz que não se repete, não conta como alerta e não entra em LPA, P/L nem etapa.
+
 ### 3.11 Retorno acumulado
 - Comparadores na MESMA moeda do ativo: B3 → Ibovespa, IPCA, Poupança; EUA → S&P 500, Nasdaq.
   Índice sempre com dividendos (^SP500TR, ^XCMP; o Ibovespa já é de retorno total), como a ação (26/12/2026); na falta, o de preço com

@@ -747,7 +747,8 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # quadro de fundamentos das empresas que não são banco brasileiro: os itens sempre à vista, mesmo sem queda ou sem dado
     b3 = ticker.endswith(".SA")
     divida = d.get("divida") if b3 else tela.saude.divida_mais_nova(d.get("divida"), d.get("info") or {})
-    dados = {**dados, "saude": tela.saude.montar(dados, b3, divida), "prejuizo": tela.saude.prejuizo(dados)}
+    dados = {**dados, "saude": tela.saude.montar(dados, b3, divida), "prejuizo": tela.saude.prejuizo(dados),
+             "impostoBanco": tela.saude.imposto_do_banco(utils.trimestre_cvm.imposto_a_favor(curto(codigo_dos_dados(ticker)))) if b3 else None}
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.

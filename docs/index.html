@@ -687,8 +687,12 @@ function montar(root, d) {
   // (CLAUDE.md 5.4): só aparece nos modos Conservador/Crescimento, some no Quantitativo -
   // decidido em `topoAlertaHtml` (recalculado a cada troca de modo, dentro de `renderModo()`).
   const CLASSE_ESCADA = { amarelo: 'selo-fund-1', laranja: 'selo-fund-2', vermelho: 'selo-fund-3' };
+  let entendaAberto = false;
+  // banco com boa parte do lucro vinda de imposto a favor (d.impostoBanco): uma linha com valor e %, e a explicação em "Entenda"
+  const impostoBancoHtml = () => !d.impostoBanco ? '' : `<div class="saude-item atencao"><i>⚠</i><span>${d.impostoBanco.nome}</span><em>${d.impostoBanco.texto}</em></div>`;
   const resumoAlertaBancoHtml = A => {
-    if (!A.titulo) return '';   // sem fundamento em alerta E sem Inadimplência real: nada a mostrar
+    const I = d.impostoBanco;
+    if (!A.titulo && !I) return '';   // sem fundamento em alerta E sem Inadimplência real: nada a mostrar
     const cor = A.cards[0] && A.cards[0].cor;
     const CLASSE = cor && CLASSE_ESCADA[cor] ? ` ${CLASSE_ESCADA[cor]}` : '';   // Inadimplência sem
     // fundamento em alerta: card neutro, sem classe de escada (mesmo tratamento do card "sem dado"
@@ -696,12 +700,12 @@ function montar(root, d) {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const bullets = (A.motivos || []).filter(m => m.resumoLinha).map(m => `<div class="selo-fund-motivo">• ${esc(m.resumoLinha)}</div>`).join('');
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
-    return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
+    const entenda = !I ? '' : `<details class="entenda"${entendaAberto ? ' open' : ''}><summary>Entenda</summary><div class="aviso aviso-lucro">${I.explica} <a href="${I.url}" target="_blank" rel="noopener">${I.fonte}</a></div><span class="sub">${I.nota}</span></details>`;
+    return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo || 'Atenção: parte do lucro é imposto a favor')}</b>${bullets}${subHtml}${impostoBancoHtml()}${entenda}</div>`;
   };
   const ICONE_SAUDE = { ok: '✓', queda: '↓', info: '•', neutro: '–', sem: '?', atencao: '⚠' };
   // ganho que não se repete dentro do lucro (utils/avisos_lucro.json): explicação e fonte de cada linha "⚠" do quadro
   const avisosLucroHtml = () => (d.avisosLucro || []).map(a => `<div class="aviso aviso-lucro">${a.texto} <a href="${a.link}" target="_blank" rel="noopener">${a.fonte}, página ${a.pagina}</a></div>`).join('');
-  let entendaAberto = false;
   const saudeHtml = S => {
     const CLASSE = S.nivel ? `selo-fund-${S.nivel}` : '';
     // só o essencial à vista (29/12/2026, pedido do usuário, "lembre do leigo"): sem dado, contas e fontes ficam em "Entenda"
@@ -728,10 +732,11 @@ function montar(root, d) {
     if (modo === 'graham' && crescimentoOk) {
       const S = d.saude || A;
       const pontual = d.saude ? S.itens.filter(i => i.estado === 'atencao') : [];
-      if (!S || !S.titulo || (!S.nivel && !pontual.length)) return '';
-      const quais = d.saude ? S.itens.filter(i => i.estado === 'queda').map(i => i.nome) : (S.motivos || []).map(m => m.resumoLinha || m.tituloCurto).filter(Boolean);
-      const extra = pontual.map(i => `<div class="saude-item atencao"><i>⚠</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
-      return `<div class="selo-fund-topo ${S.nivel ? `selo-fund-${S.nivel}` : ''}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${extra}<span class="sub">${quais.length > 1 ? `${quais.join(' · ')}. ` : ''}Detalhes na aba Crescimento.</span></div>`;
+      if (!d.impostoBanco && (!S || !S.titulo || (!S.nivel && !pontual.length))) return '';
+      const T = S && S.titulo ? S : { titulo: 'Atenção: parte do lucro é imposto a favor' };
+      const quais = d.saude ? S.itens.filter(i => i.estado === 'queda').map(i => i.nome)  : ((S || {}).motivos || []).map(m => m.resumoLinha || m.tituloCurto).filter(Boolean);
+      const extra = pontual.map(i => `<div class="saude-item atencao"><i>⚠</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('') + impostoBancoHtml();
+      return `<div class="selo-fund-topo ${T.nivel ? `selo-fund-${T.nivel}` : ''}"><b>${T.nivel ? '⚠ ' : ''}${T.titulo}</b>${extra}<span class="sub">${quais.length > 1 ? `${quais.join(' · ')}. ` : ''}Detalhes na aba Crescimento.</span></div>`;
     }
     if (d.saude) return modo === 'simons' ? '' : saudeHtml(d.saude);
     if (A && A.cards && A.cards.length) {

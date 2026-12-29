@@ -185,6 +185,19 @@ def itens_pontuais(p: dict, b3: bool) -> list[dict]:
     return [_item(nome, "atencao", texto)]
 
 
+def imposto_do_banco(x: dict | None) -> dict | None:
+    """Linha "Imposto a favor do banco" do quadro do topo (29/12/2026, pedido do usuário, BBAS3), de `utils.trimestre_cvm.imposto_a_favor`.
+    Não diz que o ganho não se repete: no BBAS3 ele vem em todos os trimestres. Só informa: fora da contagem de alertas e de toda conta."""
+    if not x:
+        return None
+    bi = lambda v: _dinheiro(v, "R$")          # noqa: E731
+    return {"nome": "Imposto a favor do banco", "texto": f"{bi(x['valor'])} · {x['parte']}% do lucro",
+            "explica": f"Em 12 meses, o banco teve {bi(x['antes'])} de resultado antes do imposto e {bi(x['lucro'])} de lucro. A diferença é imposto a favor "
+                       "(crédito tributário), não resultado do negócio.",
+            "nota": "Lucro do balanço internacional (IFRS), com a parte dos sócios minoritários: por isso difere do lucro usado no P/L.",
+            "fonte": f"CVM, balanço de {x['fim']}", "url": x["url"]}
+
+
 def montar(p: dict, b3: bool, divida: dict | None = None) -> dict | None:
     banco = p.get("banco") is not None or bool((p.get("alertaBancario") or {}).get("cards"))
     if banco and b3:
