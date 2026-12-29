@@ -60,6 +60,7 @@ import utils.isolamento
 import utils.juros_br
 import utils.juros_eua
 import utils.trava_acoes
+import utils.lista_asia
 import utils.lista_fintai
 import utils.numeros_yahoo
 import utils.lynch
@@ -74,7 +75,7 @@ import utils.signals
 import utils.simons
 
 for _modulo in (utils.isolamento, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
-                utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
+                utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_asia, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
@@ -205,10 +206,12 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-abas_lista [data-testid^="stElementToolbar"] { display:none !important; }
 /* os 3 botões da lista cabem numa linha no celular; "Minha ordem" é da tabela: some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
-.st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 0 !important; min-width:0 !important; }
+.st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
 .st-key-escolher_lista button p { white-space:nowrap; }
 .st-key-escolher_lista button[kind=primary] { background:#e6ebf5; border-color:#e6ebf5; color:#0e131d; }
-.st-key-botoes_lista button, .st-key-escolher_lista button { padding-left:8px; padding-right:8px; }
+.st-key-botoes_lista button { padding-left:8px; padding-right:8px; } .st-key-escolher_lista button { padding-left:4px; padding-right:4px; }
+@media (max-width:480px) { .st-key-escolher_lista button p { font-size:14px; } }
+@media (max-width:400px) { .st-key-escolher_lista { gap:5px; } .st-key-escolher_lista button { padding-left:2px; padding-right:2px; } .st-key-escolher_lista button p { font-size:13px; } }
 html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
@@ -493,7 +496,9 @@ def _do_mercado(tickers: list[str]) -> list[tuple[str, str]]:
     """Índices do país das ações da lista (nos EUA, também o VIX) e o dólar (29/12/2026, pedido do usuário): vão na mesma consulta dos preços."""
     if not tickers:
         return []
-    br = [t.endswith(".SA") for t in tickers]
+    if utils.lista_asia.so_asia(tickers):
+        return [(s, nome) for s, nome, _ in utils.lista_asia.INDICES]
+    br = [t.endswith(".SA") for t in tickers if t not in utils.lista_asia.ACOES]
     return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^VIX", "VIX")] if not all(br) else []) + [("BRL=X", "Dólar")]
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -526,7 +531,7 @@ def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
         preco, antes = c.get("preco"), (c.get("bruta") or {}).get("regularMarketPreviousClose")
         if preco is not None:
             dolar, casas = simbolo == "BRL=X", 2 if simbolo in ("BRL=X", "^VIX") else 0
-            celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
+            celulas.append({"simbolo": simbolo, "nome": nome, "titulo": utils.lista_asia.TITULOS.get(simbolo), "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
                             "futuro": _futuro(simbolo, cotacoes),
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
@@ -1025,8 +1030,12 @@ def abrir_lista():
 def get_lista_fintai() -> dict:
     return utils.lista_fintai.baixar()
 
+def listas_prontas() -> dict:
+    """As listas FINTAI do dia e a da Ásia, que é fixa."""
+    return {**get_lista_fintai(), "asia": {"tickers": list(utils.lista_asia.ACOES)}}
+
 def abrir_lista_fintai(pais: str):
-    """Lista pronta do país (utils/lista_fintai.py): não entra na lista da pessoa nem no cookie."""
+    """Lista pronta (utils/lista_fintai.py e utils/lista_asia.py): não entra na lista da pessoa nem no cookie."""
     st.session_state["_abertos"], st.session_state["_pronta"] = [], pais
     st.session_state["tickers"] = ""
 
@@ -1454,10 +1463,18 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
     # tocar no título ordena por ela (27/12/2026, pedido do usuário); ação que não abriu fica no fim
     ordem = tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha})
     ordem += [linha["Ticker"] for linha in linhas if "_ordem" not in linha]
+    asia = utils.lista_asia.so_asia(df.index)
+    if asia:          # sem etapas para ordenar: vale a ordem da lista
+        ordem = [t for t in utils.lista_asia.ACOES if t in df.index]
+        df["País"] = [utils.lista_asia.ACOES[t][1] for t in df.index]
     df.insert(0, "Ticker", df.index.map({t: n for n, t in enumerate(ordem, 1)}))
+    if asia:
+        df = df[[c for c in utils.lista_asia.COLUNAS if c in df]]
     tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
     for ticker in df.index:
-        tabela = tabela.format(lambda _, texto=ticker.removesuffix(".SA"): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
+        tabela = tabela.format(lambda _, texto=utils.lista_asia.nome(ticker): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
+        if asia:
+            tabela = tabela.format(lambda v, t=ticker: utils.lista_asia.preco(t, v), subset=pd.IndexSlice[[ticker], ["Preço"]], na_rep="—")
     if "Etapas" in df:          # a contagem do Estudo, com a mesma cor de lá (28/12/2026, pedido do usuário)
         tabela = tabela.format(lambda v: f"{v:.0f} de 3", subset=["Etapas"], na_rep="—").map(
             lambda v: "color: #34d399" if v == 3 else "color: #fbbf24" if v == 2 else "", subset=["Etapas"])
@@ -1468,9 +1485,9 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
-    if extras:
+    if extras and not asia:
         tabela = tabela.format(lambda v: "—" if v == float("inf") else f"{v:.2f}".replace(".", ","), subset=["P/L real"])
-    if prejuizo:
+    if prejuizo and not asia:
         tabela = tabela.format(lambda _: "prejuízo", subset=pd.IndexSlice[prejuizo, ["P/L"]])
     return tabela
 
@@ -1555,6 +1572,9 @@ def mostrar_comparativo(linhas: list[dict]):
     if "P/L real" in colunas:
         colunas["P/L real"] = st.column_config.Column(help="P/L sem os ganhos extras do lucro (valor aproximado). \"—\": sem ganho extra marcado.",
                                                       width=LARGURA_COLUNA["P/L real"], alignment="center")
+    if "País" in tabela.data:
+        colunas["Ticker"] = st.column_config.Column("Ticker ↕", help="Toque no nome para abrir a ação.", width=88, alignment="center", pinned=True)
+        colunas["Preço"] = st.column_config.Column(help="Na moeda da bolsa de cada ação.", width=98, alignment="center")
     # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
@@ -1775,7 +1795,7 @@ else:
 _antigos = {t: a for t in st.session_state.setdefault("_abertos", []) if (a := utils.busca_nome.codigo_antigo(t))}
 for _t, _antigo in _antigos.items():
     mostrar_codigo_antigo(_antigo, trocar_na_lista, _t, "trocar na sua lista")
-_fintai = get_lista_fintai()
+_fintai = listas_prontas()
 _pais = st.session_state.get("_pronta")
 _pronta = _fintai[_pais]["tickers"] if _pais in _fintai else []
 _da_lista = lista_junto(_digitados, _pronta or [t for t in st.session_state["_abertos"] if t not in _antigos], _pronta or st.session_state["lista"])
@@ -1796,6 +1816,9 @@ with st.container(horizontal=True, key="escolher_lista"):
             _e_ela = _aberta == _p
             st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
                       key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
+    _e_ela = _aberta == "asia"
+    st.button("Ásia", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else ("asia",), key="abrir_asia",
+              type="primary" if _e_ela else "secondary", width="stretch")
 if st.session_state.pop("_lista_vazia", False):
     st.info("Sua lista está vazia. Abra uma ação e toque em **Salvar na lista**.")
 if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em "Ticker" já volta à ordem delas (29/12/2026, pedido do usuário)
@@ -1828,12 +1851,12 @@ elif "_atualizado_as" in st.session_state:
     _aviso.caption(st.session_state.pop("_atualizado_as"))
 
 # embaixo da tabela, para a lista começar mais alto na tela (29/12/2026, pedido do usuário)
-_nota = "" if not (_pronta and _da_lista) else (f"Ações que costumam negociar {'R$' if _pais == 'brasil' else 'US$'} 100 milhões ou mais por dia. "      # mediana de 60 pregões
+_nota = "" if not (_pronta and _da_lista) else utils.lista_asia.NOTA if _pais == "asia" else (f"Ações que costumam negociar {'R$' if _pais == 'brasil' else 'US$'} 100 milhões ou mais por dia. "      # mediana de 60 pregões
                                                f"Lista de {_fintai[_pais]['pregao']:%d/%m}. Filtro do app, não é recomendação.")
 _lugar_da_lista = st.container()      # uma ação só: ela aparece primeiro e o Comparativo/Estudo dela entra aqui depois
 if len(tickers) > 1:
     with _lugar_da_lista:
-        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista), nota=_nota)
+        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista) and _pais != "asia", nota=_nota)
 
 manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}|{_pais if _pronta else ''}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
            key="manter_aba")
@@ -1848,7 +1871,7 @@ for aba, t in zip(abas, tickers):
             st.error(f"{t}: {e}")
 if len(tickers) == 1:
     with _lugar_da_lista:
-        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista), nota=_nota)
+        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista) and _pais != "asia", nota=_nota)
 
 menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."

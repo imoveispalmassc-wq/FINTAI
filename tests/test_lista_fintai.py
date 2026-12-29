@@ -54,7 +54,7 @@ def test_as_tres_listas_ficam_sempre_a_vista_para_alternar():
     antes, bloco = fonte.split('key="escolher_lista"):', 1)
     assert antes.splitlines()[-1].startswith("with st.container(")                     # sem condição: aparece até sem lista salva (29/12/2026)
     assert "fechar_lista if _e_ela else abrir_ou_avisar" in bloco and "Salvar na lista" in bloco
-    assert bloco.split("if _aberta:")[0].count("fechar_lista if _e_ela else") == 2
+    assert bloco.split("if _aberta:")[0].count("fechar_lista if _e_ela else") == 3          # as 2 do laço contam uma vez; a da Ásia, outra
 
 
 def test_minha_lista_le_a_lista_na_hora_do_toque():
@@ -104,4 +104,4 @@ def test_lista_fintai_abre_na_ordem_da_contagem_que_esta_na_tela():
     linhas = [{"Ticker": "RUIM", "_erro": "x"}, linha("AXIA3.SA", 0), linha("ITUB4.SA", 1), linha("RENT3.SA", 3)]
     assert [x["Ticker"] for x in f(linhas)] == ["RENT3.SA", "ITUB4.SA", "AXIA3.SA", "RUIM"]
     fonte = open("app.py", encoding="utf-8").read()
-    assert fonte.count("resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista), nota=_nota)") == 2      # a lista da pessoa segue a ordem dela
+    assert fonte.count("resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista) and _pais != \"asia\", nota=_nota)") == 2      # a lista da pessoa segue a ordem dela
