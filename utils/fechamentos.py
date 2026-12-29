@@ -26,6 +26,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from calculos import completar_ultimo_pregao, normalizar_ticker
+from utils.busca_nome import codigo_que_negocia
 
 RAMO = "dados-fechamentos"
 URL = f"https://raw.githubusercontent.com/imoveispalmassc-wq/fintai/{RAMO}/fechamentos"
@@ -271,7 +272,7 @@ def tickers_acompanhados(raiz: Path | None = None) -> list[str]:
     vistos: dict[str, None] = {}
     for nome in ("guidance_tickers.json", "queue_nao_validado.json"):
         for t in json.loads((raiz / nome).read_text(encoding="utf-8")):
-            vistos[normalizar_ticker(t)] = None
+            vistos[codigo_que_negocia(normalizar_ticker(t))] = None
     return [*vistos, *INDICES]
 
 

@@ -51,6 +51,29 @@ def codigos_antigos() -> dict[str, dict]:
     return {a: {"nome": e["nome"], "atuais": e["atuais"]} for e in empresas.values() for a in e["antigos"]}
 
 
+@lru_cache(maxsize=1)
+def _dados_em() -> dict[str, str]:
+    try:
+        empresas = json.loads((PASTA / "codigos_antigos.json").read_text(encoding="utf-8"))["empresas"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    return {n: e["dados_em"] for e in empresas.values() if e.get("dados_em") for n in e["atuais"]}
+
+
+def codigo_dos_dados(ticker: str) -> str:
+    """Código em que os dados oficiais estão gravados (INBR34.SA -> INBR32.SA); o próprio ticker nas demais. Só para troca de código 1 por 1:
+    o que é "por ação" vale igual nos dois. O registro antigo fica onde está, e o robô da CVM continua achando a empresa por ele."""
+    base = ticker.upper().removesuffix(".SA")
+    return _dados_em()[base] + ticker[len(base):] if base in _dados_em() else ticker
+
+
+def codigo_que_negocia(ticker: str) -> str:
+    """O inverso, para os robôs de preço: INBR32.SA parou de negociar, o preço está em INBR34.SA."""
+    base = ticker.upper().removesuffix(".SA")
+    novo = next((n for n, velho in _dados_em().items() if velho == base), None)
+    return novo + ticker[len(base):] if novo else ticker
+
+
 def codigo_antigo(ticker: str) -> dict | None:
     """{"ticker", "nome", "opcoes"} se o código mudou; None nos demais. A pessoa escolhe o novo, o app nunca troca sozinho."""
     t = ticker.strip().upper().removesuffix(".SA")

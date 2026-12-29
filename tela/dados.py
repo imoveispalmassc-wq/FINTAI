@@ -18,6 +18,7 @@ from calculos import (Resultado, crescimento_lpa, dividendos_por_ano, dy_atual_e
 from utils import base_acoes
 from utils import dados_fixos as _df
 from utils import escala_preco
+from utils.busca_nome import codigo_dos_dados
 from utils import trimestre_cvm
 from utils.balanco_cvm import indicadores_12m as _balanco_12m
 from utils.balanco_cvm import indicadores_do_ticker as _indicadores_risco_cvm
@@ -535,6 +536,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     info, hist = d["info"], d["hist"]
     cod = info.get("currency") or ("BRL" if ticker.endswith(".SA") else "USD")
     moeda = SIMBOLO.get(cod, cod)
+    nome_curto = ticker[:-3] if ticker.endswith(".SA") else ticker
+    ticker = codigo_dos_dados(ticker)                       # INBR34: a tela mostra o código novo, os dados oficiais estão no antigo
     curto = ticker[:-3] if ticker.endswith(".SA") else ticker
     if not ticker.upper().endswith(".SA"):
         dados_fixos = base_acoes.fixos_na_base_de_hoje(dados_fixos, base_acoes.desdobramentos_do_preco(hist))
@@ -619,8 +622,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     lynch["pegFuturoTri"] = _peg_tri_tela(ot_tri, f["lpa_sec"], f["pl"], f["lpa_fonte"])
     lynch["cardFuturo"] = com_proximo_resultado(card_futuro(ot_tri, f["lpa_sec"], r.preco_atual, f["pl"], f["lpa_fonte"]), ticker)
     return {
-        "ticker": curto, "nome": info.get("shortName") or info.get("longName") or curto,
-        "razao": info.get("longName") or info.get("shortName") or curto,
+        "ticker": nome_curto, "nome": info.get("shortName") or info.get("longName") or nome_curto,
+        "razao": info.get("longName") or info.get("shortName") or nome_curto,
         "bolsa": info.get("fullExchangeName") or info.get("exchange") or "",
         "moeda": moeda, "codMoeda": cod, "fonte": "Yahoo Finance",
         "data": f"{r.data_ultimo:%d/%m/%Y}", "atualizado": f"{agora:%d/%m/%Y} às {agora:%H:%M}",
