@@ -12464,6 +12464,157 @@
       }
     ]
   },
+  "NU": {
+    "status": "ok",
+    "base": "GAAP",
+    "norma": "IFRS",
+    "lpa_12m": 0.7988,
+    "trimestres": [
+      {
+        "fim": "31/12/2025",
+        "lpa": 0.1815,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$ (4º tri = ano − 9 meses: 0,5846 − 0,4031)",
+        "data": "25/02/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426000499/nufs4q25_6k.htm",
+        "accn": "0001292814-26-000499",
+        "url_9_meses": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003943/nufs3q25_6k.htm"
+      },
+      {
+        "fim": "31/03/2026",
+        "lpa": 0.1776,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+        "data": "14/05/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426003053/nufs1q26_6k.htm",
+        "accn": "0001292814-26-003053"
+      },
+      {
+        "fim": "30/06/2026",
+        "lpa": 0.2162,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+        "data": "13/08/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426004225/nufs2q26_6k.htm",
+        "accn": "0001292814-26-004225"
+      },
+      {
+        "fim": "30/09/2026",
+        "lpa": 0.2235,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+        "data": "12/11/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426005272/nufs3q26_6k.htm",
+        "accn": "0001292814-26-005272"
+      }
+    ],
+    "trimestres_gaap": 4,
+    "soma_trimestres": 0.7988,
+    "fonte": "SEC 6-K, lucro por ação diluído em US$ (IFRS)",
+    "data": "12/11/2026",
+    "atualizado": "29/12/2026",
+    "tem_descontinuadas": false,
+    "nota_ttm": "TTM = soma dos 4 trimestres; o 4T25 é o ano de 2025 menos os 9 meses.",
+    "trimestre_ano_antes": {
+      "fim": "30/09/2025",
+      "lpa": 0.1595,
+      "tipo": "GAAP",
+      "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+      "data": "13/11/2025",
+      "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003943/nufs3q25_6k.htm",
+      "accn": "0001292814-25-003943"
+    },
+    "trimestres_anteriores": [
+      {
+        "fim": "31/12/2024",
+        "lpa": 0.1128,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$ (4º tri = ano − 9 meses: 0,4034 − 0,2906)",
+        "data": "20/02/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425000480/nufs4q24_6k.htm",
+        "accn": "0001292814-25-000480",
+        "url_9_meses": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003943/nufs3q25_6k.htm"
+      },
+      {
+        "fim": "31/03/2025",
+        "lpa": 0.1139,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+        "data": "13/05/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425002063/nufs1q25_6k.htm",
+        "accn": "0001292814-25-002063"
+      },
+      {
+        "fim": "30/06/2025",
+        "lpa": 0.13,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+        "data": "14/08/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003063/nufs2q25_6k.htm",
+        "accn": "0001292814-25-003063"
+      },
+      {
+        "fim": "30/09/2025",
+        "lpa": 0.1595,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K, demonstrações financeiras (IFRS), lucro por ação diluído em US$",
+        "data": "13/11/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003943/nufs3q25_6k.htm",
+        "accn": "0001292814-25-003943"
+      }
+    ],
+    "receita_trimestres": [
+      {
+        "fim": "30/09/2025",
+        "valor": 4172716000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003943/nufs3q25_6k.htm",
+        "data": "13/11/2025"
+      },
+      {
+        "fim": "31/12/2025",
+        "valor": 4685866000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426000499/nufs4q25_6k.htm",
+        "data": "25/02/2026",
+        "q4": "ano - 9 meses"
+      },
+      {
+        "fim": "31/03/2026",
+        "valor": 4967967000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426003053/nufs1q26_6k.htm",
+        "data": "14/05/2026"
+      },
+      {
+        "fim": "30/06/2026",
+        "valor": 5513208000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426004225/nufs2q26_6k.htm",
+        "data": "13/08/2026"
+      },
+      {
+        "fim": "30/09/2026",
+        "valor": 5820364000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426005272/nufs3q26_6k.htm",
+        "data": "12/11/2026"
+      }
+    ],
+    "receita_fonte": "SEC 6-K, receita total (IFRS), em US$",
+    "lucro_limpo": {
+      "antes_imposto": 1350293000.0,
+      "antes_imposto_antes": 1116289000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 6-K, lucro antes do imposto (IFRS)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426005272/nufs3q26_6k.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1691493/000129281425003943/nufs3q25_6k.htm"
+    },
+    "last_updated": "29/12/2026",
+    "updated_by": "Claude (leitura manual, 2 leituras independentes)",
+    "source_date": "12/11/2026"
+  },
   "NVDA": {
     "status": "ok",
     "base": "GAAP",
@@ -16632,6 +16783,166 @@
       "operacional": 718000000.0,
       "operacional_antes": 1624000000.0
     }
+  },
+  "TSM": {
+    "status": "ok",
+    "base": "GAAP",
+    "norma": "IFRS",
+    "lpa_12m": 15.54,
+    "trimestres": [
+      {
+        "fim": "31/12/2025",
+        "lpa": 3.14,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "15/01/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000008/a4q25e_withguidancexfinal.htm",
+        "accn": "0001046179-26-000008",
+        "lpa_twd_por_acao": 19.5
+      },
+      {
+        "fim": "31/03/2026",
+        "lpa": 3.49,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "16/04/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000199/a1q26e_withguidancexfinal.htm",
+        "accn": "0001046179-26-000199",
+        "lpa_twd_por_acao": 22.08
+      },
+      {
+        "fim": "30/06/2026",
+        "lpa": 4.31,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "16/07/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000451/a2q26e_withguidancexfinal.htm",
+        "accn": "0001046179-26-000451",
+        "lpa_twd_por_acao": 27.25
+      },
+      {
+        "fim": "30/09/2026",
+        "lpa": 4.6,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "15/10/2026",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000726/a3q26e_withguidancexfinal.htm",
+        "accn": "0001046179-26-000726",
+        "lpa_twd_por_acao": 29.43
+      }
+    ],
+    "trimestres_gaap": 4,
+    "soma_trimestres": 15.54,
+    "fonte": "SEC 6-K, lucro por ADR diluído em US$ informado pela empresa (IFRS)",
+    "data": "15/10/2026",
+    "atualizado": "29/12/2026",
+    "tem_descontinuadas": false,
+    "nota_ttm": "TTM = soma dos 4 trimestres, já em US$ por ADR no comunicado da empresa (1 ADR = 5 ações).",
+    "trimestre_ano_antes": {
+      "fim": "30/09/2025",
+      "lpa": 2.92,
+      "tipo": "GAAP",
+      "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+      "data": "16/10/2025",
+      "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000116/a3q25e_withguidancexfinal.htm",
+      "accn": "0001046179-25-000116",
+      "lpa_twd_por_acao": 17.44
+    },
+    "trimestres_anteriores": [
+      {
+        "fim": "31/12/2024",
+        "lpa": 2.24,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "16/01/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000004/a4q24e_withguidancexfinal.htm",
+        "accn": "0001046179-25-000004",
+        "lpa_twd_por_acao": 14.45
+      },
+      {
+        "fim": "31/03/2025",
+        "lpa": 2.12,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "17/04/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000035/a1q25e_withguidancexfinal.htm",
+        "accn": "0001046179-25-000035",
+        "lpa_twd_por_acao": 13.94
+      },
+      {
+        "fim": "30/06/2025",
+        "lpa": 2.47,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "17/07/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000082/a2q25e_withguidancexfinal.htm",
+        "accn": "0001046179-25-000082",
+        "lpa_twd_por_acao": 15.36
+      },
+      {
+        "fim": "30/09/2025",
+        "lpa": 2.92,
+        "tipo": "GAAP",
+        "fonte": "SEC 6-K Ex. 99.1, lucro por ADR em US$ (IFRS de Taiwan)",
+        "data": "16/10/2025",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000116/a3q25e_withguidancexfinal.htm",
+        "accn": "0001046179-25-000116",
+        "lpa_twd_por_acao": 17.44
+      }
+    ],
+    "receita_trimestres": [
+      {
+        "fim": "30/09/2025",
+        "valor": 33100000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000116/a3q25e_withguidancexfinal.htm",
+        "data": "16/10/2025"
+      },
+      {
+        "fim": "31/12/2025",
+        "valor": 33730000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000008/a4q25e_withguidancexfinal.htm",
+        "data": "15/01/2026"
+      },
+      {
+        "fim": "31/03/2026",
+        "valor": 35900000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000199/a1q26e_withguidancexfinal.htm",
+        "data": "16/04/2026"
+      },
+      {
+        "fim": "30/06/2026",
+        "valor": 40200000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000451/a2q26e_withguidancexfinal.htm",
+        "data": "16/07/2026"
+      },
+      {
+        "fim": "30/09/2026",
+        "valor": 46720000000.0,
+        "form": "6-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000726/a3q26e_withguidancexfinal.htm",
+        "data": "15/10/2026"
+      }
+    ],
+    "receita_fonte": "SEC 6-K, receita líquida em US$ informada pela empresa",
+    "lucro_limpo": {
+      "antes_imposto": 911039000000.0,
+      "antes_imposto_antes": 525369000000.0,
+      "moeda": "TWD",
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 6-K Ex. 99.1, lucro antes do imposto (Income before tax), em dólar de Taiwan",
+      "url": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000726/a3q26e_withguidancexfinal.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1046179/000104617925000116/a3q25e_withguidancexfinal.htm",
+      "operacional": 876445000000.0,
+      "operacional_antes": 500685000000.0
+    },
+    "last_updated": "29/12/2026",
+    "updated_by": "Claude (leitura manual, 2 leituras independentes)",
+    "source_date": "15/10/2026"
   },
   "TXN": {
     "status": "ok",

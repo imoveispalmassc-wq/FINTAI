@@ -93,6 +93,12 @@ def _roe_texto(roe_caindo: bool | None, roe_atual: float | None) -> str | None:
     return f"ROE em queda ({pct})" if roe_caindo else f"ROE estável ({pct})"
 
 
+def _inadimplencia_salva(ticker_curto: str, dados: dict | None) -> dict | None:
+    """NU e ROXO34 são o mesmo banco: a série fica gravada uma vez só, no ROXO34 (trava 4: mesmo link e valor em dois tickers)."""
+    t = ticker_curto.upper()
+    return buscar_na_biblioteca("ROXO34" if t == "NU" else t, "banco_inadimplencia_90d", dados=dados)
+
+
 def _eh_banco_ou_tem_inadimplencia(ticker_curto: str | None, info: dict | None, *,
                                    dados: dict | None = None) -> bool:
     """Bug achado em produção (04/12/2026, Streamlit Cloud): `eh_banco(info)` depende do Yahoo
@@ -111,7 +117,7 @@ def _eh_banco_ou_tem_inadimplencia(ticker_curto: str | None, info: dict | None, 
         return True
     if not ticker_curto:
         return False
-    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    reg = _inadimplencia_salva(ticker_curto, dados)
     return bool(reg) and all(str(reg.get(c) or "").strip() for c in ("fonte", "link", "pagina"))
 
 
@@ -155,7 +161,7 @@ def _inadimplencia_valor_atual(ticker_curto: str | None, info: dict | None, *,
     if not ticker_curto or not _eh_banco_ou_tem_inadimplencia(ticker_curto, info, dados=dados):
         return None
     sem_dado = {"valor": None, "periodo": None, "fonte": None, "link": None, "pagina": None}
-    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    reg = _inadimplencia_salva(ticker_curto, dados)
     if not reg:
         return sem_dado
     v = reg.get("valor") or {}
@@ -184,7 +190,7 @@ def _inadimplencia_pontos_serie(ticker_curto: str | None, *, dados: dict | None 
     inventado) - quem chama cai pro valor único mais recente."""
     if not ticker_curto:
         return []
-    reg = buscar_na_biblioteca(ticker_curto.upper(), "banco_inadimplencia_90d", dados=dados)
+    reg = _inadimplencia_salva(ticker_curto, dados)
     serie = ((reg or {}).get("valor") or {}).get("serie") or {}
     pontos = [{"tri": tri, "valor": float(serie[tri]["valor"]), "fonte": str(serie[tri]["fonte"]),
                "link": str(serie[tri]["link"]), "pagina": str(serie[tri]["pagina"])} for tri in janela_4_trimestres(serie)]

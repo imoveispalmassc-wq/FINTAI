@@ -237,7 +237,7 @@ def _crescimento(p: dict) -> tuple[bool | None, str]:
     if guia := pl_guidance(p):
         texto += f"; P/L guidance{guia[1]} {_f(guia[0])} x P/L {_f(p['pl'])}"
         passa = passa and guia[0] < p["pl"]
-    if passa and p.get("lpa") is None:      # sem o lucro de 12 meses não dá para saber se ela tem prejuízo (HAPV3 com o Yahoo fora do ar)
+    if passa and p.get("lpa") is None and not (lynch.get("lucro12mEmpresa") or 0) > 0:      # sem o lucro de 12 meses não dá para saber se ela tem prejuízo (HAPV3 com o Yahoo fora do ar)
         return None, texto + "; falta o lucro de 12 meses"
     return passa, texto + fim
 

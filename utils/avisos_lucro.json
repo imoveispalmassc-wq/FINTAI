@@ -540,5 +540,20 @@
       "tirar_do_ano": "antes do imposto",
       "o_que": "crédito de imposto"
     }
+  ],
+  "TSM": [
+    {
+      "trimestre": "30/06/2026",
+      "texto": "O lucro antes do imposto do 2T26 (NT$ 862 bi, em dólar de Taiwan) inclui NT$ 65 bi de outros ganhos fora da operação; um ano antes foram NT$ 11 bi.",
+      "valor": 65162613000,
+      "moeda": "TWD",
+      "fonte": "SEC, 6-K de 14/08/2026, Ex. 99.1, demonstração do resultado (IFRS)",
+      "pagina": 5,
+      "link": "https://www.sec.gov/Archives/edgar/data/1046179/000104617926000541/a2026q2consolidatedreport-.htm",
+      "source_date": "30/06/2026",
+      "last_updated": "2026-12-29",
+      "updated_by": "conferência manual no balanço",
+      "o_que": "ganhos fora da operação"
+    }
   ]
 }

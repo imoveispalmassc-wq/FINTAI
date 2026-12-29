@@ -270,6 +270,14 @@ def contabil_12m(ticker: str | None, lpa_yahoo: float | None, tabela: dict | Non
     return float(c["lpa_12m"]), c.get("fonte") or "SEC 10-Q/10-K, lucro por ação diluído (GAAP)", c
 
 
+PAPEL_NOS_EUA = {"TSMC34": "TSM", "ROXO34": "NU"}      # papel da B3 -> a mesma empresa em `contabil_sec.json`
+
+
+def _registro_da_empresa(curto: str) -> dict | None:
+    r = _ler(ARQ_CONTABIL_SEC).get(PAPEL_NOS_EUA.get(curto.upper(), "")) or {}
+    return r if r.get("status") == "ok" else None
+
+
 def _acoes_eua(info: dict, lpa_sec: dict | None, fixos: dict | None) -> tuple[float | None, str]:
     """EUA: total de TODAS as classes. O `sharesOutstanding` do Yahoo traz só a classe do ticker (24/12/2026: DELL 305,58 mi
     de ~630 mi; também GOOGL, META, NKE, V...); o total dele é o `impliedSharesOutstanding` (valor de mercado ÷ preço).
@@ -402,6 +410,7 @@ from tela.modos import (  # noqa: E402,F401
     modo_lynch,
     card_futuro,
     peg_futuro_trimestre,
+    trimestre_da_empresa,
     trimestre_oficial,
     _veredito_com_fonte,
     modo_simons,
@@ -601,7 +610,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     g = guidance_oficial(curto, acoes_padrao=f["acoes"])
     lynch = modo_lynch(d, f["pl"], regra, lpa_fonte=f["lpa_fonte"], guidance=g, moeda=cod)
     # quadrinhos do trimestre: só dado oficial gravado pelos robôs (SEC; na B3, tabelas da CVM), nunca o Yahoo
-    lynch.update({**trimestre_oficial(f["lpa_sec"]), **trimestre_cvm.para_tela(curto)})
+    empresa = _registro_da_empresa(curto) if ticker.upper().endswith(".SA") else None
+    lynch.update({**(trimestre_da_empresa(empresa) if empresa else trimestre_oficial(f["lpa_sec"])), **trimestre_cvm.para_tela(curto)})
     pl_ = preco_lynch(r.preco_atual, r.mm200, moeda)
     lynch["preco"] = None if not pl_ else {**pl_, "dist": _n(pl_["dist"], 2), "mm200": _n(r.mm200, 4),
                                            **{k: _n(pl_[k], 4) for k in ("bemAbaixoAte", "oportunidadeAte", "caroAcima")}}
@@ -657,7 +667,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "pl": _n(f["pl"], 4), "plMedio12": _n(f["pl_medio"], 4), "precoMedio12": _n(f["preco_medio"], 4), "mediaDesde": f["media_desde"], "mediaMeses": f["media_meses"], "plMetodo": f["metodo"],
         "lpa": _n(f["lpa"], 4), "lpaAgora": _n(f["lpa_agora"], 4), "lpa12Atras": _n(f["lpa_antes"], 4),
         "baseLpa": f["base_lpa"], "balanco": f["balanco"], "lpaFonte": f["lpa_fonte"], "lpaSec": f["lpa_sec"],
-        "avisosLucro": (avisos := avisos_lucro(ticker, f["lpa_sec"])), "plLimpo": pl_limpo(avisos, f["lpa_sec"], f["lpa"], r.preco_atual),
+        "avisosLucro": (avisos := avisos_lucro(PAPEL_NOS_EUA[curto], empresa) if empresa else avisos_lucro(ticker, f["lpa_sec"])), "plLimpo": pl_limpo(avisos, f["lpa_sec"], f["lpa"], r.preco_atual),
         "atualizacao": atualizacao_contabil(f["lpa_sec"], ticker=ticker),
         "receita": _n(f["receita"], 0), "receitaMedia": _n(f["receita_media"], 0),
         "receitaPrev": _n(f["receita_prev"], 0), "analistasReceitaAno": f["analistas_rec"],
