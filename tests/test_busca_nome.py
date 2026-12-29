@@ -110,6 +110,17 @@ def test_codigo_que_mudou_oferece_o_atual_da_mesma_empresa_e_nao_abre_sozinho():
     assert bn.codigo_antigo("PETR4") is None and bn.codigo_antigo("MU") is None
 
 
+def test_inter_trocou_de_codigo_e_os_dados_vao_junto():
+    """29/12/2026: INBR32 parou em 16/10/2026 e virou INBR34, 1 por 1 (RI do Inter)."""
+    assert [o["ticker"] for o in bn.codigo_antigo("INBR32")["opcoes"]] == ["INBR34"] == [o["ticker"] for o in bn.codigo_antigo("INBR31")["opcoes"]]
+    assert bn.codigo_dos_dados("INBR34.SA") == "INBR32.SA" and bn.codigo_dos_dados("INBR34") == "INBR32"
+    assert bn.codigo_que_negocia("INBR32.SA") == "INBR34.SA"
+    assert all(bn.codigo_dos_dados(t) == t == bn.codigo_que_negocia(t) for t in ("PETR4.SA", "MU", "ISAE4.SA", "^BVSP"))
+    from utils import fechamentos
+    lista = fechamentos.tickers_acompanhados()
+    assert "INBR34.SA" in lista and "INBR32.SA" not in lista and len(lista) == len(set(lista))
+
+
 def test_mapa_de_codigos_antigos_e_coerente():
     d = json.loads((bn.PASTA / "codigos_antigos.json").read_text(encoding="utf-8"))
     antigos = [a for e in d["empresas"].values() for a in e["antigos"]]
@@ -117,4 +128,6 @@ def test_mapa_de_codigos_antigos_e_coerente():
     assert d["link"].startswith("https://dados.cvm.gov.br/") and d["conferido_em"] and len(antigos) == len(set(antigos))
     assert not set(antigos) & (atuais | bn.conhecidos())              # código que o app acompanha nunca é tratado como antigo
     assert all(re.fullmatch(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}", c) and e["nome"] and e["atuais"] for c, e in d["empresas"].items())
+    assert all(e["fonte"] and e["link"].startswith("https://") and e["dados_em"] in e["antigos"] and len(e["atuais"]) == 1
+               for e in d["empresas"].values() if "dados_em" in e)
     assert not {"BRFS3", "LAME4", "NTCO3", "JBSS3"} & set(antigos)    # compradas por outra empresa: o código novo não é da mesma

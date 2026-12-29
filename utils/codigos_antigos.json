@@ -31,7 +31,7 @@
   "02.193.750/0001-52": {"nome": "Dexxos Participações", "antigos": ["GPCP3", "GPCP4"], "atuais": ["DEXP3", "DEXP4"]},
   "08.402.943/0001-52": {"nome": "Riachuelo, antiga Guararapes", "antigos": ["GUAR3", "GUAR4"], "atuais": ["RIAA3"]},
   "02.365.069/0001-44": {"nome": "Padtec Holding", "antigos": ["IDNT3"], "atuais": ["PDTC3"]},
-  "42.737.954/0001-21": {"nome": "Inter & Co", "antigos": ["INBR31"], "atuais": ["INBR32"]},
+  "42.737.954/0001-21": {"nome": "Inter & Co", "antigos": ["INBR31", "INBR32"], "atuais": ["INBR34"], "dados_em": "INBR32", "fonte": "Inter & Co, RI: INBR32 negociou até 16/10/2026; INBR34 desde 19/10/2026, 1 por 1", "link": "https://investors.inter.co/en/bdr/"},
   "67.571.414/0001-41": {"nome": "Viver Incorporadora e Construtora", "antigos": ["INPR3"], "atuais": ["VIVR3"]},
   "60.543.816/0001-93": {"nome": "Iguatemi", "antigos": ["JPSA3"], "atuais": ["IGTI11", "IGTI3", "IGTI4"]},
   "52.548.435/0001-79": {"nome": "JSL", "antigos": ["JSLG11"], "atuais": ["JSLG3"]},

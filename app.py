@@ -83,6 +83,7 @@ from calculos import calcular, normalizar_ticker, retorno_periodo
 from tela.dados import montar
 from tela.montagem_js import expandir
 from utils.benchmarks import retornos_brasil
+from utils.busca_nome import codigo_dos_dados
 
 LOGO = Path(__file__).parent / "assets" / "logo.png"
 st.set_page_config(page_title="FINTAI", page_icon=str(LOGO), layout="wide")
@@ -677,7 +678,7 @@ def _dados_fixos_fonte(ticker: str) -> dict:
 @st.cache_data(ttl=30, show_spinner=False)
 def pacote(ticker: str, versao: str = "") -> dict:
     # a SEC (lucro anual e dados fixos) é lida enquanto o Yahoo responde
-    anual_sec, fixos_sec = em_paralelo(lpa_anual_eua, ticker), em_paralelo(dados_fixos_fonte, ticker)
+    anual_sec, fixos_sec = em_paralelo(lpa_anual_eua, ticker), em_paralelo(dados_fixos_fonte, codigo_dos_dados(ticker))
     d = baixar(ticker)
     sec_anual, sec_motivo = anual_sec.result()
     if sec_anual:
@@ -726,14 +727,14 @@ def pacote(ticker: str, versao: str = "") -> dict:
     dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados), "soBiblioteca": bool(d.get("so_biblioteca"))}
     dados = com_indice_no_grafico(ticker, d, dados)
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
-    dados = {**dados, "banco": utils.banco.bloco_banco(curto(ticker), d["info"])}
+    dados = {**dados, "banco": utils.banco.bloco_banco(curto(codigo_dos_dados(ticker)), d["info"])}
     # Bloco "Alerta + Cards" (utils/banco_biblioteca.py): independente do Bloco Banco acima (lê só
     # utils/biblioteca.json, nunca banco.json/override.py - decisão do usuário, 04/12/2026). None =
     # não mostra nada. A aba "Banco - Biblioteca" (6 indicadores sem inadimplência) foi removida do
     # layout (04/12/2026) - biblioteca.json virou a fonte por trás da aba "Banco" (utils/banco.json
     # atualizado com os valores/fontes detalhadas de lá onde havia divergência).
     dados = {**dados, "bancoAlerta": utils.banco_biblioteca.montar_alerta(
-                curto(ticker), dados.get("nome") or curto(ticker), d["info"])}
+                curto(codigo_dos_dados(ticker)), dados.get("nome") or curto(ticker), d["info"])}
     # Alerta bancário padronizado (04/12/2026, pedido do usuário): funde seloFundamentos +
     # bancoAlerta numa ÚNICA estrutura (tela.dados._alerta_bancario) - 1 padrão de selo/barras/
     # cards pra todo banco, nunca 2 caminhos de render por ticker. Não muda nenhuma regra de
@@ -746,7 +747,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # (bug real, usuário com MU, 18/12/2026: mostrava "Trimestres insuficientes da CVM" pra ticker
     # dos EUA, que nunca teria esse dado) ou sem registro ainda.
     dados = {**dados, "alertaRisco": (
-        tela.dados.alerta_risco_naofinanceiro(curto(ticker), d["info"]) if ticker.endswith(".SA") else None)}
+        tela.dados.alerta_risco_naofinanceiro(curto(codigo_dos_dados(ticker)), d["info"]) if ticker.endswith(".SA") else None)}
     # quadro de fundamentos das empresas que não são banco brasileiro: os itens sempre à vista, mesmo sem queda ou sem dado
     b3 = ticker.endswith(".SA")
     divida = d.get("divida") if b3 else tela.saude.divida_mais_nova(d.get("divida"), d.get("info") or {})
@@ -754,7 +755,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.
-    dados = {**dados, "contextoPdfRi": utils.risco_pdf_ri.contexto_pdf_ri(curto(ticker))}
+    dados = {**dados, "contextoPdfRi": utils.risco_pdf_ri.contexto_pdf_ri(curto(codigo_dos_dados(ticker)))}
     return {**dados, "etapas": tela.estudo.etapas(dados)}
 
 # Abrir com os últimos dados guardados e atualizar em seguida (utils/guardados.py; pedido do usuário, 24/12/2026)
@@ -838,7 +839,7 @@ def _pedidos_por_pessoa() -> dict:
     return {}
 
 def aviso_guidance_pendente(ticker: str) -> str | None:
-    curto_t = curto(ticker)
+    curto_t = curto(codigo_dos_dados(ticker))
     registrados, nao_validados, com_trimestral = _estado_fila()
     if curto_t in registrados:
         return None
