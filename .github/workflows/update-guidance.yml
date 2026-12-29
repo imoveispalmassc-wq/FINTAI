@@ -27,11 +27,11 @@ jobs:
     env:
       FINTAI_FALHAS: /tmp/falhas_rodada.jsonl     # cada robô anota aqui; o último passo monta o relatório
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0      # utils/pr_robo.py compara o PR aberto com o ponto em que ele saiu da main
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -40,7 +40,7 @@ jobs:
         run: pip install -r requirements-guidance.txt
 
       # documentos já tentados sem confiança: evita chamar a API do Claude todo dia no mesmo documento
-      - uses: actions/cache@v4
+      - uses: actions/cache@v5
         timeout-minutes: 3
         continue-on-error: true
         with:

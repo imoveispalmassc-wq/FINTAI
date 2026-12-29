@@ -76,7 +76,7 @@ def render_lpa_chart(dados):
              + base.transform_filter(alt.datum.valor < 0).mark_text(dy=12).encode(text="rotulo:N", color=alt.value("white")))
     chart = (barras + texto).properties(height=ALTURA_PX).configure(
         style={"guide-label": {"lineBreak": "\n", "limit": 0}})
-    st.altair_chart(chart, use_container_width=True)
+    st.altair_chart(chart, width="stretch")
     for d in dados:
         if d.get("detalhe"):
             st.caption(f"{d['ano']}: {d['detalhe']}")

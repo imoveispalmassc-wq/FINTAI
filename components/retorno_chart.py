@@ -42,4 +42,4 @@ def render_retorno_chart(linhas):
     barras = base.mark_bar()
     texto_pos = base.transform_filter(alt.datum.valor >= 0).mark_text(dy=-8, color="white").encode(text="rotulo:N")
     texto_neg = base.transform_filter(alt.datum.valor < 0).mark_text(dy=12, color="white").encode(text="rotulo:N")
-    st.altair_chart((barras + texto_pos + texto_neg).properties(height=ALTURA_PX), use_container_width=True)
+    st.altair_chart((barras + texto_pos + texto_neg).properties(height=ALTURA_PX), width="stretch")
