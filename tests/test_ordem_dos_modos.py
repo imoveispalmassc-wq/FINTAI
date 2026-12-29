@@ -28,5 +28,5 @@ def test_sem_a_aba_crescimento_o_conservador_mostra_o_que_e_dela():
 
 def test_conservador_avisa_o_que_esta_em_queda():
     js = js_da_tela("detalhe")
-    assert "if (!S || !S.titulo || (!S.nivel && !pontual.length)) return '';" in js and "Detalhes na aba Crescimento." in js
+    assert "if (!d.impostoBanco && (!S || !S.titulo || (!S.nivel && !pontual.length))) return '';" in js and "Detalhes na aba Crescimento." in js
     assert js.index("prejuizoHtml() + topoAlertaHtml()") > 0        # prejuízo continua inteiro nas 3 abas

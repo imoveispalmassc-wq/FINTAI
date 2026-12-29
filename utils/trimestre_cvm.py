@@ -16,6 +16,8 @@ O robô (`fixos-cvm.yml`, semanal) grava em `utils/trimestre_br.json` por PR; a 
 - código que a empresa não preencheu certo no cadastro FCA: `EMPRESAS_SEM_CODIGO`, com o nome conferido no próprio ITR;
 - lucro antes do imposto (28/12/2026, pedido do usuário: o lucro limpo do Crescimento): a linha do mesmo balanço do lucro, nas duas colunas. É da
   empresa inteira, com a parte de não controladores; só serve para a comparação com ela mesma um ano antes. Faltou numa coluna: fica sem as duas;
+- banco, imposto a favor em 12 meses (29/12/2026, pedido do usuário, caso BBAS3): `doze_meses` guarda resultado antes do imposto, imposto e lucro
+  do consolidado (ano da DFP − 9 meses do ano anterior + 9 meses do ano). Só informa, no quadro do topo (`imposto_a_favor`);
 - banco: a CVM traz o consolidado em IFRS; o lucro do release (contabil_br.json) segue outra norma. Só serve para a
   comparação daqui, nunca entra no LPA, no P/L nem no TTM."""
 from __future__ import annotations
@@ -39,6 +41,8 @@ RE_MINORIA = re.compile(r"atribu[ií]do a s[óo]cios n[ãa]o controladores")
 RE_ANTES_IMPOSTO = re.compile(r"antes d(?:os|a) (?:tribut|impost|provis[ãa]o).*")
 CONFERIR = 30          # % do lucro do trimestre que a alta da receita não explica: daí para cima, alguém lê o balanço (`sem_explicacao`)
 RECEITA_MINIMA = 5      # a mesma de `tela.estudo`: com receita abaixo disso a ação já reprova no Crescimento, não precisa conferir
+PARTE_IMPOSTO = 30      # % do lucro de 12 meses do banco que veio de imposto a favor: daí para cima o quadro do topo avisa
+RE_IMPOSTO = re.compile(r"imposto de renda e contribui[çc][ãa]o social sobre o lucro")
 RE_PERIODO = re.compile(r"lucro(?:/| ou )preju[ií]zo (?:l[ií]quido )?do per[ií]odo")
 
 
@@ -113,6 +117,48 @@ def _numeros(p: dict, continuas: bool = False) -> dict:
             "consolidado": consolidado, "banco_ifrs": base == "con" and bool(receita) and "intermedia" in receita[0], "fim": next(iter(contas.values()))[2]}
 
 
+def _antes_imposto_lucro(doc: dict, quando: str, meses: int) -> tuple[float, float, float] | None:
+    """(antes do imposto, imposto, lucro consolidado) do período, só se as três linhas existem e a conta fecha (até R$ 5 mil, arredondamento)."""
+    contas = [(d, v) for c, (d, v, _) in _periodo(doc, quando, meses)["con"].items() if c.count(".") == 1]
+    linha = lambda ok: next((v for d, v in contas if ok(d) and v), None)          # noqa: E731
+    antes, imposto = linha(RE_ANTES_IMPOSTO.search), linha(RE_IMPOSTO.fullmatch)
+    lucro = linha(lambda d: "consolidado do per" in d)
+    if antes is None or imposto is None or lucro is None or abs(antes + imposto - lucro) > 5000:
+        return None
+    return antes, imposto, lucro
+
+
+def doze_meses(docs: dict) -> dict | None:
+    """{"antes_imposto", "imposto", "lucro", "fim", "urls"} dos 12 meses até o último balanço, ou None se faltar um dos documentos. O acumulado
+    do ano anterior sai do ITR do próprio ano anterior, a mesma base da DFP que o contém."""
+    (tipo, fim), doc = max(docs.items(), key=lambda x: x[0][1])
+    f = dt.date.fromisoformat(fim)
+    if tipo == "dfp":
+        partes = [(1, doc, 12)]
+    else:
+        dfp, ano_antes = docs.get(("dfp", f"{f.year - 1}-12-31")), docs.get(("itr", f"{f.year - 1}{fim[4:]}"))
+        if not dfp or not ano_antes or f.month not in (3, 6, 9):
+            return None
+        partes = [(1, dfp, 12), (-1, ano_antes, f.month), (1, doc, f.month)]
+    numeros = [(sinal, _antes_imposto_lucro(d, "atual", meses)) for sinal, d, meses in partes]
+    if any(n is None for _, n in numeros) or not all(d["link"] for _, d, _ in partes):
+        return None
+    antes, imposto, lucro = (sum(sinal * n[i] for sinal, n in numeros) for i in range(3))
+    return {"antes_imposto": antes, "imposto": imposto, "lucro": lucro, "fim": f"{fim[8:10]}/{fim[5:7]}/{fim[:4]}", "urls": [d["link"] for _, d, _ in partes]}
+
+
+def imposto_a_favor(ticker: str, tabela: dict | None = None, hoje: dt.date | None = None) -> dict | None:
+    """Banco em que boa parte do lucro de 12 meses veio de imposto a favor: {"valor", "parte" (%), "antes", "lucro", "fim", "url"}; senão None."""
+    r = (ler() if tabela is None else tabela).get(ticker.upper().removesuffix(".SA")) or {}
+    d = r.get("doze_meses")
+    if not d or d["fim"] != r.get("fim") or d["imposto"] <= 0 or d["lucro"] <= 0 or not all(u.startswith("https://www.rad.cvm.gov.br/") for u in d["urls"]):
+        return None
+    if ((hoje or dt.date.today()) - dt.datetime.strptime(d["fim"], "%d/%m/%Y").date()).days > fx.IDADE_MAX:
+        return None
+    parte = round(d["imposto"] / d["lucro"] * 100)
+    return {"valor": d["imposto"], "parte": parte, "antes": d["antes_imposto"], "lucro": d["lucro"], "fim": d["fim"], "url": d["urls"][-1]} if parte >= PARTE_IMPOSTO else None
+
+
 def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:
     """Entrada de trimestre_br.json a partir dos documentos de uma empresa."""
     if not docs:
@@ -150,6 +196,8 @@ def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:
     marca = _numeros(_periodo(doc, "atual", 3 if tipo == "itr" else 12), continuas)
     saiu = continuas and tipo == "itr" and any(_tem_descontinuada(_periodo(doc, q, 3)) for q in ("atual", "antes"))
     br = lambda iso: f"{iso[8:10]}/{iso[5:7]}/{iso[:4]}"                          # noqa: E731
+    if marca["banco_ifrs"] and (ano12 := doze_meses(docs)):
+        individual["doze_meses"] = ano12
     return {"periodo": br(a["fim"]), "fim": br(a["fim"]), "lucro": a["lucro"], "receita": a["receita"],
             "fim_antes": br(b["fim"]), "lucro_antes": b["lucro"], "receita_antes": b["receita"],
             "fonte": f"CVM, {tipo.upper()} de {br(fim)}" + (" menos o ITR de 9 meses" if tipo == "dfp" else "")
