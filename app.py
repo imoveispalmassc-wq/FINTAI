@@ -496,6 +496,28 @@ def _do_mercado(tickers: list[str]) -> list[tuple[str, str]]:
     br = [t.endswith(".SA") for t in tickers]
     return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^VIX", "VIX")] if not all(br) else []) + [("BRL=X", "Dólar")]
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def _futuro_no_fechamento(simbolo: str, fechou: pd.Timestamp) -> float:
+    base = tela.mercado.futuro_no_fechamento(yf.Ticker(simbolo).history(period="5d", interval="5m", auto_adjust=False), fechou)
+    if base is None:
+        raise ValueError(f"sem {simbolo} no fechamento")      # vazio não fica guardado
+    return base
+
+def _futuro(simbolo: str, cotacoes: dict) -> dict | None:
+    """Com a bolsa dos EUA fechada, quanto o futuro do índice andou desde o fechamento (29/12/2026, pedido do usuário: "como um after")."""
+    if simbolo not in tela.mercado.FUTUROS:
+        return None
+    contrato, nome = tela.mercado.FUTUROS[simbolo]
+    indice, futuro = cotacoes.get(simbolo) or {}, cotacoes.get(contrato) or {}
+    fechou = tela.mercado.fechou_as(indice.get("bruta"), indice.get("hora"))
+    if fechou is None or futuro.get("preco") is None or futuro.get("hora") is None or futuro["hora"] < fechou:
+        return None
+    try:
+        base = _futuro_no_fechamento(contrato, fechou)
+    except Exception:
+        return None
+    return {"nome": nome, "preco": futuro["preco"], "dia": (futuro["preco"] / base - 1) * 100, "hora": f"{futuro['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}"}
+
 def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
     """Uma célula por índice, e o dólar no fim: valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
     celulas = []
@@ -506,6 +528,7 @@ def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
             dolar, casas = simbolo == "BRL=X", 2 if simbolo in ("BRL=X", "^VIX") else 0
             celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
+                            "futuro": _futuro(simbolo, cotacoes),
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
     return celulas
 
@@ -535,7 +558,8 @@ def mostrar_mercado(celulas: list[dict]):
 
 def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
     """Yahoo recusou: ficam as últimas que chegaram nesta sessão; sem nenhuma, o Comparativo usa o preço do pacote da ação."""
-    lista = tuple(sorted({*tickers[:MAX_TICKERS], *(s for s, _ in _do_mercado(tickers))}))
+    lista = tuple(sorted({*tickers[:MAX_TICKERS], *(s for s, _ in _do_mercado(tickers)),
+                          *(tela.mercado.FUTUROS[s][0] for s, _ in _do_mercado(tickers) if s in tela.mercado.FUTUROS)}))
     ultimas = st.session_state.setdefault("_ultimas_cotacoes", {})
     try:
         ultimas.update({t: _cotacao_lida(q) for t, q in _cotacoes_da_lista(lista).items()} if lista else {})

@@ -1,14 +1,15 @@
 """Índice do país e dólar acima da lista, com a mesma atualização dos preços (29/12/2026, pedido do usuário)."""
 import pandas as pd
 
+import tela.mercado
 from tela import mercado
 from tests.test_app import _carregar_funcao
 
 
 def _funcoes():
-    f = {n: _carregar_funcao(n) for n in ("_do_mercado", "_faixa_do_mercado")}
+    f = {n: _carregar_funcao(n) for n in ("_do_mercado", "_futuro", "_faixa_do_mercado")}
     for funcao in f.values():
-        funcao.__globals__.update(f)
+        funcao.__globals__.update(f, tela=tela)
     return f
 
 
@@ -96,3 +97,28 @@ def test_suporte_e_resistencia_sao_onde_o_preco_mais_parou():
 def test_nivel_de_uma_parada_so_ou_do_lado_errado_nao_aparece():
     assert mercado.niveis([50, 80, 20, 60]) == {} and mercado.niveis([5, 5, 5]) == {} and mercado.niveis([1, 2, 3, 4]) == {}
     assert "suporte" not in mercado.niveis([50, 80, 20, 60, 21, 80, 40, 79, 20.5, 50, 10])      # rompeu para baixo: não segura mais
+
+
+def _ny(texto):
+    return pd.Timestamp(texto, tz="America/New_York")
+
+
+def test_futuro_so_com_a_bolsa_fechada():
+    hora = _ny("2026-12-28 16:40").tz_convert("UTC")
+    assert mercado.fechou_as({"marketState": "REGULAR"}, hora) is None and mercado.fechou_as({}, hora) is None and mercado.fechou_as({"marketState": "POST"}, None) is None
+    assert mercado.fechou_as({"marketState": "PREPRE"}, hora) == _ny("2026-12-28 16:00")
+    assert mercado.fechou_as({"marketState": "POST"}, _ny("2026-12-24 13:20")) == _ny("2026-12-24 13:00")      # meio pregão
+
+
+def test_futuro_conta_desde_o_fechamento_da_bolsa():
+    """29/12/2026, pedido do usuário: "como um after"."""
+    barras = pd.DataFrame({"Close": [90.0, 100.0, 104.0]}, index=pd.DatetimeIndex([_ny("2026-12-28 15:50"), _ny("2026-12-28 15:55"), _ny("2026-12-28 16:00")]))
+    assert mercado.futuro_no_fechamento(barras, _ny("2026-12-28 16:00")) == 100.0
+    assert mercado.futuro_no_fechamento(barras, _ny("2026-12-29 16:00")) is None and mercado.futuro_no_fechamento(None, _ny("2026-12-28 16:00")) is None
+    f = _funcoes()["_faixa_do_mercado"]
+    f.__globals__["_futuro"].__globals__["_futuro_no_fechamento"] = lambda s, fechou: {"ES=F": 100.0}[s]
+    indice = {"preco": 7400.0, "hora": _ny("2026-12-28 16:40"), "bruta": {"regularMarketPreviousClose": 7390.0, "marketState": "POST"}}
+    cot = {"^GSPC": indice, "ES=F": {"preco": 100.5, "hora": _ny("2026-12-28 19:00")}, "^IXIC": indice, "NQ=F": {"preco": 200.0, "hora": _ny("2026-12-28 19:00")}}
+    sp, nasdaq = f(["MU"], cot)
+    assert round(sp["futuro"]["dia"], 2) == 0.5 and nasdaq["futuro"] is None          # sem o preço no fechamento, a linha some
+    assert f(["MU"], {**cot, "^GSPC": {**indice, "bruta": {"marketState": "REGULAR"}}})[0]["futuro"] is None
