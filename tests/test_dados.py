@@ -256,6 +256,8 @@ def test_conservador_sem_lucro_repetido():
     assert "|| id === 'fundamentos' || id === 'indicadores'" in dois
     assert "Fonte do lucro: ${d.lpaFonte}" in um and "${notaLucro12}" in um
     assert "e teve prejuízo no período." in dois          # com prejuízo, nunca "reinveste o lucro"
+    sem_lucro = dois.index("naoPagadora && (d.prejuizo || !tem(d.lpa))")          # 29/12/2026, AZUL3: nem com prejuízo no trimestre ou sem dado
+    assert sem_lucro < dois.index("É o perfil de quem reinveste o lucro") and "e teve prejuízo no último trimestre" in dois
     assert "mini('P/L', 'Não se aplica'" in um and "'Não se aplica' : null" in dois
 
 
