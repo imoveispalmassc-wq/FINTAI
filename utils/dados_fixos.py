@@ -5,8 +5,9 @@ Lista SOB DEMANDA: nenhum ticker é pré-cadastrado. Quando o usuário digita um
    balanço) e só recalcula com a cotação do dia.
 2. Não existe -> busca 1x na fonte oficial (nunca no Yahoo): BRASIL = release/ITR/DFP entregue à
    CVM (hoje só esse passo; B3 como 2º passo é uma limitação conhecida, ver PR); EUA = SEC EDGAR,
-   XBRL companyfacts (os mesmos fatos dos 10-Q/10-K, estruturados). Achou -> grava uma única vez
-   e calcula. Não achou -> NÃO cria a entrada; devolve "Ticker não encontrado na fonte oficial.".
+   XBRL companyfacts (os mesmos fatos dos 10-Q/10-K, estruturados). Achou -> calcula, sem gravar
+   (a tela só lê o arquivo; quem grava são os robôs, por PR). Não achou -> devolve
+   "Ticker não encontrado na fonte oficial.".
 
 `acoes_total`, `lucro_12m` e `dividendo_12m` só mudam com balanço novo, split ou grupamento -
 nunca recalculados todo dia. Ao buscar de novo um ticker já salvo, uma checagem leve (só a data
@@ -805,8 +806,10 @@ def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimest
     """Ponto de entrada único (lista sob demanda, CLAUDE.md):
 
     - ticker já em dados_fixos.json -> usa o salvo, só recalcula com a cotação do dia.
-    - ticker novo -> busca 1x na fonte oficial; achou -> grava e calcula; não achou -> devolve
-      {"status": "nao_encontrado", "mensagem": "Ticker não encontrado na fonte oficial."} e NÃO cria a entrada.
+    - ticker novo -> busca na fonte oficial; achou -> calcula; não achou -> devolve
+      {"status": "nao_encontrado", "mensagem": "Ticker não encontrado na fonte oficial."}.
+    - NUNCA grava no arquivo: a tela lê várias ações ao mesmo tempo, e uma gravação apagava os registros da outra
+      (29/12/2026: ações da B3 caíam no lucro do Yahoo). Quem repete a leitura é evitado pelo cache de 24 h do app.
     """
     ch = chave(ticker)
     tab = _ler() if tabela is None else {k: dict(v) for k, v in tabela.items()}
@@ -817,9 +820,6 @@ def obter(ticker: str, hoje: dt.date, cotacao: float | None, *, cotacoes_trimest
         if novo.get("status") != "ok":
             return {"status": "nao_encontrado", "mensagem": MENSAGEM_NAO_ENCONTRADO, "motivo": novo.get("motivo"), "ticker": ch}
         salvo = {k: v for k, v in novo.items() if k != "status"}
-        tab[ch] = salvo
-        if tabela is None:
-            _gravar(tab)
     elif verificar_novo and salvo.get("origem") != "cvm_tabelas":      # esse o próprio robô atualiza
         buscar_recente = buscar_data_mais_recente or (lambda: _data_mais_recente(ch, hoje))
         try:
