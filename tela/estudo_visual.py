@@ -116,7 +116,7 @@ def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
 
 def _regua(p: dict, e: dict, fechou: str = "") -> str:
     """As duas barras e a distância entre ação e índice."""
-    acao, nome, f = p.get("ticker") or "Ação", p.get("indiceGrafico") or "Índice", forca(p)
+    acao, nome, f = nome_na_lista(p.get("ticker") or "Ação"), p.get("indiceGrafico") or "Índice", forca(p)
     sinal = lambda v: ("+" if v > 0 else "−" if v < 0 else "") + _f(abs(v), 1)      # noqa: E731
     dif = f"<b>{_f(abs(f['dif']), 1)} {'ponto' if abs(f['dif']) < 2 else 'pontos'}</b> {'à frente' if f['dif'] > 0 else 'atrás'} do" if f["dif"] else "igual ao"
     aviso = f"<div class='ev-agora'>Preço de agora. A etapa vale pelo fechamento de {escape(fechou)}.</div>" if fechou else ""
@@ -273,7 +273,7 @@ def _para_aqui(n: int, reprovada: bool, espera: bool = False) -> str:
     return f"<div class='ev-para'>{'Reprovada na' if reprovada else 'Sem dado para a'} etapa {n}. Não segue para {resto}.</div>"
 
 
-def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool) -> str:
+def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool, fora: bool = False) -> str:
     if not c["avaliado"]:
         classe, marca, estado = "vazia", str(n), "Não avaliada"
     elif c["passa"] is None:
@@ -288,7 +288,7 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
     corpo = f"<div class='ev-qs{' tres' if len(itens) == 3 else ''}'>{''.join(map(_html_quadro, itens))}</div>" if itens else ""
     corpo += "".join(f"<p>{escape(t)}.</p>" for t in avisos)
     if c["avaliado"] and c["passa"] is not True:
-        corpo += _para_aqui(n, c["passa"] is False, regua)
+        corpo += "<div class='ev-para'>Os preços abaixo só informam.</div>" if fora else _para_aqui(n, c["passa"] is False, regua)
     return (f"<li class='{classe}' data-etapa='{n}'><i>{marca}</i><div><div class='ev-t'><b>{n}. {c['modulo']}</b><em>{estado}</em></div>{corpo}</div></li>")
 
 
@@ -317,7 +317,7 @@ def _comparacao(f: dict | None) -> str:
 
 
 def _etapas(a: dict) -> list[str]:
-    return [_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1)
+    return [_etapa(n, c, (a.get("quadros") or {}).get(c["modulo"]) or [], (a.get("notas") or {}).get(c["modulo"]) or [], bool(a.get("ressalva")) and n == 1, bool(a.get("fora")))
             for n, c in enumerate(a["criterios"], 1)]
 
 

@@ -10,6 +10,7 @@ import math
 import pandas as pd
 
 from calculos import tem_historico
+from utils import lista_asia
 
 
 def _n(v, casas: int = 6):
@@ -102,7 +103,7 @@ def indice_da_bolsa(ticker: str, info: dict) -> tuple[str, str] | None:
         return None
     if ticker.endswith(".SA"):
         return "^BVSP", "Ibovespa"
-    return INDICE_EUA.get((info or {}).get("exchange"))
+    return lista_asia.indice(ticker) or INDICE_EUA.get((info or {}).get("exchange"))
 
 
 def _fechamentos(df) -> pd.Series:

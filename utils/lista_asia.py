@@ -22,9 +22,16 @@ ACOES = {
 # símbolo, nome na faixa, nome na tela do gráfico
 INDICES = (("^N225", "Japão", "Nikkei 225 (Japão)"), ("^KS11", "Coreia", "Kospi (Coreia do Sul)"),
            ("^TWII", "Taiwan", "Taiex (Taiwan)"), ("000001.SS", "China", "SSE Composite, Xangai (China)"), ("^HSI", "Hong Kong", "Hang Seng (Hong Kong)"))
+# final do código -> índice da bolsa (29/12/2026): a comparação é sempre com o do próprio país, na mesma moeda
+DA_BOLSA = {".T": ("^N225", "Nikkei"), ".KS": ("^KS11", "Kospi"), ".TW": ("^TWII", "Taiex"), ".HK": ("^HSI", "Hang Seng")}
 TITULOS = {s: titulo for s, _, titulo in INDICES}
 COLUNAS = ("Ticker", "País", "Preço", "No dia", "Zona", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %")
-NOTA = "Preços na moeda de cada bolsa, que abre à noite no horário de Brasília. Lista fixa, só para acompanhar: sem balanço oficial, o Estudo fica sem dado. Não é recomendação."
+NOTA = "Preços na moeda de cada bolsa, que abre à noite no horário de Brasília. Lista fixa, só para acompanhar: sem balanço oficial, o Estudo não avalia. Não é recomendação."
+
+
+def indice(ticker: str) -> tuple[str, str] | None:
+    """(símbolo, nome) do índice da bolsa asiática do ticker; None nas outras."""
+    return next((i for final, i in DA_BOLSA.items() if ticker.endswith(final)), None)
 
 
 def so_asia(tickers) -> bool:

@@ -23,6 +23,7 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
 from __future__ import annotations
 
 from utils.formato import num
+from utils.lista_asia import ACOES as ACOES_ASIA
 
 MODULOS = ("Crescimento", "Conservador", "Quantitativo")
 MODULOS_BR = ("Crescimento", "Quantitativo", "Dividendos")       # B3 (28/12/2026, pedido do usuário): o Conservador só informa, no fim
@@ -200,6 +201,8 @@ def fundamentos(p: dict) -> dict:
 def crescimento(p: dict) -> tuple[bool | None, str]:
     """A regra usa o lucro oficial; quem só passa com ganho pontual, ou é banco com inadimplência em alta, continua passando, com a
     ressalva no motivo e a marca na tabela."""
+    if p.get("ticker") in ACOES_ASIA:                       # o app só lê balanço da CVM e da SEC; o lucro do Yahoo não decide
+        return None, "o app lê o balanço oficial só de empresas do Brasil e dos EUA"
     passa, motivo = _crescimento(p)
     if passa:
         motivo = ". ".join(t for t in (motivo, so_com_ganho(p), inadimplencia(p)[1]) if t)
@@ -330,7 +333,7 @@ def avaliar(p: dict) -> dict:
         if parou is None and passa is not True:
             parou, resta = modulo, falta(p, modulo, passa)
     quadro = fundamentos(p)
-    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "salto": criterios[0]["passa"] is True and salto(p), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
+    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "fora": p.get("ticker") in ACOES_ASIA, "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "salto": criterios[0]["passa"] is True and salto(p), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
             "forca": forca(p)}
 
 
@@ -377,11 +380,13 @@ def etapas(p: dict) -> dict:
                 motivo = f"ação: {lado(e['acao'])}; {p.get('indiceGrafico') or 'índice'}: {lado(e['indice'])} (precisa dos dois)"
         saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
                        "motivo": motivo[:1].upper() + motivo[1:],
-                       "parou": f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou and n else None}
+                       "parou": "O Estudo não avalia esta ação: falta o balanço oficial." if parou and n and p.get("ticker") in ACOES_ASIA else f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou and n else None}
         if n and parou is None and passa is not True:
             parou = (n, modulo)
     return saida
 
 
 def titulo(a: dict) -> str:
+    if a.get("fora"):                      # Ásia: "0 de 3" parecia reprovação (29/12/2026)
+        return "Só preço, sem avaliação"
     return f"{a['passa']} de 3 etapas" + (f" · {a['alerta']}" if a["alerta"] else "")

@@ -409,13 +409,26 @@ def baixar(ticker: str) -> dict:
         d = utils.numeros_yahoo.completar(d, numeros_salvos(ticker), dt.date.today(), splits.index[splits > 0][-1].date() if (splits > 0).any() else None)
     return d
 
+def fechar_dia_da_asia(simbolo: str, h: pd.DataFrame, tk) -> pd.DataFrame:
+    """Nos índices da Ásia a barra do dia fica vazia por horas depois do fechamento: completa com o preço oficial do Yahoo, como na ação.
+    Com a bolsa aberta não mexe."""
+    if simbolo not in {s for s, _ in utils.lista_asia.DA_BOLSA.values()} or h.index.tz is None:
+        return h
+    try:
+        cinco = tk.history(period="1d", interval="5m", auto_adjust=False)
+        if not utils.fechamentos.dia_fechado(cinco.index[-1].date(), str(h.index.tz), dt.datetime.now(dt.timezone.utc)):
+            return h
+        return calculos.completar_ultimo_pregao(h, calculos.cotacao_do_grafico(tk.history_metadata), cinco)
+    except Exception:
+        return h
+
 @st.cache_data(ttl=900, show_spinner=False)
 def baixar_indice(simbolos: tuple[str, ...]):
     for s in simbolos:
         try:
             h = yf.Ticker(s).history(period="10y", interval="1d", auto_adjust=False)
             if h is not None and not h.empty:
-                c = h["Close"].dropna()
+                c = fechar_dia_da_asia(s, h, yf.Ticker(s))["Close"].dropna()
                 if c.index.tz is not None:
                     c.index = c.index.tz_localize(None)
                 return c, s
@@ -440,7 +453,7 @@ def _indice_diario(simbolo: str) -> pd.DataFrame:
         except Exception:
             pass
         h = utils.fechamentos.completar(h, utils.fechamentos.para_df(fechamentos_salvos(simbolo)), None, semana, anterior)
-    return h[["Close"]]
+    return fechar_dia_da_asia(simbolo, h, yf.Ticker(simbolo))[["Close"]]
 
 @st.cache_data(ttl=300, show_spinner=False)
 def _indice_intraday(simbolo: str, periodo: str, intervalo: str) -> pd.DataFrame:
@@ -588,9 +601,11 @@ def brasil_ou_parcial(dia: str) -> dict:
 
 def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str, dict]:
     usados, b3 = {}, ticker.endswith(".SA")
+    asia = utils.lista_asia.indice(ticker)
     def baixar_se_usa(simbolos):
-        """Só os índices que esta tela mostra: Ibovespa na B3; Nasdaq e S&P 500 nas demais."""
-        return baixar_indice(simbolos) if ("^BVSP" in simbolos) == b3 else (None, None)
+        """Só os índices que esta tela mostra: Ibovespa na B3; o do próprio país na Ásia; Nasdaq e S&P 500 nas demais."""
+        usa = simbolos == asia[:1] if asia else ("^BVSP" in simbolos) == b3
+        return baixar_indice(simbolos) if usa else (None, None)
     def do_indice(simbolos):
         serie, usados[simbolos[0]] = baixar_se_usa(simbolos)
         if serie is None or serie.empty:
@@ -618,6 +633,9 @@ def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str,
                          f"{base.iloc[-1]:,.2f} em {base.index[-1]:%d/%m/%Y} → {serie.iloc[-1]:,.2f} em {serie.index[-1]:%d/%m/%Y}"
                          .replace(",", "X").replace(".", ",").replace("X", "."))
         return saida
+    if asia:                      # um índice só, na moeda da ação; o Yahoo não tem a versão dele com dividendos
+        return {"asia": {"nome": f"{asia[1]} (sem dividendos)", "curto": asia[1], "artigo": "do índice", "moeda": info.get("currency") or "",
+                         "v": do_indice(asia[:1]), "conta": pontos_indice(asia[:1])}}, "asia", {}
     # Banco Central só para a B3: CDI, Selic, IPCA e poupança não aparecem nas demais, e a consulta é a mais lenta de todas
     br = brasil_ou_parcial(f"{fim:%Y-%m-%d}") if b3 else dict.fromkeys(("cdi", "selic", "ipca", "poupanca"), [None, None, None])
     arred = lambda lista: [None if v is None else round(v, 2) for v in lista]
@@ -1215,7 +1233,7 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
         return
     comparadores = dados.get("comparadores") or {}
     moeda = dados.get("moeda") or ""
-    nome_ticker = dados.get("ticker") or ticker
+    nome_ticker = utils.lista_asia.nome(dados.get("ticker") or ticker)
     key_per, key_rein = f"retorno_per_{ticker}", f"retorno_reinveste_{ticker}"
     st.session_state.setdefault(key_rein, True)
     if key_per not in st.session_state or st.session_state[key_per] not in idx:
@@ -1235,7 +1253,7 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
     for o in comparadores.values():
         v = o.get("v") or []
         vv = v[per] if per < len(v) else None
-        linhas.append({"nome": _NOME_CURTO_COMPARADOR.get(o.get("nome"), o.get("nome")),
+        linhas.append({"nome": o["curto"] if o is comparadores.get("asia") else _NOME_CURTO_COMPARADOR.get(o.get("nome"), o.get("nome")),
                        "valor": vv, "rotulo": _ret_fmt(vv)})
     linhas[1:] = sorted(linhas[1:], key=lambda l: l["valor"] if l["valor"] is not None else float("inf"))
     components.retorno_chart.render_retorno_chart(linhas)
@@ -1612,7 +1630,7 @@ def _com_juros(estudos: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
             juros[br] = pedido.result(timeout=5)
         except Exception:  # noqa: BLE001, S112 - o Estudo nunca espera nem cai por causa dos juros
             continue
-    return [(t, {**a, "juros": juros.get(bool(a.get("brasil")))}) for t, a in estudos]
+    return [(t, {**a, "juros": None if a.get("fora") else juros.get(bool(a.get("brasil")))}) for t, a in estudos]
 
 def avaliar_com_quadros(p: dict) -> dict:
     a = tela.estudo.avaliar(p)
