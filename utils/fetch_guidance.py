@@ -1715,6 +1715,46 @@ def _antes_do_imposto_pela_soma(fatos: dict, cik: str | None, fim: dt.date) -> d
     return {}
 
 
+TAGS_LUCRO_12M = ("NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic")
+TAGS_LUCRO_12M_CONTINUAS = ("IncomeLossFromContinuingOperationsAttributableToParent", "IncomeLossFromContinuingOperations")
+
+
+TAGS_ACOES_MEDIAS = ("WeightedAverageNumberOfDilutedSharesOutstanding", "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+                     "WeightedAverageNumberOfSharesOutstandingBasic")
+LUCRO_X_LPA = (0.80, 1.25)     # folga: recompra, emissão no ano, dividendo de ação preferencial e LPA arredondado
+
+
+def _acoes_medias_sec(fatos: dict, fim: dt.date) -> float | None:
+    """Média de ações do período mais curto que termina em `fim`. No 4º tri é a do ano: média não se obtém por subtração."""
+    for tag in TAGS_ACOES_MEDIAS:
+        achados = [(fim - _data(e["start"]), e.get("filed", ""), float(e["val"])) for e in _fatos_tag(fatos, tag, "shares")
+                   if e.get("form") in base_acoes.FORMS_BALANCO and e.get("start") and _data(e.get("end")) == fim and e.get("val")]
+        if achados:
+            curto = min(a[0] for a in achados)
+            return max((a for a in achados if a[0] == curto), key=lambda a: a[1])[2]
+    return None
+
+
+def lucro_12m_sec(fatos: dict, gaap: dict, cik: str | None) -> dict:
+    """{"valor", "fim", "fonte", "url"}: lucro líquido da empresa (não por ação) nos MESMOS 4 trimestres do LPA de 12 meses, em dólares
+    (29/12/2026, pedido do usuário). Com operações descontinuadas, só as que continuam, como o LPA (CLAUDE.md 2.4). Falta um trimestre, ou o
+    lucro não combina com o LPA vezes o número de ações (29/12/2026: GE, ANET e CAT saíam com 26% a 74% do lucro real): {}."""
+    fins = [_data(t.get("fim")) for t in gaap.get("trimestres") or []]
+    if len(fins) != 4 or not all(fins) or gaap.get("lpa_12m") is None:
+        return {}
+    for tag in TAGS_LUCRO_12M_CONTINUAS if gaap.get("tem_descontinuadas") else TAGS_LUCRO_12M:
+        tri = trimestrais_sec(fatos, tag, "USD")
+        if any(f not in tri for f in fins):
+            continue
+        valor = round(sum(tri[f]["val"] for f in fins), 2)
+        acoes = _acoes_medias_sec(fatos, fins[-1])
+        if not acoes or not gaap["lpa_12m"] or not LUCRO_X_LPA[0] <= valor / gaap["lpa_12m"] / acoes <= LUCRO_X_LPA[1]:
+            continue
+        return {"valor": valor, "fim": f"{fins[-1]:%d/%m/%Y}", "fonte": f"SEC {_balancos(tri[f]['form'] for f in fins)}, lucro líquido ({tag})",
+                "url": _link_filing_sec(cik, tri[fins[-1]].get("accn"))}
+    return {}
+
+
 def _linha_receita(fim: dt.date, r: dict, cik: str | None) -> dict:
     return {"fim": f"{fim:%d/%m/%Y}", "valor": round(r["val"], 2), "form": r["form"], "url": _link_filing_sec(cik, r.get("accn")),
             "data": _data_br(r.get("filed", "")), **({"q4": r["q4"]} if r.get("q4") else {})}
@@ -1741,6 +1781,8 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
             "url": r.get("url_release") or _link_filing_sec(cik, r.get("accn")), "data": _data_br(r.get("filed", ""))}
     if limpo := lucro_limpo_sec(fatos, cik, fim_ultimo):
         saida["lucro_limpo"] = limpo
+    if lucro := lucro_12m_sec(fatos, gaap, cik):
+        saida["lucro_12m_total"] = lucro
     ant = trimestres_anteriores_sec(lpa, gaap, cik)
     if ant:
         saida["trimestres_anteriores"] = ant
@@ -2075,7 +2117,7 @@ def _preservar_marcacoes(atual: dict, novo: dict) -> dict:
             novo[campo] = atual[campo]
     # receita e lucro limpo já conferidos do MESMO último trimestre não somem se a leitura nova não os achou (CEG, 29/12/2026)
     if (_ultimo_fim_ttm(atual) or 0) == _ultimo_fim_ttm(novo):
-        for campo in ("receita_trimestres", "receita_fonte", "lucro_limpo"):
+        for campo in ("receita_trimestres", "receita_fonte", "lucro_limpo", "lucro_12m_total"):
             if atual.get(campo) and not novo.get(campo):
                 novo[campo] = atual[campo]
     return _preservar_fontes_trimestre(atual, novo)

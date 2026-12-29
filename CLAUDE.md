@@ -417,6 +417,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Receita do comunicado (29/12/2026, `lucro_do_comunicado.ler_receita`): trimestre novo que vem do 8-K, antes do 10-Q/10-K, traz também
   a receita, SÓ se a coluna do ano anterior bater com a receita oficial da SEC; linhas que discordam (ajustada, orgânica): nenhuma vale.
   Receita e `lucro_limpo` já conferidos do mesmo último trimestre não somem quando o robô relê.
+- `lucro_12m_total` (29/12/2026, `lucro_12m_sec`, só EUA): lucro líquido da empresa, em US$, nos MESMOS 4 trimestres do LPA (com
+  descontinuadas, só as que continuam). Só grava se lucro ÷ LPA combinar com a média de ações da SEC (0,80 a 1,25); senão fica sem.
+  Alimenta o cartão "Lucro líquido (12 meses)"; nunca entra no LPA nem no P/L.
 - `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
   XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
   entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.

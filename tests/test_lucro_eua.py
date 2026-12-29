@@ -15,7 +15,7 @@ def _ok(lpa, fim):
 
 
 COMPARA = {"trimestre_ano_antes": {"fim": "30/11/2025", "lpa": 2.1}, "trimestres_anteriores": [{"fim": "30/11/2025", "lpa": 2.1}],
-           "receita_trimestres": [{"fim": "30/11/2025", "valor": 1}], "receita_fonte": "SEC", "lucro_limpo": {"antes_imposto": 1.0}}
+           "receita_trimestres": [{"fim": "30/11/2025", "valor": 1}], "receita_fonte": "SEC", "lucro_limpo": {"antes_imposto": 1.0}, "lucro_12m_total": {"valor": 1.0}}
 
 
 @pytest.fixture

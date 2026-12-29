@@ -28,7 +28,7 @@ log = logging.getLogger("lucro_eua")
 ARQ_LISTA = fg.RAIZ / "utils" / "lucro_eua_tickers.json"
 DIAS_TRIMESTRE_NOVO = 100      # fim do último trimestre + 1 trimestre + ~10 dias: os primeiros comunicados (bancos, em janeiro)
 DIAS_VENCIDO = 140             # depois disso o 10-Q seguinte já saiu: a leitura está atrasada, não entra (CEG, 24/12/2026)
-CAMPOS_COMPARACAO = (*fg.CAMPOS_ANO_ANTES, "receita_trimestres", "lucro_limpo")
+CAMPOS_COMPARACAO = (*fg.CAMPOS_ANO_ANTES, "receita_trimestres", "lucro_limpo", "lucro_12m_total")
 PRAZO_MIN = 9                  # o passo do workflow tem 12
 
 

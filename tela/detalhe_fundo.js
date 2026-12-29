@@ -148,11 +148,14 @@ function montar(root, d) {
     const lpaConfirmadoCvm = d.lpaSec && d.lpaSec.status === 'ok';
     const avisoFonteLpa = !lpaConfirmadoCvm && d.lpaFonte ? `Fonte: ${d.lpaFonte} - não é o TTM contábil` : '';
     // período do lucro à vista; se o LPA já tem um trimestre mais novo que o lucro, diz isso (caso MU, 23/12/2026)
-    const lucroAte = temDF ? DF.lucroAte : null;
+    // EUA: lucro total dos mesmos 4 trimestres do LPA, da SEC (29/12/2026, pedido do usuário); sem ele, o dos dados fixos
+    const L12 = lpaConfirmadoCvm && d.lpaSec.lucro_12m_total;
+    const lucro12 = L12 ? L12.valor : temDF ? DF.lucro12m : null;
+    const lucroAte = L12 ? L12.fim : temDF ? DF.lucroAte : null;
     const triLpa = lpaConfirmadoCvm && (d.lpaSec.trimestres || []).slice(-1)[0];
     const diaNum = s => (/^\d{2}\/\d{2}\/\d{4}$/.test(s || '') ? +s.split('/').reverse().join('') : null);
     const lpaMaisNovo = triLpa && diaNum(lucroAte) && diaNum(triLpa.fim) > diaNum(lucroAte) ? triLpa.fim : null;
-    const subLucro = `declarado na ${orgao}${lucroAte ? ` · até ${lucroAte}` : ''}${lpaMaisNovo ? ` (o LPA já vai até ${lpaMaisNovo})` : ''}`;
+    const subLucro = `${L12 && lucro12 < 0 ? 'prejuízo ' : ''}declarado na ${L12 ? 'SEC' : orgao}${lucroAte ? ` · até ${lucroAte}` : ''}${lpaMaisNovo ? ` (o LPA já vai até ${lpaMaisNovo})` : ''}`;
     // lucro só do que continua (CLAUDE.md 2.4): o que a empresa vendeu ou pôs à venda fica como nota, com o valor
     const saiu = temDF && DF.descontinuadoOQue && tem(DF.descontinuado12m)
       ? `Fora da conta: ${DF.descontinuadoOQue} (${DF.descontinuado12m < 0 ? 'prejuízo de ' : ''}R$ ${f(Math.abs(DF.descontinuado12m) / 1e6, 0)} mi)` : '';
@@ -161,7 +164,7 @@ function montar(root, d) {
       c('P/L atual', tem(d.pl) ? f(d.pl) : tem(d.lpa) && d.lpa <= 0 ? 'Não se aplica' : null, !tem(d.pl) ? 'prejuízo em 12 meses' : avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), !tem(d.pl) ? 'A empresa teve prejuízo nos últimos 12 meses: a relação preço/lucro não se aplica.' : `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora && tem(d.lpa) && d.lpa > 0 ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
-      c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, saiu ? `${subLucro}. ${saiu}` : subLucro, `Lucro líquido ${saiu ? 'das operações que continuam' : 'total da empresa'} nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
+      c('Lucro líquido (12 meses)', tem(lucro12) ? `${L12 ? `${lucro12 < 0 ? '-' : ''}US$ ` : ''}${qtd(L12 ? Math.abs(lucro12) : lucro12)}` : null, saiu ? `${subLucro}. ${saiu}` : subLucro, `Lucro líquido ${saiu ? 'das operações que continuam' : 'total da empresa'} nos últimos 4 trimestres declarados na ${L12 ? `SEC. Fonte: ${L12.fonte}` : `${orgao}. Fonte: ${fonteDF}`}`),
       c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || '', `Lucro por ação contábil. Cada ${DF && DF.unit ? 'unit' : 'ação'} ganhou ${din(d.lpa)} em 12 meses.${DF && DF.unit ? ` ${DF.unit}.` : DF && DF.papel ? ` ${DF.papel}; por isso não é só dividir o lucro por ${q} de ações.` : q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
         : c('Ações em circulação', q, '', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
