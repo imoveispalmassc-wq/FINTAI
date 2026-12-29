@@ -447,6 +447,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "Reprovada", com o motivo; banco: "Aprovada com ressalva". O lucro antes do imposto vem do robô da CVM (`trimestre_br.json`); o item pontual
   entra à mão em `avisos_lucro.json` com `no_trimestre`, `valor` e `valor_antes` (do mesmo trimestre um ano antes), sempre antes do imposto,
   com fonte, link e página. Só compara trimestres: nunca entra no LPA, no P/L nem no TTM. `utils.trimestre_cvm.lucro_limpo`.
+  Conferência automática (28/12/2026, `sem_explicacao`): ação que passa na receita e tem 30%+ do lucro antes do imposto que a alta da receita não
+  explica entra em "Conferir no balanço" no PR semanal da CVM e ganha uma linha no Estudo, sem mudar a aprovação. Sai quando o motivo do
+  trimestre é registrado em `avisos_lucro.json`. Banco fora.
   EUA: o robô só GUARDA, em `contabil_sec.json` (`lucro_limpo`: antes do imposto e da operação, trimestre x um ano antes, SEC); nenhuma etapa
   usa ainda, até o usuário ver os números e decidir a regra.
 

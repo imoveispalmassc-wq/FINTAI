@@ -229,6 +229,8 @@ def _notas(p: dict, c: dict) -> list[str]:
         return saida
     if fora := ((p.get("lynch") or {}).get("lucroLimpo") or {}).get("fora"):
         saida.append("Fora da conta: " + " e ".join(fora))
+    if c["passa"] and (p.get("lynch") or {}).get("lucroConferir"):
+        saida.append("Lucro subiu bem mais que as vendas: motivo ainda não conferido no balanço")
     peg = ((p.get("lynch") or {}).get("pegRealizado") or {}).get("peg")
     if peg is not None and (feitos := _crescimento(p)) and feitos[-1]["rotulo"] != "PEG":
         saida.append(f"PEG {_f(peg)}, só informa")

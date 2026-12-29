@@ -37,6 +37,8 @@ CODIGOS_NOVOS = ("EMBJ3", "ISAE4", "KLBN3", "MBRF3")     # códigos atuais de EM
 RE_CONSOLIDADO = re.compile(r"lucro/preju[ií]zo consolidado do per[ií]odo")
 RE_MINORIA = re.compile(r"atribu[ií]do a s[óo]cios n[ãa]o controladores")
 RE_ANTES_IMPOSTO = re.compile(r"antes d(?:os|a) (?:tribut|impost|provis[ãa]o).*")
+CONFERIR = 30          # % do lucro do trimestre que a alta da receita não explica: daí para cima, alguém lê o balanço (`sem_explicacao`)
+RECEITA_MINIMA = 5      # a mesma de `tela.estudo`: com receita abaixo disso a ação já reprova no Crescimento, não precisa conferir
 RE_PERIODO = re.compile(r"lucro(?:/| ou )preju[ií]zo (?:l[ií]quido )?do per[ií]odo")
 
 
@@ -179,6 +181,23 @@ def lucro_limpo(ticker: str, r: dict, avisos: dict | None = None) -> dict | None
     return {"pct": round((atual / antes - 1) * 100, 2) if antes > 0 else None, "atual": atual, "antes": antes, "fora": [a["no_trimestre"] for a in itens]}
 
 
+def sem_explicacao(ticker: str, r: dict, avisos: dict | None = None) -> int | None:
+    """Parte (%) do lucro antes do imposto que a alta da receita não explica: o que passa do lucro com a mesma margem de um ano antes. Só de
+    `CONFERIR` para cima e enquanto ninguém registrou o trimestre em `avisos_lucro.json`; senão None. É um alerta para ler o balanço, não prova
+    de ganho pontual (28/12/2026, 3T26: apontou 6 das 7 ações que passavam e tinham item já conhecido, mais a AURA33; escapou a VIVT3, de item
+    menor). Fora: banco (a receita dele não mede as vendas) e quem a receita já reprova."""
+    receitas = (r["receita_individual"], r["receita_individual_antes"]) if r.get("receita_individual_antes") else (r.get("receita"), r.get("receita_antes"))
+    atual, antes = r.get("antes_imposto"), r.get("antes_imposto_antes")
+    if not all(receitas) or antes is None or not atual or atual <= 0 or "IFRS" in r["fonte"] or receitas[0] < receitas[1] * (1 + RECEITA_MINIMA / 100):
+        return None
+    if avisos is None:
+        avisos = ler(ARQ.parent / "avisos_lucro.json")
+    if any(a.get("trimestre") == r["fim"] for a in avisos.get(ticker, [])):
+        return None
+    parte = (atual - antes * receitas[0] / receitas[1]) / atual * 100
+    return round(parte) if parte >= CONFERIR else None
+
+
 def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = None) -> dict:
     """Campos do Crescimento (`tela.modos.trimestre_oficial`) para a B3, ou {} sem registro atual. Base zero ou negativa não
     tem %: fica o motivo."""
@@ -189,7 +208,8 @@ def para_tela(ticker: str, hoje: dt.date | None = None, tabela: dict | None = No
     var = lambda n, a: round((n / a - 1) * 100, 2) if n is not None and a and a > 0 else None      # noqa: E731
     return {"lucroTrimestre": var(r["lucro"], r["lucro_antes"]), "receitaTrimestre": var(rec, rec_antes),
             "trimestreFim": r["fim"], "trimestreAntes": r["fim_antes"], "trimestreFonte": r["fonte"], "trimestreUrl": r["url"],
-            "trimestreRotulo": "Lucro no trimestre", "lucroLimpo": lucro_limpo(ticker.upper().removesuffix(".SA"), r), "trimestrePrejuizo": r["lucro"] < 0,
+            "trimestreRotulo": "Lucro no trimestre", "lucroLimpo": lucro_limpo(ticker.upper().removesuffix(".SA"), r),
+            "lucroConferir": sem_explicacao(ticker.upper().removesuffix(".SA"), r), "trimestrePrejuizo": r["lucro"] < 0,
             "saiuDePrejuizo": r["lucro_antes"] < 0 < r["lucro"],
             "trimestreMotivo": "prejuízo no mesmo trimestre do ano anterior" if r["lucro_antes"] <= 0 else
                                "a empresa não informa receita na CVM" if rec is None or rec_antes is None else ""}
@@ -231,6 +251,10 @@ def relatorio(rel: dict, tabela: dict) -> str:
     for t in rel["gravados"]:
         r = tabela[t]
         linhas.append(f"| {t} | {r['fim']} | {n(r['lucro'])} | {n(r['lucro_antes'])} | {n(r['receita'])} | {n(r['receita_antes'])} | [CVM]({r['url']}) |")
+    if conferir := {t: p for t in sorted(tabela) if (p := sem_explicacao(t, tabela[t]))}:
+        linhas += ["", "**Conferir no balanço antes do merge (o lucro subiu bem mais que a receita; há ganho ou perda pontual em um dos dois anos?):**", ""]
+        linhas += [f"- {t}: {p}% do lucro antes do imposto a receita não explica ([CVM]({tabela[t]['url']}))" for t, p in conferir.items()]
+        linhas += ["", "Achado o motivo, ele entra em `utils/avisos_lucro.json` com fonte e página, e a ação sai desta lista."]
     if rel["fora"]:
         linhas += ["", "**Sem o trimestre (nada inventado):**", ""] + [f"- {t}: {m}" for t, m in sorted(rel["fora"].items())]
     return "\n".join(linhas) + "\n"

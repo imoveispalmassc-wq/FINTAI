@@ -440,5 +440,20 @@
       "last_updated": "2026-12-27",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "AURA33": [
+    {
+      "trimestre": "30/09/2026",
+      "texto": "Um ano antes, no 3T25, o lucro teve perda de R$ 410 mi em contratos de ouro, sem saída de caixa. No 3T26, houve ganho de R$ 65 mi, antes do imposto.",
+      "valor": 65383000,
+      "valor_antes": -410036000,
+      "no_trimestre": "contratos de ouro, sem efeito no caixa (perda de R$ 410 mi no 3T25)",
+      "fonte": "CVM, ITR de 30/09/2026, nota 25",
+      "pagina": 58,
+      "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162081",
+      "source_date": "30/09/2026",
+      "last_updated": "2026-12-28",
+      "updated_by": "conferência manual no balanço"
+    }
   ]
 }

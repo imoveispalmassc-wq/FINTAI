@@ -1,10 +1,11 @@
 """Lucro limpo: antes do imposto e sem itens pontuais (28/12/2026, pedido do usuário)."""
 import datetime as dt
 
+from tela import estudo
 from tela.estudo import avaliar
 from tela.estudo_visual import html, notas, quadros
 from tests.test_estudo import _p
-from utils.trimestre_cvm import _numeros, lucro_limpo, para_tela
+from utils.trimestre_cvm import RECEITA_MINIMA, _numeros, lucro_limpo, para_tela, relatorio, sem_explicacao
 
 R = {"fim": "30/09/2026", "fim_antes": "30/09/2025", "fonte": "x", "url": "x", "receita": 120.0, "receita_antes": 100.0,
      "lucro": 150.0, "lucro_antes": 100.0, "antes_imposto": 150.0, "antes_imposto_antes": 100.0}
@@ -56,3 +57,22 @@ def test_banco_passa_com_ressalva():
 def test_base_fraca_nao_e_salto():
     p = _p(lynch={"lucroTrimestre": 333.9, "receitaTrimestre": 14.4, "lucroLimpo": _limpo(21.7)})
     assert not avaliar(p)["salto"] and avaliar(_p(lynch={**p["lynch"], "lucroLimpo": _limpo(320.0)}))["salto"]
+
+
+def test_aponta_lucro_que_a_receita_nao_explica():
+    """28/12/2026: o robô desconfia sozinho; quem lê o balanço registra o motivo e a ação sai da lista."""
+    r = {**R, "antes_imposto": 200.0}                                          # com a margem de um ano antes seriam 120: 40% sem explicação
+    assert sem_explicacao("A", r, {}) == 40 and sem_explicacao("A", R, {}) is None
+    assert sem_explicacao("A", r, {"A": [ITEM]}) is None and sem_explicacao("A", r, {"A": [{**ITEM, "trimestre": "30/06/2026"}]}) == 40
+    for sem in ({"receita": None}, {"antes_imposto": -1.0}, {"antes_imposto_antes": None}, {"receita": 104.0}, {"fonte": "CVM (consolidado em IFRS)"}):
+        assert sem_explicacao("A", {**r, **sem}, {}) is None
+    assert sem_explicacao("A", {**r, "receita": None, "receita_individual": 200.0, "receita_individual_antes": 100.0}, {}) is None
+    assert RECEITA_MINIMA == estudo.RECEITA_MINIMA
+    assert "- ZZZZ9: 40% do lucro" in relatorio({"gravados": [], "fora": {}}, {"ZZZZ9": r})
+    assert "Conferir" not in relatorio({"gravados": [], "fora": {}}, {"ZZZZ9": R})
+
+
+def test_avisa_na_tela_so_quem_passa_sem_conferencia():
+    aviso = "motivo ainda não conferido no balanço"
+    tela = lambda pct, **k: (p := _p(lynch={"lucroTrimestre": 50.0, "receitaTrimestre": 20.0, "lucroLimpo": _limpo(pct), **k})) and notas(p, avaliar(p)["criterios"])      # noqa: E731
+    assert aviso in str(tela(50.0, lucroConferir=40)) and aviso not in str(tela(50.0)) and aviso not in str(tela(4.0, lucroConferir=40))
