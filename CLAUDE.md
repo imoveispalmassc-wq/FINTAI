@@ -691,7 +691,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Tocar na célula abre uma tela só com o gráfico (`tela/mercado.py`, `tela/mercado.js`): Hoje, 1S, 1M, 1A, 5A e Máx. "Hoje" usa o fechamento anterior
   da faixa (o fechamento diário do dólar no Yahoo é o do começo do dia em Londres); os outros, o primeiro ponto do período, com a data.
   Dólar por hora: das 9:00 às 18:00 de Brasília ("Hoje" segue até agora). Régua deitada
-  e livre: a pessoa arrasta ou digita qualquer preço, a escala se abre até ele e a tela diz a distância em % até agora. Suporte e resistência
+  e livre, que nasce no meio do gráfico com "Arraste a régua": a pessoa arrasta ou digita qualquer preço, a escala se abre até ele e a tela diz a distância em % até agora. Suporte e resistência
   (`tela.mercado.niveis`): o fundo abaixo e o topo acima do preço onde ele mais parou no período (2 toques ou mais); só informa.
 
 ### 5.3 Lista salva por pessoa (cookie)

@@ -33,10 +33,13 @@ function desenhar(caixa, s, k, valor, casas, regua) {
   caixa.innerHTML = `<svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Gráfico do período"></svg>`;
   const svg = caixa.firstElementChild, datas = [0, 1, 2, 3].map((i) => Math.round(((n - 1) * i) / 3));
 
+  const certo = (v) => { const passo = Math.max(redondo((y1 - y0) / 400), 10 ** -casas); return Math.max(passo, Math.round(v / passo) * passo); };
+  regua.em = regua.preco || certo((y0 + y1) / 2);          // sem marcar nada, a régua espera no meio do gráfico (29/12/2026, pedido do usuário)
+
   const pintar = () => {
     const passo = redondo((y1 - y0) / 5), marcas = [];
     for (let m = Math.ceil(y0 / passo) * passo; m <= y1; m += passo) marcas.push(m);
-    const linha = s.c.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), em = regua.preco || agora, h = y(em);
+    const linha = s.c.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), em = regua.em, h = y(em), meio = W / 2, larga = regua.preco ? 26 : 158, seta = meio - (regua.preco ? 0 : 62);
     const nivel = (chave, nome, tom) => { const a = (s.niveis || {})[chave]; if (!a) return ''; const b = y(a.preco);
       return `<line x1="0" x2="${W}" y1="${b}" y2="${b}" stroke="${tom}" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>
         <text class="nivel" x="4" y="${chave === 'suporte' ? b + 15 : b - 6}" style="fill:${tom}">${nome} ${valor(a.preco)} · ${a.toques} toques</text>`; };
@@ -48,26 +51,33 @@ function desenhar(caixa, s, k, valor, casas, regua) {
       <circle cx="${x(n - 1)}" cy="${y(agora)}" r="5" fill="${cor}" stroke="#fff" stroke-width="2"/>
       <line x1="0" x2="${W}" y1="${h}" y2="${h}" stroke="#fff" stroke-width="1.5"/>
       <rect x="${W}" y="${h - 13}" width="${direita}" height="26" rx="6" fill="#e6eaf2"/><text class="etiqueta" x="${L - 5}" y="${h + 4}" text-anchor="end">${valor(em)}</text>
-      <circle cx="${W / 2}" cy="${h}" r="13" fill="#e6eaf2"/><path d="M${W / 2 - 5} ${h - 2.5}l5-5 5 5M${W / 2 - 5} ${h + 2.5}l5 5 5-5" fill="none" stroke="#0f1420" stroke-width="2"/>`;
+      <rect x="${meio - larga / 2}" y="${h - 15}" width="${larga}" height="30" rx="13" fill="#e6eaf2"/><path d="M${seta - 5} ${h - 2.5}l5-5 5 5M${seta - 5} ${h + 2.5}l5 5 5-5" fill="none" stroke="#0f1420" stroke-width="2"/>
+      ${regua.preco ? '' : `<text class="convite" x="${meio + 9}" y="${h + 5}" text-anchor="middle">Arraste a régua</text>`}`;
   };
 
-  let dedo = null, borda = 0;
+  let dedo = null, borda = 0, folgaDoDedo = 0;
   const seguir = () => {
     const vao = y1 - y0, perto = 16;
     if (dedo > pe - perto && y0 > 0) y0 = Math.max(0, y0 - vao * 0.012); else if (dedo < topo + perto) y1 += vao * 0.012; else borda = clearInterval(borda) || 0;
-    const v = y0 + ((pe - Math.max(topo, Math.min(pe, dedo))) / (pe - topo)) * (y1 - y0), passo = Math.max(redondo((y1 - y0) / 400), 10 ** -casas);
-    regua.preco = Math.max(passo, Math.round(v / passo) * passo);
+    const v = y0 + ((pe - Math.max(topo, Math.min(pe, dedo))) / (pe - topo)) * (y1 - y0);
+    regua.preco = regua.em = certo(v);
     pintar(); regua.mudou();
   };
   const mover = (e) => {
     if (e.type === 'pointermove' && !regua.arrastando) return;
-    if (e.type === 'pointerdown') { regua.arrastando = true; svg.setPointerCapture(e.pointerId); }
-    dedo = e.clientY - svg.getBoundingClientRect().top;
-    if (!borda && (dedo > pe - 16 || dedo < topo + 16)) borda = setInterval(() => (svg.isConnected && regua.arrastando ? seguir() : (borda = clearInterval(borda) || 0)), 30);
+    const aqui = e.clientY - caixa.getBoundingClientRect().top;
+    if (e.type === 'pointerdown') {
+      regua.arrastando = true; caixa.setPointerCapture(e.pointerId); regua.pegou();
+      folgaDoDedo = Math.abs(y(regua.em) - aqui) < 26 ? y(regua.em) - aqui : 0;          // pegou na régua: ela não pula; tocou longe: ela vem até o dedo
+    }
+    dedo = aqui + folgaDoDedo;
+    if (!borda && (dedo > pe - 16 || dedo < topo + 16)) borda = setInterval(() => (caixa.isConnected && regua.arrastando ? seguir() : (borda = clearInterval(borda) || 0)), 30);
     seguir();
   };
-  const soltar = () => { regua.arrastando = false; borda = clearInterval(borda) || 0; };
-  svg.onpointerdown = mover; svg.onpointermove = mover; svg.onpointerup = soltar; svg.onpointercancel = soltar;
+  const soltar = () => { if (!regua.arrastando) return; regua.arrastando = false; borda = clearInterval(borda) || 0; regua.soltou(); };
+  // no quadro, que não é refeito durante o arrasto; o iPhone largava a régua no primeiro toque (29/12/2026)
+  caixa.onpointerdown = mover; caixa.onpointermove = mover; caixa.onpointerup = soltar; caixa.onpointercancel = soltar;
+  caixa.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
   pintar();
 }
 
@@ -114,22 +124,25 @@ export default function (component) {
     if (!tela.open) tela.showModal();
     if (!s) return;
     const regua = eu.regua, campo = novo('input'), distancia = novo('span'), tirar = novo('button', '', '✕');
-    regua.preco = eu.marcas[c.simbolo] || null;
-    campo.inputMode = 'decimal'; campo.setAttribute('aria-label', 'Preço da régua'); tirar.type = 'button'; tirar.setAttribute('aria-label', 'Tirar a régua');
+    regua.preco = eu.marcas[c.simbolo] || null; regua.em = regua.preco || c.preco; regua.digitou = false; eu.refazer = false;
+    campo.inputMode = 'decimal'; campo.setAttribute('aria-label', 'Preço da régua'); tirar.type = 'button'; tirar.setAttribute('aria-label', 'Voltar a régua ao meio');
     regua.mudou = () => {
       eu.marcas[c.simbolo] = regua.preco;
-      const longe = regua.preco ? (regua.preco / c.preco - 1) * 100 : 0;
-      campo.value = regua.preco ? num(regua.preco, c.casasNaTela) : ''; campo.placeholder = 'digite aqui';
-      distancia.textContent = regua.preco ? `${num(Math.abs(longe), 2)}% ${longe < 0 ? 'abaixo' : 'acima'} de agora` : '';
+      const longe = (regua.em / c.preco - 1) * 100;
+      campo.value = num(regua.em, c.casasNaTela);
+      distancia.textContent = `${num(Math.abs(longe), 2)}% ${longe < 0 ? 'abaixo' : 'acima'} de agora`;
       tirar.hidden = !regua.preco;
     };
     campo.onfocus = () => { eu.digitando = true; campo.select(); };
-    campo.onblur = () => { eu.digitando = false; const v = lido(campo.value, c.casasNaTela, c.preco); if (v) eu.marcas[c.simbolo] = v; pintar(); };
+    campo.oninput = () => { regua.digitou = true; };
+    campo.onblur = () => { eu.digitando = false; const v = regua.digitou && lido(campo.value, c.casasNaTela, c.preco); if (v) eu.marcas[c.simbolo] = v; if (!regua.arrastando) pintar(); };
+    regua.pegou = () => { if (eu.digitando) { campo.blur(); eu.refazer = true; } };          // o mesmo toque fecha o teclado e já leva a régua
+    regua.soltou = () => { if (eu.refazer) pintar(); };
     campo.onkeydown = (e) => { if (e.key === 'Enter') campo.blur(); };
     tirar.onclick = () => { eu.marcas[c.simbolo] = null; pintar(); };
     marcado.append(novo('span', '', 'Régua'), campo, distancia, tirar);
-    regua.mudou();
     desenhar(caixa, s, k, valor, c.casasNaTela, regua);
+    regua.mudou();
   };
 
   faixa.replaceChildren(...data.celulas.map((c) => {
@@ -140,7 +153,7 @@ export default function (component) {
     return b;
   }));
   if (eu.aberto && !eu.regua.arrastando && !eu.digitando) pintar();          // com a régua na mão, a renovação espera a próxima volta
-  const virou = () => { if (eu.aberto && !eu.digitando) pintar(); };          // o teclado do celular também muda o tamanho da tela
+  const virou = () => { if (eu.regua.arrastando) eu.refazer = true; else if (eu.aberto && !eu.digitando) pintar(); };          // o teclado do celular também muda o tamanho da tela
   window.addEventListener('resize', virou);
   return () => window.removeEventListener('resize', virou);
 }

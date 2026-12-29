@@ -16,15 +16,15 @@
 .periodos { display:flex; gap:6px; margin:16px 0 10px; }
 .periodos button { flex:1; min-height:44px; border:1px solid var(--st-border-color); border-radius:10px; background:none; color:var(--st-text-color); font:600 14px var(--st-font); cursor:pointer; }
 .periodos button[aria-pressed=true] { background:#e6eaf2; color:#0f1420; }
-.grafico { flex:1; min-height:220px; max-height:460px; position:relative; }
-.grafico svg { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:ns-resize; user-select:none; -webkit-user-select:none; }
-.grafico svg * { pointer-events:none; }
+.grafico { flex:1; min-height:220px; max-height:460px; position:relative; touch-action:none; cursor:ns-resize; -webkit-tap-highlight-color:transparent; }
+.grafico svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; user-select:none; -webkit-user-select:none; }
 .grafico text { font:12px var(--st-font); fill:var(--st-text-color); opacity:.65; }
 .regua { display:flex; align-items:center; gap:8px; height:40px; font-size:14px; margin-bottom:4px; }
 .regua input { width:132px; height:36px; box-sizing:border-box; padding:0 10px; border:1px solid var(--st-border-color); border-radius:8px; background:var(--st-secondary-background-color); color:var(--st-text-color); font:600 16px var(--st-font); }
 .regua button { margin-left:auto; width:40px; height:40px; border:0; background:none; color:var(--st-text-color); opacity:.7; font-size:16px; cursor:pointer; }
 .espera { opacity:.7; padding:40px 0; text-align:center; }
 .grafico text.nivel { opacity:1; font-weight:600; paint-order:stroke; stroke:var(--st-background-color); stroke-width:4px; stroke-linejoin:round; }
+.grafico text.convite { fill:#0f1420; opacity:1; font-size:14px; font-weight:700; }
 .grafico text.etiqueta { fill:#0f1420; opacity:1; font-weight:700; }
 .extremos { display:flex; justify-content:space-between; font-size:14px; margin-top:12px; } .extremos b { margin-left:4px; }
 .fonte { font-size:12px; opacity:.65; margin-top:14px; } .fonte + .fonte { margin-top:4px; }
