@@ -1740,6 +1740,9 @@ def preparar_listas_fintai() -> bool:
     for t in [t for pais in ("brasil", "eua") for t in (listas.get(pais) or {}).get("tickers", [])] + list(utils.lista_asia.ACOES):
         if _guardados().ler(t, VERSAO_GUARDADOS, dt.datetime.now(dt.timezone.utc)):
             continue
+        limite = time.monotonic() + 60
+        while _guardados().ocupado() and time.monotonic() < limite:       # a lista salva de quem está na tela vem antes
+            time.sleep(0.5)
         try:
             ok = not pacote_novo(t).get("soBiblioteca")
         except Exception:
@@ -1756,6 +1759,18 @@ def adiantar_listas() -> None:
     # a Ásia abre à noite: sem o pregão dela na chave, a lista só era refeita quando alguém tocava, e a pessoa esperava uns 15 s
     chave = ("listas", VERSAO_GUARDADOS, *(utils.guardados.pregao(t, agora) for t in ("PETR4.SA", "MU", *utils.lista_asia.ACOES)))
     _segundo_plano(VERSAO_CALCULO).ler(chave, preparar_listas_fintai, serve=bool, espera=0, validade=86400, nova_tentativa=900)
+
+def adiantar_minha_lista() -> None:
+    """A lista salva da pessoa vai sendo preparada enquanto ela está na tela inicial (29/12/2026): antes, a busca só começava no toque.
+    Uma vez por visita e por lista; o que já está guardado neste pregão é pulado, e tocar no meio só espera o que falta."""
+    lista = st.session_state["lista"][:MAX_TICKERS]
+    if not lista or st.session_state.get("_adiantada") == lista:
+        return
+    st.session_state["_adiantada"] = list(lista)
+    agora = dt.datetime.now(dt.timezone.utc)
+    for t in lista:
+        if not _guardados().ler(t, VERSAO_GUARDADOS, agora):
+            _guardados().refazer(t, VERSAO_GUARDADOS, _fila_de_atualizacao(), pacote_novo)
 
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
@@ -1856,6 +1871,7 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
             st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
 
 if not tickers:
+    adiantar_minha_lista()
     if not entrada.strip(" ,") and not _antigos:
         st.info("Digite o ticker ou o nome da empresa, ou abra uma lista.")
         if "t" in st.query_params:
