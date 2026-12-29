@@ -15,7 +15,7 @@ Travas:
 - O texto precisa ligar a data ao MESMO trimestre do guidance (e ao ano fiscal, se citado) e usar verbo de
   futuro ("will announce/report..."): o "resultados divulgados em <data>" do próprio release não conta.
 
-RI + confronto com a SEC (autorizado por Everson em 19/12/2026, `utils/ri_dominios.json`): muitos anúncios saem como
+RI + confronto com a SEC (autorizado pelo usuário em 19/12/2026, `utils/ri_dominios.json`): muitos anúncios saem como
 press release no site de RI, sem 8-K. Para o ticker com domínio de RI registrado, a busca tem 2 etapas: (a) ENCONTRAR
 a data no domínio de RI (mesmo rigor de extração), que é só CANDIDATA; (b) CONFRONTAR com a SEC. SEC com a mesma data
 -> oficial com as duas fontes; SEC com data diferente -> vale a da SEC e a divergência vai ao relatório; SEC sem nada ->

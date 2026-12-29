@@ -1,5 +1,8 @@
 name: TTM diário (catch-up automático)
 
+# Grava SÓ no ramo "dados-ttm" (nunca na main), um arquivo por mês, e só se as 5 travas passarem. Até 28/12/2026 abria um PR por dia,
+# com milhares de linhas repetidas que ninguém mergeava; a tela não lê este histórico (a dela é utils/contabil_*.json, que segue por PR).
+
 on:
   schedule:
     # 00:23 em Brasília. O GitHub tem atrasado de 4 a 9 horas as tarefas marcadas (17 a 23/12/2026): saindo de madrugada, chega antes
@@ -14,8 +17,7 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
-  issues: write
+  issues: write      # Issue de divergência
 
 concurrency:
   group: ttm-diario
@@ -41,64 +43,37 @@ jobs:
       - name: Testes (python -m pytest)
         run: python -m pytest -q
 
-      - name: Calcular TTM - Executor
+      - name: Abrir o ramo de dados
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin dados-ttm >/dev/null; then
+            git fetch --depth 1 origin dados-ttm:dados-ttm
+            git worktree add ../dados dados-ttm
+          else
+            git worktree add --orphan -b dados-ttm ../dados
+          fi
+          python utils/ttm_auto.py --semear --dados ../dados/ttm
+          cd ../dados
+          git add ttm
+          git diff --cached --quiet || git commit -qm "Histórico do TTM que estava na main"
+
+      - name: Calcular TTM
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           BRAPI_TOKEN: ${{ secrets.BRAPI_TOKEN }}
           FINTAI_HOJE: ${{ github.event.inputs.hoje }}
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          python utils/ttm_auto.py
-          echo "Executor OK - cálculo feito"
+        run: python utils/ttm_auto.py --dados ../dados/ttm
 
-      - name: Travas mecânicas (utils/revisao_pr.py - 5 travas reais)
-        run: |
-          set -e
-          python utils/revisao_pr.py --arquivo utils/ttm_diario.json --arquivo utils/last_run.json --base origin/main
-        continue-on-error: true
-        id: travas
+      # Travou: a rodada fica vermelha, nada é gravado e o last_run não anda; a próxima refaz os mesmos dias.
+      - name: Travas mecânicas (utils/revisao_pr.py - 5 travas)
+        working-directory: ${{ github.workspace }}/../dados
+        run: python "$GITHUB_WORKSPACE/utils/revisao_pr.py" --pasta ttm --base HEAD | tee -a "$GITHUB_STEP_SUMMARY"; exit "${PIPESTATUS[0]}"
 
-      - name: Abrir PR em DRAFT (modo ausência - NUNCA publica direto na main)
-        if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Gravar no ramo de dados
+        working-directory: ${{ github.workspace }}/../dados
         run: |
-          set -e
-          arquivos="utils/ttm_diario.json utils/last_run.json"
-          if git diff --quiet -- $arquivos && [ -z "$(git status --porcelain -- $arquivos)" ]; then
-            echo "Sem mudanças no TTM."
-            exit 0
-          fi
-          ramo="ttm/robo-$(date -u +%Y%m%d-%H%M)"
-          git config user.name "fintai-bot"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$ramo"
-          git add $arquivos
-          git commit -m "Atualização automática TTM - $(date -u +%d/%m/%Y)"
-          git push -u origin "$ramo"
-          if [ "${{ steps.travas.outcome }}" = "success" ]; then
-            situacao="Passou nas 5 travas mecânicas (utils/revisao_pr.py: nenhum ticker apagado, nenhum valor aprovado regredido, fonte rastreável, nenhuma troca de ticker, GAAP não trocado por ajustado)."
-          else
-            situacao="TRAVOU em pelo menos 1 das 5 travas mecânicas (utils/revisao_pr.py) - ver o log do passo anterior nesta Action antes de revisar."
-          fi
-          corpo_arquivo="$(mktemp)"
-          {
-            echo "Atualização automática de TTM (utils/ttm_auto.py) - $(date -u +%d/%m/%Y)."
-            echo
-            echo "**Travas**: $situacao"
-            echo
-            echo "**Relatório**"
-            echo "- Mudou: utils/ttm_diario.json, utils/last_run.json (ver diff)"
-            echo "- Fonte: releases/documentos oficiais já usados pelo cálculo de TTM (ver cada trimestre no JSON)"
-            echo "- Não mudou: nenhum outro arquivo"
-            echo "- Testes: python -m pytest rodou nesta Action antes do cálculo (passo anterior)"
-            echo "- Conflito: ver o indicador de mergeable deste PR no GitHub"
-            echo
-            echo "Revisar antes de mergear - este PR NUNCA é auto-aprovado nem mergeado pelo robô (modo ausência, CLAUDE.md 6.3)."
-            echo
-            echo "🤖 Generated with [Claude Code](https://claude.com/claude-code)"
-          } > "$corpo_arquivo"
-          gh api "repos/${GITHUB_REPOSITORY}/pulls" -f "title=TTM automático: $(date -u +%d/%m/%Y)" \
-            -f "head=$ramo" -f "base=main" -F "body=@${corpo_arquivo}" -F "draft=true"
-          echo "PR aberto em DRAFT - nunca publicado direto na main"
+          git add ttm
+          git diff --cached --quiet || git commit -qm "TTM - $(TZ=America/Sao_Paulo date +'%d/%m/%Y %H:%M')"
+          git push origin dados-ttm
