@@ -25,12 +25,25 @@ def _pontos(s: pd.Series, preco: float, desde: str, base: float | None = None) -
             "base": _n(base, 4), "variacao": _n((preco / base - 1) * 100, 4), "desde": desde}
 
 
+ABRE, FECHA = 9, 18       # dólar no Brasil, horário de Brasília (29/12/2026, pedido do usuário: "seguir a abertura das 9:00")
+
+
+def _pregao_do_dolar(hoje: pd.Series, *longos: pd.Series) -> list[pd.Series]:
+    """O Yahoo traz o dólar as 24 horas. "Hoje" começa às 9:00 (antes disso, mostra o que há desde a meia-noite); 1S e 1M ficam só com o
+    horário daqui, mais o ponto de agora."""
+    desde = hoje[hoje.index.hour >= ABRE]
+    dentro = [s[((s.index.hour >= ABRE) & (s.index.hour < FECHA)) | (s.index == s.index.max())] if len(s) else s for s in longos]
+    return [desde if len(desde) >= 2 else hoje, *dentro]
+
+
 def series(diario, intraday: dict, preco: float, anterior: float | None, fuso: str | None = None) -> dict:
-    """`anterior`: fechamento anterior da faixa, para "Hoje" dar a mesma variação dela. `fuso`: só nos gráficos por hora (o Yahoo data o dólar
-    em Londres). Período sem dado não entra, e o botão dele não aparece."""
+    """`anterior`: fechamento anterior da faixa, para "Hoje" dar a mesma variação dela. `fuso`: só no dólar, que o Yahoo data em Londres e traz
+    as 24 horas. Período sem dado não entra, e o botão dele não aparece."""
     hoje, semana, mes = (_fechamentos(intraday.get(k), fuso) for k in ("hoje", "1s", "1m"))
     if len(hoje):
         hoje = hoje[hoje.index.date == hoje.index[-1].date()]
+    if fuso:
+        hoje, semana, mes = _pregao_do_dolar(hoje, semana, mes)
     dia = _fechamentos(diario, None)
     desde = lambda s: f"desde {s.index[0]:%d/%m/%Y}" if len(s) else ""
 

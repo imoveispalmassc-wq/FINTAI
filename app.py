@@ -504,7 +504,7 @@ def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
         preco, antes = c.get("preco"), (c.get("bruta") or {}).get("regularMarketPreviousClose")
         if preco is not None:
             dolar = simbolo == "BRL=X"
-            celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": 2 if dolar else 0, "anterior": antes,
+            celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": 2 if dolar else 0, "casasNaTela": 4 if dolar else 0, "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
     return celulas

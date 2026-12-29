@@ -63,10 +63,15 @@ def test_periodo_sem_dado_ou_sem_historico_nao_entra():
     assert mercado.series(None, {"hoje": None}, 7.0, None) == {}
 
 
-def test_dolar_no_horario_de_brasilia_e_so_de_hoje():
-    """O Yahoo data o dólar em Londres: 01:00 de lá ainda é 22:00 de ontem aqui."""
-    s = mercado.series(None, {"hoje": _hora("2026-12-29 01:00", 13, "60min", "Europe/London")}, 5.68, 5.67, "America/Sao_Paulo")["hoje"]
-    assert pd.Timestamp(s["t"][0], unit="ms") == pd.Timestamp("2026-12-29 00:00") and pd.Timestamp(s["t"][-1], unit="ms") == pd.Timestamp("2026-12-29 10:00")
+def test_dolar_abre_as_9_no_horario_de_brasilia():
+    """29/12/2026, pedido do usuário. O Yahoo data o dólar em Londres (3 horas à frente) e traz as 24 horas."""
+    hora = lambda s, i: pd.Timestamp(s["t"][i], unit="ms")      # noqa: E731
+    londres = _hora("2026-12-29 01:00", 16, "60min", "Europe/London")
+    s = mercado.series(None, {"hoje": londres, "1s": _hora("2026-12-22 01:00", 160, "60min", "Europe/London")}, 5.68, 5.67, "America/Sao_Paulo")
+    assert hora(s["hoje"], 0) == pd.Timestamp("2026-12-29 09:00") and hora(s["hoje"], -1) == pd.Timestamp("2026-12-29 13:00")
+    assert {hora(s["1s"], i).hour for i in range(len(s["1s"]["t"]) - 1)} == set(range(9, 18))
+    cedo = mercado.series(None, {"hoje": londres.iloc[:8]}, 5.68, 5.67, "America/Sao_Paulo")["hoje"]      # 5:00 daqui: a madrugada
+    assert hora(cedo, 0) == pd.Timestamp("2026-12-29 00:00")
 
 
 def test_minima_e_maxima_do_periodo_longo_sao_as_do_dia():
