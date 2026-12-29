@@ -50,9 +50,9 @@ def test_faixa_e_expectativa_do_fed():
     assert j.faixa_atual(linha) == (4.0, 4.25) and j.faixa_atual("<html>fora do ar</html>") is None
     dias = pd.bdate_range("2026-08-01", periods=80)
     dois, fed = pd.Series(4.85, dias), pd.Series([3.89, 4.14], dias[-2:])
-    assert j.expectativa(dois, fed) == {"espera": "alta", "rumo": "Parada"}
+    assert j.expectativa(dois, fed) == {"espera": "alta", "rumo": "estável", "doisAnos": 4.85, "doisAnosAntes": 4.85}
     dois.iloc[-1] = 3.89
-    assert j.expectativa(dois, fed) == {"espera": "corte", "rumo": "Caindo"}
+    assert j.expectativa(dois, fed) == {"espera": "corte", "rumo": "caiu", "doisAnos": 3.89, "doisAnosAntes": 4.85}
     assert j.expectativa(dois.iloc[-10:], fed) == {"espera": "corte"} and j.expectativa(dois[:0], fed) == {}
 
 
@@ -77,10 +77,10 @@ def test_fonte_fora_do_ar_deixa_so_a_agenda(monkeypatch):
 
 
 def test_bloco_em_todas_as_acoes_dos_eua():
-    juros = {"faixa": (4.0, 4.25), "espera": "alta", "rumo": "Parada", "chances": [{"mes": "janeiro", "tipo": "alta", "pct": 85}, {"mes": "março", "tipo": "corte", "pct": 10}],
+    juros = {"faixa": (4.0, 4.25), "espera": "alta", "rumo": "estável", "doisAnos": 4.85, "doisAnosAntes": 4.87, "chances": [{"mes": "janeiro", "tipo": "alta", "pct": 85}, {"mes": "março", "tipo": "corte", "pct": 10}],
              "agenda": [{"dia": "08/01", "nome": "Emprego", "hora": "10h30", "fed": False}, {"dia": "27/01", "nome": "Decisão do Fed", "hora": "16h", "fed": True}]}
     t = html({**_montar(eua()), "juros": juros})
-    assert all(x in t for x in ("Final: juros dos EUA", "Alta esperada", "4,00 a 4,25%", "Alta em janeiro", "85%", "Corte em março", "10h30", "Decisão do Fed"))
+    assert all(x in t for x in ("Final: juros dos EUA", "Alta esperada", "4,00 a 4,25%", "Alta em janeiro", "85%", "Corte em março", "10h30", "Decisão do Fed", "Juro de 2 anos", "4,85%", "estável: era 4,87% há 3 meses")) and "Expectativa" not in t
     assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade"))
     assert "juros dos EUA" in html({**_montar({**eua(), "lpa": -1.0}), "juros": juros})          # parou no Crescimento: mesmo desenho
     assert "juros dos EUA" not in html({**_montar(_p()), "juros": juros})                         # sem a entrada, sem o bloco
