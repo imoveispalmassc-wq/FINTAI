@@ -346,6 +346,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
   diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
 - LPA do Yahoo mais de 50 vezes o preço da ação é erro da fonte (AZUL3 após o grupamento): fica sem dado.
+- Fechamento 10 vezes maior ou menor que o anterior é preço em outra escala (grupamento que o Yahoo não registrou: AZUL3, RAIZ55): o
+  histórico começa depois do salto (29/12/2026, `calculos.cortar_outra_escala`). Nunca adivinhar o fator; sem pregões suficientes, a média some.
 - Estudo, etapa Crescimento: prejuízo em 12 meses reprova pelo LPA (com prejuízo o P/L vem vazio); sem LPA de 12 meses, "sem dado", nunca "passa".
 - P/L médio 12m só com bases compatíveis (série trimestral batendo com o LPA 12m em até 10%).
 

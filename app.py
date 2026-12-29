@@ -378,6 +378,7 @@ def baixar(ticker: str) -> dict:
         hist = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
         d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"),
                                                 d["intraday"].get("1s"), d["info"].get("regularMarketPreviousClose"))
+    d["hist"] = calculos.cortar_outra_escala(d["hist"])
     return d
 
 @st.cache_data(ttl=900, show_spinner=False)
