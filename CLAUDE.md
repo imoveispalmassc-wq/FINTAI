@@ -781,6 +781,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "Run workflow" com `so_lucro_eua` roda só ele. Sem LPA trimestral na SEC (ex.: quem só entrega 20-F): segue no Yahoo.
 - **Registro do Estudo (24/12/2026, `utils/registro_estudo.py`)**: grava só no ramo `dados-estudo` (nunca na `main`), à noite, com as
   funções do próprio app. Só pregão encerrado e leitura inteira; linha gravada nunca é trocada nem apagada.
+  Linha gravada com dado errado (B3 de 28/12/2026) fica no arquivo e entra em `RESSALVAS`: todo teste das regras lê o
+  registro por `linhas_confiaveis`, que a deixa de fora.
 - **Horários (24/12/2026)**: o GitHub atrasa a agenda de 4 a 9 horas; os robôs diários são marcados de madrugada (UTC 3h23 TTM, 4h11
   guidance, 5h37 biblioteca), em minuto quebrado, para chegarem antes do pregão. Nunca agenda a cada poucos minutos. O TTM relê o dia da
   última rodada, para não perder balanço entregue depois dela.
