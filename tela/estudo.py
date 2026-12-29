@@ -43,7 +43,7 @@ def conservador(p: dict) -> tuple[bool | None, str]:
     faixa, preco = p.get("conservadorFaixa") or {}, p.get("preco")
     ancora, limite = faixa.get("ancora1a"), faixa.get("oportunidadeAte")
     if not ancora or limite is None or preco is None:
-        return None, "sem 1 ano de histórico de preço"
+        return None, "sem 1 ano de preços para comparar"      # nem sempre é empresa nova: AZUL3 e RAIZ55 mudaram de escala
     # os nomes e o valor da régua e do gráfico, nunca os múltiplos da âncora (0,70), que são conta interna (25/12/2026, pedido do usuário)
     dist = round((preco / ancora - 1) * 100)
     media = "igual ao preço médio de 1 ano" if not dist else f"{abs(dist)}% {'abaixo' if dist < 0 else 'acima'} do preço médio de 1 ano"
