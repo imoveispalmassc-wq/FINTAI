@@ -492,7 +492,7 @@ function montar(root, d) {
     }
     const nome = document.createElement('div'); nome.className = 'razao'; nome.textContent = `${d.razao} · ${d.ticker}`;
     el.innerHTML = `<div class="decisao">
-      <div class="meta">Último pregão ${d.data} · ${d.codMoeda}</div>
+      <div class="meta">Último pregão ${d.data} · ${d.codMoeda}${d.acoesPorCotacao > 1 ? ` · preço de ${d.acoesPorCotacao} ações` : ''}</div>
       <div class="linha"><span class="preco num">${din(d.preco)}</span>
         ${tem(d.varDia) ? `<span class="var num" style="color:${cor(d.varDia)}">${seta(d.varDia)} ${sinal(d.varDia)} no dia</span>` : ''}</div>
       ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">${d.after.rotulo}: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora} (Brasília)` : ''}</div>` : ''}

@@ -17,6 +17,7 @@ from calculos import (Resultado, crescimento_lpa, dividendos_por_ano, dy_atual_e
                       retorno_em_dinheiro, tem_historico, teto_valuation_conservador)
 from utils import base_acoes
 from utils import dados_fixos as _df
+from utils import escala_preco
 from utils import trimestre_cvm
 from utils.balanco_cvm import indicadores_12m as _balanco_12m
 from utils.balanco_cvm import indicadores_do_ticker as _indicadores_risco_cvm
@@ -315,7 +316,8 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: d
     if lpa_sec and lpa_sec.get("status") == "ok" and ticker and not ticker.upper().endswith(".SA"):
         lpa_sec = base_acoes.na_base_de_hoje(lpa_sec, lpa_sec.get("data"), base_acoes.desdobramentos_do_preco(hist))
         lpa, lpa_fonte = float(lpa_sec["lpa_12m"]), lpa_sec.get("fonte") or lpa_fonte
-    pl = preco / lpa if lpa and lpa > 0 else None       # sempre preço ÷ LPA, para as contas baterem
+    lote = escala_preco.acoes_por_cotacao(ticker)       # RAIZ55: o preço é de 100 ações, o LPA é de 1
+    pl = preco / lote / lpa if lpa and lpa > 0 else None       # sempre preço ÷ LPA, para as contas baterem
     acoes, acoes_fonte = acoes_oficiais(info, lpa_sec, ticker, dados_fixos)
     splits = hist["Stock Splits"] if "Stock Splits" in hist else None
     pl_medio, metodo = pl_medio_12m(r.fechamentos_1a, lpa_tri, lpa, splits)
@@ -362,6 +364,8 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: d
     if er is not None and not getattr(er, "empty", True) and "0y" in er.index:
         receita_prev = _n(er.loc["0y", "avg"]) if "avg" in er.columns else None
         analistas_rec = _n(er.loc["0y", "numberOfAnalysts"], 0) if "numberOfAnalysts" in er.columns else None
+    if lote > 1:            # médias de P/L e preços de referência misturariam o preço do lote com o LPA de 1 ação
+        pl_medio = pl_hist = None
     divida, caixa, ebitda = info.get("totalDebt"), info.get("totalCash"), info.get("ebitda")
     dl_ebitda = (divida - (caixa or 0)) / ebitda if divida is not None and ebitda and ebitda > 0 else None
     return dict(
@@ -371,7 +375,7 @@ def fundamentos(d: dict, r: Resultado, ticker: str | None = None, dados_fixos: d
         div=div12, div_antes=div12_antes, dy=dy, dy_medio=dy_medio,
         div5=soma(5, 0) if cobre_5 else None, div_retorno=[soma(n, 0) for n in (1, 3, 5)],
         acoes=acoes, acoes_fonte=acoes_fonte,
-        vpa=vpa, graham=preco_justo_graham(lpa, vpa), bazin=bazin, div_medio5=div_medio5,
+        vpa=vpa, graham=None if lote > 1 else preco_justo_graham(lpa, vpa), bazin=bazin, div_medio5=div_medio5,
         pl_hist=pl_hist, anos_hist=anos_hist,
         justo_pl=pl_hist * lpa if pl_hist and lpa and lpa > 0 else None,
         dl_ebitda=dl_ebitda, balanco=balanco, receita=receita, receita_media=receita_media,
@@ -620,6 +624,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "bolsa": info.get("fullExchangeName") or info.get("exchange") or "",
         "moeda": moeda, "codMoeda": cod, "fonte": "Yahoo Finance",
         "data": f"{r.data_ultimo:%d/%m/%Y}", "atualizado": f"{agora:%d/%m/%Y} às {agora:%H:%M}",
+        "acoesPorCotacao": escala_preco.acoes_por_cotacao(ticker),
         "preco": _n(r.preco_atual, 4), "varDia": _n(r.variacao_dia, 2), "after": after,
         "min52": _n(r.minimo_1a, 4), "max52": _n(r.maximo_1a, 4),
         "min30": _n(r.minimo_30d, 4), "max30": _n(r.maximo_30d, 4),
@@ -664,7 +669,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "financeira": str(info.get("industry") or "").startswith(("Banks", "Capital Markets", "Insurance")),      # no Estudo, só o lucro decide
         "semReceita": str(info.get("industry") or "").startswith(("Banks", "Capital Markets")),
         "sedeEua": info.get("country") == "United States",
-        "dadosFixos": dados_fixos_tela(dados_fixos, r.preco_atual, moeda_cotacao=cod),
+        "dadosFixos": dados_fixos_tela(dados_fixos, r.preco_atual / escala_preco.acoes_por_cotacao(ticker), moeda_cotacao=cod),
         "balanco12m": _balanco_12m(curto, (dados_fixos or {}).get("lucro_12m"),
                                    (((dados_fixos or {}).get("trimestres") or [{}])[-1]).get("fim")) if ticker.endswith(".SA") else None,
         "comparadores": comparadores, "comparadorPadrao": padrao, "rendaFixa": renda_fixa or {},

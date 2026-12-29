@@ -46,6 +46,7 @@ import utils.banco_biblioteca
 import utils.benchmarks
 import utils.busca_nome
 import utils.dados_fixos
+import utils.escala_preco
 import utils.lucro_anual_cvm
 import utils.trimestre_cvm
 import utils.falha_passageira
@@ -74,7 +75,7 @@ for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.escala_preco, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -378,7 +379,7 @@ def baixar(ticker: str) -> dict:
         hist = calculos.completar_ultimo_pregao(hist, d["info"], d["intraday"].get("hoje"))
         d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"),
                                                 d["intraday"].get("1s"), d["info"].get("regularMarketPreviousClose"))
-    d["hist"] = calculos.cortar_outra_escala(d["hist"])
+    d["hist"] = calculos.cortar_outra_escala(utils.escala_preco.corrigir(d["hist"], ticker))
     return d
 
 @st.cache_data(ttl=900, show_spinner=False)
