@@ -442,3 +442,4 @@ pregao,ticker,passa,crescimento,conservador,quantitativo,falta,preco,moeda,lpa_1
 2026-12-28,XOM,1,sim,nao,nao,"preço cair 32,8%",161.4,USD,9.74,16.5708,2.9645,111.36,32.68,154.8342,108.384,151.0925,S&P 500,7418.9702,7088.9417,,,87ecbdbc
 2026-12-28,XP,0,sem,nao,nao,sem dado,16.48,USD,1.98,8.3232,,,,18.4719,12.9303,16.7175,Nasdaq,25090.6309,23971.0182,,,87ecbdbc
 2026-12-28,ZETA,1,sim,nao,nao,"preço cair 53,0%",36.55,USD,0.14,261.0714,,,46.12,24.5435,17.1804,22.4058,S&P 500,7418.9702,7088.9417,,,87ecbdbc
+2026-12-28,INBR34.SA,2,sim,sim,sim,"dividendo 2,6% → 4%",22.69,BRL,3.61,6.2853,,26.43,23.3,32.8679,23.0075,31.4458,Ibovespa,166997.0,172465.75,,,7559d5fc
