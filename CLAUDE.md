@@ -705,7 +705,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
   se soma a eles. Os botões das listas (Minha lista, FINTAI EUA, FINTAI Brasil) ficam sempre à vista: tocar em outro troca, tocar no da lista aberta fecha. "Minha lista" aparece mesmo sem nada salvo e aí diz como salvar. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
 - **Listas FINTAI EUA e FINTAI Brasil** (28/12/2026, pedido do usuário, `utils/lista_fintai.py`; separadas porque a regra do Estudo é outra em cada país):
-  um botão por país na tela inicial, ao lado de "Minha lista", com até 20 ações, uma por empresa. Critérios: bolsa principal (NYSE, Nasdaq, B3; balcão não); liquidez de
+  um botão por país na tela inicial, ao lado de "Minha lista", com até 30 ações (eram 20 até 29/12/2026; o mesmo limite de ações abertas do app), uma por empresa. Critérios: bolsa principal (NYSE, Nasdaq, B3; balcão não); liquidez de
   pelo menos 100 milhões por dia, em US$ ou R$ (mediana de 60 pregões: sem liquidez não se consegue vender); passar no Crescimento. Ordem
   (`tela.estudo.ordenar`): mais etapas, sem ressalva, fora de alerta e, no empate, EUA: quem mais cresceu em receita no trimestre; Brasil: média da posição em
   receita ÷ P/L e da posição em dividendos (banco e seguradora: lucro no lugar da receita). O P/L é o real, sem ganho extra, quando existe (29/12/2026, pedido do usuário; o teste de 10 anos usou o oficial). Medido em 10 anos: metade de cima 58% x 50% nos EUA e 57% x 46% no

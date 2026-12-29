@@ -1,4 +1,4 @@
-"""Listas FINTAI EUA e Brasil (28/12/2026, pedido do usuário): 20 ações de cada país, as que passam em mais etapas do Estudo."""
+"""Listas FINTAI EUA e Brasil (28/12/2026, pedido do usuário): até 30 ações de cada país, as que passam em mais etapas do Estudo."""
 import datetime as dt
 import json
 
@@ -13,11 +13,11 @@ def _a(ticker, passa=1, cresce=10.0, giro=1e9, bolsa=None):
             "ordem": {"antes": (-passa, False, False, False), "brasil": ticker.endswith(".SA"), "cresce": cresce, "pl": 10.0, "dy": 5.0}}
 
 
-def test_vinte_por_pais_na_ordem_do_estudo_uma_por_empresa_e_sem_reprovada():
-    eua = [_a(f"T{n:02d}", cresce=100 - n, giro=1e9 + n) for n in range(22)] + [_a("DUAS", 2, 6.0)]
+def test_o_limite_por_pais_na_ordem_do_estudo_uma_por_empresa_e_sem_reprovada():
+    eua = [_a(f"T{n:02d}", cresce=100 - n, giro=1e9 + n) for n in range(lista_fintai.POR_PAIS + 2)] + [_a("DUAS", 2, 6.0)]
     brasil = [_a("BBDC4.SA", giro=8e8), _a("BBDC3.SA", cresce=99.0, giro=2e8), _a("RENT3.SA", cresce=20.0, giro=3e8), _a("ZERO3.SA", 0)]
     lista = lista_fintai.montar(eua + brasil)
-    assert lista["eua"]["tickers"] == ["DUAS"] + [f"T{n:02d}" for n in range(19)]
+    assert lista["eua"]["tickers"] == ["DUAS"] + [f"T{n:02d}" for n in range(lista_fintai.POR_PAIS - 1)]
     assert lista["brasil"]["tickers"] == ["RENT3.SA", "BBDC4.SA"]       # da empresa, a mais negociada; sobra vaga: não completa com reprovada
 
 
