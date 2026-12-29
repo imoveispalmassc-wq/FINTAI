@@ -147,6 +147,7 @@ def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None =
     return [{**{k: a[k] for k in ("texto", "fonte", "link", "pagina")},
              **({"variacaoSemGanho": a["variacao_sem_ganho"]} if a.get("variacao_sem_ganho") is not None and a["trimestre"] == ultimo else {}),
              **({"valor": a["valor"], "tirarDoAno": a["tirar_do_ano"], "oQue": a["o_que"]} if a.get("tirar_do_ano") and a.get("o_que") and a.get("valor") else {}),
+             **({"valor": a["valor"], "oQue": a["o_que"], "moeda": a.get("moeda")} if not a.get("tirar_do_ano") and a.get("o_que") and a.get("valor") else {}),
              **({"operacaoPrejuizo": True} if a.get("operacao_prejuizo") and a["trimestre"] == ultimo else {}),
              **({"variacaoAntesImposto": a["variacao_antes_imposto"]} if a.get("variacao_antes_imposto") is not None and a["trimestre"] == ultimo else {})}
             for a in tabela.get((ticker or "").upper().removesuffix(".SA"), [])
@@ -163,12 +164,16 @@ def pl_limpo(avisos: list[dict], lpa_sec: dict | None, lpa: float | None, preco:
     itens, lucro = [a for a in avisos if a.get("tirarDoAno")], (lpa_sec or {}).get("lucro_12m")
     if not itens or not lucro or lucro <= 0 or not lpa or lpa <= 0 or not preco:
         return None
-    tirado = sum(a["valor"] * (1 - IMPOSTO_BR if a["tirarDoAno"] == "antes do imposto" else 1) for a in itens)
+    por_item: dict[str, float] = {}
+    for a in itens:
+        por_item[a["oQue"]] = por_item.get(a["oQue"], 0) + a["valor"] * (1 - IMPOSTO_BR if a["tirarDoAno"] == "antes do imposto" else 1)
+    tirado = sum(por_item.values())
     limpo = lpa * (1 - tirado / lucro)
     if abs(tirado / lucro) < 0.01:                 # menos de 1% do lucro: o P/L não muda de verdade
         return None
     return {"lpa": round(limpo, 4), "pl": round(preco / limpo, 4) if limpo > 0 else None, "tirado": round(tirado), "parte": round(tirado / lucro * 100),
-            "oQue": " e ".join(dict.fromkeys(a["oQue"] for a in itens))}
+            "oQue": " e ".join(por_item), "itens": [{"oQue": k, "valor": round(v), "parte": round(v / lucro * 100)} for k, v in por_item.items()],
+            "semImposto": any(a["tirarDoAno"] == "antes do imposto" for a in itens)}
 
 
 def _dia(txt):

@@ -469,6 +469,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   aproximado." No Comparativo, na mesma célula, embaixo do oficial. Item "antes do imposto" sai com desconto de 34% (IRPJ + CSLL). Só informa: P/L oficial, PEG, Indicadores e aprovações não mudam. Única conta que o usa: o
   desempate da ordem no Brasil (`tela.estudo.dados_de_ordem`).
   Menos de 1% do lucro: não aparece.
+- Aviso no topo (29/12/2026, pedido do usuário, `tela.saude.itens_pontuais`): uma linha "⚠" só no quadro "Fundamentos", abaixo de "Lucro em 12 meses",
+  com valor e % do lucro (os do P/L real, já sem o imposto; dois ou mais itens: o total); nos EUA, só o valor do balanço. À vista só o essencial, em
+  palavras simples; explicação, link, fontes e itens sem dado ficam em "Entenda", não mais embaixo do preço
+  (no Quantitativo, que não tem o quadro, continuam lá). Só avisa: não conta como fundamento em queda nem muda aprovação.
 
 ### 3.10 Selo de Fundamentos
 - 3 critérios: Lucro (contábil), ROE e Dividendo. Compara 2 trimestres mais recentes vs 2 anteriores.
