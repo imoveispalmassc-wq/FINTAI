@@ -29,6 +29,16 @@ def _pregoes(hist: pd.DataFrame, ind_hist, dia_fechado, meses: int = MESES) -> t
     h, ind = _sem_fuso(hist).dropna(subset=["Close"]), _fechamentos(ind_hist)
     if h.empty or ind.empty:
         return None
+    # só o pedaço usado: a conta no histórico inteiro, várias vezes por ação, era boa parte da espera da lista (29/12/2026)
+    corte = (min(h.index[-1], ind.index[-1]).to_period("M") - (meses + 1)).start_time
+    r = _juntar_pregoes(h[h.index >= corte], ind[ind.index >= corte], dia_fechado, meses)
+    if r is None or r[2] <= corte:             # o último pregão em comum é bem mais antigo: precisa do histórico todo
+        r = _juntar_pregoes(h, ind, dia_fechado, meses)
+    return r and r[:2]
+
+
+def _juntar_pregoes(h: pd.DataFrame, ind: pd.Series, dia_fechado, meses: int) -> tuple[pd.DataFrame, dict, pd.Timestamp] | None:
+    h, ind = h.copy(), ind.copy()
     h.index, ind.index = h.index.normalize(), ind.index.normalize()
     h, ind = h[~h.index.duplicated(keep="last")], ind[~ind.index.duplicated(keep="last")]
     prov = h["Dividends"].fillna(0) if "Dividends" in h else 0
@@ -43,7 +53,7 @@ def _pregoes(hist: pd.DataFrame, ind_hist, dia_fechado, meses: int = MESES) -> t
     d = d[d.index >= comeco].copy()
     d["pa"], d["pi"] = (d["a"] * 100).round(2), (d["i"] * 100).round(2)
     d["dif"] = (d["pa"] - d["pi"]).round(2)
-    return d, {"ate": f"{d.index[-1]:%d/%m/%Y}", "inicio": f"{d.index[0]:%d/%m/%Y}"}
+    return d, {"ate": f"{d.index[-1]:%d/%m/%Y}", "inicio": f"{d.index[0]:%d/%m/%Y}"}, comeco
 
 
 def _dias(d: pd.DataFrame) -> list[dict]:
