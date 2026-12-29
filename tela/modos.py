@@ -341,7 +341,7 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
         saida.update(receitaTrimestre=_n((rec[-1]["valor"] / rec[0]["valor"] - 1) * 100, 2),
                      trimestreFim=rec[-1].get("fim", ""), trimestreAntes=rec[0].get("fim", ""))
     if saida["lucroTrimestre"] is not None or saida["receitaTrimestre"] is not None:
-        saida["trimestreFonte"] = "SEC 10-Q/10-K (GAAP)"
+        saida["trimestreFonte"] = f"SEC 6-K ({lpa_sec['norma']})" if lpa_sec.get("norma") else "SEC 10-Q/10-K (GAAP)"
     saida["lucroLimpo"] = lucro_limpo_sec(lpa_sec)
     # card "Últimos trimestres" (pedido do usuário): o mesmo trimestre do ano anterior + os 4 do TTM,
     # com lucro por ação e receita de cada um - só números gravados pelo robô da SEC
@@ -352,6 +352,12 @@ def trimestre_oficial(lpa_sec: dict | None) -> dict:
         saida["trimestres5"] = [{**x, "lpa": _n(x["lpa"], 4), "receita": _n(rec_por_fim.get(x["fim"]), 2)}
                                 for x in linhas]
     return saida
+
+
+def trimestre_da_empresa(registro: dict) -> dict:
+    """1ª etapa do Estudo para o papel da B3 de empresa estrangeira (TSMC34, ROXO34; 29/12/2026): o crescimento é da empresa, igual nos dois
+    papéis. Só percentuais e o sinal do lucro de 12 meses: valor em dólar não vai para uma tela em reais (CLAUDE.md 2.1)."""
+    return {**trimestre_oficial(registro), "trimestres5": [], "lucro12mEmpresa": registro.get("lpa_12m")}
 
 
 def modo_lynch(d: dict, pl, regra: dict, lpa_fonte: str | None = None, guidance: dict | None = None,

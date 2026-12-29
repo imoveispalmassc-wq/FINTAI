@@ -160,7 +160,7 @@ def prejuizo(p: dict) -> dict | None:
     return {"titulo": "Empresa com prejuízo em 12 meses" if doze else "Prejuízo no último trimestre", "texto": " ".join(partes), "doze": doze}
 
 
-SIMBOLO = {"BRL": "R$", "USD": "US$", "EUR": "€"}
+SIMBOLO = {"BRL": "R$", "USD": "US$", "EUR": "€", "TWD": "NT$"}
 
 
 def _dinheiro(v: float, simbolo: str) -> str:

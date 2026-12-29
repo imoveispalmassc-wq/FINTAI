@@ -1134,6 +1134,12 @@
       "valor": {
         "periodo": "3T26",
         "serie": {
+          "1T26": {
+            "fonte": "Nu Holdings, Earnings Release 1Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+)",
+            "link": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426003057/nu20260514_6k2.htm",
+            "pagina": "p. 4",
+            "valor": 6.5
+          },
           "2T26": {
             "fonte": "Nu Holdings, Earnings Release 3Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+, coluna Q2'26)",
             "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
@@ -1145,6 +1151,12 @@
             "link": "https://www.sec.gov/Archives/edgar/data/0001691493/000129281426005273/nupr3q26_6k.htm",
             "pagina": "p. 3",
             "valor": 7.3
+          },
+          "4T25": {
+            "fonte": "Nu Holdings, Earnings Release 1Q26 (Form 6-K), Tabela \"Summary of Consolidated Other Performance Metrics\" (NPL 90+, coluna Q4'25)",
+            "link": "https://www.sec.gov/Archives/edgar/data/1691493/000129281426003057/nu20260514_6k2.htm",
+            "pagina": "p. 4",
+            "valor": 6.6
           }
         },
         "unidade": "%",

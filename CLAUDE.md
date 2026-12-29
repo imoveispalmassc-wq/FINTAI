@@ -392,6 +392,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Estrangeira que publica em dólar e GAAP (ARM, 27/12/2026): o robô lê 6-K e 20-F como 10-Q e 10-K (`base_acoes.FORMS_BALANCO`). Em euro (ASML): o
   6-K não tem os dados digitais da SEC, então os trimestres são gravados à mão, cada um convertido pelo EUR/USD do dia do anúncio, com `lpa_eur` e
   `taxa_cambio` guardados; trimestre novo precisa ser incluído do mesmo jeito.
+  TSM e NU (29/12/2026): também 6-K sem dados digitais, gravados à mão, mas já em US$ no documento (TSM: lucro por ADR do comunicado; NU: demonstrações
+  IFRS, 4º tri = ano − 9 meses), com `norma: IFRS`. TSMC34 e ROXO34 usam da mesma empresa só os percentuais do trimestre e o sinal do lucro de 12 meses
+  (`tela.dados.PAPEL_NOS_EUA`), nunca valor em dólar. A inadimplência do NU é a gravada no ROXO34.
 - Todo registro leva `last_updated`, `updated_by`, `source_date`; nunca apagar essas marcações.
 - 5º trimestre (16/12/2026, `quinto_trimestre_sec`, só EUA): o registro da SEC guarda também
   `trimestre_ano_antes` (LPA GAAP do mesmo trimestre do ano anterior ao último) e `receita_trimestres`
