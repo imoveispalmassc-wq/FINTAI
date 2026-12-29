@@ -490,11 +490,11 @@ def _cotacao_lida(q: dict) -> dict:
     return {"preco": float(preco), "data": hora.tz_convert(q.get("exchangeTimezoneName") or "America/New_York").date(), "hora": hora, "erro": False, "bruta": q}
 
 def _do_mercado(tickers: list[str]) -> list[tuple[str, str]]:
-    """Índices do país das ações da lista e o dólar (29/12/2026, pedido do usuário): vão na mesma consulta dos preços."""
+    """Índices do país das ações da lista (nos EUA, também o VIX) e o dólar (29/12/2026, pedido do usuário): vão na mesma consulta dos preços."""
     if not tickers:
         return []
     br = [t.endswith(".SA") for t in tickers]
-    return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq")] if not all(br) else []) + [("BRL=X", "Dólar")]
+    return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^VIX", "VIX")] if not all(br) else []) + [("BRL=X", "Dólar")]
 
 def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
     """Uma célula por índice, e o dólar no fim: valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
@@ -503,8 +503,8 @@ def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
         c = cotacoes.get(simbolo) or {}
         preco, antes = c.get("preco"), (c.get("bruta") or {}).get("regularMarketPreviousClose")
         if preco is not None:
-            dolar = simbolo == "BRL=X"
-            celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": 2 if dolar else 0, "casasNaTela": 4 if dolar else 0, "anterior": antes,
+            dolar, casas = simbolo == "BRL=X", 2 if simbolo in ("BRL=X", "^VIX") else 0
+            celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
     return celulas
@@ -519,8 +519,10 @@ def _series_do_mercado(celula: dict) -> dict:
     simbolo = celula["simbolo"]
     pedidos = {"hoje": em_paralelo(tentar, _indice_hoje, simbolo), "1s": em_paralelo(tentar, _indice_intraday, simbolo, "5d", "30m"),
                "1m": em_paralelo(tentar, _indice_intraday, simbolo, "1mo", "60m")}
-    diario = tentar(_indice_diario, simbolo)
-    return tela.mercado.series(diario, {k: p.result() for k, p in pedidos.items()}, celula["preco"], celula["anterior"],
+    diario, horas = tentar(_indice_diario, simbolo), {k: p.result() for k, p in pedidos.items()}
+    if simbolo == "^VIX":          # o Yahoo data o VIX em Chicago; os outros índices dos EUA, em Nova York
+        horas = {k: h.tz_convert("America/New_York") if h is not None and len(h) else h for k, h in horas.items()}
+    return tela.mercado.series(diario, horas, celula["preco"], celula["anterior"],
                                "America/Sao_Paulo" if simbolo == "BRL=X" else None)
 
 def mostrar_mercado(celulas: list[dict]):

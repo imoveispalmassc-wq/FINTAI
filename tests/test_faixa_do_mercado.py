@@ -18,14 +18,19 @@ def _cot(preco, antes):
 
 def test_cada_lista_com_os_indices_dela():
     nomes = lambda t: [n for _, n in _funcoes()["_do_mercado"](t)]      # noqa: E731
-    assert nomes(["MU", "HPE"]) == ["S&P 500", "Nasdaq", "Dólar"] and nomes(["PETR4.SA"]) == ["Ibovespa", "Dólar"]
-    assert nomes(["MU", "PETR4.SA"]) == ["Ibovespa", "S&P 500", "Nasdaq", "Dólar"] and nomes([]) == []
+    assert nomes(["MU", "HPE"]) == ["S&P 500", "Nasdaq", "VIX", "Dólar"] and nomes(["PETR4.SA"]) == ["Ibovespa", "Dólar"]
+    assert nomes(["MU", "PETR4.SA"]) == ["Ibovespa", "S&P 500", "Nasdaq", "VIX", "Dólar"] and nomes([]) == []
 
 
 def test_valor_e_variacao():
     ibov, dolar = _funcoes()["_faixa_do_mercado"](["PETR4.SA"], {"^BVSP": _cot(166830.0, 167000.0), "BRL=X": _cot(5.65, 5.60)})
     assert (ibov["nome"], ibov["moeda"], ibov["casas"], round(ibov["dia"], 2)) == ("Ibovespa", "", 0, -0.10)
     assert (dolar["nome"], dolar["moeda"], dolar["casas"], round(dolar["dia"], 2)) == ("Dólar", "R$ ", 2, 0.89)
+
+
+def test_vix_com_duas_casas_e_sem_cor_de_alta_ou_queda():
+    vix, dolar = _funcoes()["_faixa_do_mercado"](["MU"], {"^VIX": _cot(15.66, 15.43), "BRL=X": _cot(5.65, 5.60)})
+    assert (vix["nome"], vix["casas"], vix["casasNaTela"], vix["medo"], round(vix["dia"], 2)) == ("VIX", 2, 2, True, 1.49) and not dolar["medo"]
 
 
 def test_sem_cotacao_a_celula_some():

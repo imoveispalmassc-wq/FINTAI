@@ -27,8 +27,8 @@ function desenhar(caixa, s, k, valor, casas, regua) {
   const valores = [...s.c, ...(k === 'hoje' ? [s.base] : []), ...(regua.preco ? [regua.preco] : [])], agora = s.c[s.c.length - 1];
   const min = Math.min(...valores), max = Math.max(...valores), folga = (max - min || max * 0.01) * 0.1;
   let y0 = Math.max(0, min - folga), y1 = max + folga;
-  const topo = 8, pe = A - 24, n = s.c.length, cor = s.variacao < 0 ? '#f87171' : '#34d399';
-  const direita = Math.max(valor(y0).length, valor(y1).length) * 7.4 + 10, W = L - direita;
+  const topo = 8, pe = A - 24, n = s.c.length, cor = regua.neutro ? '#a5b4fc' : s.variacao < 0 ? '#f87171' : '#34d399';
+  const direita = Math.max(valor(y0).length, valor(y1).length) * 7.4 + 26, W = L - direita;
   const x = (i) => (i / (n - 1)) * (W - 8) + 2, y = (v) => pe - ((v - y0) / (y1 - y0)) * (pe - topo);     // pontos em sequência, sem buraco de noite e fim de semana
   caixa.innerHTML = `<svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Gráfico do período"></svg>`;
   const svg = caixa.firstElementChild, datas = [0, 1, 2, 3].map((i) => Math.round(((n - 1) * i) / 3));
@@ -39,7 +39,7 @@ function desenhar(caixa, s, k, valor, casas, regua) {
   const pintar = () => {
     const passo = redondo((y1 - y0) / 5), marcas = [];
     for (let m = Math.ceil(y0 / passo) * passo; m <= y1; m += passo) marcas.push(m);
-    const linha = s.c.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), em = regua.em, h = y(em), meio = W / 2, larga = regua.preco ? 26 : 158, seta = meio - (regua.preco ? 0 : 62);
+    const linha = s.c.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(''), em = regua.em, h = y(em), meio = W / 2, convite = !regua.preco;
     const nivel = (chave, nome, tom) => { const a = (s.niveis || {})[chave]; if (!a) return ''; const b = y(a.preco);
       return `<line x1="0" x2="${W}" y1="${b}" y2="${b}" stroke="${tom}" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round"/>
         <text class="nivel" x="4" y="${chave === 'suporte' ? b + 15 : b - 6}" style="fill:${tom}">${nome} ${valor(a.preco)} · ${a.toques} toques</text>`; };
@@ -51,8 +51,8 @@ function desenhar(caixa, s, k, valor, casas, regua) {
       <circle cx="${x(n - 1)}" cy="${y(agora)}" r="5" fill="${cor}" stroke="#fff" stroke-width="2"/>
       <line x1="0" x2="${W}" y1="${h}" y2="${h}" stroke="#fff" stroke-width="1.5"/>
       <rect x="${W}" y="${h - 13}" width="${direita}" height="26" rx="6" fill="#e6eaf2"/><text class="etiqueta" x="${L - 5}" y="${h + 4}" text-anchor="end">${valor(em)}</text>
-      <rect x="${meio - larga / 2}" y="${h - 15}" width="${larga}" height="30" rx="13" fill="#e6eaf2"/><path d="M${seta - 5} ${h - 2.5}l5-5 5 5M${seta - 5} ${h + 2.5}l5 5 5-5" fill="none" stroke="#0f1420" stroke-width="2"/>
-      ${regua.preco ? '' : `<text class="convite" x="${meio + 9}" y="${h + 5}" text-anchor="middle">Arraste a régua</text>`}`;
+      <path d="M${W + 6} ${h - 2.5}l4-4 4 4M${W + 6} ${h + 2.5}l4 4 4-4" fill="none" stroke="#0f1420" stroke-width="2"/>
+      ${convite ? `<rect x="${meio - 66}" y="${h - 15}" width="132" height="30" rx="13" fill="#e6eaf2"/><text class="convite" x="${meio}" y="${h + 5}" text-anchor="middle">Arraste a régua</text>` : ''}`;
   };
 
   let dedo = null, borda = 0, folgaDoDedo = 0;
@@ -111,7 +111,7 @@ export default function (component) {
     voltar.type = 'button'; voltar.onclick = () => tela.close();
     dentro.append(voltar, novo('div', 'nome', c.nome + (c.moeda ? ' (US$ 1 em reais)' : '')), preco, mudou);
     if (s) {
-      mudou.classList.add(direcao(s.variacao) || 'igual'); mudou.textContent = `${seta(s.variacao)}${num(Math.abs(s.variacao), 2)}%`; mudou.append(novo('small', '', s.desde));
+      mudou.classList.add((!c.medo && direcao(s.variacao)) || 'igual'); mudou.textContent = `${seta(s.variacao)}${num(Math.abs(s.variacao), 2)}%`; mudou.append(novo('small', '', s.desde));
       const barra = novo('div', 'periodos');
       tem.forEach(([p, nome]) => { const b = novo('button', '', nome); b.type = 'button'; b.setAttribute('aria-pressed', p === k); b.onclick = () => { eu.periodo = p; pintar(); }; barra.append(b); });
       const pontas = novo('div', 'extremos');
@@ -119,12 +119,13 @@ export default function (component) {
       dentro.append(barra, marcado, caixa, pontas);
     } else dentro.append(novo('div', 'espera', series ? 'Dados indisponíveis' : 'Carregando…'));
     dentro.append(novo('div', 'fonte', `Fonte: Yahoo Finance${c.hora ? ` · ${c.hora}` : ''} · atualiza a cada minuto`));
+    if (c.medo) dentro.append(novo('div', 'fonte', 'VIX, o "índice do medo": quanto o mercado espera que o S&P 500 balance nos próximos 30 dias. Quanto mais alto, mais medo. Referência comum: abaixo de 20, calma; acima de 30, medo alto.'));
     if (s && s.niveis && Object.keys(s.niveis).length) dentro.append(novo('div', 'fonte', 'Suporte: onde o preço parou de cair e voltou a subir mais vezes no período. Resistência: o contrário. Conta do app, só informa.'));
     tela.replaceChildren(dentro);
     if (!tela.open) tela.showModal();
     if (!s) return;
     const regua = eu.regua, campo = novo('input'), distancia = novo('span'), tirar = novo('button', '', '✕');
-    regua.preco = eu.marcas[c.simbolo] || null; regua.em = regua.preco || c.preco; regua.digitou = false; eu.refazer = false;
+    regua.preco = eu.marcas[c.simbolo] || null; regua.em = regua.preco || c.preco; regua.digitou = false; regua.neutro = c.medo; eu.refazer = false;
     campo.inputMode = 'decimal'; campo.setAttribute('aria-label', 'Preço da régua'); tirar.type = 'button'; tirar.setAttribute('aria-label', 'Voltar a régua ao meio');
     regua.mudou = () => {
       eu.marcas[c.simbolo] = regua.preco;
@@ -145,10 +146,11 @@ export default function (component) {
     regua.mudou();
   };
 
+  faixa.classList.toggle('cheia', data.celulas.length > 4);
   faixa.replaceChildren(...data.celulas.map((c) => {
     const b = novo('button'); b.type = 'button'; b.setAttribute('aria-label', `Abrir o gráfico: ${c.nome}`);
     b.append(novo('span', '', `${c.nome} ›`), novo('b', '', `${c.moeda}${num(c.preco, c.casas)}`));
-    if (c.dia !== null) b.append(novo('i', direcao(c.dia), `${seta(c.dia)}${num(Math.abs(c.dia), 2)}%`));
+    if (c.dia !== null) b.append(novo('i', c.medo ? '' : direcao(c.dia), `${seta(c.dia)}${num(Math.abs(c.dia), 2)}%`));
     b.onclick = () => { eu.aberto = c.simbolo; eu.periodo = 'hoje'; pintar(); eu.avisar('tela', c.simbolo); };
     return b;
   }));

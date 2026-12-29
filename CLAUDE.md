@@ -686,13 +686,14 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Números com vírgula decimal. Lucro por ação de 12 meses negativo: a coluna P/L mostra "prejuízo" (24/12/2026); sem o dado, "—".
 - Enquanto a lista abre, uma barra diz quantas ações já ficaram prontas (`com_progresso`, 4 por vez); lista já guardada abre sem ela.
 - As listas FINTAI são preparadas em segundo plano na primeira visita de cada pregão (`adiantar_listas`, uma ação por vez).
-- Acima da tabela, uma faixa com o índice do país da lista (EUA: S&P 500 e Nasdaq; Brasil: Ibovespa) e o dólar em R$, na mesma consulta
+- Acima da tabela, uma faixa com o índice do país da lista (EUA: S&P 500, Nasdaq e VIX; Brasil: Ibovespa) e o dólar em R$, na mesma consulta
   ao Yahoo e no mesmo minuto dos preços (29/12/2026, pedido do usuário). Sem cotação, a célula some.
   Tocar na célula abre uma tela só com o gráfico (`tela/mercado.py`, `tela/mercado.js`): Hoje, 1S, 1M, 1A, 5A e Máx. "Hoje" usa o fechamento anterior
   da faixa (o fechamento diário do dólar no Yahoo é o do começo do dia em Londres); os outros, o primeiro ponto do período, com a data.
   Dólar por hora: das 9:00 às 18:00 de Brasília ("Hoje" segue até agora). Régua deitada
-  e livre, que nasce no meio do gráfico com "Arraste a régua": a pessoa arrasta ou digita qualquer preço, a escala se abre até ele e a tela diz a distância em % até agora. Suporte e resistência
+  e livre, que nasce no meio do gráfico com "Arraste a régua" (some no toque; nada fica sobre o desenho além da linha): a pessoa arrasta ou digita qualquer preço, a escala se abre até ele e a tela diz a distância em % até agora. Suporte e resistência
   (`tela.mercado.niveis`): o fundo abaixo e o topo acima do preço onde ele mais parou no período (2 toques ou mais); só informa.
+  VIX sem verde nem vermelho: subir é mais medo, não ganho.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via
