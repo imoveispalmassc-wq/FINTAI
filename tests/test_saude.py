@@ -91,12 +91,12 @@ def test_divida_dos_balancos_quatro_trimestres_seguidos():
 def test_divida_e_o_primeiro_item_so_de_quem_nao_e_banco_e_nao_muda_a_cor():
     y = {"liquida": 900.0, "ebitda": 100.0, "vezes": 9.0, "ate": "30/09/2026", "fonte": "Yahoo Finance"}
     s = montar(_p(), False, y)
-    assert s["itens"][0]["nome"] == "Dívida líquida ÷ EBITDA" and s["itens"][0]["texto"] == "9,0 vezes" and s["nivel"] is None
-    assert s["subtexto"] == "Dívida: Yahoo Finance, 30/09/2026"
+    assert s["itens"][0]["nome"] == "Dívida" and s["itens"][0]["texto"] == "9,0 vezes o resultado do ano" and s["nivel"] is None
+    assert s["subtexto"] == "" and s["fontes"][0].endswith("Fonte: Yahoo Finance, 30/09/2026")
     cvm = {"dividaEbitda": 1.5, "dividaLiquida": 3.0, "ebitda": 2.0, "ate": "30/09/2026"}
-    assert "CVM" in montar(_p(balanco12m=cvm), True, y)["subtexto"]                       # a CVM vem antes do Yahoo
+    assert "CVM" in montar(_p(balanco12m=cvm), True, y)["fontes"][0]                       # a CVM vem antes do Yahoo
     assert montar(_p(), False, {**y, "liquida": -5.0, "vezes": -0.05})["itens"][0]["texto"] == "caixa maior que a dívida"
-    assert montar(_p(), False, {**y, "ebitda": -5.0, "vezes": None})["itens"][0]["texto"] == "EBITDA negativo"
+    assert montar(_p(), False, {**y, "ebitda": -5.0, "vezes": None})["itens"][0]["texto"] == "operação no prejuízo"
     for banco in ({"banco": {}}, {"semReceita": True}):
         assert all("Dívida" not in i["nome"] for i in montar(_p(**banco), False, y)["itens"])
 
@@ -127,3 +127,24 @@ def test_ano_positivo_so_pelo_item_pontual_diz_isso():
     p = {"lpa": 6.65, "moeda": "R$", "lynch": {"trimestrePrejuizo": True}}
     assert "ainda é positivo" in prejuizo(p)["texto"] and "ainda é positivo" in prejuizo({**p, "plLimpo": {"lpa": 1.0, "oQue": "x"}})["texto"]
     assert prejuizo({**p, "plLimpo": {"lpa": -13.7, "oQue": "crédito de imposto"}})["texto"] == "Nos últimos 12 meses, só há lucro por causa de crédito de imposto."
+
+
+def test_ganho_pontual_aparece_no_quadro_com_valor_e_parte_sem_contar_como_queda():
+    """29/12/2026, pedido do usuário (AXIA3): a linha fica logo abaixo do lucro em 12 meses."""
+    from tela.dados import pl_limpo
+    avisos = [{"valor": 100e6, "tirarDoAno": "antes do imposto", "oQue": "seguro recebido"}, {"valor": 1.5e9, "tirarDoAno": "depois do imposto", "oQue": "crédito de imposto"}]
+    limpo = pl_limpo(avisos, {"lucro_12m": 3e9}, 3.0, 30.0)
+    s, sem = montar(_p(plLimpo=limpo, avisosLucro=avisos), True), montar(_p(), True)
+    k = next(n for n, i in enumerate(s["itens"]) if i["nome"] == "Lucro em 12 meses")
+    assert s["itens"][k + 1] == {"nome": "Ganhos que não se repetem", "estado": "atencao", "texto": "R$ 1,57 bi · 52% do lucro"}
+    um = montar(_p(plLimpo=pl_limpo(avisos[1:], {"lucro_12m": 3e9}, 3.0, 30.0)), True)["itens"][k + 1]
+    assert um == {"nome": "Crédito de imposto", "estado": "atencao", "texto": "R$ 1,50 bi · 50% do lucro"}
+    assert limpo["semImposto"] and s["nivel"] == sem["nivel"] and s["subtexto"] == sem["subtexto"] and s["titulo"].startswith("Atenção")
+    ruim = montar(_p(plLimpo=limpo, lynch={"lucroTrimestre": -20.0}), True)
+    assert not ruim["titulo"].startswith("Atenção") and "atencao" in _estados(ruim)
+
+
+def test_ganho_pontual_dos_eua_mostra_so_o_valor_do_balanco():
+    s = montar(_p(avisosLucro=[{"valor": 2613e6, "oQue": "ganho com participações em empresas"}, {"texto": "sem valor"}]), False)
+    assert [i for i in s["itens"] if i["estado"] == "atencao"] == [{"nome": "Ganho com participações em empresas", "estado": "atencao", "texto": "US$ 2,61 bi"}]
+    assert "€ 510 mi" in str(montar(_p(avisosLucro=[{"valor": 509.7e6, "moeda": "EUR", "oQue": "x"}]), False)["itens"])

@@ -129,11 +129,18 @@ function montar(root, d) {
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
     return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo)}</b>${bullets}${subHtml}</div>`;
   };
-  const ICONE_SAUDE = { ok: '✓', queda: '↓', info: '•', neutro: '–', sem: '?' };
+  const ICONE_SAUDE = { ok: '✓', queda: '↓', info: '•', neutro: '–', sem: '?', atencao: '⚠' };
+  // ganho que não se repete dentro do lucro (utils/avisos_lucro.json): explicação e fonte de cada linha "⚠" do quadro
+  const avisosLucroHtml = () => (d.avisosLucro || []).map(a => `<div class="aviso aviso-lucro">${a.texto} <a href="${a.link}" target="_blank" rel="noopener">${a.fonte}, página ${a.pagina}</a></div>`).join('');
+  let entendaAberto = false;
   const saudeHtml = S => {
     const CLASSE = S.nivel ? `selo-fund-${S.nivel}` : '';
-    const linhas = S.itens.map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
-    return `<div class="selo-fund-topo saude ${CLASSE}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${linhas}${S.subtexto ? `<span class="sub">${S.subtexto}</span>` : ''}</div>`;
+    // só o essencial à vista (29/12/2026, pedido do usuário, "lembre do leigo"): sem dado, contas e fontes ficam em "Entenda"
+    const semDado = S.itens.filter(i => i.estado === 'sem').map(i => i.nome);
+    const linhas = S.itens.filter(i => i.estado !== 'sem').map(i => `<div class="saude-item ${i.estado}"><i>${ICONE_SAUDE[i.estado]}</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
+    const mais = avisosLucroHtml() + [d.plLimpo && d.plLimpo.semImposto ? 'Valor e % do quadro: aproximados, já sem o imposto.' : '', ...(S.fontes || []),
+      semDado.length ? `Sem dado: ${semDado.join(', ')}.` : ''].filter(Boolean).map(x => `<span class="sub">${x}</span>`).join('');
+    return `<div class="selo-fund-topo saude ${CLASSE}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${linhas}${mais ? `<details class="entenda"${entendaAberto ? ' open' : ''}><summary>Entenda</summary>${mais}</details>` : ''}</div>`;
   };
   // etapa do funil do Estudo (tela/estudo.py etapas): a regra da aba aberta, atendida ou não, e o motivo. Só fato, nunca sinal
   const etapaHtml = () => {
@@ -151,9 +158,11 @@ function montar(root, d) {
     // Conservador: o quadro inteiro é do Crescimento; aqui só uma linha, e só quando algo está em queda
     if (modo === 'graham' && crescimentoOk) {
       const S = d.saude || A;
-      if (!S || !S.nivel || !S.titulo) return '';
+      const pontual = d.saude ? S.itens.filter(i => i.estado === 'atencao') : [];
+      if (!S || !S.titulo || (!S.nivel && !pontual.length)) return '';
       const quais = d.saude ? S.itens.filter(i => i.estado === 'queda').map(i => i.nome) : (S.motivos || []).map(m => m.resumoLinha || m.tituloCurto).filter(Boolean);
-      return `<div class="selo-fund-topo selo-fund-${S.nivel}"><b>⚠ ${S.titulo}</b><span class="sub">${quais.length > 1 ? `${quais.join(' · ')}. ` : ''}Detalhes na aba Crescimento.</span></div>`;
+      const extra = pontual.map(i => `<div class="saude-item atencao"><i>⚠</i><span>${i.nome}</span><em>${i.texto}</em></div>`).join('');
+      return `<div class="selo-fund-topo ${S.nivel ? `selo-fund-${S.nivel}` : ''}"><b>${S.nivel ? '⚠ ' : ''}${S.titulo}</b>${extra}<span class="sub">${quais.length > 1 ? `${quais.join(' · ')}. ` : ''}Detalhes na aba Crescimento.</span></div>`;
     }
     if (d.saude) return modo === 'simons' ? '' : saudeHtml(d.saude);
     if (A && A.cards && A.cards.length) {
@@ -440,7 +449,8 @@ function montar(root, d) {
       tem(d.lpa) ? `LPA <b>${din(d.lpa)}</b>` : null,
     ].filter(Boolean);
     // valor extraordinário dentro do lucro oficial (utils/avisos_lucro.json): fica junto do P/L e do LPA que ele afeta
-    const avisos = (d.avisosLucro || []).map(a => `<div class="aviso aviso-lucro">${a.texto} <a href="${a.link}" target="_blank" rel="noopener">${a.fonte}, página ${a.pagina}</a></div>`).join('');
+    // desde 29/12/2026 fica no quadro do topo; aqui só onde o quadro não aparece (Quantitativo)
+    const avisos = d.saude && modo !== 'simons' ? '' : avisosLucroHtml();
     return (itens.length && !soAvisos ? `<div class="nota num resumo-topo" style="margin-top:8px">${itens.join(' · ')}</div>` : '') + avisos;
   }
 
@@ -562,6 +572,8 @@ function montar(root, d) {
     // Quantitativo: preço e classificação antes dos blocos do índice (pedido do usuário, 23/12/2026); nos outros, depois do gráfico
     $('grafico')[modo === 'simons' ? 'before' : 'after']($('decisao'));
     $('etapa').innerHTML = etapaHtml();
+    const entenda = $('selo-fund-topo').querySelector('.entenda');
+    if (entenda) entendaAberto = entenda.open;      // a tela redesenhou com a explicação aberta: continua aberta
     $('selo-fund-topo').innerHTML = prejuizoHtml() + topoAlertaHtml();
     $('alerta-risco-topo').innerHTML = riscoTopoHtml();
     $('prova-risco').innerHTML = provaRiscoHtml();

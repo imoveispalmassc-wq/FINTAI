@@ -113,15 +113,15 @@ def divida_mais_nova(dos_balancos: dict | None, info: dict) -> dict | None:
 def _divida(p: dict, do_yahoo: dict | None) -> dict:
     """Primeiro item de quem não é banco, no lugar da inadimplência (pedido do usuário, 24/12/2026). Só informação: não conta na
     cor, porque energia e saneamento trabalham com dívida alta por natureza."""
-    nome, cvm = "Dívida líquida ÷ EBITDA", p.get("balanco12m") or {}
+    nome, cvm = "Dívida", p.get("balanco12m") or {}
     if cvm.get("dividaEbitda") is not None:
         r = {"liquida": cvm["dividaLiquida"], "ebitda": cvm["ebitda"], "vezes": cvm["dividaEbitda"], "ate": cvm["ate"], "fonte": "CVM"}
     elif do_yahoo:
         r = do_yahoo
     else:
         return _item(nome, "sem", "sem dado")
-    texto = "caixa maior que a dívida" if r["liquida"] <= 0 else "EBITDA negativo" if r["ebitda"] <= 0 else f"{r['vezes']:.1f} vezes".replace(".", ",")
-    return {**_item(nome, "info", texto), "fonte": f"Dívida: {r['fonte']}, {r['ate']}"}
+    texto = "caixa maior que a dívida" if r["liquida"] <= 0 else "operação no prejuízo" if r["ebitda"] <= 0 else f"{r['vezes']:.1f} vezes o resultado do ano".replace(".", ",")
+    return {**_item(nome, "info", texto), "fonte": f"Dívida menos caixa, dividida pelo resultado da operação em 12 meses (EBITDA). Fonte: {r['fonte']}, {r['ate']}"}
 
 
 def _balanco(risco: dict | None) -> list[dict]:
@@ -160,6 +160,31 @@ def prejuizo(p: dict) -> dict | None:
     return {"titulo": "Empresa com prejuízo em 12 meses" if doze else "Prejuízo no último trimestre", "texto": " ".join(partes), "doze": doze}
 
 
+SIMBOLO = {"BRL": "R$", "USD": "US$", "EUR": "€"}
+
+
+def _dinheiro(v: float, simbolo: str) -> str:
+    return f"{simbolo} " + (f"{v / 1e9:.2f} bi" if abs(v) >= 1e9 else f"{v / 1e6:.0f} mi").replace(".", ",")
+
+
+def itens_pontuais(p: dict, b3: bool) -> list[dict]:
+    """Ganho que não se repete dentro do lucro (29/12/2026, pedido do usuário: no quadro do topo, com valor e %). UMA linha só: com dois ou
+    mais, o total; cada um fica em "Entenda". Valor e parte são os do P/L real (`tela.dados.pl_limpo`), já sem o imposto; onde ele não existe
+    (EUA), só o valor do balanço. Avisa, não conta como queda."""
+    limpo = p.get("plLimpo") or {}
+    if limpo.get("itens"):
+        nomes, parte = [i["oQue"] for i in limpo["itens"]], limpo["parte"]
+        texto = _dinheiro(limpo["tirado"], "R$") + (" · maior que todo o lucro" if parte > 100 else f" · {parte}% do lucro")
+    else:
+        avisos = [a for a in p.get("avisosLucro") or [] if a.get("oQue") and a.get("valor") and not a.get("tirarDoAno")]
+        if not avisos:
+            return []
+        nomes = list(dict.fromkeys(a["oQue"] for a in avisos))
+        texto = _dinheiro(sum(a["valor"] for a in avisos), SIMBOLO[avisos[0].get("moeda") or ("BRL" if b3 else "USD")])
+    nome = nomes[0][:1].upper() + nomes[0][1:] if len(nomes) == 1 else "Ganhos que não se repetem"
+    return [_item(nome, "atencao", texto)]
+
+
 def montar(p: dict, b3: bool, divida: dict | None = None) -> dict | None:
     banco = p.get("banco") is not None or bool((p.get("alertaBancario") or {}).get("cards"))
     if banco and b3:
@@ -173,6 +198,8 @@ def montar(p: dict, b3: bool, divida: dict | None = None) -> dict | None:
         titulo = "Fundamentos em alerta"
     else:
         titulo = "Fundamentos: sem dado" if sem == len(itens) else "Fundamentos: nenhum em queda"
+    if (pontuais := itens_pontuais(p, b3)) and not ruins:
+        titulo = "Atenção: parte do lucro não se repete"
     partes = ([f"{len(ruins)} de {len(itens)} em alerta"] if ruins else []) + ([f"{sem} sem dado"] if sem else [])
-    partes += [i["fonte"] for i in itens if i.get("fonte")]
-    return {"nivel": NIVEIS.get(len(ruins), 3), "titulo": titulo, "subtexto": " · ".join(partes), "itens": itens}
+    depois = next(k for k, i in enumerate(itens) if i["nome"] == "Lucro em 12 meses") + 1      # não entra na contagem de quedas
+    return {"nivel": NIVEIS.get(len(ruins), 3), "titulo": titulo, "subtexto": " · ".join(partes), "fontes": [i["fonte"] for i in itens if i.get("fonte")], "itens": itens[:depois] + pontuais + itens[depois:]}

@@ -16,7 +16,8 @@ def _limpo(sec=SEC, lpa=2.0, preco=20.0, **k):
 
 
 def test_tira_o_item_com_ou_sem_desconto_de_imposto():
-    assert _limpo(tirar_do_ano="depois do imposto") == {"lpa": 1.0, "pl": 20.0, "tirado": 500, "parte": 50, "oQue": "venda"}
+    assert _limpo(tirar_do_ano="depois do imposto") == {"lpa": 1.0, "pl": 20.0, "tirado": 500, "parte": 50, "oQue": "venda",
+                                                          "itens": [{"oQue": "venda", "valor": 500, "parte": 50}], "semImposto": False}
     r = _limpo(tirar_do_ano="antes do imposto")                                # 500 x 0,66 = 330
     assert r["lpa"] == pytest.approx(1.34) and r["tirado"] == 330
     assert _limpo(tirar_do_ano="depois do imposto", valor=1200.0)["pl"] is None                    # sem o item, prejuízo
@@ -34,7 +35,9 @@ def test_marcas_gravadas_combinam_com_o_texto():
     for ticker, itens in tabela.items():
         for a in itens:
             marca = a.get("tirar_do_ano")
-            assert bool(marca) == bool(a.get("o_que")), ticker
+            assert not marca or a.get("o_que"), ticker
+            # o_que sem marca: só nos EUA, onde a linha do topo mostra o valor e o P/L real não existe
+            assert marca or not a.get("o_que") or a["link"].startswith("https://www.sec.gov/"), ticker
             assert marca in (None, "antes do imposto", "depois do imposto"), ticker
             assert marca is None or (marca == "antes do imposto") == ("antes do imposto" in a["texto"]), ticker
 
