@@ -1,7 +1,7 @@
 """Quadro visual do Estudo (27/12/2026, pedido do usuário: "muito texto, precisava ser mais visual para leigo").
 
 Mostra as 3 etapas em linha do tempo, com o número que decidiu cada uma, os fundamentos e a comparação com o índice. Nenhuma conta nova: os
-números são os de `tela.estudo`. Etapa reprovada diz que não segue para as próximas; ressalva do lucro, salto e falta de dado aparecem
+números são os de `tela.estudo`. Etapa não atendida diz que não segue para as próximas; ressalva do lucro, salto e falta de dado aparecem
 em uma linha curta na própria etapa."""
 from __future__ import annotations
 
@@ -274,7 +274,7 @@ def _para_aqui(n: int, reprovada: bool, espera: bool = False) -> str:
     resto = "a próxima" if n == 2 else "as próximas"
     if espera:                                 # a entrada ainda pode ser tocada (28/12/2026)
         return f"<div class='ev-para espera'>Ainda não segue para {resto} etapa{'' if n == 2 else 's'}.</div>"
-    return f"<div class='ev-para'>{'Reprovada na' if reprovada else 'Sem dado para a'} etapa {n}. Não segue para {resto}.</div>"
+    return f"<div class='ev-para'>{f'Etapa {n} não atendida' if reprovada else f'Sem dado para a etapa {n}'}. Não segue para {resto}.</div>"
 
 
 def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool, fora: bool = False) -> str:
@@ -283,9 +283,9 @@ def _etapa(n: int, c: dict, itens: list[dict], avisos: list[str], ressalva: bool
     elif c["passa"] is None:
         classe, marca, estado = "vazia", "?", "Sem dado"
     elif c["passa"]:
-        classe, marca, estado = ("ressalva", "✓*", "Aprovada com ressalva") if ressalva else ("sim", "✓", "Aprovada")
+        classe, marca, estado = ("ressalva", "✓*", "Atendida com ressalva") if ressalva else ("sim", "✓", "Atendida")
     else:
-        classe, marca, estado = "nao", "✕", "Reprovada"
+        classe, marca, estado = "nao", "✕", "Não atendida"
     regua = bool(itens) and "regua" in itens[0]
     if regua and c["avaliado"] and not c["passa"]:               # a entrada ainda pode ser tocada, não é reprovação (28/12/2026)
         classe, marca, estado = "ressalva", str(n), ("Falta tocar a entrada", "Tocou por um lado", "Falta fechar na entrada")[itens[0]["tocou"]]

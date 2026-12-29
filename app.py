@@ -1646,7 +1646,7 @@ def _hora_dos_precos(cotacoes: dict) -> str:
 def _colunas_comparativo(tabela) -> dict:
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(
-        "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas aprovadas primeiro. Toque num ticker para abrir a ação.",
+        "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas atendidas primeiro. Toque num ticker para abrir a ação.",
         width=76 if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # 76: cabe o título com a seta da ordem
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
@@ -1752,7 +1752,7 @@ def mostrar_estudo(estudos: list[tuple[str, dict]]):
         if len(estudos) > 1:      # só a lista salva, na ordem dela, tem ordem para guardar
             arrastar_fila(data={"ativo": [t for t, _ in estudos] == st.session_state["lista"], "nomes": [curto(t) for t, _ in estudos]}, key="arrastar_fila", on_ordem_change=fila_mudou)
     with st.expander("Como ler o Estudo"):
-        st.markdown("Quem não passa numa etapa para nela; as seguintes ficam como “Não avaliada” e os números delas só informam. ✓\\* = aprovada com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
+        st.markdown("Quem não passa numa etapa para nela; as seguintes ficam como “Não avaliada” e os números delas só informam. ✓\\* = atendida com ressalva (ganho pontual no lucro ou inadimplência em alta).\n\n"
                     "1. **Crescimento:** sem prejuízo e, no último trimestre, lucro 10% ou mais e receita 5% ou mais acima de um ano antes. Banco e seguradora: só o lucro, 5% ou mais. O PEG só informa. “Salto no lucro” (mais de 300%) é um aviso: a base de comparação pode ter sido baixa.\n"
                     "**Nos EUA**, a 2ª etapa é o Conservador e a 3ª, o Quantitativo. **No Brasil**, a 2ª é o Quantitativo e a 3ª, os Dividendos; o Conservador só informa.\n\n"
                     "**Conservador:** preço na Faixa inferior.\n\n"

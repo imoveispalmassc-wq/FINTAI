@@ -146,7 +146,7 @@ def test_marca_quem_so_passa_com_ganho_pontual():
     com = {"avisosLucro": [{"texto": "x"}, {"variacaoSemGanho": -14}]}
     a = avaliar(_p(**com))
     assert a["passa"] == 3 and a["ressalva"] and "14% menor" in a["criterios"][0]["motivo"]
-    assert "Aprovada com ressalva" in html(a)
+    assert "Atendida com ressalva" in html(a)
     assert not avaliar(_p())["ressalva"] and "ressalva'" not in html(avaliar(_p()))
     assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ressalva"]
     ja_nao_passa = avaliar(_p(lpa=-1.0, **com))
@@ -246,7 +246,7 @@ def test_inadimplencia_do_banco_so_avisa():
     sobe, estavel, sem = (avaliar(banco(*x)) for x in (((4.1, 4.2, 4.3, 4.6), True), ((1.9, 1.9, 1.9, 2.0), False), ((), False)))
     assert [a["passa"] for a in (sobe, estavel, sem)] == [avaliar(_p())["passa"]] * 3
     assert [a["ressalva"] for a in (sobe, estavel, sem)] == [True, False, False]
-    assert "Aprovada com ressalva" in html(sobe) and "Aprovada com ressalva" not in html(sem)
+    assert "Atendida com ressalva" in html(sobe) and "Atendida com ressalva" not in html(sem)
     texto = [a["criterios"][0]["motivo"] for a in (sobe, estavel, sem)]
     assert "inadimplência em alta, 4,60% no 3T26, contra 4,10% no 4T25" in texto[0]
     assert "Inadimplência estável, 2,00% no 3T26" in texto[1] and "Sem inadimplência oficial" in texto[2]

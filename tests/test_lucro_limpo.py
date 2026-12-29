@@ -42,7 +42,7 @@ def test_le_a_linha_antes_do_imposto_e_nao_a_antes_do_resultado_financeiro():
 
 def test_quem_so_cresce_com_imposto_ou_ganho_pontual_reprova():
     a, tela = _tela(_limpo(4.2))
-    assert a["passa"] == 0 and a["falta"] == "lucro limpo +4,2% → 10%" and "Lucro limpo" in tela and "Reprovada" in tela
+    assert a["passa"] == 0 and a["falta"] == "lucro limpo +4,2% → 10%" and "Lucro limpo" in tela and "Não atendida" in tela
     assert _tela(_limpo(-30.0, atual=-1.0))[0]["falta"] == "prejuízo sem extras"
     assert _tela(_limpo(10.0))[0]["passa"] == 3 and _tela(_limpo(None))[0]["passa"] == 3                   # saiu do prejuízo
     assert _tela(None)[0]["passa"] == 3 and "Lucro limpo" not in _tela(None)[1]                            # sem o dado, some
