@@ -33,7 +33,8 @@ ARQ = Path(__file__).parent / "lucro_anual_br.json"
 ANOS = 10
 MIN_ANOS = 3
 CLASSE = {"3": "ON", "4": "PN", "5": "PNA", "6": "PNB"}
-SO_CONTINUAS = {"CPLE3"}               # 29/12/2026, pedido do usuário
+# 29/12/2026, pedido do usuário. MOTV3 e EQTL3 ficam fora: só 2024 e 2025 vêm separados, e a série misturaria as duas bases.
+SO_CONTINUAS = {"CPLE3", "CXSE3", "TOTS3", "UGPA3"}
 FONTE = "CVM, demonstrações anuais (DFP), lucro básico por ação"
 
 
