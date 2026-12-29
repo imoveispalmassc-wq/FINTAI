@@ -60,3 +60,10 @@ def test_aba_sem_sa_e_diferenca_sem_negativo_duplo():
     assert "st.tabs([curto(t) for t in tickers]," in app
     assert r"ticker.replace(/\.SA$/, '')" in (RAIZ / "tela" / "abrir_aba.js").read_text(encoding="utf-8")      # o toque na tabela acha a aba
     assert re.search(r'f"\{utils\.formato\.num\(abs\(dif\), casas\)\} pontos \{lado\} "', app)
+
+
+@pytest.mark.parametrize("arquivo", ["detalhe.js", "detalhe_fundo.js"])
+def test_cifrao_nunca_separa_do_numero(arquivo):
+    """Print da MU, 29/12/2026: "US$" no fim de uma linha e "575,43" na de baixo."""
+    js = (RAIZ / "tela" / arquivo).read_text(encoding="utf-8")
+    assert re.search(r"const din = .*\$\{moeda \|\| d\.moeda\}\\u00a0\$\{", js)
