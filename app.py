@@ -1778,7 +1778,7 @@ adiantar_listas()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
     f"<div class='marca'>{f'<img src=\"data:image/png;base64,{_logo_b64}\" alt=\"FINTAI\">' if _logo_b64 else ''}"
-    "<span>Ações do Brasil e dos EUA em um só painel</span></div>",
+    "<span>Ações do Brasil, EUA e Ásia em um só painel</span></div>",
     unsafe_allow_html=True,
 )
 

@@ -363,13 +363,15 @@ def ordenar(acoes: dict[str, dict]) -> list[str]:
 def etapas(p: dict) -> dict:
     """Linha no topo de cada aba da ação: a etapa, o resultado da regra DELA (a mesma do Estudo) e, se o funil já tinha parado antes,
     onde. {modo da tela: {"n", "modulo", "estado": "sim" | "nao" | "sem", "motivo", "parou": texto ou None}}. "n" None: fora do funil, só
-    informa (o Conservador na B3). Os dividendos não têm aba: a etapa deles aparece só no Estudo."""
-    saida, parou = {}, None
+    informa (o Conservador na B3; as abas de preço na Ásia). Os dividendos não têm aba: a etapa deles aparece só no Estudo."""
+    saida, parou, asia = {}, None, p.get("ticker") in ACOES_ASIA
     modos, ordem = {"Crescimento": "lynch", "Conservador": "graham", "Quantitativo": "simons"}, modulos(p)
     for modulo in dict.fromkeys((*ordem, *MODULOS)):
         modo, n = modos.get(modulo), ordem.index(modulo) + 1 if modulo in ordem else None
         if modo is None:
             continue
+        if asia and modulo != "Crescimento":   # o Estudo não avalia: "Não atendida" parecia reprovação (29/12/2026)
+            n = None
         passa, motivo = REGRAS[modulo](p)
         m = p.get("minimas")
         if modo == "simons" and m:             # curto: os números completos estão no card do preço, logo abaixo
@@ -380,7 +382,7 @@ def etapas(p: dict) -> dict:
                 motivo = f"ação: {lado(e['acao'])}; {p.get('indiceGrafico') or 'índice'}: {lado(e['indice'])} (precisa dos dois)"
         saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
                        "motivo": motivo[:1].upper() + motivo[1:],
-                       "parou": "O Estudo não avalia esta ação: falta o balanço oficial." if parou and n and p.get("ticker") in ACOES_ASIA else f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou and n else None}
+                       "parou": "O Estudo não avalia esta ação: falta o balanço oficial." if asia and modulo != "Crescimento" else f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou and n else None}
         if n and parou is None and passa is not True:
             parou = (n, modulo)
     return saida

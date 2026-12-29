@@ -141,3 +141,12 @@ def test_listas_sao_preparadas_de_novo_quando_a_asia_abre():
     f.__globals__["dt"] = type("M", (), {"datetime": type("D", (), {"now": staticmethod(lambda tz: agora)}), "timezone": dt.timezone})
     f()
     assert chaves[-1] != fim_da_tarde and chaves[-1][:4] == fim_da_tarde[:4]
+
+
+def test_abas_da_asia_so_informam_nunca_nao_atendida():
+    p = {"ticker": "005930.KS", "preco": 181100.0, "codMoeda": "KRW", "conservadorFaixa": {"ancora1a": 230101.92, "oportunidadeAte": 161071.35, "caroAcima": 299132.5}}
+    e = tela.estudo.etapas(p)
+    assert e["graham"]["n"] is None and e["simons"]["n"] is None and "não avalia" in e["graham"]["parou"]          # sem número, a tela escreve "Só informa"
+    assert e["lynch"]["n"] == 1 and e["lynch"]["estado"] == "sem" and e["lynch"]["parou"] is None
+    us = tela.estudo.etapas({**p, "ticker": "MU", "codMoeda": "USD"})
+    assert us["graham"]["n"] == 2 and "parou na etapa 1" in us["graham"]["parou"]

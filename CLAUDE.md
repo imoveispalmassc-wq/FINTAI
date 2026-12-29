@@ -727,7 +727,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Sem dado na 1ª etapa não é reprovação (29/12/2026): a coluna Etapas mostra "—" e o Estudo diz "Sem dado para avaliar", nunca "0 de 3". A ordem não muda.
 - **Lista "FINTAI Ásia"** (29/12/2026, pedido do usuário, `utils/lista_asia.py`): 4º botão, lista fixa de 11 ações e, na faixa de cima, os índices de Japão, Coreia, Taiwan, China (Xangai; o de Hong Kong é outra bolsa) e Hong Kong.
   Só para acompanhar preço e variação: leva a marca FINTAI no botão (pedido do usuário), mas não passou no Crescimento como as outras duas (sem balanço oficial, o Estudo não avalia), e a nota embaixo da tabela diz isso.
-  No Estudo o título é "Só preço, sem avaliação", nunca "0 de 3 etapas", e os juros dos EUA não entram. A comparação é sempre com o índice do
+  No Estudo o título é "Só preço, sem avaliação", nunca "0 de 3 etapas", e os juros dos EUA não entram. Nas abas, Quantitativo e Conservador dizem "Só informa", nunca "Não atendida". A comparação é sempre com o índice do
   próprio país, na moeda da ação (Nikkei, Kospi, Taiex, Hang Seng; `utils.lista_asia.indice`), nunca S&P 500 nem Nasdaq.
   Em todas as telas: o nome da empresa (Samsung) no lugar do código, e won, iene, NT$ e HK$ sem centavos a partir de 1.000 (`utils.formato.num_preco`; no JS, `f` dentro de `montar`). A tabela mostra o nome da
   empresa, o país e o preço na moeda da bolsa; não mostra P/L, dividendo nem etapas. A ordem é a da lista.
