@@ -1,0 +1,20 @@
+{
+ "AZUL3": {
+  "o_que": "Até 17/04/2026 a cotação era por 1.000.000 de ações (AZUL53). Em 20/04/2026, grupamento de 150.000 para 1 e cotação por 1 ação.",
+  "fonte": "Azul, fato relevante de março de 2026 sobre o grupamento",
+  "link": "https://api.mziq.com/mzfilemanager/v2/d/ed78542a-4e01-429a-8926-03d69ccfa307/827d299a-3ee0-e3ab-56a2-4e62aed58c7c?origin=2",
+  "comeca_em": "2026-02-10",
+  "trechos": [
+   {"de": "2026-04-09", "ate": "2026-04-17", "vezes": 0.000001, "conta": "o Yahoo já multiplicou por 150.000, mas não dividiu por 1.000.000"},
+   {"de": "2026-02-10", "ate": "2026-04-08", "vezes": 0.15, "conta": "150.000 ÷ 1.000.000"}
+  ]
+ },
+ "RAIZ55": {
+  "o_que": "Desde 03/11/2026 a cotação é por 100 ações (antes, RAIZ4, por 1 ação). Não houve grupamento.",
+  "fonte": "B3, Ofício Circular 022/2026-VPE, de 28/10/2026, página 2",
+  "link": "https://b3.com.br/data/files/C8/B0/C7/A4/21481A105A71381AAC094EA8/OC%20022-2026-VPE%20Tratamento%20da%20negocia%C3%A7%C3%A3o%20e%20posi%C3%A7%C3%B5es%20decorrentes%20da%20subscri%C3%A7%C3%A3o%20de%20a%C3%A7%C3%B5es%20da%20Ra%C3%ADzen%20S.A._PT.pdf",
+  "acoes_por_cotacao": 100,
+  "fora": {"de": "2026-11-03", "ate": "2026-11-06", "motivo": "o Yahoo descontou a subscrição só destes 4 pregões"},
+  "trechos": [{"de": "1900-01-01", "ate": "2026-10-30", "vezes": 100, "conta": "preço de 1 ação × 100"}]
+ }
+}
