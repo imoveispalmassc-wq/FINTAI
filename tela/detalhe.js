@@ -345,7 +345,7 @@ function montar(root, d) {
 
   /* ---------------- topo e decisão */
   $('prova-fundamento').innerHTML = provaFundamentosHtml();
-  $('t-nome').textContent = d.nome;
+  $('t-nome').textContent = d.apelido || d.nome;
   $('t-bolsa').textContent = d.bolsa ? `${d.bolsa} (${d.ticker})` : d.ticker;
   // cabeçalho fixo (sticky, CSS): nome completo + bolsa + preço no topo da página. Ao rolar (classe
   // .rolou, abaixo), esconde nome completo/bolsa e mostra só o ticker + a cotação + a variação do
@@ -359,7 +359,7 @@ function montar(root, d) {
   const lado = (nome, valor, v) => `<span>${nome} ${valor} <span style="color:${cor(v)}">${seta(v)} ${sinal(v)}</span></span>`, I = d.indiceCotacao;
   $('t-after').innerHTML = (I ? lado(I.nome, f(I.valor, 0), I.varDia) : '') + (d.after ? lado(d.after.tipo === 'pre' ? 'Pré' : 'After', f(d.after.preco), d.after.variacao) : '');
   }
-  $('t-ticker').textContent = d.ticker;
+  $('t-ticker').textContent = d.apelido || d.ticker;
   cotacaoNoCabecalho();
   const topoEl = root.querySelector('.topo');
   const sentinela = $('t-sentinela-topo');

@@ -74,8 +74,8 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
-                utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_asia, utils.lista_fintai, utils.override,
+for _modulo in (utils.isolamento, utils.lista_asia, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+                utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
                 components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
@@ -915,6 +915,8 @@ def _pedidos_por_pessoa() -> dict:
     return {}
 
 def aviso_guidance_pendente(ticker: str) -> str | None:
+    if ticker in utils.lista_asia.ACOES:          # o robô só lê CVM e SEC: pedir não traria nada
+        return None
     curto_t = curto(codigo_dos_dados(ticker))
     registrados, nao_validados, com_trimestral = _estado_fila()
     if curto_t in registrados:
@@ -1325,7 +1327,7 @@ def painel(ticker: str):
     aviso = aviso_guidance_pendente(ticker)
     if aviso:
         dados = {**dados, "avisoGuidanceAnual": aviso}
-    tela_detalhe(data={"dados": com_fora_do_pregao(ticker, dados)}, key=f"tela_{ticker}")
+    tela_detalhe(data={"dados": {**com_fora_do_pregao(ticker, dados), "apelido": utils.lista_asia.ACOES.get(ticker, [None])[0]}}, key=f"tela_{ticker}")
     pontos_lpa = _pontos_lpa_grafico(dados)
     if pontos_lpa:
         with st.container(key=f"lpa_evolucao_bloco_{curto(ticker)}"):
@@ -1713,7 +1715,7 @@ def preparar_listas_fintai() -> bool:
     """Uma ação por vez, para não disputar com quem está usando o app. Pula o que já está guardado neste pregão e para se o Yahoo recusar."""
     time.sleep(3)                    # a tela de quem acabou de abrir vem primeiro
     listas, falhas, seguidas = get_lista_fintai(), 0, 0
-    for t in [t for pais in ("brasil", "eua") for t in (listas.get(pais) or {}).get("tickers", [])]:
+    for t in [t for pais in ("brasil", "eua") for t in (listas.get(pais) or {}).get("tickers", [])] + list(utils.lista_asia.ACOES):
         if _guardados().ler(t, VERSAO_GUARDADOS, dt.datetime.now(dt.timezone.utc)):
             continue
         try:
@@ -1862,6 +1864,8 @@ manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or
            key="manter_aba")
 # a chave muda com o que foi digitado: sem isso, a tela ficaria na aba em que a pessoa já estava
 with st.container(key="acoes_bloco"):
+    if any(t in utils.lista_asia.ACOES for t in tickers):
+        st.html(utils.lista_asia.css_das_abas(tickers))
     abas = st.tabs([curto(t) for t in tickers], default=curto(_abrir) if _abrir in tickers else None, key=f"acoes_{_abrir or ''}")
 for aba, t in zip(abas, tickers):
     with aba:

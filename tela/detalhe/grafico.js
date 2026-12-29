@@ -47,13 +47,14 @@
       const X = i => x0 + (x1 - x0) * (n === 1 ? 0 : i / (n - 1));
       ctx.font = '11px Inter, system-ui, sans-serif'; ctx.textBaseline = 'middle';
 
-      // eixo Y
+      // eixo Y. Só nele, sem centavos a partir de 10 mil: "181.100,00" (Samsung) saía cortado (29/12/2026)
+      const noEixo = v => f(v, Math.max(Math.abs(v), d.preco) >= 1e4 ? 0 : 2);
       const yPreco = Y(d.preco);
       ctx.textAlign = 'left';
       for (let k = 0; k < 6; k++) {
         const v = vmin + (vmax - vmin) * k / 5, y = Y(v);
         ctx.strokeStyle = '#26314766'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.stroke();
-        if (modo !== 'simons' && Math.abs(y - yPreco) > 13) { ctx.fillStyle = css('--suave'); ctx.fillText(f(v), x1 + 7, y); }
+        if (modo !== 'simons' && Math.abs(y - yPreco) > 13) { ctx.fillStyle = css('--suave'); ctx.fillText(noEixo(v), x1 + 7, y); }
       }
 
       // volume
@@ -85,7 +86,7 @@
       if (yPreco > yTop - 6 && yPreco < yPlot) {
         ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.moveTo(x0, yPreco); ctx.lineTo(x1, yPreco); ctx.stroke();
-        const etq = f(d.preco); ctx.font = '600 11px Inter, system-ui, sans-serif';
+        const etq = noEixo(d.preco); ctx.font = '600 11px Inter, system-ui, sans-serif';
         const ew = ctx.measureText(etq).width + 12;
         ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.roundRect(x1 + 2, yPreco - 10, ew, 20, 7); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(etq, x1 + 8, yPreco + 0.5);
