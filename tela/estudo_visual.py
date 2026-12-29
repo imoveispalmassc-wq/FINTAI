@@ -199,19 +199,25 @@ def _juros_brasil(j: dict) -> str:
     if fim:
         seta = "" if j.get("selic") is None or fim["selic"] == j["selic"] else "↑ " if fim["selic"] > j["selic"] else "↓ "
         itens.append((f"Previsão, fim de {fim['ano']}", f"{seta}{_f(fim['selic'])}%", "" if fim["antes"] is None else f"há 3 meses era {_f(fim['antes'])}%"))
+    if j.get("doisAnos") is not None:          # 29/12/2026, pedido do usuário: a referência dos juros futuros, como o título de 2 anos dos EUA
+        antes = j.get("doisAnosAntes")
+        muda = 0 if antes is None else round(j["doisAnos"] - antes, 2)
+        rumo = "subiu" if muda >= 0.25 else "caiu" if muda <= -0.25 else "estável"
+        itens.append(("Juro de 2 anos", f"{_f(j['doisAnos'])}%", "ao ano" if antes is None else f"{rumo}: era {_f(antes)}% há 3 meses"))
+    if j.get("meta") is not None and len(itens) > 1:
+        nota = "ao ano"
+        if j.get("banda"):                     # pedido do usuário em 29/12/2026
+            baixo, alto = j["banda"]
+            hoje = j.get("inflacao")
+            onde = "" if hoje is None else f": inflação {'acima' if hoje > alto else 'abaixo' if hoje < baixo else 'dentro'}"
+            nota = f"banda de {_f(baixo)} a {_f(alto)}%{onde}"
+        itens.append(("Meta de inflação", f"{_f(j['meta'])}%", nota))
     if j.get("inflacao") is not None:
         antes = j.get("inflacaoAntes")
         seta = "" if antes is None or antes == j["inflacao"] else "↑ " if j["inflacao"] > antes else "↓ "
         itens.append((f"Inflação até {j['mes']}", f"{seta}{_f(j['inflacao'])}%", "em 12 meses" if antes is None else f"em {j['mesAntes']} era {_f(antes)}%"))
     if j.get("ipcaPrevisto") is not None:
         itens.append(("Inflação prevista", f"{_f(j['ipcaPrevisto'])}%", "próximos 12 meses"))
-    if j.get("meta") is not None and len(itens) > 1:
-        itens.append(("Meta de inflação", f"{_f(j['meta'])}%", "ao ano"))
-        if j.get("banda"):                     # pedido do usuário em 29/12/2026
-            baixo, alto = j["banda"]
-            hoje = j.get("inflacao")
-            onde = "" if hoje is None else f"inflação {'acima' if hoje > alto else 'abaixo' if hoje < baixo else 'dentro'} da banda"
-            itens.append(("Banda da meta", f"{_f(baixo)} a {_f(alto)}%", onde))
     if not itens:
         return ""
     blocos = "".join(f"<div class='ev-q neutro'><span>{r}</span><b>{v}</b>{f'<small>{n}</small>' if n else ''}</div>" for r, v, n in itens)
@@ -222,6 +228,8 @@ def _juros_brasil(j: dict) -> str:
         resto = "previsão" if futura else "" if d.get("previsto") is None else "como previsto" if d["previsto"] == d["selic"] else f"previa {_f(d['previsto'])}%"
         linhas += f"<div{' class=fed' if futura and muda else ''}><span>{d['dia']}</span><span>{verbo}{f' <small>{resto}</small>' if resto else ''}</span><em>{_f(d['selic'])}%</em></div>"
     focus = f". Previsões: boletim Focus, pesquisa de {j['pesquisa']}" if j.get("pesquisa") else ""
+    if j.get("doisAnos") is not None:
+        focus += f". Juro de 2 anos: Tesouro Prefixado {j['doisAnosTitulo']}, em {j['doisAnosDia']} (Tesouro Nacional)"
     p = j.get("primeira")
     frase = f"O mercado prevê a próxima {p['tipo']} em {p['mes']}." if p else f"O mercado prevê a Selic parada até o fim de {fim['ano']}." if fim else "A Selic hoje."
     return (f"<li class='juros informa'><i>%</i><div><div class='ev-t'><b>Juros do Brasil</b><em>Só informa</em></div><p>{frase}</p><div class='ev-qs'>{blocos}</div>"

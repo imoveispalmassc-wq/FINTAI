@@ -320,7 +320,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   meses). O limite de 4% foi escolhido depois de ver o resultado. EUA não mudam. Dividendos não têm aba própria: valem no Estudo e no Comparativo.
 - "Juros do Brasil" no Estudo (28/12/2026, pedido do usuário, `utils/juros_br.py`): só informa. Selic meta, IPCA de 12 meses e meta (SGS); previsão da
   Selic por reunião e do IPCA (Focus, mediana); última decisão contra a previsão da véspera; datas em `utils/agenda_copom.json` (Comunicado 45.452; incluir
-  2028 no fim de 2027). B3 (juros futuros) recusa leitura automática: fora. Focus, 2016-2026: direção certa em 91% (reunião seguinte) e 83% (4 à frente);
+  2028 no fim de 2027). B3 (juros futuros) recusa leitura automática: no lugar, "Juro de 2 anos" = Tesouro Prefixado de vencimento mais perto de 2 anos (arquivo diário do Tesouro
+  Nacional), contra o mesmo título 3 meses antes; nunca chamar de juro futuro da B3. Focus, 2016-2026: direção certa em 91% (reunião seguinte) e 83% (4 à frente);
   a direção prevista não separou quem venceu o Ibovespa, por isso não é regra.
   Banda da meta (29/12/2026, pedido do usuário): 1,50 a 4,50% (Resolução CMN 5.141/2024), só enquanto a meta do SGS for 3,00%; diz se a inflação está
   dentro, acima ou abaixo. Nos EUA, no lugar de "Expectativa: Parada", o juro do título de 2 anos hoje e há 3 meses (H.15); "estável" = mudou menos de 0,25.

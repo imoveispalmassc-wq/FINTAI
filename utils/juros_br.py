@@ -1,7 +1,8 @@
 """Bloco "Juros do Brasil" do Estudo (28/12/2026, pedido do usuário). Só informa: não aprova nem reprova.
 
 Banco Central: Selic meta (SGS 432), IPCA em 12 meses (13522), meta de inflação (13521) e a previsão do mercado (Focus: Selic por reunião e IPCA dos
-próximos 12 meses, medianas). Os juros futuros da B3 não entram: o site dela recusa leitura automática. De 2016 a 2026, a direção prevista no Focus
+próximos 12 meses, medianas). Os juros futuros da B3 não entram: o site dela recusa leitura automática. No lugar, a taxa do Tesouro Prefixado que vence
+em cerca de 2 anos (arquivo diário do Tesouro Nacional, 29/12/2026, pedido do usuário), que acompanha os juros futuros. De 2016 a 2026, a direção prevista no Focus
 acertou 91% para a reunião seguinte e 83% para 4 reuniões à frente ("parada" a 4 reuniões, só 57%), mas não separou quem venceu o Ibovespa, por
 isso não é regra. Parte que não veio some; nada é estimado no lugar. Datas: `utils/agenda_copom.json`, oficiais."""
 from __future__ import annotations
@@ -23,6 +24,9 @@ BANDA = {3.0: (1.5, 4.5)}
 MES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 MESES = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
 FOCUS = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/"
+TESOURO = ("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/resource/"
+           "796d2059-14e9-44e3-80c9-2d9e30b405c1/download/precotaxatesourodireto.csv")
+MUDA = 0.25                    # mesmo corte do bloco dos EUA: menos que isso conta como estável
 AGENDA = Path(__file__).with_name("agenda_copom.json")
 
 
@@ -105,8 +109,42 @@ def previsao(linhas: list[dict], serie: pd.Series, hoje: pd.Timestamp) -> dict:
     return r
 
 
+def _prefixados(desde: pd.Timestamp) -> list[tuple[pd.Timestamp, pd.Timestamp, float]]:
+    """(vencimento, dia, taxa ao ano para quem compra) do Tesouro Prefixado sem cupom. O arquivo tem 15 MB, do dia mais novo para o mais velho:
+    a leitura para em `desde` (menos de 1 MB)."""
+    data, r = (lambda t: pd.to_datetime(t, format="%d/%m/%Y")), []
+    with requests.get(TESOURO, timeout=6, stream=True) as resposta:
+        resposta.raise_for_status()
+        resposta.encoding = "latin-1"
+        linhas = resposta.iter_lines(chunk_size=65536, decode_unicode=True)
+        if not next(linhas).startswith("Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;"):
+            raise ValueError("arquivo do Tesouro mudou de formato")
+        for linha in linhas:
+            c = linha.split(";")
+            if len(c) < 4:
+                continue
+            if (dia := data(c[2])) < desde:
+                break
+            if c[0] == "Tesouro Prefixado":
+                r.append((data(c[1]), dia, float(c[3].replace(",", "."))))
+    return r
+
+
+def dois_anos(taxas: list[tuple[pd.Timestamp, pd.Timestamp, float]], hoje: pd.Timestamp) -> dict:
+    """O Tesouro Prefixado de vencimento mais perto de 2 anos e a taxa do MESMO título 3 meses antes. Taxa com mais de 15 dias não entra."""
+    dia = max(d for _, d, _ in taxas if d <= hoje)
+    if (hoje - dia).days > 15:
+        return {}
+    alvo, anterior = hoje + pd.DateOffset(years=2), dia - pd.DateOffset(months=3)
+    vence, taxa = min(((v, t) for v, d, t in taxas if d == dia), key=lambda x: abs(x[0] - alvo))
+    if not 18 <= (vence - hoje).days / 30.4 <= 32:
+        return {}
+    antes = max(((d, t) for v, d, t in taxas if v == vence and d <= anterior), default=None)
+    return {"doisAnos": taxa, "doisAnosAntes": antes and antes[1], "doisAnosTitulo": vence.year, "doisAnosDia": f"{dia:%d/%m/%Y}"}
+
+
 def completo(r: dict) -> bool:
-    return all(k in r for k in ("selic", "inflacao", "meta", "ipcaPrevisto", "decisoes"))
+    return all(k in r for k in ("selic", "inflacao", "meta", "ipcaPrevisto", "decisoes", "doisAnos"))
 
 
 def quadro(hoje: pd.Timestamp) -> dict:
@@ -115,6 +153,7 @@ def quadro(hoje: pd.Timestamp) -> dict:
         "selic": lambda: buscar_sgs(SELIC, ha(24), hoje),
         "ipca": lambda: buscar_sgs(IPCA_12M, ha(4), hoje),
         "meta": lambda: buscar_sgs(META, ha(30), hoje),
+        "tesouro": lambda: _prefixados(hoje - pd.Timedelta(days=120)),
         "focus": lambda: _focus("ExpectativasMercadoSelic", f"Data ge '{ha(4):%Y-%m-%d}'"),
         "ipca_previsto": lambda: _focus("ExpectativasMercadoInflacao12Meses", f"Data ge '{ha(1):%Y-%m-%d}' and Indicador eq 'IPCA' and Suavizada eq 'S'"),
     }
@@ -126,7 +165,7 @@ def quadro(hoje: pd.Timestamp) -> dict:
             except Exception:  # noqa: BLE001, S112 - parte que falhou some da tela
                 continue
     contas = (("selic", lambda v: selic(v, hoje)), ("ipca", inflacao), ("meta", lambda v: meta(float(v.sort_index().iloc[-1]))),
-              ("ipca_previsto", lambda v: {"ipcaPrevisto": float(v[-1]["Mediana"])}), ("focus", lambda v: previsao(v, veio["selic"], hoje)))
+              ("tesouro", lambda v: dois_anos(v, hoje)), ("ipca_previsto", lambda v: {"ipcaPrevisto": float(v[-1]["Mediana"])}), ("focus", lambda v: previsao(v, veio["selic"], hoje)))
     r = {}
     for nome, conta in contas:
         try:

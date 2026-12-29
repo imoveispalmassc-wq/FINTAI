@@ -53,18 +53,19 @@ def test_sem_dado_a_parte_some(monkeypatch):
         return pd.Series([4.63, 4.82], index=pd.to_datetime(["2026-10-01", "2026-11-01"])) if codigo == j.IPCA_12M else pd.Series([3.0], index=[HOJE])
     monkeypatch.setattr(j, "buscar_sgs", busca)
     monkeypatch.setattr(j, "_focus", lambda *a: [])
+    monkeypatch.setattr(j, "_prefixados", lambda desde: 1 / 0)                       # Tesouro fora do ar: só o quadro dele some
     assert j.quadro(HOJE) == {"inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0, "banda": (1.5, 4.5)}
     assert j.meta(3.25) == {"meta": 3.25}          # meta nova: a banda some até ser conferida
 
 
 def test_bloco_na_tela():
-    juros = {"selic": 13.75, "inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0, "banda": (1.5, 4.5), "ipcaPrevisto": 5.52, **j.previsao(FOCUS, SERIE, HOJE)}
+    juros = {"selic": 13.75, "inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0, "banda": (1.5, 4.5), "doisAnos": 13.43, "doisAnosAntes": 13.93, "doisAnosTitulo": 2029, "doisAnosDia": "28/12/2026", "ipcaPrevisto": 5.52, **j.previsao(FOCUS, SERIE, HOJE)}
     t = html({**_montar(b3()), "juros": juros})
     assert all(x in t for x in ("O mercado prevê a próxima queda em agosto.", "Previsão, fim de 2027", "↓ 12,75%", "há 3 meses era 12,00%", "↑ 4,82%", "em out/26 era 4,63%", "Meta de inflação", "27/01/2027", "5,52%",
                                 "Manteve <small>previa 13,50%</small>", "Manter <small>previsão</small>", "Cair <small>previsão</small>"))
     assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade", "none"))
-    assert "1,50 a 4,50%" in t and "inflação acima da banda" in t                    # 29/12/2026, pedido do usuário
-    assert "inflação dentro da banda" in html({**_montar(b3()), "juros": {**juros, "inflacao": 4.5}})
+    assert "banda de 1,50 a 4,50%: inflação acima" in t and "caiu: era 13,93% há 3 meses" in t and "Tesouro Prefixado 2029, em 28/12/2026 (Tesouro Nacional)" in t                    # 29/12/2026, pedido do usuário
+    assert "4,50%: inflação dentro" in html({**_montar(b3()), "juros": {**juros, "inflacao": 4.5}})
     assert "Fonte: Banco Central. Previsões: boletim Focus, pesquisa de 18/12/2026." in t
     selic = html({**_montar(b3()), "juros": j.selic(SERIE, HOJE)})
     assert "↓ 13,75%" in selic and "era 14,00% antes de 17/09/2026" in selic and "selicAntes" not in j.selic(SERIE[1:3], HOJE)
@@ -98,5 +99,26 @@ def test_focus_tenta_de_novo_e_resposta_incompleta_nao_conta(monkeypatch):
     monkeypatch.setattr(j.time, "sleep", lambda s: None)
     monkeypatch.setattr(j.requests, "get", lambda *a, **k: respostas.pop(0))
     assert j._focus("x", "y") == FOCUS
-    inteiro = {"selic": 1, "inflacao": 1, "meta": 1, "ipcaPrevisto": 1, "decisoes": []}
+    inteiro = {"selic": 1, "inflacao": 1, "meta": 1, "ipcaPrevisto": 1, "decisoes": [], "doisAnos": 1}
     assert j.completo(inteiro) and not j.completo({k: v for k, v in inteiro.items() if k != "decisoes"}) and not j.completo({})
+
+
+def test_juro_de_2_anos_do_tesouro(monkeypatch):
+    """29/12/2026, pedido do usuário. O arquivo tem 15 MB: a leitura para no dia pedido. A comparação é sempre do mesmo título."""
+    linhas = ["Tipo Titulo;Data Vencimento;Data Base;Taxa Compra Manha;Taxa Venda Manha", "Tesouro Selic;01/03/2029;28/12/2026;0,07;0,08",
+              "Tesouro Prefixado;01/01/2028;28/12/2026;13,48;13,60", "Tesouro Prefixado;01/01/2029;28/12/2026;13,43;13,55", "Tesouro Prefixado;01/01/2032;28/12/2026;13,85;13,97",
+              "Tesouro Prefixado;01/01/2029;28/09/2026;13,93;14,05", "Tesouro Prefixado;01/01/2028;25/09/2026;13,52;13,64", "Tesouro Prefixado;01/01/2029;01/08/2026;9,99;9,99", "linha que nem é lida"]
+
+    class Resposta:
+        encoding = None
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def raise_for_status(self): pass
+        def iter_lines(self, **k): return iter(linhas)
+    monkeypatch.setattr(j.requests, "get", lambda *a, **k: Resposta())
+    hoje = pd.Timestamp("2026-12-29")
+    taxas = j._prefixados(pd.Timestamp("2026-08-31"))
+    assert len(taxas) == 5
+    assert j.dois_anos(taxas, hoje) == {"doisAnos": 13.43, "doisAnosAntes": 13.93, "doisAnosTitulo": 2029, "doisAnosDia": "28/12/2026"}
+    assert j.dois_anos(taxas[:3], hoje)["doisAnosAntes"] is None and j.dois_anos(taxas, pd.Timestamp("2027-01-20")) == {}
+    assert j.dois_anos([t for t in taxas if t[0].year == 2032], hoje) == {}          # sem título perto de 2 anos: some
