@@ -702,6 +702,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   VIX sem verde nem vermelho: subir é mais medo, não ganho.
   Futuro (S&P 500 e Nasdaq 100) só com a bolsa dos EUA fechada, medido desde o preço do futuro na hora do fechamento; Ibovespa sem fonte.
 
+- Lista abrindo (29/12/2026, pedido do usuário): a tabela aparece na hora com todas as ações e o preço, e cada linha se completa quando a ação
+  termina, na ordem da lista. "…" = ainda não chegou; "—" = sem dado. A preparação das outras listas espera enquanto isso (`na_tela`).
+
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via
   `extra_streamlit_components.CookieManager`. Cada aparelho tem o seu; ninguém vê a lista do outro.

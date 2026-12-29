@@ -218,7 +218,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-abas_lista [role="tab"][aria-selected="true"] { color:#10151f; background:#e3e7ee; border-color:#e3e7ee; }
 .st-key-abas_lista [role="tab"][aria-selected="true"] p { font-weight:700; }
 /* barrinha do Streamlit (buscar, baixar, tela cheia...) cobria o botão Estudo ao tocar na tabela: fora, a pedido do usuário */
-.st-key-abas_lista [data-testid^="stElementToolbar"] { display:none !important; }
+.st-key-abas_lista [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
 /* os 3 botões da lista cabem numa linha no celular; "Minha ordem" é da tabela: some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
@@ -939,6 +939,7 @@ VERSAO_GUARDADOS = f"{VERSAO_DEPLOY}:{VERSAO_CALCULO}"
 
 @st.cache_resource
 def _guardados() -> utils.guardados.Guardados:
+    """Uma memória só para todas as visitas."""
     return utils.guardados.Guardados()
 
 @st.cache_resource
@@ -1640,21 +1641,7 @@ def _hora_dos_precos(cotacoes: dict) -> str:
     return f"Preços das {ultima:%H:%M}, atualizados a cada minuto." if aberto else f"Preços de {ultima:%d/%m, %H:%M}."
 
 
-@st.fragment(run_every=60)
-def mostrar_comparativo(linhas: list[dict]):
-    """Só a tabela reage ao toque e se renova a cada 60 s: a página não é refeita. Preço que muda de zona (ou o dividendo que cruza a marca)
-    pode mudar as Etapas e o Estudo: aí sim, tudo é refeito uma vez, com o mesmo preço."""
-    cotacoes, novas = get_cotacoes([linha["Ticker"] for linha in linhas]), []
-    for linha in linhas:
-        vivo = _ao_vivo(linha["_vivo"], cotacoes.get(linha["Ticker"], {})) if "_vivo" in linha else {}
-        marca = lambda d: (d["Zona"], (d["DY %"] or 0) >= tela.estudo.MARCA_DIVIDENDO)
-        if vivo and marca(vivo) != marca(linha):
-            st.rerun()
-        novas.append({**linha, **vivo})
-    linhas = novas
-    if faixa := _faixa_do_mercado([linha["Ticker"] for linha in linhas], cotacoes):
-        mostrar_mercado(faixa)
-    tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
+def _colunas_comparativo(tabela) -> dict:
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(
         "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas aprovadas primeiro. Toque num ticker para abrir a ação.",
@@ -1680,6 +1667,36 @@ def mostrar_comparativo(linhas: list[dict]):
     if "País" in tabela.data:
         colunas["Ticker"] = st.column_config.Column("Ticker ↕", help="Toque no nome para abrir a ação.", width=88, alignment="center", pinned=True)
         colunas["Preço"] = st.column_config.Column(help="Na moeda da bolsa de cada ação.", width=98, alignment="center")
+    return colunas
+
+
+def mostrar_carregando(tickers: list[str], linhas: dict[str, dict], cotacoes: dict) -> None:
+    """A mesma tabela enquanto as ações chegam (29/12/2026, pedido do usuário: "conforme vai carregando vai subindo a lista"): todas aparecem na
+    hora com o preço, que vem numa consulta só, e cada linha se completa quando a ação termina. "…" é o que ainda não chegou; "—", o que não existe."""
+    vazia = dict.fromkeys(("Etapas", "Preço", "No dia", "Zona"))
+    tabela = _tabela_comparativo([{k: v for k, v in linhas[t].items() if k != "_estudo"} if t in linhas else
+                                  {"Ticker": t, **vazia, "Preço": (cotacoes.get(t) or {}).get("preco")} for t in tickers])
+    if "Fora do pregão" in tabela.data:
+        tabela = tabela.format(lambda _: "…", subset=pd.IndexSlice[[t for t in tickers if t not in linhas], ["Fora do pregão"]])
+    st.dataframe(tabela, width="content", height="content", column_config=_colunas_comparativo(tabela), placeholder="…", hide_index=True)
+
+
+@st.fragment(run_every=60)
+def mostrar_comparativo(linhas: list[dict]):
+    """Só a tabela reage ao toque e se renova a cada 60 s: a página não é refeita. Preço que muda de zona (ou o dividendo que cruza a marca)
+    pode mudar as Etapas e o Estudo: aí sim, tudo é refeito uma vez, com o mesmo preço."""
+    cotacoes, novas = get_cotacoes([linha["Ticker"] for linha in linhas]), []
+    for linha in linhas:
+        vivo = _ao_vivo(linha["_vivo"], cotacoes.get(linha["Ticker"], {})) if "_vivo" in linha else {}
+        marca = lambda d: (d["Zona"], (d["DY %"] or 0) >= tela.estudo.MARCA_DIVIDENDO)
+        if vivo and marca(vivo) != marca(linha):
+            st.rerun()
+        novas.append({**linha, **vivo})
+    linhas = novas
+    if faixa := _faixa_do_mercado([linha["Ticker"] for linha in linhas], cotacoes):
+        mostrar_mercado(faixa)
+    tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
+    colunas = _colunas_comparativo(tabela)
     # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
@@ -1750,18 +1767,23 @@ def linhas_em_ordem(linhas: list[dict]) -> list[dict]:
     lugar = {t: n for n, t in enumerate(tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha}))}
     return sorted(linhas, key=lambda linha: lugar.get(linha["Ticker"], len(lugar)))
 
-def com_progresso(funcao, tickers: list[str]) -> list:
+def com_progresso(funcao, tickers: list[str], mostrar=None, lugar=None) -> list:
     """Uma conta por ação, ao mesmo tempo, com a barra de quantas já terminaram. Lista já guardada abre sem a barra aparecer.
-    Quatro por vez: a espera é mais conta do app que resposta do Yahoo, e com 8 o total era o mesmo e a primeira demorava o dobro."""
-    lugar, total = st.empty(), len(tickers)
-    with cf.ThreadPoolExecutor(max_workers=min(4, total)) as executor:
+    Quatro por vez: a espera é mais conta do app que resposta do Yahoo, e com 8 o total era o mesmo e a primeira demorava o dobro.
+    `mostrar`: recebe {ticker: resultado} das que já terminaram, para a tela não esperar a última. A preparação das outras listas para enquanto isso.
+    `lugar`: o da barra, quando quem chamou é que a tira da tela."""
+    barra, total = lugar or st.empty(), len(tickers)
+    with _guardados().na_tela(), cf.ThreadPoolExecutor(max_workers=min(4, total)) as executor:
         pedidos = [executor.submit(funcao, t) for t in tickers]
         faltam = cf.wait(pedidos, timeout=0.4).not_done
         while faltam and total > 1:
             prontas = total - len(faltam)
-            lugar.progress(prontas / total, text=f"Abrindo a lista: {prontas} de {total} ações")
+            barra.progress(prontas / total, text=f"Abrindo a lista: {prontas} de {total} ações")
+            if mostrar:
+                mostrar({t: p.result() for t, p in zip(tickers, pedidos) if p not in faltam})
             faltam = cf.wait(faltam, return_when=cf.FIRST_COMPLETED).not_done
-    lugar.empty()
+    if not lugar:
+        barra.empty()
     return [p.result() for p in pedidos]
 
 def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str = ""):
@@ -1787,12 +1809,21 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
             }
         except Exception as e:
             return {"Ticker": t, "_erro": str(e)}
-    linhas = com_progresso(calcular_linha, tickers)
+    barra = st.empty()
+    with st.container(key="lista_espera"):
+        parcial = st.empty()
+    def mostrar(chegaram: dict) -> None:
+        with parcial.container():
+            mostrar_carregando(tickers, chegaram, cotacoes)
+    linhas = com_progresso(calcular_linha, tickers, mostrar, barra)
     if em_ordem:
         linhas = linhas_em_ordem(linhas)
     if len(tickers) == 1 and linhas[0].get("_erro"):
+        barra.empty()
         return                      # a tela da ação já diz que não abriu
-    estudos = [(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha]
+    estudos = _com_juros([(linha["Ticker"], linha.pop("_estudo")) for linha in linhas if "_estudo" in linha])
+    barra.empty()                    # só agora, com tudo pronto: antes, a tela ficava meio segundo em branco
+    parcial.empty()
     with st.container(key="lista_bloco"):
         with st.container(key="abas_lista"):       # o CSS desta chave dá às 2 abas o visual dos botões dos 3 modos
             aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
@@ -1801,7 +1832,7 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
             if nota:
                 st.caption(nota)
         with aba_estudo:
-            mostrar_estudo(_com_juros(estudos))
+            mostrar_estudo(estudos)
         for linha in linhas:
             if linha.get("_erro"):
                 st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")

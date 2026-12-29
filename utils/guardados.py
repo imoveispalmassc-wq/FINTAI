@@ -8,6 +8,7 @@ Pedido do usuário, 24/12/2026 (o app refazia tudo a cada abertura). Regras:
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import json
 import pickle
@@ -48,7 +49,7 @@ class Guardados:
     def __init__(self, maximo: int = MAXIMO):
         self._itens: dict[str, tuple[dt.datetime, str, bytes]] = {}
         self._andamento: dict[str, object] = {}
-        self._maximo, self._trava = maximo, threading.Lock()
+        self._maximo, self._trava, self._listas_abrindo = maximo, threading.Lock(), 0
 
     def guardar(self, ticker: str, versao: str, dados: dict, agora: dt.datetime) -> None:
         if dados.get("soBiblioteca") or not fuso_da_bolsa(ticker):
@@ -75,10 +76,21 @@ class Guardados:
                 f = self._andamento[(ticker, versao)] = fila.submit(funcao, ticker)
             return f
 
-    def ocupado(self) -> bool:
-        """Há ação de alguém sendo refeita agora?"""
+    @contextlib.contextmanager
+    def na_tela(self):
+        """Enquanto uma lista abre na tela de alguém, a preparação em segundo plano espera (`ocupado`)."""
         with self._trava:
-            return any(not f.done() for f in self._andamento.values())
+            self._listas_abrindo += 1
+        try:
+            yield
+        finally:
+            with self._trava:
+                self._listas_abrindo -= 1
+
+    def ocupado(self) -> bool:
+        """Há ação de alguém sendo refeita, ou lista sendo aberta, agora?"""
+        with self._trava:
+            return self._listas_abrindo > 0 or any(not f.done() for f in self._andamento.values())
 
 
 def mudou(antes: dict, depois: dict) -> bool:
