@@ -11,7 +11,6 @@ on:
       - "Biblioteca própria - tickers novos (Issue)"
       - "Revisar divergência automática"
       - "Dados fixos (B3 pelas tabelas CVM, EUA pela SEC)"
-      - "TTM diário (catch-up automático)"
       - "Atualizar guidance oficial"
       - "Processar fila pública de tickers novos"
       - "Trimestre novo dos bancos (CVM)"

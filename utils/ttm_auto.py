@@ -59,6 +59,19 @@ def ler_json(caminho: Path, padrao: Any) -> Any:
 def gravar_json_atomico(caminho: Path, dados: Any) -> None:
     tmp=caminho.with_suffix(caminho.suffix+".tmp")
     tmp.write_text(json.dumps(dados, ensure_ascii=False, indent=2)+"\n", encoding="utf-8"); tmp.replace(caminho)
+MESES_LIDOS = 3   # a conta só usa o último registro de cada ticker; quem não aparece há mais tempo é calculado de novo
+def ler_meses(pasta: Path, quantos: int | None = MESES_LIDOS) -> list[dict]:
+    """Registros do ramo de dados: um arquivo por mês (`AAAA-MM.json`), para nenhum crescer sem fim."""
+    arquivos=sorted(pasta.glob("20??-??.json")); return [r for a in (arquivos[-quantos:] if quantos else arquivos) for r in ler_json(a, [])]
+def gravar_meses(pasta: Path, novos: list[dict]) -> None:
+    """Acrescenta (ou refaz) só os registros recebidos, no mês de cada um; uma linha por registro."""
+    pasta.mkdir(parents=True, exist_ok=True)
+    for mes in sorted({r["data"][:7] for r in novos}):
+        arq=pasta/f"{mes}.json"; chave={(r["data"], r["ticker"]): r for r in ler_json(arq, [])}; chave.update({(r["data"], r["ticker"]): r for r in novos if r["data"][:7]==mes})
+        tmp=arq.with_suffix(".tmp"); tmp.write_text("[\n"+",\n".join(json.dumps(chave[k], ensure_ascii=False) for k in sorted(chave))+"\n]\n", encoding="utf-8"); tmp.replace(arq)
+def semear(base: Path, dados: Path) -> None:
+    """Primeira vez no ramo de dados: leva o histórico que estava na main."""
+    if not (dados/"last_run.json").exists() and not any(dados.glob("20??-??.json")): gravar_meses(dados, ler_json(base/"ttm_diario.json", [])); gravar_json_atomico(dados/"last_run.json", ler_json(base/"last_run.json", {}))
 def ler_last_run(caminho: Path, hoje: date) -> date:
     if not caminho.exists():
         inicial=hoje-timedelta(days=7); gravar_json_atomico(caminho, {"last_run": inicial.isoformat(), "criado_automaticamente": True}); return inicial
@@ -481,8 +494,9 @@ def _lotes():
     try: import utils.lotes as lotes
     except ImportError: import lotes  # rodando como `python utils/ttm_auto.py` (utils/ no sys.path)
     return lotes
-def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
-    arq_tickers=base/"guidance_tickers.json"; arq_last=base/"last_run.json"; arq_saida=base/"ttm_diario.json"
+def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None, dados: Path | None = None) -> int:
+    """`dados`: pasta do ramo `dados-ttm` (um arquivo por mês); sem ela, um arquivo só em `base`."""
+    arq_tickers=base/"guidance_tickers.json"; arq_last=(dados or base)/"last_run.json"; arq_saida=base/"ttm_diario.json"
     tickers=[t.strip().upper() for t in ler_json(arq_tickers, []) if str(t).strip()]
     if not tickers: print("ERRO: guidance_tickers.json vazio.", file=sys.stderr); return 1
     # lotes (utils/lotes.py, 16/12/2026): atuais primeiro e sem mudança nenhuma (erro de rede de atual
@@ -493,7 +507,7 @@ def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
     last_run=ler_last_run(arq_last, hoje); dias=dias_faltantes(last_run, hoje)
     if not dias: print(f"Nada a fazer: last_run = {last_run.isoformat()} (hoje = {hoje.isoformat()})."); return 0
     print(f"Catch-up: last_run={last_run.isoformat()} -> processando {', '.join(d.isoformat() for d in dias)} para {len(tickers)} tickers.")
-    historico: list[dict]=ler_json(arq_saida, []); ultimo: dict[str, dict]={}
+    historico: list[dict]=ler_meses(dados) if dados else ler_json(arq_saida, []); ultimo: dict[str, dict]={}
     for r in sorted(historico, key=lambda x: x["data"]): ultimo[r["ticker"]]=r
     # balanço entregue no dia da última rodada, mas depois dela (EUA após o fechamento, CVM à noite): entra no primeiro dia desta
     vistos={(r["ticker"], d.get("link") if isinstance(d, dict) else d) for r in historico if r["data"]==last_run.isoformat() for d in r.get("documentos_novos") or []}
@@ -535,17 +549,19 @@ def executar(base: Path, hoje: date, fontes: Any, *, prazo: Any = None) -> int:
         print("FALHOU — nada gravado; last_run mantido.", file=sys.stderr)
         for e in erros: print("  - "+e, file=sys.stderr)
         return 1
-    chave={(r["data"], r["ticker"]): r for r in historico}
-    for r in novos: chave[(r["data"], r["ticker"])]=r
-    saida=sorted(chave.values(), key=lambda r: (r["data"], r["ticker"])); gravar_json_atomico(arq_saida, saida); gravar_json_atomico(arq_last, {"last_run": hoje.isoformat(), "atualizado_em": gerado_em, "dias_processados": [d.isoformat() for d in dias]})
+    if dados: gravar_meses(dados, novos)
+    else:
+        chave={(r["data"], r["ticker"]): r for r in historico+novos}; gravar_json_atomico(arq_saida, sorted(chave.values(), key=lambda r: (r["data"], r["ticker"])))
+    gravar_json_atomico(arq_last, {"last_run": hoje.isoformat(), "atualizado_em": gerado_em, "dias_processados": [d.isoformat() for d in dias]})
     for r in novos:
         if r["data"]==hoje.isoformat(): print(f"{r['ticker']:6} lucro={r['lucro_ttm']} lpa={r['lpa_ttm']} preco={r['preco']} pl={r['pl']} status={r['status']} origem={r['origem_ttm']}")
     print(f"OK: {len(novos)} registros; last_run = {hoje.isoformat()}."); return 0
 def main() -> int:
-    ap=argparse.ArgumentParser(description="FINTAI - TTM diário"); ap.add_argument("--hoje"); ap.add_argument("--dir", default=str(Path(__file__).resolve().parent)); args=ap.parse_args()
+    ap=argparse.ArgumentParser(description="FINTAI - TTM diário"); ap.add_argument("--hoje"); ap.add_argument("--dir", default=str(Path(__file__).resolve().parent)); ap.add_argument("--dados", help="pasta do ramo de dados"); ap.add_argument("--semear", action="store_true", help="só leva o histórico para --dados"); args=ap.parse_args()
+    if args.semear: semear(Path(args.dir), Path(args.dados)); return 0
     if args.hoje: os.environ["FINTAI_HOJE"]=args.hoje
     hoje=hoje_brasilia()
     try: fontes=Fontes()
     except ImportError: print("ERRO: instale requests.", file=sys.stderr); return 1
-    return executar(Path(args.dir), hoje, fontes)
+    return executar(Path(args.dir), hoje, fontes, dados=Path(args.dados) if args.dados else None)
 if __name__=="__main__": sys.exit(main())

@@ -744,7 +744,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   travas + outlook trimestral: `guidance/publicar`; o que travou: `guidance/revisar`; listas de tickers:
   `fila/revisar` e `biblioteca/lista`. `utils/pr_robo.py` soma ao PR aberto o que cada rodada achar (nada que espera
   aprovação se perde); PR fechado sem merge = recusado. Teste: `tests/test_pr_robo.py`.
-- TTM e contábil vão por PR: `ttm/revisar`, `ttm/contabil-revisar`. Biblioteca: `biblioteca/revisar`.
+- Contábil (o que a tela mostra) vai por PR: `ttm/contabil-revisar`. O histórico diário do TTM (`utils/ttm_auto.py`), que a tela não
+  lê, vai para o ramo `dados-ttm`, um arquivo por mês, só com as 5 travas OK (29/12/2026; antes, um PR por dia parado). Biblioteca: `biblioteca/revisar`.
   Divergência: `divergencia/revisar-N`. Banco automático da fila (seção 4): `banco/<ticker>-auto-<data>`.
 - Antes de mergear qualquer PR automático, rodar as 5 travas de `utils/revisao_pr.py`
   (`python utils/revisao_pr.py --arquivo <json1> --arquivo <json2> --base origin/main`, CLI real -
@@ -899,14 +900,14 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   - isso é configuração do GitHub, pedida separadamente, não some/aparece só por este arquivo.
 - **Todo PR automático (robô) termina com um relatório fixo de 5 linhas** (Mudou / Fonte+link+página
   / Não mudou / Testes / Conflito) - ver o rodapé de `abrir_pr_banco`/`abrir_pr_banco_usd` em
-  `utils/fetch_banco.py`/`utils/fetch_banco_usd.py` e o corpo do PR de `ttm_diario.yml` como modelo.
+  `utils/fetch_banco.py`/`utils/fetch_banco_usd.py` como modelo.
 - **`CHECKLIST_MERGE.md`** (raiz do repo): 3 perguntas pra quem for revisar/mergear na ausência do
   usuário. Qualquer resposta "não" = não clica em Merge.
 - Achado corrigindo este modo ausência: `.github/workflows/ttm_diario.yml` chamava
   `python utils/revisao_pr.py --ciclo 1/2 --decisor --base origin/main`, mas o arquivo não tinha
   CLI nenhuma (só funções) - o passo sempre "passava" (script vazio = exit 0) e o TTM ia direto pra
   `main` sem trava real. Corrigido: `revisao_pr.py` ganhou CLI de verdade (`--arquivo`/`--base`) e o
-  workflow agora SEMPRE abre PR em DRAFT (nunca mais `git push origin main`).
+  workflow nunca mais faz `git push origin main`: desde 29/12/2026 grava só no ramo `dados-ttm`, com as travas OK.
 
 ## 7. Limitações conhecidas
 

@@ -400,3 +400,26 @@ def test_quarto_tri_do_comunicado_so_muda_uma_vez():
     assert "TRAVA 2 - valor regredido" in revisar({"IONQ": _q4(2.0)}, {"IONQ": _q4(1.5)})["falhas"]
     outro = {"receita_12m": 1.0}
     assert "TRAVA 2 - valor regredido" in revisar({"IONQ": {**_q4(), **outro}}, {"IONQ": {**_q4(2.0), "receita_12m": 2.0}})["falhas"]
+
+
+def test_cli_revisa_os_meses_do_ttm_juntos(tmp_path, monkeypatch):
+    """Ramo dados-ttm (29/12/2026): em janeiro o arquivo do mês é novo; apagar ou mexer em dezembro tem de travar do mesmo jeito."""
+    import json
+    import subprocess
+
+    from utils.revisao_pr import _main
+    monkeypatch.chdir(tmp_path)
+    git = lambda *a: subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True)      # noqa: E731
+    git("init", "-q")
+    pasta = tmp_path / "ttm"
+    pasta.mkdir()
+    dez, jan = pasta / "2026-12.json", pasta / "2027-01.json"
+    dezembro = [_linha("AAPL", "2026-12-30"), _linha("MSFT", "2026-12-30", link="https://www.sec.gov/msft")]
+    dez.write_text(json.dumps(dezembro))
+    assert _main(["--pasta", "ttm", "--base", "HEAD"]) == 1                    # sem base para comparar: trava
+    git("add", "ttm")
+    git("commit", "-qm", "x")
+    jan.write_text(json.dumps([_linha("AAPL", "2027-01-01")]))
+    assert _main(["--pasta", "ttm", "--base", "HEAD"]) == 0
+    dez.write_text(json.dumps(dezembro[:1]))
+    assert _main(["--pasta", "ttm", "--base", "HEAD"]) == 1

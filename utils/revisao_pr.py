@@ -425,6 +425,25 @@ def revisar(antes: dict, depois: dict, *, arquivo: str | None = None) -> dict:
 # e o workflow publicava TTM direto na main sem rodar trava real nenhuma. Achado corrigindo o "modo
 # ausência" pedido pelo usuário em 06/12/2026 - esta CLI roda as 5 travas de verdade (`revisar()`),
 # de verdade, pra qualquer workflow chamar.
+def _revisar_pasta(pasta: str, base: str) -> bool:
+    """Meses juntos: um mês novo começa vazio e, sozinho, não teria com o que ser comparado. Sem conseguir ler a base, trava."""
+    import json as _json
+    import subprocess as _sp
+    from pathlib import Path as _Path
+    try:
+        nomes = _sp.run(["git", "ls-tree", "--name-only", base, f"{pasta}/"], capture_output=True, text=True, check=True).stdout.split()
+        antes = [r for n in nomes if _Path(n).match("20??-??.json")
+                 for r in _json.loads(_sp.run(["git", "show", f"{base}:{n}"], capture_output=True, text=True, check=True).stdout)]
+        depois = [r for a in sorted(_Path(pasta).glob("20??-??.json")) for r in _json.loads(a.read_text(encoding="utf-8"))]
+        veredito = revisar(antes, depois, arquivo="ttm_diario.json") if antes and depois else {"passou": False, "falhas": {"BASE": "sem histórico"}}
+    except Exception as e:  # noqa: BLE001
+        veredito = {"passou": False, "falhas": {"ERRO": f"{type(e).__name__}: {e}"}}
+    print(f"{pasta}: OK (5 travas passaram)" if veredito["passou"] else f"{pasta}: TRAVOU")
+    for trava, achados in veredito["falhas"].items():
+        print(f"  {trava}: {achados}")
+    return veredito["passou"]
+
+
 def _main(argv: list[str] | None = None) -> int:
     import argparse
     import json as _json
@@ -432,12 +451,17 @@ def _main(argv: list[str] | None = None) -> int:
 
     ap = argparse.ArgumentParser(description="Roda as travas de revisão (utils.revisao_pr.revisar) "
                                               "comparando um JSON no working tree com a versão em --base.")
-    ap.add_argument("--arquivo", action="append", required=True, dest="arquivos",
+    ap.add_argument("--arquivo", action="append", default=[], dest="arquivos",
                     help="Caminho do JSON a revisar (repetível).")
     ap.add_argument("--base", default="origin/main", help="Ref git da versão aprovada (antes).")
+    ap.add_argument("--pasta", help="Pasta com um JSON em lista por mês (ramo de dados do TTM): os meses são revisados juntos.")
     args = ap.parse_args(argv)
+    if not args.arquivos and not args.pasta:
+        ap.error("informe --arquivo ou --pasta")
 
     algo_falhou = False
+    if args.pasta:
+        algo_falhou = not _revisar_pasta(args.pasta, args.base)
     for caminho in args.arquivos:
         try:
             antes_txt = _sp.run(["git", "show", f"{args.base}:{caminho}"], capture_output=True,

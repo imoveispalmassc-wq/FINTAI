@@ -415,5 +415,47 @@ class TestFonteOficialB3(unittest.TestCase):
         self.assertFalse(t.link_oficial_valido("https://investidor10.com.br/x", t.config_ativo("BBAS3")["ri"]))
 
 
+class TestRamoDeDados(unittest.TestCase):
+    """29/12/2026: o histórico diário saiu da main (um PR por dia, parado) para o ramo dados-ttm, um arquivo por mês."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir, self.dados = Path(self.tmp.name), Path(self.tmp.name) / "dados" / "ttm"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def _rodar(self, dia, dados=None, **k):
+        return t.executar(self.dir, dia, FontesFalsas(**k), dados=dados)
+
+    def test_mesmo_resultado_do_arquivo_unico_e_a_main_nao_muda(self):
+        preparar(self.dir, ["NVDA", "TGT"], last_run="2026-11-29")
+        self.assertEqual(self._rodar(date(2026, 11, 30)), 0)               # histórico que já estava na main
+        t.semear(self.dir, self.dados)
+        antes = ler(self.dir, "ttm_diario.json")
+        self.assertEqual(t.ler_meses(self.dados), antes)
+        doc = {("TGT", "2026-12-01"): [{"form": "8-K", "data": "2026-12-01", "link": SEC + "tgt.htm"}]}
+        self.assertEqual(self._rodar(date(2026, 12, 2), self.dados, docs=doc), 0)
+        self.assertEqual(ler(self.dir, "ttm_diario.json"), antes)
+        self.assertEqual(ler(self.dir, "last_run.json")["last_run"], "2026-11-30")
+        self.assertEqual(ler(self.dados, "last_run.json")["last_run"], "2026-12-02")
+        self.assertEqual(sorted(a.name for a in self.dados.glob("20*.json")), ["2026-11.json", "2026-12.json"])
+        self.assertEqual(self._rodar(date(2026, 12, 2), docs=doc), 0)      # a mesma rodada no arquivo único
+        limpo = lambda rs: [{k: v for k, v in r.items() if k not in ("gerado_em", "last_updated")} for r in rs]  # noqa: E731
+        self.assertEqual(limpo(t.ler_meses(self.dados)), limpo(ler(self.dir, "ttm_diario.json")))
+
+    def test_semear_so_na_primeira_vez(self):
+        preparar(self.dir, ["NVDA"], last_run="2026-11-29")
+        self._rodar(date(2026, 11, 30))
+        t.semear(self.dir, self.dados)
+        self._rodar(date(2026, 12, 1), self.dados)
+        t.semear(self.dir, self.dados)
+        self.assertEqual(ler(self.dados, "last_run.json")["last_run"], "2026-12-01")
+
+    def test_le_so_os_ultimos_meses(self):
+        t.gravar_meses(self.dados, [{"data": f"2026-{m:02d}-05", "ticker": "A"} for m in range(6, 13)])
+        self.assertEqual([r["data"][5:7] for r in t.ler_meses(self.dados)], ["10", "11", "12"])
+        self.assertEqual(len(t.ler_meses(self.dados, None)), 7)
+
+
 if __name__ == "__main__":
     unittest.main()
