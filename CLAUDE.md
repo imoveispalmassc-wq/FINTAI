@@ -722,6 +722,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - **Lista "Ásia"** (29/12/2026, pedido do usuário, `utils/lista_asia.py`): 4º botão, lista fixa de 11 ações e, na faixa de cima, os índices de Japão, Coreia, Taiwan e Hong Kong.
   Só para acompanhar preço e variação: sem a marca FINTAI (que quer dizer "passou no Crescimento"), porque sem balanço oficial o Estudo fica sem dado. A tabela mostra o nome da
   empresa, o país e o preço na moeda da bolsa; não mostra P/L, dividendo nem etapas. A ordem é a da lista.
+  Abrir uma delas NUNCA pede nada na fila pública (o robô só lê CVM e SEC). Nas abas, o nome é só desenho (CSS): o texto da aba continua o código, por onde o app acha a ação.
+  A caixa também acha estas ações pelo nome ("samsung"), depois das do Brasil e dos EUA. As 11 são preparadas em segundo plano, junto das listas FINTAI.
 - "Organizar lista" (só com a lista aberta; 27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
   a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.

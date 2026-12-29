@@ -11,6 +11,8 @@ import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
+from utils.lista_asia import procurar as na_asia
+
 PASTA = Path(__file__).resolve().parent
 MAX_OPCOES = 8
 _B3 = re.compile(r"^[A-Z0-9]{4}\d{1,2}\.SA$")            # fora o fracionário e outros sufixos (PETR4F, AXIA3Q)
@@ -126,6 +128,18 @@ def _opcoes(achados: list[dict]) -> list[dict]:
 
 
 def buscar(texto: str, consultar) -> list[dict]:
+    """O que o Yahoo achou no Brasil e nos EUA e, no fim, a ação da lista Ásia com esse nome ("samsung"; 29/12/2026)."""
+    da_asia = na_asia(simplificar(texto))
+    try:
+        achadas = _no_yahoo(texto, consultar)
+    except Exception:
+        if not da_asia:
+            raise
+        achadas = []
+    return achadas[:MAX_OPCOES - len(da_asia)] + da_asia
+
+
+def _no_yahoo(texto: str, consultar) -> list[dict]:
     """[{ticker, nome, bolsa}] para o nome digitado, B3 primeiro. `consultar(termo, aproximada)` devolve os achados do
     Yahoo; erro dele sobe para quem chama (busca fora do ar não é "nada encontrado")."""
     q = simplificar(texto)

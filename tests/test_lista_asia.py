@@ -37,3 +37,24 @@ def test_pregao_da_asia_no_relogio_de_la():
     assert guardados.pregao("8035.T", noite) == dt.date(2026, 12, 29) and guardados.pregao("0700.HK", noite) == dt.date(2026, 12, 28)
     assert all(guardados.fuso_da_bolsa(t) for t in lista_asia.ACOES) and guardados.fuso_da_bolsa("SAP.DE") is None
     assert pd.Series(list(lista_asia.ACOES)).is_unique
+
+
+def test_lista_da_asia_nao_pede_nada_na_fila_publica():
+    """29/12/2026: abrir a lista pedia as 11 ações ao robô, que só lê CVM e SEC. A função para antes de consultar a fila."""
+    f = _carregar_funcao("aviso_guidance_pendente")
+    f.__globals__.update(codigo_dos_dados=lambda t: 1 / 0)
+    assert [f(t) for t in lista_asia.ACOES] == [None] * len(lista_asia.ACOES)
+
+
+def test_busca_pelo_nome_acha_a_da_asia_e_mantem_as_outras():
+    from utils import busca_nome
+    tsm = [{"symbol": "TSM", "exchange": "NYQ", "quoteType": "EQUITY", "longname": "Taiwan Semiconductor"}]
+    assert [o["ticker"] for o in busca_nome.buscar("TSMC", lambda *_: tsm)] == ["TSM", "2330.TW"]
+    assert [o["ticker"] for o in busca_nome.buscar("Tokyo Electron", lambda *_: [])] == ["8035.T"]
+    assert [o["ticker"] for o in busca_nome.buscar("samsung", lambda *_: 1 / 0)] == ["005930.KS"]          # busca fora do ar
+    assert busca_nome.buscar("petrobras", lambda *_: []) == [] and lista_asia.procurar("sk") == []
+
+
+def test_aba_mostra_o_nome_sem_trocar_o_codigo():
+    css = lista_asia.css_das_abas(["PETR4.SA", "2330.TW"])
+    assert ":nth-of-type(2) p::after { content:'TSMC'" in css and ":nth-of-type(1)" not in css

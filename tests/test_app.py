@@ -278,8 +278,8 @@ def _preparar(pacote, listas=None):
 
 def test_listas_fintai_ficam_prontas_e_nao_sao_refeitas():
     f, pedidos = _preparar(lambda t: {"preco": 1})
-    assert f() and pedidos == ["PETR4.SA", "MU", "AMD"]
-    assert f() and len(pedidos) == 3                    # já guardadas neste pregão
+    assert f() and pedidos == ["PETR4.SA", "MU", "AMD", *utils.lista_asia.ACOES]
+    assert f() and len(pedidos) == 3 + len(utils.lista_asia.ACOES)                    # já guardadas neste pregão
     assert _preparar(lambda t: {"preco": 1}, {})[0]() is False        # a lista não veio: tenta de novo depois
 
 
@@ -289,6 +289,6 @@ def test_preparo_das_listas_segue_depois_de_um_erro_e_para_se_o_yahoo_recusar():
             raise ValueError("sem dado")
         return {"preco": 1}
     f, pedidos = _preparar(falha)
-    assert f() is False and pedidos == ["PETR4.SA", "MU", "AMD"]
+    assert f() is False and pedidos == ["PETR4.SA", "MU", "AMD", *utils.lista_asia.ACOES]
     f, pedidos = _preparar(lambda t: {"soBiblioteca": True}, {"eua": {"tickers": [f"T{i}" for i in range(20)]}})
     assert f() is False and len(pedidos) == 4

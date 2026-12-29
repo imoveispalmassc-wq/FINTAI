@@ -35,6 +35,22 @@ def nome(ticker: str) -> str:
     return ACOES[ticker][0] if ticker in ACOES else ticker.removesuffix(".SA")
 
 
+def css_das_abas(tickers) -> str:
+    """O nome no lugar do código nas abas das ações. Só no desenho: o texto da aba continua o código, que é por onde o app acha a ação."""
+    regras = [f".st-key-acoes_bloco [role=tablist] [role=tab]:nth-of-type({n}) p {{ font-size:0 !important; }} "
+              f".st-key-acoes_bloco [role=tablist] [role=tab]:nth-of-type({n}) p::after {{ content:'{nome(t)}'; font-size:14px; }}"
+              for n, t in enumerate(tickers, 1) if t in ACOES]
+    return f"<style>{' '.join(regras)}</style>"
+
+
+def procurar(termo: str) -> list[dict]:
+    """Ações desta lista pelo nome digitado (sem acento, minúsculas), no formato da busca."""
+    if len(termo) < 3:
+        return []
+    nomes = {t: n.lower().rstrip(".") for t, (n, _, _) in ACOES.items()}
+    return [{"ticker": t, "nome": ACOES[t][0], "bolsa": ACOES[t][1]} for t, n in nomes.items() if n.startswith(termo) or termo.startswith(n)]
+
+
 def preco(ticker: str, v: float) -> str:
     """"₩ 1.157.000", "HK$ 348,20": sem centavos a partir de 1.000."""
     return f"{ACOES[ticker][2]} " + f"{v:,.{0 if v >= 1000 else 2}f}".translate(str.maketrans(",.", ".,"))
