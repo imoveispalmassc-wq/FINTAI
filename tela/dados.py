@@ -14,7 +14,7 @@ import pandas as pd
 
 from calculos import (Resultado, crescimento_lpa, dividendos_por_ano, dy_atual_e_medio, lpa_contabil_ttm, media_no_periodo, pl_medio_12m, pl_medio_contabil,
                       graham_duas_versoes, pl_medio_longo, preco_justo_graham, preco_teto_bazin,
-                      retorno_em_dinheiro, teto_valuation_conservador)
+                      retorno_em_dinheiro, tem_historico, teto_valuation_conservador)
 from utils import base_acoes
 from utils import dados_fixos as _df
 from utils import trimestre_cvm
@@ -553,7 +553,8 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
     # Faixa de preço do modo Conservador: valuation (âncora = preço médio dos últimos 1 ano), não
     # a faixa de preço histórica de 52 semanas. Sem 1 ano de histórico de preço: fica None, e a
     # tela usa a faixa de 52 semanas como alternativa visual (nunca inventa o teto).
-    teto_v = teto_valuation_conservador(r.media_fechamentos, r.media_fech_3a, r.media_fech_5a)
+    # menos de 1 ano de preços comparáveis (29/12/2026, pedido do usuário): média de poucos meses não é "preço médio de 1 ano"
+    teto_v = teto_valuation_conservador(r.media_fechamentos if tem_historico(d["hist"], 1) else None, r.media_fech_3a, r.media_fech_5a)
     faixa = zonas(r.minimo_1a, r.maximo_1a)   # faixa de 52 semanas: usada abaixo também por modo_simons/zOport/zCara
     conservador_faixa = None
     if teto_v["teto"] is not None:

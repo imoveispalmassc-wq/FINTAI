@@ -73,9 +73,8 @@ def test_teto_valuation_conservador_cbrs_dados_reais_26_11_2026_sem_3a_5a():
     reais do Yahoo Finance em 26/11/2026: CBRS só tem ~6 meses e meio de histórico de preço (IPO
     recente) - não tem nem 1 ano completo de 3 ou 5 anos de histórico, então media_fech_3a e
     media_fech_5a ficam None (ver _media_fechamento_semanal em calculos.py). COMPORTAMENTO
-    CORRETO, documentado em CLAUDE.md ("sem 1 ano de histórico... sem teto" - aqui já dá pra
-    calcular a âncora de 1 ano, mas não os limites de 3/5 anos): não é bug, é falta real de
-    histórico. A tela não pode mostrar uma 'Oportunidade 2/3' que não existe para esse ativo."""
+    CORRETO: não é bug, é falta real de histórico. Aqui só a conta, com as três médias dadas; na tela, ação com
+    menos de 1 ano não tem âncora nenhuma (tests/test_ancora_1_ano.py). A tela não pode mostrar uma 'Oportunidade 2/3' que não existe para esse ativo."""
     from calculos import teto_valuation_conservador
     r = teto_valuation_conservador(181.79344782336005, None, None)
     assert r["teto"] == pytest.approx(181.79344782336005)

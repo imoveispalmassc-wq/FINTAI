@@ -84,6 +84,11 @@ class Resultado:
     media_fech_5a: float | None
 
 
+def tem_historico(hist: pd.DataFrame, anos: int) -> bool:
+    """O histórico cobre os últimos N anos? Tolerância de 30 dias: "quase completou" vale, código ou preço que mudou há pouco não."""
+    return bool(hist.index[0] <= hist.index[-1] - pd.DateOffset(years=anos) + pd.Timedelta(days=30))
+
+
 def _media_fechamento_semanal(hist: pd.DataFrame, fim: pd.Timestamp, anos: int) -> float | None:
     """Preço médio do período (fechamento semanal, mesmo jeito de media_fechamentos de 1 ano),
     usado como âncora da Faixa do Conservador. None sem histórico suficiente (tolerância de 30
