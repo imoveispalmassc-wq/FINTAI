@@ -149,6 +149,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/",
       "operacional": 35631000000.0,
       "operacional_antes": 32427000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 132175000000.0,
+      "fim": "26/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/"
     }
   },
   "ABBV": {
@@ -304,6 +310,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1551152/000155115226000037/",
       "operacional": 6267000000.0,
       "operacional_antes": 1904000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 10342000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1551152/000155115226000037/"
     }
   },
   "ABNB": {
@@ -607,6 +619,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/",
       "operacional": 225876000.0,
       "operacional_antes": 237376000.0
+    },
+    "lucro_12m_total": {
+      "valor": 368782000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (só operações que continuam)",
+      "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/"
     }
   },
   "ADBE": {
@@ -1086,6 +1104,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/"
+    },
+    "lucro_12m_total": {
+      "valor": 2483000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/7084/000000708426000057/"
     }
   },
   "AI": {
@@ -1533,6 +1557,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/",
       "operacional": 3658000000.0,
       "operacional_antes": 1712000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 10088000000.0,
+      "fim": "25/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/"
     }
   },
   "AMD": {
@@ -1832,6 +1862,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/318154/000031815426000155/",
       "operacional": 3710000000.0,
       "operacional_antes": 2526000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 9391000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/318154/000031815426000155/"
     }
   },
   "AMZN": {
@@ -1980,6 +2016,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/",
       "operacional": 28076000000.0,
       "operacional_antes": 17422000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 134779000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/"
     }
   },
   "ANET": {
@@ -2533,6 +2575,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1441683/000144168326000061/",
       "operacional": 21303000.0,
       "operacional_antes": 13114000.0
+    },
+    "lucro_12m_total": {
+      "valor": -6104000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1441683/000144168326000061/"
     }
   },
   "ARM": {
@@ -3325,6 +3373,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/12927/000162828026067508/",
       "operacional": 354000000.0,
       "operacional_antes": -4781000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 7656000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/12927/000162828026067508/"
     }
   },
   "BAC": {
@@ -3474,6 +3528,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/70858/000007085826000548/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/70858/000007085826000548/"
+    },
+    "lucro_12m_total": {
+      "valor": 32119000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/70858/000007085826000548/"
     }
   },
   "BBAI": {
@@ -4220,6 +4280,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/",
       "operacional": 237024000.0,
       "operacional_antes": 10491000.0
+    },
+    "lucro_12m_total": {
+      "valor": 848611000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/936395/000162828026078523/"
     }
   },
   "CLS": {
@@ -4382,6 +4448,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000050/",
       "operacional": 460000000.0,
       "operacional_antes": 325000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 1245800000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1030894/000103089426000050/"
     }
   },
   "CMCSA": {
@@ -4690,6 +4762,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/"
+    },
+    "lucro_12m_total": {
+      "valor": 963322000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/820318/000082031826000023/"
     }
   },
   "COST": {
@@ -4838,6 +4916,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/R2.htm",
       "operacional": 2920000000.0,
       "operacional_antes": 2463000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 9739000000.0,
+      "fim": "22/11/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/"
     }
   },
   "CRM": {
@@ -4986,6 +5070,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1108524/000110852426000260/",
       "operacional": 2657000000.0,
       "operacional_antes": 2188000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 9610000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1108524/000110852426000260/"
     }
   },
   "CRWD": {
@@ -5433,6 +5523,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/858877/000085887726000185/",
       "operacional": 5598000000.0,
       "operacional_antes": 3363000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 14959000000.0,
+      "fim": "24/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/858877/000085887726000185/"
     }
   },
   "CSX": {
@@ -5877,6 +5973,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments)",
       "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/"
+    },
+    "lucro_12m_total": {
+      "valor": 26976000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/93410/000009341026000200/"
     }
   },
   "DDOG": {
@@ -6025,6 +6127,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1561550/000162828026070292/",
       "operacional": 74706000.0,
       "operacional_antes": -5809000.0
+    },
+    "lucro_12m_total": {
+      "valor": 261974000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1561550/000162828026070292/"
     }
   },
   "DELL": {
@@ -6173,6 +6281,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/",
       "operacional": 7442000000.0,
       "operacional_antes": 2119000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 15503000000.0,
+      "fim": "30/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1571996/000157199626000054/"
     }
   },
   "DHR": {
@@ -6324,6 +6438,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000199/",
       "operacional": 1245000000.0,
       "operacional_antes": 1154000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 4331000000.0,
+      "fim": "25/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (só operações que continuam)",
+      "url": "https://www.sec.gov/Archives/edgar/data/313616/000031361626000199/"
     }
   },
   "DIS": {
@@ -6489,6 +6609,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1744489/000174448926000066/",
       "operacional": 4970000000.0,
       "operacional_antes": 3480000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 9899000000.0,
+      "fim": "03/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1744489/000174448926000066/"
     }
   },
   "DT": {
@@ -6637,6 +6763,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1773383/000177338326000070/",
       "operacional": 95630000.0,
       "operacional_antes": 72969000.0
+    },
+    "lucro_12m_total": {
+      "valor": 161886000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1773383/000177338326000070/"
     }
   },
   "ESTC": {
@@ -6785,6 +6917,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1707753/000170775326000070/",
       "operacional": 22058000.0,
       "operacional_antes": -8236000.0
+    },
+    "lucro_12m_total": {
+      "valor": 427095000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1707753/000170775326000070/"
     }
   },
   "FRSH": {
@@ -6933,6 +7071,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1544522/000154452226000172/",
       "operacional": 28223000.0,
       "operacional_antes": -7457000.0
+    },
+    "lucro_12m_total": {
+      "valor": 208171000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1544522/000154452226000172/"
     }
   },
   "GE": {
@@ -7392,6 +7536,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/",
       "operacional": 40576000000.0,
       "operacional_antes": 31228000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 235694000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/"
     }
   },
   "GS": {
@@ -7499,6 +7649,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000532/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000532/"
+    },
+    "lucro_12m_total": {
+      "valor": 22169000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698226000532/"
     }
   },
   "GTLB": {
@@ -7647,6 +7803,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1653482/000162828026076558/",
       "operacional": -41116000.0,
       "operacional_antes": -12356000.0
+    },
+    "lucro_12m_total": {
+      "valor": -63909000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1653482/000162828026076558/"
     }
   },
   "HD": {
@@ -7815,6 +7977,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/354950/000162828026075287/",
       "operacional": 5479000000.0,
       "operacional_antes": 5353000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 14339000000.0,
+      "fim": "01/11/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/354950/000162828026075287/"
     }
   },
   "HON": {
@@ -8123,6 +8291,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/",
       "operacional": 1954000000.0,
       "operacional_antes": -8000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 4433000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000100/"
     }
   },
   "HRTG": {
@@ -8412,6 +8586,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1000228/000100022826000062/",
       "operacional": 193000000.0,
       "operacional_antes": 164000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 421000000.0,
+      "fim": "26/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1000228/000100022826000062/"
     }
   },
   "HUT": {
@@ -8560,6 +8740,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/",
       "operacional": 318207000.0,
       "operacional_antes": 72655000.0
+    },
+    "lucro_12m_total": {
+      "valor": -518650000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1964789/000119312526446146/"
     }
   },
   "IBM": {
@@ -8709,6 +8895,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000095/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000095/"
+    },
+    "lucro_12m_total": {
+      "valor": 11160000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (só operações que continuam)",
+      "url": "https://www.sec.gov/Archives/edgar/data/51143/000005114326000095/"
     }
   },
   "INTC": {
@@ -9010,6 +9202,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
       "operacional": 868000000.0,
       "operacional_antes": 534000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 4815000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 8-K, comunicados de resultado, lucro líquido",
+      "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm"
     }
   },
   "IONQ": {
@@ -9330,6 +9528,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000197/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000197/"
+    },
+    "lucro_12m_total": {
+      "valor": 16095000000.0,
+      "fim": "27/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/200406/000020040626000197/"
     }
   },
   "JPM": {
@@ -9437,6 +9641,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026069523/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/19617/000162828026069523/"
+    },
+    "lucro_12m_total": {
+      "valor": 65979000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/19617/000162828026069523/"
     }
   },
   "KLAC": {
@@ -9731,6 +9941,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/21344/000162828026067844/",
       "operacional": 4465000000.0,
       "operacional_antes": 3982000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 14629000000.0,
+      "fim": "02/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/21344/000162828026067844/"
     }
   },
   "LIN": {
@@ -9899,6 +10115,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1707925/000162828026068079/",
       "operacional": 2150000000.0,
       "operacional_antes": 2367000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 7007000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1707925/000162828026068079/"
     }
   },
   "LITE": {
@@ -10185,6 +10407,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/"
+    },
+    "lucro_12m_total": {
+      "valor": 27579700000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/"
     }
   },
   "LRCX": {
@@ -10333,6 +10561,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/",
       "operacional": 3283727000.0,
       "operacional_antes": 1829088000.0
+    },
+    "lucro_12m_total": {
+      "valor": 8449874000.0,
+      "fim": "27/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/707549/000070754926000054/"
     }
   },
   "MA": {
@@ -10967,6 +11201,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/63908/000006390826000083/mcd-20260930.htm",
       "operacional": 3595000000.0,
       "operacional_antes": 3357000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 8995000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/63908/000006390826000083/"
     }
   },
   "MDB": {
@@ -11077,6 +11317,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1441816/000162828026076464/",
       "operacional": 34148000.0,
       "operacional_antes": -18424000.0
+    },
+    "lucro_12m_total": {
+      "valor": 121873000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1441816/000162828026076464/"
     }
   },
   "MELI": {
@@ -11225,6 +11471,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1099590/000109959026000029/",
       "operacional": 676000000.0,
       "operacional_antes": 724000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 1890000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1099590/000109959026000029/"
     }
   },
   "META": {
@@ -11373,6 +11625,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/",
       "operacional": 12988000000.0,
       "operacional_antes": 20535000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 75249000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/"
     }
   },
   "MRNA": {
@@ -11521,6 +11779,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1682852/000168285226000197/",
       "operacional": 130000000.0,
       "operacional_antes": -260000000.0
+    },
+    "lucro_12m_total": {
+      "valor": -2789000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1682852/000168285226000197/"
     }
   },
   "MRVL": {
@@ -11669,6 +11933,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/mrvl-20261031.htm",
       "operacional": 643900000.0,
       "operacional_antes": 357800000.0
+    },
+    "lucro_12m_total": {
+      "valor": 1431700000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/"
     }
   },
   "MS": {
@@ -11776,6 +12046,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000293/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000293/"
+    },
+    "lucro_12m_total": {
+      "valor": 20454000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/895421/000089542126000293/"
     }
   },
   "MSFT": {
@@ -11924,6 +12200,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/",
       "operacional": 45915000000.0,
       "operacional_antes": 37961000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 142631000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/"
     }
   },
   "MSTR": {
@@ -12228,6 +12510,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/",
       "operacional": 52763000000.0,
       "operacional_antes": 6136000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 126940000000.0,
+      "fim": "03/12/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/"
     }
   },
   "NET": {
@@ -12379,6 +12667,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1477333/000147733326000061/",
       "operacional": -67926000.0,
       "operacional_antes": -37460000.0
+    },
+    "lucro_12m_total": {
+      "valor": -239050000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1477333/000147733326000061/"
     }
   },
   "NFLX": {
@@ -12527,6 +12821,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/",
       "operacional": 4458600000.0,
       "operacional_antes": 3248247000.0
+    },
+    "lucro_12m_total": {
+      "valor": 14766653000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1065280/000106528026000291/"
     }
   },
   "NKE": {
@@ -12941,6 +13241,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/",
       "operacional": 77520000000.0,
       "operacional_antes": 36010000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 226256000000.0,
+      "fim": "25/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/"
     }
   },
   "OKTA": {
@@ -13089,6 +13395,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1660134/000166013426000087/",
       "operacional": 103000000.0,
       "operacional_antes": 23000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 374000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013426000087/"
     }
   },
   "ORCL": {
@@ -13240,6 +13552,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/orcl-20261130.htm",
       "operacional": 7430000000.0,
       "operacional_antes": 4731000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 17743000000.0,
+      "fim": "30/11/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/"
     }
   },
   "PANW": {
@@ -13388,6 +13706,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000033/",
       "operacional": 96000000.0,
       "operacional_antes": 309000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 455000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1327567/000132756726000033/"
     }
   },
   "PATH": {
@@ -13684,6 +14008,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/77476/000007747626000048/",
       "operacional": 4260000000.0,
       "operacional_antes": 3569000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 10896000000.0,
+      "fim": "05/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/77476/000007747626000048/"
     }
   },
   "PG": {
@@ -13832,6 +14162,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000256/pg-20260930.htm",
       "operacional": 5937000000.0,
       "operacional_antes": 5856000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 16026000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000256/"
     }
   },
   "PLTR": {
@@ -13994,6 +14330,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000048/",
       "operacional": 1084845000.0,
       "operacional_antes": 393256000.0
+    },
+    "lucro_12m_total": {
+      "valor": 3669105000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000048/"
     }
   },
   "PYPL": {
@@ -14142,6 +14484,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1633917/000163391726000088/pypl-20260930.htm",
       "operacional": 1402000000.0,
       "operacional_antes": 1520000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 4727000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1633917/000163391726000088/"
     }
   },
   "QBTS": {
@@ -14444,6 +14792,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/804328/000080432826000128/",
       "operacional": 1356000000.0,
       "operacional_antes": 2918000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 13628000000.0,
+      "fim": "27/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/804328/000080432826000128/"
     }
   },
   "REGN": {
@@ -14902,6 +15256,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/101829/000010182926000031/",
       "operacional": 3337000000.0,
       "operacional_antes": 2523000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 8403000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/101829/000010182926000031/"
     }
   },
   "RXRX": {
@@ -15204,6 +15564,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/829224/000082922426000162/",
       "operacional": 991800000.0,
       "operacional_antes": 278200000.0
+    },
+    "lucro_12m_total": {
+      "valor": 2526700000.0,
+      "fim": "27/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/829224/000082922426000162/"
     }
   },
   "SHOP": {
@@ -15500,6 +15866,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000027/",
       "operacional": 2064493000.0,
       "operacional_antes": 182256000.0
+    },
+    "lucro_12m_total": {
+      "valor": 3656373000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000027/"
     }
   },
   "SMR": {
@@ -15944,6 +16316,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000051/",
       "operacional": -224513000.0,
       "operacional_antes": -329473000.0
+    },
+    "lucro_12m_total": {
+      "valor": -1023049000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000051/"
     }
   },
   "SNPS": {
@@ -16394,6 +16772,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1137789/000113778926000309/",
       "operacional": 2064000000.0,
       "operacional_antes": 694000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 4396000000.0,
+      "fim": "02/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1137789/000113778926000309/"
     }
   },
   "TEM": {
@@ -16707,6 +17091,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/27419/000002741926000053/",
       "operacional": 1672000000.0,
       "operacional_antes": 948000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 4915000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/27419/000002741926000053/"
     }
   },
   "TMUS": {
@@ -17003,6 +17393,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066775/",
       "operacional": 718000000.0,
       "operacional_antes": 1624000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 3218000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066775/"
     }
   },
   "TSM": {
@@ -17311,6 +17707,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/97476/000009747626000169/",
       "operacional": 2874000000.0,
       "operacional_antes": 1663000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 7113000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/97476/000009747626000169/"
     }
   },
   "UBER": {
@@ -17459,6 +17861,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1543151/000154315126000041/",
       "operacional": 1447000000.0,
       "operacional_antes": 1113000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 3465000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1543151/000154315126000041/"
     }
   },
   "UNH": {
@@ -17610,6 +18018,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000266/",
       "operacional": 6563000000.0,
       "operacional_antes": 4315000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 15884000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000266/"
     }
   },
   "UPST": {
@@ -18373,6 +18787,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/106040/000162828026066933/",
       "operacional": 2046000000.0,
       "operacional_antes": 792000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 10021000000.0,
+      "fim": "02/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/106040/000162828026066933/"
     }
   },
   "WFC": {
@@ -18480,6 +18900,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000327/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000327/"
+    },
+    "lucro_12m_total": {
+      "valor": 22972000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/72971/000007297126000327/"
     }
   },
   "WMT": {
@@ -18642,6 +19068,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000174/",
       "operacional": 7770000000.0,
       "operacional_antes": 6696000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 20878000000.0,
+      "fim": "31/10/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/104169/000010416926000174/"
     }
   },
   "XOM": {
@@ -18788,6 +19220,12 @@
       "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
       "url": "https://www.sec.gov/Archives/edgar/data/2115436/000211543626000020/",
       "url_antes": "https://www.sec.gov/Archives/edgar/data/2115436/000211543626000020/"
+    },
+    "lucro_12m_total": {
+      "valor": 40622000000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/2115436/000211543626000020/"
     }
   },
   "XP": {
@@ -18940,6 +19378,12 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1851003/000119312526453696/",
       "operacional": 45948000.0,
       "operacional_antes": 8752000.0
+    },
+    "lucro_12m_total": {
+      "valor": 39738000.0,
+      "fim": "30/09/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1851003/000119312526453696/"
     }
   }
 }
