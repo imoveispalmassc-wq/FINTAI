@@ -9,7 +9,7 @@ import re
 
 import pandas as pd
 
-from calculos import Resultado
+from calculos import Resultado, tem_historico
 from tela.series import _n, _sem_fuso
 from utils import base_acoes
 from utils.lynch import PEG_CRESC_MAX, crescimento_anual, peg_realizado, peg_trimestre, veredito
@@ -441,7 +441,7 @@ def faixas_por_periodo(hist: pd.DataFrame, preco: float, *, compra_validada_52: 
                        quebrou: bool, motivo: str, simbolo: str, tendencia: str) -> dict:
     """Zonas e decisão calculadas com a mínima e a máxima de cada período do gráfico.
 
-    "1a": últimas 52 semanas (padrão; é a faixa que o teste histórico valida).
+    "1a": últimas 52 semanas (padrão; é a faixa que o teste histórico valida); com menos de 1 ano de preços, "Desde DD/MM/AAAA".
     "5a": últimas 260 semanas. "max": todo o histórico.
     A mesma regra vale para todos: oportunidade = mínima + 30% da amplitude; fim da neutra = mínima + 70%.
     """
@@ -457,7 +457,10 @@ def faixas_por_periodo(hist: pd.DataFrame, preco: float, *, compra_validada_52: 
         if janela.empty:
             continue
         anos = (fim - janela.index[0]).days / 365.25
-        if chave == "5a" and anos < 4.75:          # histórico menor que 5 anos: diz quanto cobre
+        if chave != "max" and not tem_historico(h, 1):      # CBRS, AZUL3 (29/12/2026): menos de 1 ano de preços, diz desde quando
+            curto = f"desde {h.index[0]:%d/%m/%Y}"
+            rotulo = curto.capitalize()
+        elif chave == "5a" and anos < 4.75:          # histórico menor que 5 anos: diz quanto cobre
             rotulo, curto = f"Últimos {anos:.1f} anos (histórico disponível)".replace(".", ","), f"{anos:.1f} anos".replace(".", ",")
         minimo, maximo = float(janela["Low"].min()), float(janela["High"].max())
         z = zonas(minimo, maximo)
