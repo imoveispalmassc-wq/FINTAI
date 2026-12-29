@@ -15,7 +15,7 @@ import subprocess
 import time
 import uuid
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 import pandas as pd
 import streamlit as st
@@ -35,6 +35,7 @@ import tela.modos
 import tela.alerta_fundamentos
 import tela.dados
 import tela.montagem_js
+import utils.acesso
 import utils.balanco_cvm
 import utils.banco
 import utils.base_acoes
@@ -74,7 +75,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.lista_asia, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.acesso, utils.lista_asia, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
@@ -134,6 +135,16 @@ def gravar_cookie_pendente() -> None:
     except Exception:
         pass
 
+def gravar_passe_pendente() -> None:
+    """Passe da entrada (utils/acesso.py) no aparelho, pelo mesmo caminho da lista: marcado na janela, gravado no corpo da página."""
+    if "_passe_pendente" not in st.session_state:
+        return
+    valor, ate = st.session_state.pop("_passe_pendente")
+    try:
+        cookie.set(utils.acesso.COOKIE, valor, expires_at=dt.datetime.combine(ate, dt.time()) + dt.timedelta(days=60), key=f"set_acesso_{time.time_ns()}")
+    except Exception:  # noqa: BLE001, S110 - sem o cookie, a entrada só aparece de novo na próxima visita
+        pass
+
 utils.seo.aplicar_meta_og()
 
 def _versao_deploy() -> str:
@@ -177,6 +188,10 @@ html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none;
   font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
+/* entrada Beta/PRO: surge depois de um instante, para não piscar para quem já entrou */
+.st-key-entrada { animation: entrada .3s .9s both; } @keyframes entrada { from { opacity:0; } to { opacity:1; } }
+.st-key-entrada h3, .st-key-entrada h4, .st-key-entrada [data-testid="stMarkdownContainer"] p { text-align:center; } .st-key-entrada h3 { padding:18px 0 6px; } .st-key-entrada h4 { padding:0; }
+.st-key-entrada [data-testid="stHeaderActionElements"] { display:none; }
 .marca { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:.4rem; }
 .marca img { height:2.8rem; width:2.8rem; border-radius:22%; }
 .marca span { color:#8c99b0; font-size:.95rem; }
@@ -261,6 +276,101 @@ compartilhar = st.components.v2.component(
     html="<div class='compartilhar'><button type='button'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/>"
          "</svg>Compartilhar o FINTAI</button><small role='status'></small></div>",
     css=(_PASTA / "compartilhar.css").read_text(encoding="utf-8"), js=(_PASTA / "compartilhar.js").read_text(encoding="utf-8"))
+
+def _hoje_brasilia() -> dt.date:
+    return dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
+
+
+def _liberar(plano: str, ate: dt.date, chave: str, guardar: bool = True) -> None:
+    st.session_state["_acesso"] = {"plano": plano, "ate": ate, "vencido": False}
+    if guardar:
+        st.session_state["_passe_pendente"] = (utils.acesso.passe(plano, ate, chave), ate)
+    st.rerun()
+
+
+@st.dialog(f"{NOME_FINTAI} Beta")
+def janela_beta(chave: str):
+    st.caption("30 dias grátis, com tudo liberado.")
+    with st.form("cadastro_beta", border=False):
+        nome = st.text_input("Nome", autocomplete="name", max_chars=80)
+        email = st.text_input("E-mail", autocomplete="email", max_chars=120)
+        aceite = st.checkbox("Aceito que o FINTAI guarde meu nome e e-mail para liberar o acesso.")
+        enviou = st.form_submit_button("Começar os 30 dias", type="primary", width="stretch")
+    st.caption("Para apagar os seus dados, fale com @fint_ai no Instagram.")
+    if not enviou:
+        return
+    if falta := utils.acesso.conferir_cadastro(nome, email, aceite):
+        st.error(falta)
+        return
+    hoje = _hoje_brasilia()
+    with st.spinner("Liberando..."):
+        r = utils.acesso.cadastrar(chave, nome, email, hoje)
+    if r["estado"] == "vencido":
+        st.error(f"Os 30 dias deste e-mail terminaram em {r['ate']:%d/%m/%Y}. Para continuar, entre com o código do FINTAI PRO.")
+    elif r["estado"] == "fora":      # a pessoa não fica do lado de fora por causa do n8n: entra só nesta visita
+        _liberar("beta", hoje, chave, guardar=False)
+    else:
+        if r["novo"] and not salva_cookie and "w" in st.query_params:
+            del st.query_params["w"]      # link copiado da barra do navegador traz a lista de quem enviou: quem é novo começa com a sua vazia
+        _liberar("beta", r["ate"], chave)
+
+
+@st.dialog(f"{NOME_FINTAI} PRO")
+def janela_pro(chave: str):
+    st.caption("Digite o código que você recebeu.")
+    with st.form("codigo_pro", border=False):
+        codigo = st.text_input("Código de acesso", autocomplete="off", max_chars=60)
+        enviou = st.form_submit_button("Entrar", type="primary", width="stretch")
+    if not enviou or not codigo.strip():
+        return
+    erros = st.session_state.get("_codigos_errados", 0)
+    if erros >= utils.acesso.MAX_TENTATIVAS:
+        st.error("Muitas tentativas. Feche o app e tente mais tarde.")
+        return
+    with st.spinner("Conferindo..."):
+        estado = utils.acesso.entrar_com_codigo(chave, codigo)
+    if estado == "ok":
+        _liberar("pro", _hoje_brasilia() + dt.timedelta(days=utils.acesso.DIAS_PRO), chave)
+    elif estado == "errado":
+        st.session_state["_codigos_errados"] = erros + 1
+        st.error("Código não encontrado. Confira e tente de novo.")
+    else:
+        st.error("Não consegui conferir agora. Tente de novo em instantes.")
+
+
+def entrada_do_app() -> None:
+    """Escolha entre Beta e PRO antes de qualquer tela (29/12/2026, pedido do usuário), uma vez por aparelho. Sem o Secret, não existe.
+    A tela surge com um pequeno atraso (CSS): quem já entrou não a vê piscar enquanto o cookie chega."""
+    chave = utils.acesso.endereco(st.secrets)
+    if not chave:
+        return
+    hoje = _hoje_brasilia()
+    acesso = st.session_state.get("_acesso")
+    if not acesso:
+        guardado = _cookies.get(utils.acesso.COOKIE) or unquote(st.context.cookies.get(utils.acesso.COOKIE) or "")
+        acesso = utils.acesso.ler_passe(guardado, chave, hoje)
+    if acesso and hoje <= acesso["ate"]:
+        st.session_state["_acesso"] = acesso
+        with st.container():
+            gravar_passe_pendente()
+        return
+    venceu = bool(acesso) and acesso["plano"] == "beta"
+    with st.container(key="entrada"):
+        st.markdown("### Seus 30 dias terminaram" if venceu else "### Como você quer entrar?")
+        if not venceu:
+            with st.container(border=True, key="caixa_beta"):
+                st.markdown(f"#### {NOME_FINTAI} Beta")
+                st.markdown("30 dias grátis, com tudo liberado")
+                if st.button("Entrar com cadastro", key="entrar_beta", type="primary", width="stretch"):
+                    janela_beta(chave)
+        with st.container(border=True, key="caixa_pro"):
+            st.markdown(f"#### {NOME_FINTAI} PRO")
+            st.markdown("Sem prazo, com código de acesso")
+            if st.button("Entrar com código", key="entrar_pro", type="primary" if venceu else "secondary", width="stretch"):
+                janela_pro(chave)
+        st.caption("Ferramenta de estudo, não é recomendação de investimento.")
+    st.stop()
+
 
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
@@ -1788,6 +1898,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+entrada_do_app()
+
 if "lista" not in st.session_state:
     salvos = st.query_params.get("w", "") or salva_cookie
     st.session_state["lista"] = list(dict.fromkeys(
@@ -1881,6 +1993,8 @@ if not tickers:
     if not entrada.strip(" ,") and not _antigos:
         st.info("Digite o ticker ou o nome da empresa, ou abra uma lista.")
         compartilhar(data={"texto": "FINTAI: ações do Brasil, EUA e Ásia em um só painel."}, key="compartilhar")
+        if (_acesso := st.session_state.get("_acesso") or {}).get("plano") == "beta":
+            st.caption(f"{NOME_FINTAI} Beta: liberado até {_acesso['ate']:%d/%m/%Y}")
         if "t" in st.query_params:
             del st.query_params["t"]
     st.stop()
