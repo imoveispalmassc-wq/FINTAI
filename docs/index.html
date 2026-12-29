@@ -2363,6 +2363,8 @@ function montar(root, d) {
     const fraseDiv = !tem(dy) ? ''
       : naoPagadora && tem(d.lpa) && d.lpa <= 0 ? `A ${d.ticker} ${d.dividendo > 0 ? 'quase não pagou' : 'não pagou'} dividendo nos últimos 12 meses e teve prejuízo no período.`
       : naoPagadora && barras ? ''
+      // "reinveste o lucro" só com lucro conhecido (29/12/2026, AZUL3: prejuízo no trimestre e lucro de 12 meses sem dado)
+      : naoPagadora && (d.prejuizo || !tem(d.lpa)) ? `A ${d.ticker} ${d.dividendo > 0 ? 'quase não pagou' : 'não pagou'} dividendo nos últimos 12 meses${d.prejuizo ? ' e teve prejuízo no último trimestre' : ''}.`
       : naoPagadora ? (d.dividendo > 0 ? `A ${d.ticker} quase não paga dividendo; reinveste quase todo o lucro na própria empresa. É o perfil da empresa, para quem busca crescimento, não renda.`
           : `A ${d.ticker} não pagou dividendo nos últimos 12 meses. É o perfil de quem reinveste o lucro, não necessariamente um problema.`)
       : cortou ? `Dividendo reduzido vs 12 meses atrás: de ${din(d.dividendo12Atras)} para ${din(d.dividendo)} por ação.` : '';
