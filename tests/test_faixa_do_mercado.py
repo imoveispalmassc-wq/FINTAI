@@ -80,3 +80,14 @@ def test_minima_e_maxima_do_periodo_longo_sao_as_do_dia():
     d.iloc[1000], d.iloc[-300] = 1.0, 9999.0
     s = mercado.series(d, {}, 7.0, 6.9)
     assert min(s["max"]["c"]) == 1.0 and max(s["max"]["c"]) == max(s["5a"]["c"]) == 9999.0
+
+
+def test_suporte_e_resistencia_sao_onde_o_preco_mais_parou():
+    """29/12/2026, pedido do usuário: marcar os pontos onde o preço mais parou."""
+    n = mercado.niveis([50, 80, 20, 60, 21, 80, 40, 79, 20.5, 50])
+    assert n["suporte"] == {"preco": 20.5, "toques": 3} and n["resistencia"]["toques"] == 3 and round(n["resistencia"]["preco"], 1) == 79.7
+
+
+def test_nivel_de_uma_parada_so_ou_do_lado_errado_nao_aparece():
+    assert mercado.niveis([50, 80, 20, 60]) == {} and mercado.niveis([5, 5, 5]) == {} and mercado.niveis([1, 2, 3, 4]) == {}
+    assert "suporte" not in mercado.niveis([50, 80, 20, 60, 21, 80, 40, 79, 20.5, 50, 10])      # rompeu para baixo: não segura mais

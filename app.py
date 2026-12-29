@@ -1373,7 +1373,7 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 CAMPOS_AO_VIVO = ("preco", "varDia", "data", "after", "dividendo", "conservadorFaixa", "decisao")
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
-LARGURA_COLUNA = {"Etapas": 62, "Preço": 62, "No dia": 74, "Âncora": 66, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
+LARGURA_COLUNA = {"Etapas": 62, "Preço": 62, "No dia": 78, "Âncora": 66, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 
 
@@ -1513,7 +1513,7 @@ def mostrar_comparativo(linhas: list[dict]):
         width=76 if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # 76: cabe o título com a seta da ordem
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
-    colunas["No dia"] = st.column_config.Column(help="Quanto o preço subiu ou caiu no pregão, sobre o fechamento anterior.",
+    colunas["No dia"] = st.column_config.Column("No dia ↕", help="Quanto o preço subiu ou caiu no pregão, sobre o fechamento anterior. Toque no título para ordenar.",
                                                 width=LARGURA_COLUNA["No dia"], alignment="center")
     for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Os detalhes ficam na aba Estudo."),
                           ("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
