@@ -237,3 +237,13 @@ def test_minimas_de_agora_com_o_pregao_aberto():
     assert agora["entrada"] == blocos_do_indice(h, fim, FECHADO)["minimas"]["entrada"]
     assert minimas_agora(h, i, hoje, FECHADO) is None and minimas_agora(h, i, None, aberto) is None
     assert minimas_agora(h.iloc[:-1], i, hoje, aberto) is None            # ação sem negócio hoje
+
+
+def test_acao_parada_ha_mais_de_um_ano_usa_o_historico_todo():
+    """A conta corta o histórico antes de começar; se o último pregão em comum é antigo, não pode perder meses."""
+    h, i = _par(quedas=[(395, -5.0)])
+    curto = h.iloc[:400]
+    assert blocos_do_indice(curto, i, FECHADO) == blocos_do_indice(curto, i.iloc[:400], FECHADO)
+    a, b = h.drop(h.index[400:796]), i.iloc[:796].drop(i.index[400:500])      # os dois têm dias recentes, mas não os mesmos
+    r = blocos_do_indice(a, b, FECHADO)
+    assert r["contra"]["queda"]["dias"] == 1 and r["contra"]["ate"] == f"{h.index[399]:%d/%m/%Y}"

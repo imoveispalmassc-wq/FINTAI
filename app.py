@@ -5,7 +5,6 @@ Rodar:  streamlit run app.py
 from __future__ import annotations
 
 import base64
-import contextlib
 import concurrent.futures as cf
 import datetime as dt
 import hashlib
@@ -1520,6 +1519,20 @@ def linhas_em_ordem(linhas: list[dict]) -> list[dict]:
     lugar = {t: n for n, t in enumerate(tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha}))}
     return sorted(linhas, key=lambda linha: lugar.get(linha["Ticker"], len(lugar)))
 
+def com_progresso(funcao, tickers: list[str]) -> list:
+    """Uma conta por ação, ao mesmo tempo, com a barra de quantas já terminaram. Lista já guardada abre sem a barra aparecer.
+    Quatro por vez: a espera é mais conta do app que resposta do Yahoo, e com 8 o total era o mesmo e a primeira demorava o dobro."""
+    lugar, total = st.empty(), len(tickers)
+    with cf.ThreadPoolExecutor(max_workers=min(4, total)) as executor:
+        pedidos = [executor.submit(funcao, t) for t in tickers]
+        faltam = cf.wait(pedidos, timeout=0.4).not_done
+        while faltam and total > 1:
+            prontas = total - len(faltam)
+            lugar.progress(prontas / total, text=f"Abrindo a lista: {prontas} de {total} ações")
+            faltam = cf.wait(faltam, return_when=cf.FIRST_COMPLETED).not_done
+    lugar.empty()
+    return [p.result() for p in pedidos]
+
 def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str = ""):
     """`em_ordem`: Lista FINTAI. O robô grava a ordem no fechamento e a contagem é de agora: na ordem gravada, um "0 de 3" aparecia
     no meio dos "1 de 3" (28/12/2026, print do usuário)."""
@@ -1546,9 +1559,7 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
             }
         except Exception as e:
             return {"Ticker": t, "_erro": str(e)}
-    with st.spinner("Calculando o comparativo...") if len(tickers) > 1 else contextlib.nullcontext():
-        with cf.ThreadPoolExecutor(max_workers=min(8, len(tickers))) as executor:
-            linhas = list(executor.map(calcular_linha, tickers))
+    linhas = com_progresso(calcular_linha, tickers)
     if em_ordem:
         linhas = linhas_em_ordem(linhas)
     if len(tickers) == 1 and linhas[0].get("_erro"):
@@ -1567,7 +1578,16 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
             if linha.get("_erro"):
                 st.caption(f"{linha['Ticker'].removesuffix('.SA')}: {linha['_erro']}")
 
+def adiantar_brasil() -> None:
+    """Pede CDI, IPCA e poupança ao Banco Central assim que o app abre, sem ninguém esperar: é igual para todas as ações da B3 e segurava
+    a primeira da lista por até 4 segundos (29/12/2026)."""
+    def pedir():
+        pregao = _indice_diario("^BVSP").index[-1]
+        return bool(brasil_ou_parcial(f"{pregao:%Y-%m-%d}"))
+    _segundo_plano(VERSAO_CALCULO).ler(("adiantar", f"{dt.datetime.now(utils.fetch_guidance.BRASILIA):%Y-%m-%d}"), pedir, serve=bool, espera=0, validade=86400)
+
 st.markdown(CSS, unsafe_allow_html=True)
+adiantar_brasil()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
     f"<div class='marca'>{f'<img src=\"data:image/png;base64,{_logo_b64}\" alt=\"FINTAI\">' if _logo_b64 else ''}"

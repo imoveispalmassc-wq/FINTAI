@@ -205,3 +205,54 @@ def test_aviso_de_preco_sem_o_ultimo_pregao():
     assert f("PETR4.SA", "23/12/2026", manha) and f("MU", "24/12/2026", manha)
     assert not f("PETR4.SA", "28/12/2026", manha) and not f("PETR4.SA", "29/12/2026", manha)
     assert not f("SAP.DE", "23/12/2026", manha)           # bolsa sem horário conhecido aqui
+
+
+def test_lista_mostra_quantas_acoes_ja_abriram():
+    """29/12/2026: a lista ficava uns 25 segundos com um aviso parado. A ordem das ações não muda com a de chegada."""
+    import concurrent.futures as cf
+    import time
+
+    class Lugar:
+        textos, limpo = [], False
+        def progress(self, valor, text):
+            assert 0 <= valor < 1
+            self.textos.append(text)
+        def empty(self):
+            self.limpo = True
+
+    class St:
+        def empty(self):
+            self.lugar = Lugar()
+            return self.lugar
+    st, f = St(), _carregar_funcao("com_progresso")
+    f.__globals__.update(st=st, cf=cf)
+    Lugar.textos = []
+    assert f(lambda t: time.sleep(.9 if t == "A" else .5) or t.lower(), ["A", "B", "C"]) == ["a", "b", "c"]
+    assert st.lugar.textos[0] == "Abrindo a lista: 0 de 3 ações" and st.lugar.textos[-1] == "Abrindo a lista: 2 de 3 ações" and st.lugar.limpo
+    Lugar.textos = []
+    assert f(str.lower, ["A", "B"]) == ["a", "b"] and not st.lugar.textos        # já guardada: a barra nem aparece
+
+
+def test_banco_central_e_pedido_ao_abrir_sem_ninguem_esperar():
+    import datetime as dt
+    import time
+    import types
+
+    import pandas as pd
+
+    from utils.segundo_plano import SegundoPlano
+    pedidos, plano, f = [], SegundoPlano(), _carregar_funcao("adiantar_brasil")
+    def brasil(dia):
+        time.sleep(.3)
+        pedidos.append(dia)
+        return {"cdi": 1}
+    f.__globals__.update(dt=dt, VERSAO_CALCULO="x", _segundo_plano=lambda v: plano, brasil_ou_parcial=brasil,
+                         utils=types.SimpleNamespace(fetch_guidance=types.SimpleNamespace(BRASILIA=dt.timezone.utc)),
+                         _indice_diario=lambda s: pd.DataFrame({"Close": [1.0]}, [pd.Timestamp("2026-12-28")]))
+    t = time.monotonic()
+    f()
+    assert time.monotonic() - t < .2 and pedidos == []
+    time.sleep(.5)
+    f()                              # a volta seguinte da página não pede de novo
+    time.sleep(.1)
+    assert pedidos == ["2026-12-28"]

@@ -671,6 +671,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   ou quando o lucro antes do imposto caiu em um ano e só o benefício de imposto fez o lucro subir (`variacao_antes_imposto`, PANW).
 
 - Números com vírgula decimal. Lucro por ação de 12 meses negativo: a coluna P/L mostra "prejuízo" (24/12/2026); sem o dado, "—".
+- Enquanto a lista abre, uma barra diz quantas ações já ficaram prontas (`com_progresso`, 4 por vez); lista já guardada abre sem ela.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via
