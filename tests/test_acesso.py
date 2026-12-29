@@ -1,4 +1,4 @@
-"""Entrada do app: Beta com cadastro, PRO com código (utils/acesso.py)."""
+"""Entrada do app: cadastro do Beta (utils/acesso.py)."""
 import datetime as dt
 
 import pytest
@@ -69,11 +69,4 @@ def test_prazo_e_o_da_tabela(responder):
 @pytest.mark.parametrize("dados, status", [(requests.Timeout(), 200), ({"ok": True}, 500), (ValueError(), 200), ({"message": "x"}, 200), ([], 200)])
 def test_n8n_fora_do_ar_nunca_vira_recusa(responder, dados, status):
     responder(dados, status)
-    assert acesso.cadastrar(URL, "Ana", "ana@site.com", HOJE) == {"estado": "fora"} and acesso.entrar_com_codigo(URL, "ABC") == "fora"
-
-
-def test_codigo_certo_e_errado(responder):
-    pedidos = responder({"ok": True})
-    assert acesso.entrar_com_codigo(URL, " fint-abc ") == "ok" and pedidos[-1] == {"acao": "pro", "codigo": "FINT-ABC"}
-    responder({"ok": False})
-    assert acesso.entrar_com_codigo(URL, "x") == "errado"
+    assert acesso.cadastrar(URL, "Ana", "ana@site.com", HOJE) == {"estado": "fora"}

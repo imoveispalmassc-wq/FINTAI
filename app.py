@@ -188,9 +188,9 @@ html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none;
   font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
-/* entrada Beta/PRO: surge depois de um instante, para não piscar para quem já entrou */
+/* entrada do Beta: surge depois de um instante, para não piscar para quem já entrou */
 .st-key-entrada { animation: entrada .3s .9s both; } @keyframes entrada { from { opacity:0; } to { opacity:1; } }
-.st-key-entrada h3, .st-key-entrada h4, .st-key-entrada [data-testid="stMarkdownContainer"] p { text-align:center; } .st-key-entrada h3 { padding:18px 0 6px; } .st-key-entrada h4 { padding:0; }
+.st-key-entrada h4 { text-align:center; padding:0; } .st-key-entrada h4 + p, .st-key-entrada [data-testid="stForm"] > div > [data-testid="stElementContainer"]:nth-child(2) p { text-align:center; }
 .st-key-entrada [data-testid="stHeaderActionElements"] { display:none; }
 .marca { display:flex; align-items:center; gap:.7rem; flex-wrap:wrap; margin-bottom:.4rem; }
 .marca img { height:2.8rem; width:2.8rem; border-radius:22%; }
@@ -281,22 +281,21 @@ def _hoje_brasilia() -> dt.date:
     return dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
 
 
-def _liberar(plano: str, ate: dt.date, chave: str, guardar: bool = True) -> None:
-    st.session_state["_acesso"] = {"plano": plano, "ate": ate, "vencido": False}
+def _liberar(ate: dt.date, chave: str, guardar: bool = True) -> None:
+    st.session_state["_acesso"] = {"plano": "beta", "ate": ate, "vencido": False}
     if guardar:
-        st.session_state["_passe_pendente"] = (utils.acesso.passe(plano, ate, chave), ate)
+        st.session_state["_passe_pendente"] = (utils.acesso.passe("beta", ate, chave), ate)
     st.rerun()
 
 
-@st.dialog(f"{NOME_FINTAI} Beta")
-def janela_beta(chave: str):
-    st.caption("30 dias grátis, com tudo liberado.")
-    with st.form("cadastro_beta", border=False):
+def _cadastro_beta(chave: str, venceu: dt.date | None) -> None:
+    with st.form("cadastro_beta"):
+        st.markdown(f"#### {NOME_FINTAI} Beta")
+        st.markdown(f"Seus 30 dias terminaram em {venceu:%d/%m/%Y}" if venceu else "30 dias grátis, com tudo liberado")
         nome = st.text_input("Nome", autocomplete="name", max_chars=80)
         email = st.text_input("E-mail", autocomplete="email", max_chars=120)
         aceite = st.checkbox("Aceito que o FINTAI guarde meu nome e e-mail para liberar o acesso.")
-        enviou = st.form_submit_button("Começar os 30 dias", type="primary", width="stretch")
-    st.caption("Para apagar os seus dados, fale com @fint_ai no Instagram.")
+        enviou = st.form_submit_button("Entrar" if venceu else "Começar os 30 dias", type="primary", width="stretch")
     if not enviou:
         return
     if falta := utils.acesso.conferir_cadastro(nome, email, aceite):
@@ -306,40 +305,17 @@ def janela_beta(chave: str):
     with st.spinner("Liberando..."):
         r = utils.acesso.cadastrar(chave, nome, email, hoje)
     if r["estado"] == "vencido":
-        st.error(f"Os 30 dias deste e-mail terminaram em {r['ate']:%d/%m/%Y}. Para continuar, entre com o código do FINTAI PRO.")
+        st.error(f"Os 30 dias deste e-mail terminaram em {r['ate']:%d/%m/%Y}. Para continuar, fale com @fint_ai no Instagram.")
     elif r["estado"] == "fora":      # a pessoa não fica do lado de fora por causa do n8n: entra só nesta visita
-        _liberar("beta", hoje, chave, guardar=False)
+        _liberar(hoje, chave, guardar=False)
     else:
         if r["novo"] and not salva_cookie and "w" in st.query_params:
             del st.query_params["w"]      # link copiado da barra do navegador traz a lista de quem enviou: quem é novo começa com a sua vazia
-        _liberar("beta", r["ate"], chave)
-
-
-@st.dialog(f"{NOME_FINTAI} PRO")
-def janela_pro(chave: str):
-    st.caption("Digite o código que você recebeu.")
-    with st.form("codigo_pro", border=False):
-        codigo = st.text_input("Código de acesso", autocomplete="off", max_chars=60)
-        enviou = st.form_submit_button("Entrar", type="primary", width="stretch")
-    if not enviou or not codigo.strip():
-        return
-    erros = st.session_state.get("_codigos_errados", 0)
-    if erros >= utils.acesso.MAX_TENTATIVAS:
-        st.error("Muitas tentativas. Feche o app e tente mais tarde.")
-        return
-    with st.spinner("Conferindo..."):
-        estado = utils.acesso.entrar_com_codigo(chave, codigo)
-    if estado == "ok":
-        _liberar("pro", _hoje_brasilia() + dt.timedelta(days=utils.acesso.DIAS_PRO), chave)
-    elif estado == "errado":
-        st.session_state["_codigos_errados"] = erros + 1
-        st.error("Código não encontrado. Confira e tente de novo.")
-    else:
-        st.error("Não consegui conferir agora. Tente de novo em instantes.")
+        _liberar(r["ate"], chave)
 
 
 def entrada_do_app() -> None:
-    """Escolha entre Beta e PRO antes de qualquer tela (29/12/2026, pedido do usuário), uma vez por aparelho. Sem o Secret, não existe.
+    """Cadastro do Beta antes de qualquer tela (29/12/2026, pedido do usuário), uma vez por aparelho. Sem o Secret, não existe.
     A tela surge com um pequeno atraso (CSS): quem já entrou não a vê piscar enquanto o cookie chega."""
     chave = utils.acesso.endereco(st.secrets)
     if not chave:
@@ -354,20 +330,9 @@ def entrada_do_app() -> None:
         with st.container():
             gravar_passe_pendente()
         return
-    venceu = bool(acesso) and acesso["plano"] == "beta"
     with st.container(key="entrada"):
-        st.markdown("### Seus 30 dias terminaram" if venceu else "### Como você quer entrar?")
-        if not venceu:
-            with st.container(border=True, key="caixa_beta"):
-                st.markdown(f"#### {NOME_FINTAI} Beta")
-                st.markdown("30 dias grátis, com tudo liberado")
-                if st.button("Entrar com cadastro", key="entrar_beta", type="primary", width="stretch"):
-                    janela_beta(chave)
-        with st.container(border=True, key="caixa_pro"):
-            st.markdown(f"#### {NOME_FINTAI} PRO")
-            st.markdown("Sem prazo, com código de acesso")
-            if st.button("Entrar com código", key="entrar_pro", type="primary" if venceu else "secondary", width="stretch"):
-                janela_pro(chave)
+        _cadastro_beta(chave, acesso["ate"] if acesso else None)      # prazo esticado na tabela: o mesmo e-mail entra de novo
+        st.caption("Para apagar os seus dados, fale com @fint_ai no Instagram.")
         st.caption("Ferramenta de estudo, não é recomendação de investimento.")
     st.stop()
 

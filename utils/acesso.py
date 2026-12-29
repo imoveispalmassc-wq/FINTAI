@@ -1,6 +1,6 @@
-"""Entrada do app (29/12/2026, pedido do usuário): quem abre o link escolhe FINTAI Beta (cadastro, 30 dias) ou FINTAI PRO (código).
+"""Entrada do app (29/12/2026, pedido do usuário): quem abre o link faz o cadastro do FINTAI Beta e usa por 30 dias.
 
-O cadastro e os códigos ficam numa tabela privada do n8n, nunca neste repositório, que é público. O app só conversa com ela pelo endereço
+O cadastro fica numa tabela privada do n8n, nunca neste repositório, que é público. O app só conversa com ela pelo endereço
 do Secret CADASTRO_URL. Sem o Secret não existe entrada: o app abre direto, como antes.
 
 O aparelho guarda um passe assinado ("plano|validade|assinatura"); a assinatura sai do próprio Secret, então não dá para escrever um passe
@@ -16,9 +16,7 @@ import re
 import requests
 
 COOKIE = "fintai_acesso"
-PLANOS = ("beta", "pro")
-DIAS_PRO = 365           # validade do passe no aparelho; depois pede o código de novo
-MAX_TENTATIVAS = 5       # códigos errados por visita
+PLANOS = ("beta",)       # o PRO, com código, entra depois do Beta aprovado (pronto no commit 62c16c9)
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s.]{2,}")
 
 
@@ -81,9 +79,3 @@ def cadastrar(url: str, nome: str, email: str, hoje: dt.date) -> dict:
     except (TypeError, KeyError, ValueError):
         return {"estado": "fora"}
     return {"estado": "vencido" if hoje > ate else "ok", "ate": ate, "novo": r.get("novo") is True}
-
-
-def entrar_com_codigo(url: str, codigo: str) -> str:
-    """"ok", "errado" ou "fora" (o n8n não respondeu: nunca vira "código errado")."""
-    r = _pedir(url, {"acao": "pro", "codigo": codigo.strip().upper()[:60]})
-    return "fora" if r is None else "ok" if r["ok"] else "errado"
