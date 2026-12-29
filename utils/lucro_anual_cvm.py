@@ -8,6 +8,8 @@ O robô (`fixos-cvm.yml`, semanal) grava em `utils/lucro_anual_br.json` por PR; 
 - desdobramento/bonificação: o fator só entra se a MESMA conta, em dois documentos seguidos, mostrar a mudança E ela
   bater com o evento do Yahoo (que só confirma). Dois documentos que se contradizem (BBDC4 2021: 2,50 x 1,69 com o
   mesmo lucro): aquele ano e os anteriores ficam de fora;
+- bonificação que a empresa não levou para os anos antigos (BRAP4 2020, KLBN4 2023, FIQE3): as ações que o LPA supõe são
+  comparadas com as da empresa (composição do capital, CVM); o fator só entra se bater com o evento (`_bonificacao`);
 - lucro ÷ lucro por ação tem que dar um número de ações plausível (pega valor em milhares, caso ITUB4 2019);
 - o último ano, ainda sem DFP seguinte, precisa bater com o ITR do ano (ENEV3 informou 1,00 em 2025; seria 0,60);
 - só anos seguidos até o último exercício; menos de 3 anos, unit, BDR ou desdobramento novo sem prova: não grava.
@@ -34,7 +36,7 @@ FONTE = "CVM, demonstrações anuais (DFP), lucro básico por ação"
 
 # ------------------------------------------------------------ leitura das tabelas
 def _doc() -> dict:
-    return {"versao": 0, "link": "", "ult": {}, "pen": {}}
+    return {"versao": 0, "link": "", "ult": {}, "pen": {}, "acoes": {}}
 
 
 def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=fx._baixar) -> tuple[dict, dict]:
@@ -53,6 +55,11 @@ def ler_tabelas(cnpjs: set[str], hoje: dt.date, *, baixar=fx._baixar) -> tuple[d
                 d = docs[tipo][fx._so_digitos(r["CNPJ_CIA"])][r["DT_REFER"]]
                 if int(r["VERSAO"]) >= d["versao"]:
                     d.update(versao=int(r["VERSAO"]), link=r.get("LINK_DOC", "").replace("http://", "https://"))
+            for r in filter(meu, fx._csv(z, f"_composicao_capital_{ano}.csv")):          # a CVM tem esta tabela da DFP de 2020 em diante
+                d = docs[tipo][fx._so_digitos(r["CNPJ_CIA"])][r["DT_REFER"]]
+                if int(r["VERSAO"]) == d["versao"]:
+                    d["acoes"] = {c: float(r[f"QT_ACAO_{n}_CAP_INTEGR"] or 0) - float(r[f"QT_ACAO_{n}_TESOURO"] or 0)
+                                  for c, n in (("ON", "ORDIN"), ("PN", "PREF"))}
             for base in ("con", "ind"):
                 for r in filter(meu, fx._csv(z, f"_DRE_{base}_{ano}.csv")):
                     d = docs[tipo][fx._so_digitos(r["CNPJ_CIA"])][r["DT_REFER"]]
@@ -171,6 +178,9 @@ def montar(ticker: str, dfp: dict, itr: dict, hoje: dt.date, *, yahoo: dict) -> 
             break
         anos.append({"ano": ano, "lpa": novo / acum, "documento": ano + 1, "fator": acum})
         acum *= f
+    falta = _bonificacao(_razoes(ticker, anos, docs, splits), [a["ano"] for a in anos], splits)
+    for a in anos:
+        a.update(lpa=a["lpa"] / falta[a["ano"]], fator=a["fator"] * falta[a["ano"]], falta=falta[a["ano"]])
     anos = sorted(anos, key=lambda a: a["ano"])[-ANOS:]
     if len(anos) < MIN_ANOS:
         raise fx.Fora(f"só {len(anos)} ano(s) confirmado(s) ({parou})")
@@ -179,11 +189,66 @@ def montar(ticker: str, dfp: dict, itr: dict, hoje: dt.date, *, yahoo: dict) -> 
     return {
         "fonte": FONTE, "classe": CLASSE[ticker[4]],
         "anos": [{"ano": a["ano"], "fim": f"31/12/{a['ano']}", "lpa": round(a["lpa"], 6), "ajuste_acoes": round(a["fator"], 6),
-                  "documento": f"DFP {a['documento']}", "url": docs[a["documento"]]["link"]} for a in anos],
+                  "documento": f"DFP {a['documento']}", "url": docs[a["documento"]]["link"],
+                  **({"bonificacao": round(a["falta"], 6)} if a["falta"] != 1 else {})} for a in anos],
         "descontinuadas": [a["ano"] for a in anos if docs.get(a["ano"], {}).get("ult", {}).get("desc")],
         "parou_em": parou, "url": docs[ultimo]["link"], "base_acoes_em": hoje.isoformat(),
         "last_updated": hoje.isoformat(), "updated_by": "utils/lucro_anual_cvm.py",
     }
+
+
+def _na_classe(p: dict, acoes: dict, ticker: str) -> float:
+    """Ações da empresa, contadas na classe do ticker: se a PN ganha 10% a mais, cada PN vale 1,1 ON."""
+    v = {c: x for (b, c), x in p.get("lpa", {}).items() if b == ("con" if p.get("lucro", {}).get("con") else "ind")}
+    on, pn, meu = v.get("ON"), next((x for c, x in v.items() if c.startswith("PN")), None), _lpa(p, ticker)
+    if not (on and pn and meu and acoes.get("PN")):
+        return sum(acoes.values())
+    return (acoes["ON"] * on + acoes["PN"] * pn) / meu
+
+
+def _razoes(ticker: str, anos: list[dict], docs: dict, splits: list) -> dict[int, float]:
+    """Ano -> ações que o lucro por ação gravado supõe (lucro ÷ LPA) ÷ ações da empresa no ano, trazidas para hoje pelos eventos.
+    1,00 = o número já está na quantidade atual; 0,91 com uma bonificação de 10% = falta descontá-la."""
+    out, seguinte = {}, None
+    for a in sorted(anos, key=lambda a: -a["ano"]):
+        y, d = a["ano"], docs.get(a["ano"], {})
+        lucro, fim = _lucro(d.get("ult", {})), _na_classe(d.get("ult", {}), d.get("acoes") or {}, ticker)
+        if not fim and seguinte:                        # antes de 2020 a CVM não tem a quantidade: a do ano seguinte, sem os eventos dele
+            fim = seguinte / prod(f for x, f in splits if x[:4] == str(y + 1))
+        seguinte = fim
+        if not lucro or not fim or not a["lpa"]:
+            continue
+        no_ano, depois = prod(f for x, f in splits if x[:4] == str(y)), prod(f for x, f in splits if x > f"{y}-12-31")
+        antes = docs.get(y - 1, {})
+        inicio = _na_classe(antes.get("ult", {}), antes.get("acoes") or {}, ticker) * no_ano
+        r = lucro / a["lpa"] / ((inicio + fim) / 2 if inicio and 0.5 < inicio / fim < 2 else fim) / depois
+        while r > 30:
+            r /= 1000                                   # quantidade de ações informada em milhares
+        out[y] = r
+    return out
+
+
+def _bonificacao(razoes: dict[int, float], anos: list[int], splits: list) -> dict[int, float]:
+    """Ano -> fator de bonificação/desdobramento que falta descontar (1.0 = nada). Só entra fator de evento conhecido que
+    explique a razão em até 1%. Ano sem medida limpa (emissão no meio do ano) segue o vizinho do mesmo documento-base:
+    a base só pode mudar em ano que teve evento."""
+    ev = [f for d, f in splits if d >= str(min(anos))]
+    com_evento = {int(d[:4]) for d, _ in splits}
+    opcoes = {1.0} | {round(prod(ev[i:j]), 8) for i in range(len(ev)) for j in range(i + 1, len(ev) + 1)}
+    medido = {}
+    for y, r in razoes.items():
+        f = min(opcoes, key=lambda f: abs(r * f - 1))
+        if abs(r * f - 1) <= 0.01:
+            medido[y] = f
+    out = {}
+    for y in sorted(anos, reverse=True):
+        if y in medido:
+            out[y] = medido[y]
+        elif y + 1 not in com_evento or y in com_evento:
+            out[y] = out.get(y + 1, 1.0)
+        else:                                           # evento no ano seguinte: vale a base do ano anterior
+            out[y] = medido.get(y - 1, out.get(y + 1, 1.0))
+    return out
 
 
 def _confirmar_ultimo(ticker: str, valor: float, lucro: float | None, itr: dict, ultimo: int, acum: float, splits: list, acoes: float) -> None:
@@ -239,7 +304,8 @@ def anos_para_tela(ticker: str, desdobramentos: list[str], tabela: dict | None =
     reg = (ler() if tabela is None else tabela).get(ticker.upper().removesuffix(".SA"))
     if not reg or any(d > reg["base_acoes_em"] for d in desdobramentos):
         return {}, ""
-    return {f"{a['ano']}-12-31": a["lpa"] for a in reg["anos"]}, reg["fonte"]
+    extra = ", já com a bonificação de ações" if any(a.get("bonificacao") for a in reg["anos"]) else ""
+    return {f"{a['ano']}-12-31": a["lpa"] for a in reg["anos"]}, reg["fonte"] + extra
 
 
 # ------------------------------------------------------------ robô

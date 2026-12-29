@@ -125,3 +125,41 @@ def test_trava_pega_ano_alterado_no_mesmo_documento():
     assert [x["campo"] for x in v["falhas"]["TRAVA 2 - valor regredido"]] == ["anos.2024.lpa"]
     depois["AAAA3"]["anos"] = [{**a, "documento": "DFP 2026"} for a in depois["AAAA3"]["anos"]]      # documento mais novo
     assert revisar(antes, depois, arquivo="lucro_anual_br.json")["passou"]
+
+
+def _com_acoes(dfp, acoes):
+    for a, q in acoes.items():
+        dfp[f"{a}-12-31"]["acoes"] = q
+    return dfp
+
+
+def test_bonificacao_que_a_empresa_nao_levou_para_os_anos_antigos():
+    """BRAP4 e KLBN4 (29/12/2026): as ações subiram 10% em 2025 e os anos anteriores ficaram na quantidade velha."""
+    s = {2023: (0.80, 0.70, 800, 700), 2024: (0.90, 0.80, 900, 800), 2025: (0.90, 0.90, 990, 900)}
+    y = {"acoes": 1.1e9, "desdobramentos": {"2025-06-10": 1.1}}
+    acoes = {a: {"ON": q * MI, "PN": 0.0} for a, q in {2023: 1000, 2024: 1000, 2025: 1100}.items()}
+    r = la.montar("AAAA3", _com_acoes(_dfp(s), acoes), _itr(0.675, 742.5), HOJE, yahoo=y)
+    assert _anos(r) == {2023: 0.7273, 2024: 0.8182, 2025: 0.9}
+    assert [a.get("bonificacao") for a in r["anos"]] == [1.1, 1.1, None] and r["anos"][0]["ajuste_acoes"] == 1.1
+    anos, fonte = la.anos_para_tela("AAAA3", ["2025-06-10"], {"AAAA3": r})
+    assert anos["2024-12-31"] == pytest.approx(0.9 / 1.1, abs=1e-5) and "bonificação" in fonte
+    # as mesmas ações sem evento conhecido (emissão nova): nada muda
+    r = la.montar("AAAA3", _com_acoes(_dfp(s), acoes), _itr(0.675, 742.5), HOJE, yahoo={**y, "desdobramentos": {}})
+    assert _anos(r) == {2023: 0.8, 2024: 0.9, 2025: 0.9} and "bonificacao" not in r["anos"][0]
+
+
+def test_ano_sem_medida_limpa_segue_o_vizinho_da_mesma_base():
+    ev = [("2023-06-13", 1.05)]
+    # FLRY3: 2022 teve emissão no fim do ano (0,90) e fica com a base de 2021, porque o evento foi em 2023
+    assert la._bonificacao({2021: 0.952, 2022: 0.90, 2023: 1.04, 2024: 1.0}, [2020, 2021, 2022, 2023, 2024], ev) == {
+        2020: 1.05, 2021: 1.05, 2022: 1.05, 2023: 1.0, 2024: 1.0}
+    # já descontada, ou razão que o evento não explica (CPLE3 0,887): nada muda
+    assert set(la._bonificacao({2021: 1.0, 2022: 0.887, 2023: 1.0}, [2021, 2022, 2023], ev).values()) == {1.0}
+
+
+def test_quantidade_na_classe_do_ticker():
+    """BRAP4: a PN ganha 10% a mais, então 1 ON vale 1/1,1 PN; quantidade em milhares também serve."""
+    p = {"lpa": {("con", "ON"): 1.0, ("con", "PN"): 1.1}, "lucro": {"con": 320 * MI}}
+    assert la._na_classe(p, {"ON": 100.0, "PN": 200.0}, "AAAA4") == pytest.approx(100 / 1.1 + 200)
+    docs = {2025: {"ult": p, "acoes": {"ON": 1e5, "PN": 2e5}}}
+    assert la._razoes("AAAA4", [{"ano": 2025, "lpa": 1.1}], docs, []) == {2025: pytest.approx(1.0)}

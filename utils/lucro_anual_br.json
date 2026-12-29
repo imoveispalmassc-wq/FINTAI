@@ -1465,51 +1465,56 @@
   "FIQE3": {
     "anos": [
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.102249,
         "ano": 2021,
+        "bonificacao": 1.102249,
         "documento": "DFP 2022",
         "fim": "31/12/2021",
-        "lpa": 0.44,
+        "lpa": 0.399184,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=124464"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.102249,
         "ano": 2022,
+        "bonificacao": 1.102249,
         "documento": "DFP 2023",
         "fim": "31/12/2022",
-        "lpa": 0.37,
+        "lpa": 0.335677,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=134906"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.102249,
         "ano": 2023,
+        "bonificacao": 1.102249,
         "documento": "DFP 2024",
         "fim": "31/12/2023",
-        "lpa": 0.41,
+        "lpa": 0.371967,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=145542"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.102249,
         "ano": 2024,
+        "bonificacao": 1.102249,
         "documento": "DFP 2025",
         "fim": "31/12/2024",
-        "lpa": 0.49,
+        "lpa": 0.444545,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155459"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.102249,
         "ano": 2025,
+        "bonificacao": 1.102249,
         "documento": "DFP 2025",
         "fim": "31/12/2025",
-        "lpa": 0.59,
+        "lpa": 0.535269,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155459"
       }
     ],
-    "base_acoes_em": "2026-12-23",
+    "base_acoes_em": "2026-12-29",
     "classe": "ON",
     "descontinuadas": [],
     "fonte": "CVM, demonstrações anuais (DFP), lucro básico por ação",
-    "last_updated": "2026-12-23",
+    "last_updated": "2026-12-29",
     "parou_em": "2020: em branco ou incoerente no documento de 2021",
     "updated_by": "utils/lucro_anual_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155459"
@@ -1517,59 +1522,66 @@
   "FLRY3": {
     "anos": [
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2016,
+        "bonificacao": 1.05,
         "documento": "DFP 2017",
         "fim": "31/12/2016",
-        "lpa": 0.73,
+        "lpa": 0.695238,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=71948"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2017,
+        "bonificacao": 1.05,
         "documento": "DFP 2018",
         "fim": "31/12/2017",
-        "lpa": 1.02,
+        "lpa": 0.971429,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=82260"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2018,
+        "bonificacao": 1.05,
         "documento": "DFP 2019",
         "fim": "31/12/2018",
-        "lpa": 1.05,
+        "lpa": 1.0,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=91099"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2019,
+        "bonificacao": 1.05,
         "documento": "DFP 2020",
         "fim": "31/12/2019",
-        "lpa": 0.99,
+        "lpa": 0.942857,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=100463"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2020,
+        "bonificacao": 1.05,
         "documento": "DFP 2021",
         "fim": "31/12/2020",
-        "lpa": 0.80992,
+        "lpa": 0.771352,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=112643"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2021,
+        "bonificacao": 1.05,
         "documento": "DFP 2022",
         "fim": "31/12/2021",
-        "lpa": 1.10444,
+        "lpa": 1.051848,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=124240"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2022,
+        "bonificacao": 1.05,
         "documento": "DFP 2023",
         "fim": "31/12/2022",
-        "lpa": 0.95435,
+        "lpa": 0.908905,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=134546"
       },
       {
@@ -1597,11 +1609,11 @@
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155089"
       }
     ],
-    "base_acoes_em": "2026-12-23",
+    "base_acoes_em": "2026-12-29",
     "classe": "ON",
     "descontinuadas": [],
     "fonte": "CVM, demonstrações anuais (DFP), lucro básico por ação",
-    "last_updated": "2026-12-23",
+    "last_updated": "2026-12-29",
     "parou_em": "",
     "updated_by": "utils/lucro_anual_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155089"
@@ -2063,67 +2075,75 @@
   "MGLU3": {
     "anos": [
       {
-        "ajuste_acoes": 3.2,
+        "ajuste_acoes": 3.36,
         "ano": 2016,
+        "bonificacao": 1.05,
         "documento": "DFP 2017",
         "fim": "31/12/2016",
-        "lpa": 0.155531,
+        "lpa": 0.148125,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=71708"
       },
       {
-        "ajuste_acoes": 3.2,
+        "ajuste_acoes": 3.36,
         "ano": 2017,
+        "bonificacao": 1.05,
         "documento": "DFP 2018",
         "fim": "31/12/2017",
-        "lpa": 0.688437,
+        "lpa": 0.655655,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=80863"
       },
       {
-        "ajuste_acoes": 0.4,
+        "ajuste_acoes": 0.42,
         "ano": 2018,
+        "bonificacao": 1.05,
         "documento": "DFP 2019",
         "fim": "31/12/2018",
-        "lpa": 0.9875,
+        "lpa": 0.940476,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=90983"
       },
       {
-        "ajuste_acoes": 0.1,
+        "ajuste_acoes": 0.105,
         "ano": 2019,
+        "bonificacao": 1.05,
         "documento": "DFP 2020",
         "fim": "31/12/2019",
-        "lpa": 1.42,
+        "lpa": 1.352381,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=100759"
       },
       {
-        "ajuste_acoes": 0.1,
+        "ajuste_acoes": 0.105,
         "ano": 2020,
+        "bonificacao": 1.05,
         "documento": "DFP 2021",
         "fim": "31/12/2020",
-        "lpa": 0.61,
+        "lpa": 0.580952,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=112500"
       },
       {
-        "ajuste_acoes": 0.1,
+        "ajuste_acoes": 0.105,
         "ano": 2021,
+        "bonificacao": 1.05,
         "documento": "DFP 2022",
         "fim": "31/12/2021",
-        "lpa": 0.89,
+        "lpa": 0.847619,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=124043"
       },
       {
-        "ajuste_acoes": 0.1,
+        "ajuste_acoes": 0.105,
         "ano": 2022,
+        "bonificacao": 1.05,
         "documento": "DFP 2023",
         "fim": "31/12/2022",
-        "lpa": -0.75,
+        "lpa": -0.714286,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=134839"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.05,
         "ano": 2023,
+        "bonificacao": 1.05,
         "documento": "DFP 2024",
         "fim": "31/12/2023",
-        "lpa": -1.463,
+        "lpa": -1.393333,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=145377"
       },
       {
@@ -2143,11 +2163,11 @@
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155314"
       }
     ],
-    "base_acoes_em": "2026-12-23",
+    "base_acoes_em": "2026-12-29",
     "classe": "ON",
     "descontinuadas": [],
     "fonte": "CVM, demonstrações anuais (DFP), lucro básico por ação",
-    "last_updated": "2026-12-23",
+    "last_updated": "2026-12-29",
     "parou_em": "",
     "updated_by": "utils/lucro_anual_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155314"
@@ -2695,91 +2715,101 @@
   "RADL3": {
     "anos": [
       {
-        "ajuste_acoes": 5.0,
+        "ajuste_acoes": 5.304,
         "ano": 2016,
+        "bonificacao": 1.0608,
         "documento": "DFP 2017",
         "fim": "31/12/2016",
-        "lpa": 0.271528,
+        "lpa": 0.255965,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=71699"
       },
       {
-        "ajuste_acoes": 5.0,
+        "ajuste_acoes": 5.304,
         "ano": 2017,
+        "bonificacao": 1.0608,
         "documento": "DFP 2018",
         "fim": "31/12/2017",
-        "lpa": 0.310094,
+        "lpa": 0.292321,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=80909"
       },
       {
-        "ajuste_acoes": 5.0,
+        "ajuste_acoes": 5.304,
         "ano": 2018,
+        "bonificacao": 1.0608,
         "documento": "DFP 2019",
         "fim": "31/12/2018",
-        "lpa": 0.305062,
+        "lpa": 0.287577,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=91098"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.0608,
         "ano": 2019,
+        "bonificacao": 1.0608,
         "documento": "DFP 2020",
         "fim": "31/12/2019",
-        "lpa": 0.46886,
+        "lpa": 0.441987,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=100794"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.0608,
         "ano": 2020,
+        "bonificacao": 1.0608,
         "documento": "DFP 2021",
         "fim": "31/12/2020",
-        "lpa": 0.29374,
+        "lpa": 0.276904,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=111945"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.0608,
         "ano": 2021,
+        "bonificacao": 1.0608,
         "documento": "DFP 2022",
         "fim": "31/12/2021",
-        "lpa": 0.45592,
+        "lpa": 0.429789,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=123943"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.0608,
         "ano": 2022,
+        "bonificacao": 1.0608,
         "documento": "DFP 2023",
         "fim": "31/12/2022",
-        "lpa": 0.60456,
+        "lpa": 0.56991,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=134465"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.02,
         "ano": 2023,
+        "bonificacao": 1.02,
         "documento": "DFP 2024",
         "fim": "31/12/2023",
-        "lpa": 0.61063,
+        "lpa": 0.598657,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=145584"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.0608,
         "ano": 2024,
+        "bonificacao": 1.0608,
         "documento": "DFP 2025",
         "fim": "31/12/2024",
-        "lpa": 0.72753,
+        "lpa": 0.685831,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155035"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.0608,
         "ano": 2025,
+        "bonificacao": 1.0608,
         "documento": "DFP 2025",
         "fim": "31/12/2025",
-        "lpa": 0.78741,
+        "lpa": 0.742279,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155035"
       }
     ],
-    "base_acoes_em": "2026-12-23",
+    "base_acoes_em": "2026-12-29",
     "classe": "ON",
     "descontinuadas": [],
     "fonte": "CVM, demonstrações anuais (DFP), lucro básico por ação",
-    "last_updated": "2026-12-23",
+    "last_updated": "2026-12-29",
     "parou_em": "",
     "updated_by": "utils/lucro_anual_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155035"
@@ -3468,91 +3498,101 @@
   "VBBR3": {
     "anos": [
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2016,
+        "bonificacao": 1.071102,
         "documento": "DFP 2017",
         "fim": "31/12/2016",
-        "lpa": -0.27,
+        "lpa": -0.252077,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=72366"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2017,
+        "bonificacao": 1.071102,
         "documento": "DFP 2018",
         "fim": "31/12/2017",
-        "lpa": 0.99,
+        "lpa": 0.924281,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=80878"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2018,
+        "bonificacao": 1.071102,
         "documento": "DFP 2019",
         "fim": "31/12/2018",
-        "lpa": 2.74,
+        "lpa": 2.558112,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=91512"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2019,
+        "bonificacao": 1.071102,
         "documento": "DFP 2020",
         "fim": "31/12/2019",
-        "lpa": 1.8979,
+        "lpa": 1.771913,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=100792"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2020,
+        "bonificacao": 1.071102,
         "documento": "DFP 2021",
         "fim": "31/12/2020",
-        "lpa": 3.3519,
+        "lpa": 3.129393,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=112824"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2021,
+        "bonificacao": 1.071102,
         "documento": "DFP 2022",
         "fim": "31/12/2021",
-        "lpa": 2.1625,
+        "lpa": 2.018948,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=124423"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2022,
+        "bonificacao": 1.071102,
         "documento": "DFP 2023",
         "fim": "31/12/2022",
-        "lpa": 1.3726,
+        "lpa": 1.281484,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=134433"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2023,
+        "bonificacao": 1.071102,
         "documento": "DFP 2024",
         "fim": "31/12/2023",
-        "lpa": 4.2561,
+        "lpa": 3.97357,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=144972"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2024,
+        "bonificacao": 1.071102,
         "documento": "DFP 2025",
         "fim": "31/12/2024",
-        "lpa": 5.7104,
+        "lpa": 5.33133,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155274"
       },
       {
-        "ajuste_acoes": 1.0,
+        "ajuste_acoes": 1.071102,
         "ano": 2025,
+        "bonificacao": 1.071102,
         "documento": "DFP 2025",
         "fim": "31/12/2025",
-        "lpa": 1.7851,
+        "lpa": 1.666601,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155274"
       }
     ],
-    "base_acoes_em": "2026-12-23",
+    "base_acoes_em": "2026-12-29",
     "classe": "ON",
     "descontinuadas": [],
     "fonte": "CVM, demonstrações anuais (DFP), lucro básico por ação",
-    "last_updated": "2026-12-23",
+    "last_updated": "2026-12-29",
     "parou_em": "",
     "updated_by": "utils/lucro_anual_cvm.py",
     "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155274"
