@@ -504,7 +504,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   O quadro do Estudo lista cada item em alerta (27/12/2026, `estudo.fundamentos`); no banco, a inadimplência vem em 1º, em alta ou não.
 
 - Banco com imposto a favor (29/12/2026, pedido do usuário, BBAS3): linha "Imposto a favor do banco" no quadro do topo (Crescimento e
-  Conservador) quando ele é 30% ou mais do lucro de 12 meses, com valor e %; conta, norma (IFRS) e link da CVM em "Entenda". Vale para todo banco da
+  Conservador) quando ele é 30% ou mais do lucro de 12 meses, com valor e %; conta, norma (IFRS) e link da CVM em "Entenda".
+  A origem vem da nota de tributos, lida à mão (`utils/origem_imposto.json`, com fonte, página e link), e some quando sai balanço novo. Vale para todo banco da
   B3 (`utils.trimestre_cvm.doze_meses`, robô semanal). Nunca diz que não se repete, não conta como alerta e não entra em LPA, P/L nem etapa.
 
 ### 3.11 Retorno acumulado

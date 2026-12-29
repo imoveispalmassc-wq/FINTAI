@@ -2,7 +2,7 @@
 import datetime as dt
 
 from tela.saude import imposto_do_banco
-from utils.trimestre_cvm import doze_meses, imposto_a_favor
+from utils.trimestre_cvm import doze_meses, imposto_a_favor, origem_do_imposto
 
 LINK = "https://www.rad.cvm.gov.br/x"
 HOJE = dt.date(2026, 12, 29)
@@ -45,3 +45,12 @@ def test_texto_tem_valor_e_parte_e_nao_diz_que_nao_se_repete():
     x = imposto_do_banco({"valor": 10531e6, "parte": 74, "antes": 3617e6, "lucro": 14148e6, "fim": "30/09/2026", "url": LINK})
     assert x["texto"] == "R$ 10,53 bi · 74% do lucro" and "R$ 3,62 bi" in x["explica"] and "R$ 14,15 bi" in x["explica"] and "IFRS" in x["nota"]
     assert "repete" not in str(x) and imposto_do_banco(None) is None
+
+
+def test_origem_so_com_fonte_completa_e_do_mesmo_balanco():
+    o = {"fim": "30/09/2026", "texto": "t", "fonte": "f", "pagina": 94, "link": "https://filemanager-cdn.mziq.com/published/x"}
+    f = lambda fim="30/09/2026", **k: origem_do_imposto("A.SA", fim, {"A": {**o, **k}})          # noqa: E731
+    assert f() == {"texto": "t", "fonte": "f", "pagina": 94, "link": o["link"]}
+    assert f(fim="31/12/2026") is None and f(pagina=None) is None and f(link="https://x.com") is None and origem_do_imposto("B", "30/09/2026", {}) is None
+    x = {"valor": 1e9, "parte": 50, "antes": 1e9, "lucro": 2e9, "fim": "30/09/2026", "url": LINK}
+    assert imposto_do_banco(x)["origem"] is None and imposto_do_banco({**x, "origem": f()})["origem"]["pagina"] == 94

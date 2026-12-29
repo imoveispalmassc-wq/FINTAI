@@ -148,7 +148,7 @@ def doze_meses(docs: dict) -> dict | None:
 
 
 def imposto_a_favor(ticker: str, tabela: dict | None = None, hoje: dt.date | None = None) -> dict | None:
-    """Banco em que boa parte do lucro de 12 meses veio de imposto a favor: {"valor", "parte" (%), "antes", "lucro", "fim", "url"}; senão None."""
+    """Banco em que boa parte do lucro de 12 meses veio de imposto a favor: {"valor", "parte" (%), "antes", "lucro", "fim", "url", "origem"}; senão None."""
     r = (ler() if tabela is None else tabela).get(ticker.upper().removesuffix(".SA")) or {}
     d = r.get("doze_meses")
     if not d or d["fim"] != r.get("fim") or d["imposto"] <= 0 or d["lucro"] <= 0 or not all(u.startswith("https://www.rad.cvm.gov.br/") for u in d["urls"]):
@@ -156,7 +156,17 @@ def imposto_a_favor(ticker: str, tabela: dict | None = None, hoje: dt.date | Non
     if ((hoje or dt.date.today()) - dt.datetime.strptime(d["fim"], "%d/%m/%Y").date()).days > fx.IDADE_MAX:
         return None
     parte = round(d["imposto"] / d["lucro"] * 100)
-    return {"valor": d["imposto"], "parte": parte, "antes": d["antes_imposto"], "lucro": d["lucro"], "fim": d["fim"], "url": d["urls"][-1]} if parte >= PARTE_IMPOSTO else None
+    return {"valor": d["imposto"], "parte": parte, "antes": d["antes_imposto"], "lucro": d["lucro"], "fim": d["fim"], "url": d["urls"][-1],
+            "origem": origem_do_imposto(ticker, d["fim"])} if parte >= PARTE_IMPOSTO else None
+
+
+def origem_do_imposto(ticker: str, fim: str, tabela: dict | None = None) -> dict | None:
+    """De onde vem o imposto a favor, lido à mão na nota de tributos do balanço (`origem_imposto.json`: texto, fonte, página e link oficial).
+    Só vale para o balanço `fim`: com um novo, some até alguém ler a nota nova."""
+    o = (ler(ARQ.parent / "origem_imposto.json") if tabela is None else tabela).get(ticker.upper().removesuffix(".SA")) or {}
+    oficial = ("https://www.rad.cvm.gov.br/", "https://filemanager-cdn.mziq.com/published/", "https://api.mziq.com/mzfilemanager/")
+    ok = o.get("fim") == fim and o.get("texto") and o.get("fonte") and o.get("pagina") and (o.get("link") or "").startswith(oficial)
+    return {k: o[k] for k in ("texto", "fonte", "pagina", "link")} if ok else None
 
 
 def montar(docs: dict, hoje: dt.date, continuas: bool = False) -> dict:

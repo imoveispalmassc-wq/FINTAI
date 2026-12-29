@@ -195,7 +195,7 @@ def imposto_do_banco(x: dict | None) -> dict | None:
             "explica": f"Em 12 meses, o banco teve {bi(x['antes'])} de resultado antes do imposto e {bi(x['lucro'])} de lucro. A diferença é imposto a favor "
                        "(crédito tributário), não resultado do negócio.",
             "nota": "Lucro do balanço internacional (IFRS), com a parte dos sócios minoritários: por isso difere do lucro usado no P/L.",
-            "fonte": f"CVM, balanço de {x['fim']}", "url": x["url"]}
+            "fonte": f"CVM, balanço de {x['fim']}", "url": x["url"], "origem": x.get("origem")}
 
 
 def montar(p: dict, b3: bool, divida: dict | None = None) -> dict | None:
