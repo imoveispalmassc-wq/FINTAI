@@ -95,14 +95,14 @@ def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
     topo, base = max(longe) + folga, min(longe) - folga
     pos = lambda v: (topo - (v / x["entrada"] - 1) * 100) / (topo - base) * 100      # noqa: E731
     texto = lambda v, m: f"left:clamp({m}px,{pos(v):.1f}%,calc(100% - {m}px))"      # noqa: E731
-    lados = sorted((("Entrada", x["entrada"], 45), ("Fundo", x["fundo"], 36)), key=lambda r: pos(r[1]))
+    lados = sorted((("Entrada", x["entrada"], 45), ("Fundo 3 meses", x["fundo"], 88)), key=lambda r: pos(r[1]))
     largura = [max(n, 7.7 * len(_f(v, casas))) for _, v, n in lados]
     a, b = pos(lados[0][1]), pos(lados[1][1])
-    vao = f"max({sum(largura) / 2 + 7:.0f}px,{b - a:.1f}%)"                         # distância entre os dois números: a dos riscos, se couber
-    meio = f"clamp({largura[0] / 2:.0f}px + {vao} / 2,{(a + b) / 2:.1f}%,100% - {largura[1] / 2:.0f}px - {vao} / 2)"
+    vao, sobra = f"{sum(largura) / 2 + 7:.0f}px", 13                              # `sobra`: o nome pode passar da ponta da barra, até a borda do bloco
+    fim = f"min({b:.1f}%,100% + {sobra - largura[1] / 2:.0f}px)"
+    inicio = f"max({largura[0] / 2 - sobra:.0f}px,min({a:.1f}%,{fim} - {vao}))"
     nomes = ""
-    for (r, v, _), sinal, risco in zip(lados, "-+", (a, b)):
-        onde = f"calc({meio} {sinal} {vao} / 2)"
+    for (r, v, _), onde, risco in zip(lados, (inicio, f"max({fim},{inicio} + {vao})"), (a, b)):
         nomes += (f"<span style='left:{onde}'>{r}<b>{_f(v, casas)}</b></span>"
                   f"<u style='left:min({onde},{risco:.1f}%);width:calc(max({onde},{risco:.1f}%) - min({onde},{risco:.1f}%) - 2px)'></u>")
     lado = "já tocou a entrada" if x["tocou"] else f"falta cair <b>{_ate(x['hoje'], x['entrada'])}</b>"
