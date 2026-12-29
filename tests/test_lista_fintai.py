@@ -52,8 +52,24 @@ def test_as_tres_listas_ficam_sempre_a_vista_para_alternar():
     """28/12/2026, pedido do usuário (prints do BBAS3 e da Lista EUA): com ação digitada ou lista aberta, as 3 continuam na tela."""
     fonte = open("app.py", encoding="utf-8").read()
     antes, bloco = fonte.split('key="escolher_lista"):', 1)
-    assert antes.rstrip().splitlines()[-2].startswith('if st.session_state["lista"] or _fintai:')
+    assert antes.splitlines()[-1].startswith("with st.container(")                     # sem condição: aparece até sem lista salva (29/12/2026)
+    assert "fechar_lista if _e_ela else abrir_ou_avisar" in bloco and "Salvar na lista" in bloco
     assert bloco.split("if _aberta:")[0].count("fechar_lista if _e_ela else") == 2
+
+
+def test_minha_lista_le_a_lista_na_hora_do_toque():
+    """29/12/2026: logo depois de salvar a primeira ação, o botão ainda dizia que a lista estava vazia."""
+    from types import SimpleNamespace
+
+    from tests.test_app import _carregar_funcao
+    abrir, tocar = [], _carregar_funcao("abrir_ou_avisar")
+    estado = {"lista": []}
+    tocar.__globals__.update(st=SimpleNamespace(session_state=estado), abrir_lista=lambda: abrir.append(1))
+    tocar()
+    assert estado.pop("_lista_vazia") and not abrir
+    estado["lista"] = ["PETR4.SA"]
+    tocar()
+    assert abrir and "_lista_vazia" not in estado
 
 
 def test_robo_nao_troca_a_lista_com_leitura_incompleta(tmp_path):
