@@ -506,6 +506,21 @@ def _barra_que_faltou(hist: pd.DataFrame, info: dict, intraday: pd.DataFrame | N
     return pd.concat([hist, nova])
 
 
+SALTO_IMPOSSIVEL = 10.0      # vezes, de um fechamento para o seguinte
+
+
+def cortar_outra_escala(hist: pd.DataFrame) -> pd.DataFrame:
+    """Histórico só a partir do último salto impossível. Quando o Yahoo não registra um grupamento ou desdobramento, os preços antigos ficam
+    em outra escala (AZUL3: R$ 32 milhões por ação num dia, R$ 30,54 no seguinte) e estragam média, mínima, máxima e retorno. Aqui não se
+    adivinha o fator: o trecho antigo sai, e a conta que precisar dele fica sem dado."""
+    if hist is None or "Close" not in hist:
+        return hist
+    c = hist["Close"][hist["Close"] > 0]
+    vezes = c / c.shift()
+    saltos = vezes.index[(vezes >= SALTO_IMPOSSIVEL) | (vezes <= 1 / SALTO_IMPOSSIVEL)]
+    return hist[hist.index >= saltos[-1]] if len(saltos) else hist
+
+
 def completar_ultimo_pregao(hist: pd.DataFrame, info: dict | None, intraday: pd.DataFrame | None = None) -> pd.DataFrame:
     """Depois do fechamento o Yahoo manda a barra do dia com Close vazio (Open/High/Low/Volume vêm certos):
     sem isto a barra era descartada e a tela mostrava o preço do pregão ANTERIOR (caso real MU, 22/12/2026:
