@@ -53,15 +53,18 @@ def test_sem_dado_a_parte_some(monkeypatch):
         return pd.Series([4.63, 4.82], index=pd.to_datetime(["2026-10-01", "2026-11-01"])) if codigo == j.IPCA_12M else pd.Series([3.0], index=[HOJE])
     monkeypatch.setattr(j, "buscar_sgs", busca)
     monkeypatch.setattr(j, "_focus", lambda *a: [])
-    assert j.quadro(HOJE) == {"inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0}
+    assert j.quadro(HOJE) == {"inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0, "banda": (1.5, 4.5)}
+    assert j.meta(3.25) == {"meta": 3.25}          # meta nova: a banda some até ser conferida
 
 
 def test_bloco_na_tela():
-    juros = {"selic": 13.75, "inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0, "ipcaPrevisto": 5.52, **j.previsao(FOCUS, SERIE, HOJE)}
+    juros = {"selic": 13.75, "inflacao": 4.82, "mes": "nov/26", "inflacaoAntes": 4.63, "mesAntes": "out/26", "meta": 3.0, "banda": (1.5, 4.5), "ipcaPrevisto": 5.52, **j.previsao(FOCUS, SERIE, HOJE)}
     t = html({**_montar(b3()), "juros": juros})
     assert all(x in t for x in ("O mercado prevê a próxima queda em agosto.", "Previsão, fim de 2027", "↓ 12,75%", "há 3 meses era 12,00%", "↑ 4,82%", "em out/26 era 4,63%", "Meta de inflação", "27/01/2027", "5,52%",
                                 "Manteve <small>previa 13,50%</small>", "Manter <small>previsão</small>", "Cair <small>previsão</small>"))
     assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade", "none"))
+    assert "1,50 a 4,50%" in t and "inflação acima da banda" in t                    # 29/12/2026, pedido do usuário
+    assert "inflação dentro da banda" in html({**_montar(b3()), "juros": {**juros, "inflacao": 4.5}})
     assert "Fonte: Banco Central. Previsões: boletim Focus, pesquisa de 18/12/2026." in t
     selic = html({**_montar(b3()), "juros": j.selic(SERIE, HOJE)})
     assert "↓ 13,75%" in selic and "era 14,00% antes de 17/09/2026" in selic and "selicAntes" not in j.selic(SERIE[1:3], HOJE)

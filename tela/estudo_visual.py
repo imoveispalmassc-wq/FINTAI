@@ -149,8 +149,8 @@ def _juros(j: dict) -> str:
     itens = []
     if j.get("faixa"):
         itens.append(("", "Juro hoje", f"{_f(j['faixa'][0])} a {_f(j['faixa'][1])}%", ""))
-    if j.get("rumo"):
-        itens.append(("", "Expectativa", j["rumo"], "em 3 meses"))
+    if j.get("rumo"):                          # "Expectativa: Parada" parecia dizer que o mercado espera juro parado (29/12/2026, pergunta do usuário)
+        itens.append(("", "Juro de 2 anos", f"{_f(j['doisAnos'])}%", f"{j['rumo']}: era {_f(j['doisAnosAntes'])}% há 3 meses"))
     itens += [("forte" if c["pct"] >= 50 else "", f"{'Alta' if c['tipo'] == 'alta' else 'Corte'} em {c['mes']}", f"{c['pct']}%", "de chance") for c in j.get("chances") or []]
     blocos = "".join(f"<div class='ev-q neutro {k}'><span>{r}</span><b>{v}</b>{f'<small>{n}</small>' if n else ''}</div>" for k, r, v, n in itens)
     avisos = "".join(f"<div{' class=fed' if a['fed'] else ''}><span>{a['dia']}</span><span>{escape(a['nome'])}</span><em>{a['hora']}</em></div>" for a in j.get("agenda") or [])
@@ -207,6 +207,11 @@ def _juros_brasil(j: dict) -> str:
         itens.append(("Inflação prevista", f"{_f(j['ipcaPrevisto'])}%", "próximos 12 meses"))
     if j.get("meta") is not None and len(itens) > 1:
         itens.append(("Meta de inflação", f"{_f(j['meta'])}%", "ao ano"))
+        if j.get("banda"):                     # pedido do usuário em 29/12/2026
+            baixo, alto = j["banda"]
+            hoje = j.get("inflacao")
+            onde = "" if hoje is None else f"inflação {'acima' if hoje > alto else 'abaixo' if hoje < baixo else 'dentro'} da banda"
+            itens.append(("Banda da meta", f"{_f(baixo)} a {_f(alto)}%", onde))
     if not itens:
         return ""
     blocos = "".join(f"<div class='ev-q neutro'><span>{r}</span><b>{v}</b>{f'<small>{n}</small>' if n else ''}</div>" for r, v, n in itens)

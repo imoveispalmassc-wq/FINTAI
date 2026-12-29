@@ -17,6 +17,9 @@ import requests
 from utils.benchmarks import buscar_sgs
 
 SELIC, IPCA_12M, META = 432, 13522, 13521
+# Resolução CMN 5.141/2024: 3,00%, com 1,50 ponto para cada lado (bcb.gov.br/controleinflacao/metainflacao; mudança só com 36 meses de aviso).
+# O SGS não traz a banda: ela só vale para esta meta. Meta diferente na série: a banda some até ser conferida.
+BANDA = {3.0: (1.5, 4.5)}
 MES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 MESES = "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro".split()
 FOCUS = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/"
@@ -51,6 +54,10 @@ def selic(serie: pd.Series, hoje: pd.Timestamp) -> dict:
     if len(trocas):                      # quanto era antes da última mudança, e desde quando vale a de hoje
         r |= {"selicAntes": float(s[s.index < trocas.index[-1]].iloc[-1]), "selicDesde": f"{trocas.index[-1]:%d/%m/%Y}"}
     return r
+
+
+def meta(centro: float) -> dict:
+    return {"meta": centro, **({"banda": BANDA[centro]} if centro in BANDA else {})}
 
 
 def inflacao(serie: pd.Series) -> dict:
@@ -118,7 +125,7 @@ def quadro(hoje: pd.Timestamp) -> dict:
                 veio[nome] = futuro.result()
             except Exception:  # noqa: BLE001, S112 - parte que falhou some da tela
                 continue
-    contas = (("selic", lambda v: selic(v, hoje)), ("ipca", inflacao), ("meta", lambda v: {"meta": float(v.sort_index().iloc[-1])}),
+    contas = (("selic", lambda v: selic(v, hoje)), ("ipca", inflacao), ("meta", lambda v: meta(float(v.sort_index().iloc[-1]))),
               ("ipca_previsto", lambda v: {"ipcaPrevisto": float(v[-1]["Mediana"])}), ("focus", lambda v: previsao(v, veio["selic"], hoje)))
     r = {}
     for nome, conta in contas:

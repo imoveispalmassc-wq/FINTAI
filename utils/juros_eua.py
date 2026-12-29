@@ -58,7 +58,8 @@ def expectativa(dois_anos: pd.Series, efetiva: pd.Series) -> dict:
         return {}
     r = {"espera": _lado(dois_anos.iloc[-1] - efetiva.iloc[-1], "alta", "corte", "nada")}
     if len(dois_anos) > TRES_MESES:
-        r["rumo"] = _lado(dois_anos.iloc[-1] - dois_anos.iloc[-1 - TRES_MESES], "Subindo", "Caindo", "Parada")
+        r["doisAnos"], r["doisAnosAntes"] = float(dois_anos.iloc[-1]), float(dois_anos.iloc[-1 - TRES_MESES])
+        r["rumo"] = _lado(dois_anos.iloc[-1] - dois_anos.iloc[-1 - TRES_MESES], "subiu", "caiu", "estável")
     return r
 
 
@@ -136,7 +137,7 @@ def _futuro(codigo: str) -> float:
 
 
 def quadro(agora: dt.datetime) -> dict:
-    """{"faixa", "espera", "rumo", "chances", "agenda"}, só com o que veio."""
+    """{"faixa", "espera", "rumo", "doisAnos", "doisAnosAntes", "chances", "agenda"}, só com o que veio."""
     datas, hoje = json.loads(AGENDA.read_text(encoding="utf-8")), agora.astimezone(NOVA_YORK).date()
     reunioes = [dt.date.fromisoformat(d) for d in datas["fed"]]
     proximas = [d for d in reunioes if d >= hoje][:2]
