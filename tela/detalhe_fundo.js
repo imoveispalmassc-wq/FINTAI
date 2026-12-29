@@ -168,7 +168,7 @@ function montar(root, d) {
     ];
     const B12 = d.balanco12m;
     const cartoesExtra = [
-      temDF && tem(DF.vpa) && tem(DF.pvp) && DF.fatorAdr === 1 ? c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), `patrimônio ÷ ${DF.unit ? 'units' : 'ações'}`,
+      temDF && tem(DF.vpa) && (tem(DF.pvp) || DF.vpa < 0) && DF.fatorAdr === 1 ? c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), `patrimônio ÷ ${DF.unit ? 'units' : 'ações'}`,
         `Quanto do patrimônio da empresa cabe a cada ${DF.unit ? 'unit' : 'ação'}.${tem(DF.patrimonioLiquido) && tem(DF.acoesTotal) ? ` Conta: ${f(DF.patrimonioLiquido / 1e9, 2)} bi ÷ ${f(DF.acoesTotal / 1e9, 3)} bi de ${DF.unit ? 'units' : 'ações'} = ${din(DF.vpa)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,

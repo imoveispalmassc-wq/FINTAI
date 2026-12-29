@@ -135,7 +135,7 @@ def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None =
         except (OSError, ValueError):
             return []
     fins = {t.get("fim") for t in (lpa_sec or {}).get("trimestres") or []}
-    oficial = ("https://www.rad.cvm.gov.br/", "https://www.sec.gov/")
+    oficial = ("https://www.rad.cvm.gov.br/", "https://www.sec.gov/", "https://api.mziq.com/mzfilemanager/")      # mziq: arquivos do RI (AZUL3)
     ultimo = ((lpa_sec or {}).get("trimestres") or [{}])[-1].get("fim")
     # variacao_sem_ganho: % do lucro do trimestre em um ano sem os ganhos pontuais, dito pela empresa. Só vale para o último
     # trimestre, o mesmo que a etapa Crescimento do Estudo compara. operacao_prejuizo (IONQ): o balanço traz prejuízo da

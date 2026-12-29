@@ -4415,5 +4415,75 @@
     "source_date": "2026-10-21",
     "last_updated": "2026-12-23",
     "updated_by": "utils/fixos_cvm.py"
+  },
+  "AZUL3": {
+    "acoes_total": 368557924.0,
+    "acoes_detalhe": "conferido pelo lucro por ação do ITR",
+    "tipo_acao": "Total emitido",
+    "fator_adr": 1,
+    "moeda_resultado": "BRL",
+    "fonte_oficial": "CVM, tabelas ITR/DFP (consolidado)",
+    "origem": "cvm_tabelas",
+    "data_ultimo_balanco": "30/09/2026",
+    "lucro_12m": 2451381000.0,
+    "dividendo_12m": null,
+    "dividendo_motivo": "dividendo por ação não consta das tabelas ITR/DFP da CVM",
+    "patrimonio_liquido": -5650115000.0,
+    "patrimonio_motivo": null,
+    "patrimonio_trimestres": [
+      {
+        "trimestre": "4T25",
+        "fim": "31/12/2025",
+        "valor": -29038062000.0
+      },
+      {
+        "trimestre": "1T26",
+        "fim": "31/03/2026",
+        "valor": -3774371000.0
+      },
+      {
+        "trimestre": "2T26",
+        "fim": "30/06/2026",
+        "valor": -5154864000.0
+      },
+      {
+        "trimestre": "3T26",
+        "fim": "30/09/2026",
+        "valor": -5650115000.0
+      }
+    ],
+    "trimestres": [
+      {
+        "tri": "4T25",
+        "fim": "31/12/2025",
+        "lucro": -1630291000.0,
+        "data": "31/03/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155967"
+      },
+      {
+        "tri": "1T26",
+        "fim": "31/03/2026",
+        "lucro": 6020391000.0,
+        "data": "07/05/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=156794"
+      },
+      {
+        "tri": "2T26",
+        "fim": "30/06/2026",
+        "lucro": -1400670000.0,
+        "data": "19/08/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=160990"
+      },
+      {
+        "tri": "3T26",
+        "fim": "30/09/2026",
+        "lucro": -538049000.0,
+        "data": "12/11/2026",
+        "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162371"
+      }
+    ],
+    "source_date": "2026-11-12",
+    "last_updated": "2026-12-29",
+    "updated_by": "utils/fixos_cvm.py"
   }
 }

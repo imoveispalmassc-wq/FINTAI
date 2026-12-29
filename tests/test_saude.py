@@ -121,3 +121,9 @@ def test_resumo_do_yahoo_so_quando_e_de_trimestre_mais_novo():
     assert divida_mais_nova(velho, info(2026, 7, 26)) is velho and divida_mais_nova(velho, info(2026, 10, 25, ebitda=None)) is velho
     assert divida_mais_nova(velho, {}) is velho and divida_mais_nova(None, info(2026, 10, 25)) is None      # banco segue sem dado
     assert divida_mais_nova(velho, info(2026, 10, 25, ebitda=-5.0))["vezes"] is None
+
+
+def test_ano_positivo_so_pelo_item_pontual_diz_isso():
+    p = {"lpa": 6.65, "moeda": "R$", "lynch": {"trimestrePrejuizo": True}}
+    assert "ainda é positivo" in prejuizo(p)["texto"] and "ainda é positivo" in prejuizo({**p, "plLimpo": {"lpa": 1.0, "oQue": "x"}})["texto"]
+    assert prejuizo({**p, "plLimpo": {"lpa": -13.7, "oQue": "crédito de imposto"}})["texto"] == "Nos últimos 12 meses, só há lucro por causa de crédito de imposto."
