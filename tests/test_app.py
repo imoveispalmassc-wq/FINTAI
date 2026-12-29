@@ -273,7 +273,7 @@ def _preparar(pacote, listas=None):
         d = pacote(t)
         g.guardar(t, "v", d, dt.datetime.now(dt.timezone.utc))
         return d
-    f.__globals__.update(dt=dt, time=types.SimpleNamespace(sleep=lambda s: None), _guardados=lambda: g, VERSAO_GUARDADOS="v", pacote_novo=novo,
+    f.__globals__.update(dt=dt, time=types.SimpleNamespace(sleep=lambda s: None, monotonic=lambda: 0), _guardados=lambda: g, VERSAO_GUARDADOS="v", pacote_novo=novo,
                          get_lista_fintai=lambda: {"eua": {"tickers": ["MU", "AMD"]}, "brasil": {"tickers": ["PETR4.SA"]}} if listas is None else listas)
     return f, pedidos
 

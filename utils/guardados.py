@@ -75,6 +75,11 @@ class Guardados:
                 f = self._andamento[(ticker, versao)] = fila.submit(funcao, ticker)
             return f
 
+    def ocupado(self) -> bool:
+        """Há ação de alguém sendo refeita agora?"""
+        with self._trava:
+            return any(not f.done() for f in self._andamento.values())
+
 
 def mudou(antes: dict, depois: dict) -> bool:
     """Algum dado da tela mudou? A hora da leitura sozinha não conta."""

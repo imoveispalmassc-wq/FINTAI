@@ -66,8 +66,9 @@ def test_varias_pessoas_abrindo_juntas_refazem_uma_vez():
         solta.wait(5)
     with ThreadPoolExecutor(4) as fila:
         fs = {id(g.refazer("MU", "v", fila, refaz)) for _ in range(5)}
+        assert g.ocupado()
         solta.set()
-    assert len(fs) == 1 and vezes == ["MU"]
+    assert len(fs) == 1 and vezes == ["MU"] and not g.ocupado()
 
 
 def test_so_a_hora_da_leitura_nao_redesenha_a_tela():
@@ -115,3 +116,22 @@ def test_dias_de_queda_de_uma_vez_igual_a_um_por_um():
     for k in range(30):
         c = np.round(100 * np.exp(np.cumsum(g.normal(0, .02, 40 * (k % 7)))), k % 3)      # arredondado: há topos repetidos
         assert simons._dias_de_queda(c, 10) == [simons.queda_desde_topo(c[t - 10:t + 1], 10)["dias"] for t in range(10, len(c))]
+
+
+def test_lista_salva_e_preparada_na_tela_inicial_uma_vez():
+    from types import SimpleNamespace
+
+    from tests.test_app import _carregar_funcao
+    f, pedidos = _carregar_funcao("adiantar_minha_lista"), []
+    guardados = SimpleNamespace(ler=lambda t, *a: ({}, None) if t == "MU" else None, refazer=lambda t, *a: pedidos.append(t))
+    st = SimpleNamespace(session_state={"lista": []})
+    f.__globals__.update(st=st, dt=dt, MAX_TICKERS=30, VERSAO_GUARDADOS="v", _guardados=lambda: guardados, _fila_de_atualizacao=lambda: None, pacote_novo=None)
+    f()
+    assert not pedidos and "_adiantada" not in st.session_state          # sem lista salva, nada é pedido
+    st.session_state["lista"] = ["MU", "PETR4.SA", "RENT3.SA"]
+    f()
+    f()                                                                  # digitar na caixa refaz a página: não pede de novo
+    assert pedidos == ["PETR4.SA", "RENT3.SA"]
+    st.session_state["lista"].append("NVDA")
+    f()
+    assert pedidos[-1] == "NVDA"
