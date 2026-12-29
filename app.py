@@ -1472,9 +1472,10 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
     prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
+    sem_dado = list(df.index[df["_sem_dado"].eq(True)]) if "_sem_dado" in df else []
     # P/L sem o ganho extra (29/12/2026, tela.dados.pl_limpo) em coluna própria: embaixo do oficial, dobrava a altura de todas as linhas
     extras = df["_pl_extra"].dropna().to_dict() if "_pl_extra" in df else {}
-    df = df.drop(columns=["_pl_extra", "_variacao_fora", "_after", "_vivo", "_erro", "_prejuizo", "_ordem"], errors="ignore").rename_axis(None)
+    df = df.drop(columns=["_pl_extra", "_variacao_fora", "_after", "_vivo", "_erro", "_prejuizo", "_sem_dado", "_ordem"], errors="ignore").rename_axis(None)
     if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
         df["P/L"] = pd.to_numeric(df["P/L"])
         df.loc[prejuizo, "P/L"] = float("inf")
@@ -1499,6 +1500,8 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
     if "Etapas" in df:          # a contagem do Estudo, com a mesma cor de lá (28/12/2026, pedido do usuário)
         tabela = tabela.format(lambda v: f"{v:.0f} de 3", subset=["Etapas"], na_rep="—").map(
             lambda v: "color: #34d399" if v == 3 else "color: #fbbf24" if v == 2 else "", subset=["Etapas"])
+        if sem_dado:            # falta o balanço da 1ª etapa: "0 de 3" parecia reprovação (29/12/2026)
+            tabela = tabela.format(lambda _: "—", subset=pd.IndexSlice[sem_dado, ["Etapas"]])
     if "No dia" in df:          # subindo ou caindo, com a cor e a seta do topo da ação (29/12/2026, pedido do usuário)
         cor = lambda v: "" if pd.isna(v) or abs(v) < 0.005 else "color: #34d399" if v > 0 else "color: #f87171"
         tabela = tabela.format(lambda v: ("▲ " if v >= 0.005 else "▼ " if v <= -0.005 else "") + f"{abs(v):.2f}%".replace(".", ","), subset=["No dia"], na_rep="—").map(cor, subset=["No dia"])
@@ -1579,7 +1582,7 @@ def mostrar_comparativo(linhas: list[dict]):
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
     colunas["No dia"] = st.column_config.Column("No dia ↕", help="Quanto o preço subiu ou caiu no pregão, sobre o fechamento anterior. Toque no título para ordenar.",
                                                 width=LARGURA_COLUNA["No dia"], alignment="center")
-    for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Os detalhes ficam na aba Estudo."),
+    for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Traço: falta o balanço oficial da 1ª etapa. Os detalhes ficam na aba Estudo."),
                           ("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
                           ("Média 200d", "Preço médio dos últimos 200 pregões.")):
         colunas[coluna] = st.column_config.Column(help=ajuda, width=LARGURA_COLUNA[coluna], alignment="center")
@@ -1696,7 +1699,7 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
             estudo = {**avaliar_com_quadros(com_preco), "cotacao": tela.estudo_visual.cotacao(topo)}
             return {
                 "_estudo": estudo, "_ordem": tela.estudo.dados_de_ordem(com_preco, estudo), "_vivo": vivo,
-                "Ticker": t, "Etapas": estudo["passa"], **{k: v for k, v in agora.items() if k != "DY %"}, "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
+                "Ticker": t, "Etapas": estudo["passa"], "_sem_dado": estudo["sem_dado"], **{k: v for k, v in agora.items() if k != "DY %"}, "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
                 "P/L": p["pl"], "_pl_extra": (p.get("plLimpo") or {}).get("pl"), "_prejuizo": p.get("lpa") is not None and p["lpa"] < 0, "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
                 "DY %": agora["DY %"], "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],

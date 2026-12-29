@@ -723,6 +723,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Brasil; a soma dos 3 módulos não separou. O robô
   `registro-estudo.yml` grava `estudo/lista.json` no ramo `dados-estudo` a cada noite; a tela lê só os tickers e refaz a ordem com a contagem de agora (`linhas_em_ordem`), nunca a gravada. Sem a lista de um país, ou com ela
   velha (mais de 10 dias), o botão dele some. Não entra na lista salva nem no cookie. Na tela, nunca "melhores".
+- Sem dado na 1ª etapa não é reprovação (29/12/2026): a coluna Etapas mostra "—" e o Estudo diz "Sem dado para avaliar", nunca "0 de 3". A ordem não muda.
 - **Lista "FINTAI Ásia"** (29/12/2026, pedido do usuário, `utils/lista_asia.py`): 4º botão, lista fixa de 11 ações e, na faixa de cima, os índices de Japão, Coreia, Taiwan, China (Xangai; o de Hong Kong é outra bolsa) e Hong Kong.
   Só para acompanhar preço e variação: leva a marca FINTAI no botão (pedido do usuário), mas não passou no Crescimento como as outras duas (sem balanço oficial, o Estudo não avalia), e a nota embaixo da tabela diz isso.
   No Estudo o título é "Só preço, sem avaliação", nunca "0 de 3 etapas", e os juros dos EUA não entram. A comparação é sempre com o índice do
