@@ -679,7 +679,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - O app abre com a escolha "Minha lista" / "FINTAI EUA" / "FINTAI Brasil", lado a lado (27 e 28/12/2026, pedido do usuário): nenhuma lista abre sozinha, nem ao
   recarregar (`texto_ao_abrir`). Link de ação (?t=MU) abre a ação. No botão, FINTAI como na logo (AI em verde).
 - Abrir a lista deixa a caixa de ticker VAZIA (23/12/2026, pedido do usuário): os da lista ficam em `_abertos` e o que se digita
-  se soma a eles. Os botões das listas (Minha lista, FINTAI EUA, FINTAI Brasil) ficam sempre à vista: tocar em outro troca, tocar no da lista aberta fecha. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
+  se soma a eles. Os botões das listas (Minha lista, FINTAI EUA, FINTAI Brasil) ficam sempre à vista: tocar em outro troca, tocar no da lista aberta fecha. "Minha lista" aparece mesmo sem nada salvo e aí diz como salvar. Endereço com a lista inteira em `t` reabre como lista; `?t=MU` fica na caixa.
 - **Listas FINTAI EUA e FINTAI Brasil** (28/12/2026, pedido do usuário, `utils/lista_fintai.py`; separadas porque a regra do Estudo é outra em cada país):
   um botão por país na tela inicial, ao lado de "Minha lista", com até 20 ações, uma por empresa. Critérios: bolsa principal (NYSE, Nasdaq, B3; balcão não); liquidez de
   pelo menos 100 milhões por dia, em US$ ou R$ (mediana de 60 pregões: sem liquidez não se consegue vender); passar no Crescimento. Ordem

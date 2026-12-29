@@ -186,6 +186,8 @@ html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
    que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some.
    flex:none: sem ele o Streamlit estica o bloco de volta e sobra um vazio embaixo da tabela (27/12/2026). */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
+/* na tela da ação, o bloco da lista e este ficam vazios entre os botões e o nome da ação: as folgas dos dois viravam um vão (29/12/2026) */
+html[data-fintai-barra][data-fintai-tela="acao"] .st-key-manter_aba { margin-top:-32px; }
 html[data-fintai-tela="lista"] .st-key-acoes_bloco { flex:none; height:0; overflow:hidden; visibility:hidden; }
 html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex; gap:10px; width:100%; border:0; box-shadow:none; }
 .st-key-abas_lista [role="tablist"]::before, .st-key-abas_lista [role="tablist"]::after,
@@ -953,6 +955,13 @@ def abrir_lista_fintai(pais: str):
     st.session_state["_abertos"], st.session_state["_pronta"] = [], pais
     st.session_state["tickers"] = ""
 
+def abrir_ou_avisar():
+    """A lista é lida na hora do toque: "Salvar na lista" só redesenha a ação, e este botão ainda é o de antes de salvar."""
+    if st.session_state["lista"]:
+        abrir_lista()
+    else:
+        st.session_state["_lista_vazia"] = True
+
 def fechar_lista():
     st.session_state["_abertos"], st.session_state["_pronta"] = [], False
     if "t" in st.query_params:
@@ -1604,16 +1613,19 @@ if len(tickers) > MAX_TICKERS:
     tickers = tickers[:MAX_TICKERS]
 
 _aberta = (_pais if _pronta else "minha" if st.session_state["_abertos"] else None) if _da_lista or not _digitados else None
-if st.session_state["lista"] or _fintai:          # as 3 listas sempre à vista, a aberta em destaque: tocar em outra troca, tocar nela fecha (28/12/2026, pedido do usuário)
-    with st.container(horizontal=True, key="escolher_lista"):
-        if st.session_state["lista"]:
-            _e_ela = _aberta == "minha"
-            st.button("Minha lista", on_click=fechar_lista if _e_ela else abrir_lista, key="abrir_lista", type="primary" if _e_ela else "secondary", width="stretch")
-        for _p, _lugar in utils.lista_fintai.PAISES.items():
-            if _p in _fintai:
-                _e_ela = _aberta == _p
-                st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
-                          key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
+# as 3 listas sempre à vista, a aberta em destaque: tocar em outra troca, tocar nela fecha (28/12/2026, pedido do usuário). "Minha lista" aparece
+# mesmo sem nada salvo e aí diz como salvar (29/12/2026, pedido do usuário)
+with st.container(horizontal=True, key="escolher_lista"):
+    _e_ela = _aberta == "minha"
+    st.button("Minha lista", on_click=fechar_lista if _e_ela else abrir_ou_avisar, key="abrir_lista",
+              type="primary" if _e_ela else "secondary", width="stretch")
+    for _p, _lugar in utils.lista_fintai.PAISES.items():
+        if _p in _fintai:
+            _e_ela = _aberta == _p
+            st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
+                      key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
+if st.session_state.pop("_lista_vazia", False):
+    st.info("Sua lista está vazia. Abra uma ação e toque em **Salvar na lista**.")
 if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em "Ticker" já volta à ordem delas (29/12/2026, pedido do usuário)
     with st.container(horizontal=True, key="botoes_lista"):
         with st.popover("Organizar lista", icon=":material/swap_vert:"):
@@ -1625,7 +1637,7 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
-        st.info("Digite o ticker ou o nome da empresa" + (", ou abra uma lista." if st.session_state["lista"] or _fintai else "."))
+        st.info("Digite o ticker ou o nome da empresa, ou abra uma lista.")
         if "t" in st.query_params:
             del st.query_params["t"]
     st.stop()
