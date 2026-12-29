@@ -485,9 +485,37 @@ def _cotacao_lida(q: dict) -> dict:
     hora = pd.Timestamp(quando, unit="s", tz="UTC")
     return {"preco": float(preco), "data": hora.tz_convert(q.get("exchangeTimezoneName") or "America/New_York").date(), "hora": hora, "erro": False, "bruta": q}
 
+def _do_mercado(tickers: list[str]) -> list[tuple[str, str]]:
+    """Índices do país das ações da lista e o dólar (29/12/2026, pedido do usuário): vão na mesma consulta dos preços."""
+    if not tickers:
+        return []
+    br = [t.endswith(".SA") for t in tickers]
+    return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq")] if not all(br) else []) + [("BRL=X", "Dólar")]
+
+def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> str:
+    """Uma célula por índice, e o dólar no fim: nome, valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
+    celulas = []
+    for simbolo, nome in _do_mercado(tickers):
+        c = cotacoes.get(simbolo) or {}
+        preco, antes = c.get("preco"), (c.get("bruta") or {}).get("regularMarketPreviousClose")
+        if preco is None:
+            continue
+        valor = f"R$ {preco:.2f}".replace(".", ",") if simbolo == "BRL=X" else f"{preco:,.0f}".replace(",", ".")
+        dia = (preco / antes - 1) * 100 if antes else None
+        cor = "" if dia is None or abs(dia) < 0.005 else "#34d399" if dia > 0 else "#f87171"
+        seta = "▲ " if cor == "#34d399" else "▼ " if cor else ""
+        var = "" if dia is None else f'<i style="color:{cor or "inherit"}">{seta}{abs(dia):.2f}%</i>'.replace(".", ",")
+        celulas.append(f"<div><span>{nome}</span><b>{valor}</b> {var}</div>")
+    return f"<style>{CSS_FAIXA}</style><div class='faixa-mercado'>{''.join(celulas)}</div>" if celulas else ""
+
+CSS_FAIXA = (".faixa-mercado{display:flex;border:1px solid rgba(250,250,250,.12);border-radius:10px;font-variant-numeric:tabular-nums}"
+             ".faixa-mercado div{flex:1;text-align:center;padding:5px 2px;font-size:12px;line-height:1.35}"
+             ".faixa-mercado div+div{border-left:1px solid rgba(250,250,250,.12)}"
+             ".faixa-mercado span{display:block;opacity:.65}.faixa-mercado b{font-size:14px;margin-right:5px;white-space:nowrap}.faixa-mercado i{font-style:normal;white-space:nowrap}")
+
 def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
     """Yahoo recusou: ficam as últimas que chegaram nesta sessão; sem nenhuma, o Comparativo usa o preço do pacote da ação."""
-    lista = tuple(sorted(set(tickers[:MAX_TICKERS])))
+    lista = tuple(sorted({*tickers[:MAX_TICKERS], *(s for s, _ in _do_mercado(tickers))}))
     ultimas = st.session_state.setdefault("_ultimas_cotacoes", {})
     try:
         ultimas.update({t: _cotacao_lida(q) for t, q in _cotacoes_da_lista(lista).items()} if lista else {})
@@ -1458,6 +1486,8 @@ def mostrar_comparativo(linhas: list[dict]):
             st.rerun()
         novas.append({**linha, **vivo})
     linhas = novas
+    if faixa := _faixa_do_mercado([linha["Ticker"] for linha in linhas], cotacoes):
+        st.html(faixa)
     tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(
@@ -1483,7 +1513,7 @@ def mostrar_comparativo(linhas: list[dict]):
                                                       width=LARGURA_COLUNA["P/L real"], alignment="center")
     # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
-                     [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos(cotacoes))
+                     [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
 
 
 @st.cache_resource
