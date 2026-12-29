@@ -193,3 +193,15 @@ def test_graficos_do_crescimento_cabem_juntos_na_tela_do_celular():
     fonte = Path("app.py").read_text(encoding="utf-8")
     assert 3 * (ALTURA_PX + 26 + 2) + 2 * 18 + 40 <= 692
     assert fonte.count("_titulo_grafico(") == 5          # a função, os três do Crescimento e o de dividendos (Conservador)
+
+
+def test_aviso_de_preco_sem_o_ultimo_pregao():
+    import datetime as dt
+    import utils.fechamentos
+    import utils.guardados
+    f = _carregar_funcao("preco_sem_o_ultimo_pregao")
+    f.__globals__.update(dt=dt, utils=utils)
+    manha = dt.datetime(2026, 12, 29, 12, tzinfo=dt.timezone.utc)
+    assert f("PETR4.SA", "23/12/2026", manha) and f("MU", "24/12/2026", manha)
+    assert not f("PETR4.SA", "28/12/2026", manha) and not f("PETR4.SA", "29/12/2026", manha)
+    assert not f("SAP.DE", "23/12/2026", manha)           # bolsa sem horário conhecido aqui

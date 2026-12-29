@@ -810,6 +810,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   gravado à noite é provisório até a rodada da manhã. Fechamento confirmado nunca é trocado (diferença > 0,5% vai ao
   relatório); variação > 60% espera o pregão seguinte; desdobramento só regrava se bater com o fator. No app, o Yahoo
   continua sendo a fonte; a biblioteca só entra quando ele falha ou manda barra ruim, sempre com a data na tela.
+  B3 à noite (29/12/2026): o Yahoo demora horas para mandar a barra do dia. O robô monta o dia com o fechamento oficial da
+  cotação + mínima e máxima dos 5 min (provisório até a barra chegar) e lista quem ficou sem o último pregão. Na tela, preço
+  anterior ao último dia útil encerrado leva um aviso curto (`preco_sem_o_ultimo_pregao`); pode ser feriado, e o texto diz isso.
 
 ### 6.1 Revisão cruzada: um revisa o outro, no final um decide
 

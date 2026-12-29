@@ -6,6 +6,8 @@ Onde fica: ramo `dados-fechamentos` (nunca a `main`), um arquivo por ticker em `
 Regras da gravação (na dúvida, não grava e avisa):
 - fonte: Yahoo Finance, a mesma cotação da tela. Nada é estimado;
 - dia sem fechamento, com valor zerado ou com fechamento fora da mínima/máxima não entra;
+- B3 à noite: o Yahoo demora horas para mandar a barra do dia. O fechamento oficial vem da ficha, com a mínima e a
+  máxima do gráfico de 5 min do mesmo dia (`calculos.completar_ultimo_pregao`), e fica provisório até a barra chegar;
 - pregão ainda aberto não entra. O dia gravado na mesma noite fica provisório (marca 1) e é confirmado na
   rodada seguinte;
 - fechamento já confirmado nunca é trocado: diferença acima de TOLERANCIA vai para o relatório;
@@ -25,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from calculos import completar_ultimo_pregao, normalizar_ticker
+from calculos import completar_ultimo_pregao, cotacao_do_grafico, normalizar_ticker
 from utils.busca_nome import codigo_que_negocia
 
 RAMO = "dados-fechamentos"
@@ -201,8 +203,21 @@ def dia_fechado(dia: dt.date, fuso: str, agora: dt.datetime) -> bool:
     return dia < local.date() or (dia == local.date() and local.time() >= FECHA.get(fuso, dt.time(20)))
 
 
-def juntar(reg: dict, hist: pd.DataFrame, agora: dt.datetime) -> tuple[dict, list[str], bool]:
-    """Soma os dias novos ao registro. Devolve (registro, avisos, precisa_recarregar)."""
+def ultimo_dia_util_fechado(fuso: str, agora: dt.datetime) -> dt.date:
+    """Último dia útil já encerrado na bolsa. Não conhece feriado: serve para perguntar ao Yahoo, nunca para afirmar que houve pregão."""
+    dia = agora.astimezone(ZoneInfo(fuso)).date()
+    while dia.weekday() >= 5 or not dia_fechado(dia, fuso, agora):
+        dia -= dt.timedelta(days=1)
+    return dia
+
+
+def _ultima_boa(hist: pd.DataFrame) -> dt.date | None:
+    return next((i.date() for i in reversed(hist.index) if barra_boa(hist.loc[i])), None)
+
+
+def juntar(reg: dict, hist: pd.DataFrame, agora: dt.datetime, montado: dt.date | None = None) -> tuple[dict, list[str], bool]:
+    """Soma os dias novos ao registro. Devolve (registro, avisos, precisa_recarregar). `montado`: dia que não veio pronto do
+    Yahoo (ver `completar_ultimo_pregao`); fica provisório, para a barra oficial entrar no lugar quando chegar."""
     fuso = reg["fuso"]
     hoje = agora.astimezone(ZoneInfo(fuso)).date()
     dias = {x[0]: x for x in reg.get("dias") or []}
@@ -228,7 +243,7 @@ def juntar(reg: dict, hist: pd.DataFrame, agora: dt.datetime) -> tuple[dict, lis
             if abs(c / base - 1) > SALTO and not (depois and abs(depois / c - 1) <= SALTO):
                 avisos.append(f"{chave}: {base:g} -> {c:g} de um pregão para o outro - espera o próximo pregão confirmar")
                 break                      # os dias seguintes também esperam: nunca deixa buraco no meio
-        dias[chave] = _linha(dia, b, provisorio=dia == hoje)
+        dias[chave] = _linha(dia, b, provisorio=dia in (hoje, montado))
     return {**reg, "dias": [dias[d] for d in sorted(dias)]}, avisos, False
 
 
@@ -301,7 +316,18 @@ def _info(ticker: str) -> dict:
         return {}
 
 
-def atualizar(pasta: Path, tickers: list[str], agora: dt.datetime, *, baixar=_baixar_lote, info=_info) -> dict:
+def _minutos(ticker: str) -> tuple[pd.DataFrame | None, dict]:
+    """Gráfico de 5 min do último pregão e a cotação oficial que vem junto dele."""
+    import yfinance as yf
+    try:
+        tk = yf.Ticker(ticker)
+        barras = tk.history(period="1d", interval="5m", auto_adjust=False)
+        return barras, cotacao_do_grafico(tk.history_metadata)
+    except Exception:  # noqa: BLE001 - sem o gráfico o dia espera a próxima rodada
+        return None, {}
+
+
+def atualizar(pasta: Path, tickers: list[str], agora: dt.datetime, *, baixar=_baixar_lote, info=_info, minutos=_minutos) -> dict:
     pasta.mkdir(parents=True, exist_ok=True)
     regs, corrompidos = {}, []
     for t in tickers:
@@ -314,29 +340,40 @@ def atualizar(pasta: Path, tickers: list[str], agora: dt.datetime, *, baixar=_ba
     novos = [t for t in tickers if t not in regs and t not in corrompidos]
     inicio = f"{agora.date() - dt.timedelta(days=ANOS * 366 + 60):%Y-%m-%d}"
     rel = {"mudaram": 0, "avisos": [(t, "arquivo ilegível, não mexido") for t in corrompidos], "sem_dado": [],
-           "ultimos": {}, "total": len(tickers)}
+           "ultimos": {}, "total": len(tickers), "atrasados": []}
 
     def em_lotes(lista, **quando):
         for fuso in ("America/Sao_Paulo", "America/New_York"):
             grupo = [t for t in lista if fuso_do(t) == fuso]
             for i in range(0, len(grupo), 50):
                 lote = baixar(grupo[i:i + 50], **quando)
-                # ficha só de quem precisa: sem cadastro ainda, ou dia já fechado que veio sem fechamento
-                pedir = [t for t, h in lote.items() if not (regs.get(t) or {}).get("cadastro")
-                         or (pd.isna(h["Close"].iloc[-1]) and dia_fechado(h.index[-1].date(), fuso, agora))]
+                # ficha e gráfico de 5 min só de quem precisa: sem cadastro ainda, ou sem o último dia útil encerrado
+                esperado = ultimo_dia_util_fechado(fuso, agora)
+                faltando = [t for t, h in lote.items() if (_ultima_boa(h) or dt.date.min) < esperado]
+                pedir = [t for t in lote if t in faltando or not (regs.get(t) or {}).get("cadastro")]
                 with cf.ThreadPoolExecutor(8) as ex:
                     fichas.update(zip(pedir, ex.map(info, pedir)))
+                    graficos.update(zip(faltando, ex.map(minutos, faltando)))
                 yield from lote.items()
 
-    recarga, vistos, fichas = [], set(), {}
+    recarga, vistos, fichas, graficos, negociou = [], set(), {}, {}, {}
 
     def aplicar(t, hist, reg):
         ficha = fichas.get(t) or {}
         if not reg.get("cadastro") and ficha:
             reg = {**reg, "cadastro": {k: ficha[k] for k in CADASTRO if ficha.get(k)}}
-        if dia_fechado(hist.index[-1].date(), reg["fuso"], agora):
-            hist = completar_ultimo_pregao(hist, ficha)
-        reg, avisos, precisa = juntar(reg, hist, agora)
+        hist, barras, montado = hist.sort_index(), None, None
+        if t in graficos:
+            barras, cotacao = graficos[t]
+            ficha = {**cotacao, **{k: v for k, v in ficha.items() if v is not None}}
+            if hist.index.tz is None:
+                hist = hist.tz_localize(reg["fuso"])
+            if ficha.get("regularMarketTime"):
+                negociou[t] = pd.Timestamp(ficha["regularMarketTime"], unit="s", tz="UTC").tz_convert(reg["fuso"]).date()
+        if t in graficos or dia_fechado(hist.index[-1].date(), reg["fuso"], agora):
+            antes, hist = _ultima_boa(hist), completar_ultimo_pregao(hist, ficha, barras)
+            montado = _ultima_boa(hist) if t in graficos and _ultima_boa(hist) != antes else None
+        reg, avisos, precisa = juntar(reg, hist, agora, montado)
         rel["avisos"] += [(t, a) for a in avisos]
         if precisa:
             recarga.append(t)
@@ -365,13 +402,17 @@ def atualizar(pasta: Path, tickers: list[str], agora: dt.datetime, *, baixar=_ba
         if (regs.get(t) or {}).get("dias"):
             u = regs[t]["dias"][-1][0]
             rel["ultimos"][u] = rel["ultimos"].get(u, 0) + 1
+            # a cotação prova que houve pregão (feriado não entra aqui), e ele não foi salvo
+            if t in negociou and u < f"{negociou[t]:%Y-%m-%d}" and dia_fechado(negociou[t], regs[t]["fuso"], agora):
+                rel["atrasados"].append(t)
     return rel
 
 
 def relatorio(rel: dict) -> str:
     linhas = ["## Biblioteca de fechamentos", "", f"- Tickers: {rel['total']} · arquivos que mudaram: {rel['mudaram']}",
               "- Último pregão salvo: " + (", ".join(f"{d} ({n})" for d, n in sorted(rel["ultimos"].items(), reverse=True)[:5]) or "nenhum"),
-              "- Sem resposta do Yahoo hoje: " + (", ".join(rel["sem_dado"]) or "nenhum")]
+              "- Sem resposta do Yahoo hoje: " + (", ".join(rel["sem_dado"]) or "nenhum"),
+              "- Com pregão mais novo ainda não salvo: " + (", ".join(rel["atrasados"]) or "nenhum")]
     if rel["avisos"]:
         linhas += ["", "### Conferir (nada foi trocado)", ""] + [f"- **{t}**: {a}" for t, a in rel["avisos"]]
     return "\n".join(linhas) + "\n"
@@ -390,8 +431,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.relatorio:
         with open(a.relatorio, "a", encoding="utf-8") as f:
             f.write(texto)
-    # vermelho só depois de tudo salvo: valor para conferir, ou metade dos tickers sem resposta (Yahoo fora)
-    return 2 if rel["avisos"] or len(rel["sem_dado"]) * 2 > rel["total"] else 0
+    # vermelho só depois de tudo salvo: valor para conferir, metade dos tickers sem resposta (Yahoo fora) ou muitos sem o último pregão
+    return 2 if rel["avisos"] or len(rel["sem_dado"]) * 2 > rel["total"] or len(rel["atrasados"]) * 5 > rel["total"] else 0
 
 
 if __name__ == "__main__":
