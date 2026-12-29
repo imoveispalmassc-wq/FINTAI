@@ -6,7 +6,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from utils.formato import num
+from utils.formato import num, num_preco
 from utils.percentile import (P_CARO, P_COMPRA, P_OPORTUNIDADE, percentil_movel,
                               preco_no_percentil)
 
@@ -122,14 +122,14 @@ def decidir_estado(percentil: float, minimo: float, maximo: float, *,
     if percentil <= P_OPORTUNIDADE:
         if not compra_validada:
             avisos.append("Comprar nessa zona não foi validado pelo histórico deste ativo.")
-        texto = f"Faixa inferior até {simbolo} {num(alvo)}"
+        texto = f"Faixa inferior até {simbolo} {num_preco(alvo, simbolo)}"
         return Estado("COMPRAR", "Faixa inferior", texto, "Faixa inferior",
                       compra_validada, " ".join(avisos))
     if percentil > P_CARO:
         cara = preco_no_percentil(minimo, maximo, P_CARO)
-        texto = f"Faixa superior acima de {simbolo} {num(cara)}"
+        texto = f"Faixa superior acima de {simbolo} {num_preco(cara, simbolo)}"
         return Estado("CARO", "Faixa superior", texto, "Faixa superior", False, " ".join(avisos))
-    texto = f"Faixa neutra a partir de {simbolo} {num(alvo)}"
+    texto = f"Faixa neutra a partir de {simbolo} {num_preco(alvo, simbolo)}"
     return Estado("AGUARDAR", "Neutro", texto, "Zona neutra", False, " ".join(avisos))
 
 
@@ -153,12 +153,12 @@ def decidir_estado_conservador(preco: float, teto: float, caro_acima: float | No
     caro_acima = teto * 1.30 if caro_acima is None else caro_acima
     avisos = [f"Atenção: {motivo_quebra}."] if quebrou and motivo_quebra else []
     if preco <= alvo:
-        texto = f"Faixa inferior até {simbolo} {num(alvo)}"
+        texto = f"Faixa inferior até {simbolo} {num_preco(alvo, simbolo)}"
         return Estado("COMPRAR", "Faixa inferior", texto, "Faixa inferior", False, " ".join(avisos))
     if preco > caro_acima:
-        texto = f"Faixa superior acima de {simbolo} {num(caro_acima)}"
+        texto = f"Faixa superior acima de {simbolo} {num_preco(caro_acima, simbolo)}"
         return Estado("CARO", "Faixa superior", texto, "Faixa superior", False, " ".join(avisos))
-    texto = f"Faixa neutra a partir de {simbolo} {num(alvo)}"
+    texto = f"Faixa neutra a partir de {simbolo} {num_preco(alvo, simbolo)}"
     return Estado("AGUARDAR", "Neutro", texto, "Zona neutra", False, " ".join(avisos))
 
 

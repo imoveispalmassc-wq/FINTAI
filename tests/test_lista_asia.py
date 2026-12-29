@@ -100,3 +100,25 @@ def test_dia_fechado_da_asia_completa_o_indice():
     assert pd.isna(f("^KS11", h, tk)["Close"].iloc[-1])          # meio-dia em Seul: bolsa aberta
     f.__globals__["dt"] = type("M", (), {"datetime": fechou, "timezone": dt.timezone})
     assert f("^KS11", h, tk)["Close"].iloc[-1] == 5238.4 and pd.isna(f("^GSPC", h, tk)["Close"].iloc[-1])
+
+
+def test_preco_da_asia_igual_na_lista_e_no_estudo():
+    from tela import estudo_visual
+    from tela.dados import SIMBOLO
+    p = {"ticker": "005930.KS", "preco": 181100.0, "varDia": 1.34, "codMoeda": "KRW", "moeda": SIMBOLO["KRW"]}
+    assert lista_asia.preco("005930.KS", 181100.0) in estudo_visual.cotacao(p)
+    hk = {"ticker": "9988.HK", "preco": 80.9, "varDia": -0.37, "codMoeda": "HKD", "moeda": SIMBOLO["HKD"]}
+    assert lista_asia.preco("9988.HK", 80.9) in estudo_visual.cotacao(hk)
+    us = {"ticker": "X", "preco": 1234.5, "varDia": 1.0, "codMoeda": "USD", "moeda": "US$"}
+    assert "US$ 1.234,50" in estudo_visual.cotacao(us)          # só as moedas da Ásia perdem os centavos
+    assert {n[2] for n in lista_asia.ACOES.values()} <= set(SIMBOLO.values())
+
+
+def test_limites_da_asia_sem_centavos():
+    from utils.formato import num_preco
+    from utils.signals import decidir_estado_conservador
+    assert num_preco(161071.35, "KRW") == num_preco(161071.35, "₩") == "161.071" and num_preco(80.9, "HKD") == "80,90"
+    assert num_preco(1234.5, "USD") == "1.234,50" and num_preco(None, "₩") == "—"
+    ok, texto = tela.estudo.conservador({"preco": 181100.0, "codMoeda": "KRW", "conservadorFaixa": {"ancora1a": 230101.92, "oportunidadeAte": 161071.35, "caroAcima": 299132.5}})
+    assert ok is False and texto.endswith("vai até 161.071")
+    assert "₩ 161.071" in str(decidir_estado_conservador(181100.0, 230101.92, 299132.5, simbolo="₩"))

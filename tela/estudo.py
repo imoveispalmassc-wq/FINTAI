@@ -22,7 +22,7 @@ True (passa), False (não passa) ou None (sem dado oficial), e sem dado NUNCA co
   costumou vir antes de o lucro piorar, então o Conservador só informa."""
 from __future__ import annotations
 
-from utils.formato import num
+from utils.formato import num, num_preco
 from utils.lista_asia import ACOES as ACOES_ASIA
 
 MODULOS = ("Crescimento", "Conservador", "Quantitativo")
@@ -49,9 +49,9 @@ def conservador(p: dict) -> tuple[bool | None, str]:
     dist = round((preco / ancora - 1) * 100)
     media = "igual ao preço médio de 1 ano" if not dist else f"{abs(dist)}% {'abaixo' if dist < 0 else 'acima'} do preço médio de 1 ano"
     if preco <= limite:
-        return True, f"preço na Faixa inferior (até {_f(limite)}), {media}"
+        return True, f"preço na Faixa inferior (até {num_preco(limite, p.get('codMoeda'))}), {media}"
     zona = "Faixa superior" if preco > (faixa.get("caroAcima") or ancora * 1.30) else "Zona neutra"
-    return False, f"preço na {zona}, {media}; a Faixa inferior vai até {_f(limite)}"
+    return False, f"preço na {zona}, {media}; a Faixa inferior vai até {num_preco(limite, p.get('codMoeda'))}"
 
 
 def dividendo_ano(p: dict) -> float | None:

@@ -4,10 +4,10 @@
 const INDISP = 'Dados indisponíveis';
 
 const tem = v => v !== null && v !== undefined && Number.isFinite(v);
-const f = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
+const numero = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
 const sinal = (v, casas = 2) => {      // sem sinal quando arredonda para zero: "-0%" não existe
   if (!tem(v)) return '—';
-  const t = f(Math.abs(v), casas);
+  const t = numero(Math.abs(v), casas);
   return `${/[1-9]/.test(t) ? (v > 0 ? '+' : '-') : ''}${t}%`;
 };
 const ret = v => sinal(v, tem(v) && Math.abs(v) >= 100 ? 0 : 1);
@@ -55,8 +55,8 @@ const ROTULO_X = {
 };
 function qtd(v) {
   if (!tem(v)) return null;
-  for (const [lim, suf] of [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi']]) if (Math.abs(v) >= lim) return `${f(v / lim)} ${suf}`;
-  return f(v, 0);
+  for (const [lim, suf] of [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi']]) if (Math.abs(v) >= lim) return `${numero(v / lim)} ${suf}`;
+  return numero(v, 0);
 }
 function passoBonito(x) {
   const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p;
@@ -70,7 +70,11 @@ function montar(root, d) {
   // da COTAÇÃO (d.moeda) por padrão - certo pra 99% dos casos (ativo próprio, BDR cadastrado só
   // em R$). Um ponto/card vindo de biblioteca.json pode informar sua PRÓPRIA moeda (ex. BDR com
   // dado da matriz em US$) - aí usa essa, nunca mistura "R$ 1,09 bi" onde o valor real é em US$.
-  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
+  const nomeAcao = d.apelido || d.ticker;      // Ásia: "Samsung" no lugar de 005930.KS
+  // won, iene, NT$ e HK$ sem centavos a partir de 1.000, como na lista da Ásia (₩ 181.100)
+  const asia = ['₩', '¥', 'NT$', 'HK$'].includes(d.moeda);
+  const f = (v, casas = 2) => numero(v, asia && casas === 2 && Math.abs(v) >= 1000 ? 0 : casas);
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${moeda ? numero(v, casas) : f(v, casas)}` : '—';
   // bolinha de atualização: a cor vem pronta em A.bola (tela/dados.py, situacao_balanco), não da idade da gravação
   const bolaAtualizacao = (A, extra = '') => {
     if (!A || !A.em) return '';
@@ -500,10 +504,10 @@ function montar(root, d) {
         const linha = (q, x, v) => `<li><span class="${x.abaixo ? 'sim' : 'nao'}">${x.abaixo ? '✓' : '✕'}</span><span><b>${q} abaixo da média? ${x.abaixo ? 'Sim' : 'Não'}</b><small>${v(x.hoje)}, média ${v(x.media)} (${sinal(x.dist, 1)})</small></span></li>`;
         // 28/12/2026: a etapa do Estudo pede os dois na entrada (tela.estudo.entrada)
         const E = M.entrada, alvo = E && Math.min(E.acao.entrada, M.semLimite ? Infinity : d.conservadorFaixa?.oportunidadeAte ?? Infinity), ok = E ? M.acao.hoje <= alvo && M.indice.hoje <= E.indice.entrada : M.fecha;
-        const criterio = E ? `No Estudo, os dois na entrada: ${d.ticker} até ${din(alvo)} e ${d.indiceGrafico} até ${f(E.indice.entrada)}. ${ok ? 'Atendido.' : 'Ainda não atendido.'}`
+        const criterio = E ? `No Estudo, os dois na entrada: ${nomeAcao} até ${din(alvo)} e ${d.indiceGrafico} até ${f(E.indice.entrada)}. ${ok ? 'Atendido.' : 'Ainda não atendido.'}`
           : ok ? 'Os dois abaixo: critério do Quantitativo atendido.' : 'Critério do Quantitativo: os dois abaixo. Ainda não atendido.';
         extra = `<div class="tarjas"><b>Média das mínimas de 12 meses</b> <small>fechamento de ${M.data}</small>
-          <ul class="num">${linha(d.ticker, M.acao, din)}${linha(d.indiceGrafico, M.indice, v => f(v))}</ul>
+          <ul class="num">${linha(nomeAcao, M.acao, din)}${linha(d.indiceGrafico, M.indice, v => f(v))}</ul>
           <small>${criterio}</small></div>`;
       }
     }

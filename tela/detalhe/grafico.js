@@ -7,7 +7,7 @@
     let velas = false, prog = 1, toque = null, toqueY = 0, raf = 0, abaExtra = '';
 
     el.innerHTML = `<div class="grafico" id="gbox">
-        <canvas id="gcanvas" role="img" aria-label="Gráfico de preço de ${d.ticker}"></canvas>
+        <canvas id="gcanvas" role="img" aria-label="Gráfico de preço de ${nomeAcao}"></canvas>
         <button class="expandir" id="gexp" aria-label="Expandir gráfico"><svg class="i" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
       </div>
       <div class="escalas" role="group" aria-label="Período do gráfico">
@@ -352,11 +352,11 @@
       const notaM = !medias.length ? '' : `<p class="nota">${dentro.length ? 'Tracejado: a' : 'Média: a'} média das 12 mínimas, a mesma da aba Mín.${
         fora.length ? ` ${fora.length > 1 ? 'As duas ficam' : `A de ${fora[0].nome} fica`} fora desta escala.` : ''}${s.acao ? ' Vale para o preço de hoje, sem dividendos.' : ''}</p>`;
       const eixo = [0, 0.33, 0.66, 1].map(fr => Math.round((n - 1) * fr)).map(i => [i, ROTULO_X[s.rot](new Date(s.t[i]))]).filter(([, r], k, l) => !k || r !== l[k - 1][1]);
-      cx.innerHTML = `<div class="card comp-indice"><h3>${d.ticker} x ${nome}</h3><p class="nota">Variação ${s.variacao}, ${s.acao ? 'com dividendos nos dois' : 'só preço'}</p>
-        <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}</span><b>${sinal(fimA, cs)}</b>${media('acao')}</div>
+      cx.innerHTML = `<div class="card comp-indice"><h3>${nomeAcao} x ${nome}</h3><p class="nota">Variação ${s.variacao}, ${s.acao ? 'com dividendos nos dois' : 'só preço'}</p>
+        <div class="tres num"><div><span><i style="background:var(--azul)"></i>${nomeAcao}</span><b>${sinal(fimA, cs)}</b>${media('acao')}</div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}</span><b>${sinal(fimI, cs)}</b>${media('indice')}</div>
           <div><span>Diferença</span><b style="color:${cor(difFim)}">${pts(difFim)}</b></div></div>
-        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.ticker} ${sinal(fimA, cs)} e ${nome} ${sinal(fimI, cs)}">
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${nomeAcao} ${sinal(fimA, cs)} e ${nome} ${sinal(fimI, cs)}">
           <path d="M${esq} ${Y(0)}H${W - dir}" stroke="#8c99b0" stroke-opacity=".6" stroke-dasharray="3 4"/>
           <path d="${linha(idx)}" fill="none" stroke="${COR_INDICE}" stroke-width="1.8" stroke-linejoin="round"/><path d="${linha(acao)}" fill="none" stroke="var(--azul)" stroke-width="1.8" stroke-linejoin="round"/>
           <text x="0" y="${Y(0) + 3.5}" fill="#8c99b0" font-size="10">0%</text>
@@ -368,7 +368,7 @@
     // uma reta, e no Máx. os 12 meses são só um ponto (`visivel`): aí a média fica só escrita, nunca desenhada fora do lugar.
     function mediasNaEscala(s, fimA, fimI, vs, visivel) {
       const M = d.minimas; if (!M) return [];
-      const lista = [['acao', d.ticker, 'var(--azul)', fimA, s.c[s.c.length - 1], din], ['indice', d.indiceGrafico, COR_INDICE, fimI, s.indiceFim, f]]
+      const lista = [['acao', nomeAcao, 'var(--azul)', fimA, s.c[s.c.length - 1], din], ['indice', d.indiceGrafico, COR_INDICE, fimI, s.indiceFim, f]]
         .filter(([l, , , , agora]) => tem(agora) && M[l].media > 0)
         .map(([lado, nome, c, fim, agora, fmt]) => ({ lado, nome, cor: c, valor: fmt(M[lado].media), dist: (agora / M[lado].media - 1) * 100,
           pct: ((1 + fim / 100) * M[lado].media / agora - 1) * 100 }));
@@ -386,14 +386,14 @@
       if (modo !== 'simons' || !B) { cx.innerHTML = ''; return; }
       const alta = lado === 'alta', Q = B[lado], I = (d.diasDoIndice || {})[lado];
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Quedas e altas de ${f(B.limite, 0)}% contra o ${nome}</h3>
-        <p class="nota">Dias em que ${d.ticker} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}, de ${B.inicio} a ${B.ate}</p>
+        <p class="nota">Dias em que ${nomeAcao} foi ${f(B.limite, 0)} pontos ou mais pior ou melhor que o ${nome}, de ${B.inicio} a ${B.ate}</p>
         <div class="q-lados num" role="group" aria-label="Quedas ou altas">${['queda', 'alta'].map(l => `<button data-lado="${l}" aria-pressed="${lado === l}">
           <b style="color:var(--${l === 'alta' ? 'verde' : 'vermelho'})">${B[l].dias} ${l}${B[l].dias === 1 ? '' : 's'}</b></button>`).join('')}</div>
         <p class="nota">Toque em quedas ou altas para trocar.</p>
         ${extremosTabela(alta)}
-        ${I && I.dias ? `<p class="nota num">Quando o ${nome} ${alta ? 'subiu' : 'caiu'} 1% ou mais (${I.dias} ${I.dias === 1 ? 'dia' : 'dias'}), a média foi ${sinal(I.indice)} no ${nome} e <b>${sinal(I.acao)}</b> em ${d.ticker}.</p>` : ''}
+        ${I && I.dias ? `<p class="nota num">Quando o ${nome} ${alta ? 'subiu' : 'caiu'} 1% ou mais (${I.dias} ${I.dias === 1 ? 'dia' : 'dias'}), a média foi ${sinal(I.indice)} no ${nome} e <b>${sinal(I.acao)}</b> em ${nomeAcao}.</p>` : ''}
         ${Q.depois.length ? `<h4>O que veio depois das ${alta ? 'altas' : 'quedas'}</h4>
-        <table class="num"><thead><tr><th>${d.ticker} melhor que o ${nome}</th><th>Após a ${alta ? 'alta' : 'queda'}</th><th>Dia qualquer</th></tr></thead><tbody>${
+        <table class="num"><thead><tr><th>${nomeAcao} melhor que o ${nome}</th><th>Após a ${alta ? 'alta' : 'queda'}</th><th>Dia qualquer</th></tr></thead><tbody>${
           Q.depois.map(x => `<tr><td>${x.pregoes} pregões depois</td><td>${f(x.pct, 0)}%<small>${x.casos} casos</small></td><td>${f(x.geral, 0)}%</td></tr>`).join('')}</tbody></table>
         ${Q.depois.some(x => x.casos < 30) ? '<p class="nota">Menos de 30 casos: amostra pequena.</p>' : ''}` : ''}
         <p class="nota">Só pregões fechados. Provento do dia somado de volta, para a data ex não contar como queda. Resultado passado não garante resultado futuro. Fonte: Yahoo Finance.</p></div>`;
@@ -406,10 +406,10 @@
       if (!M) return '';
       const cel = (x, preco, base) => `<td class="${alta ? 'max' : 'min'}">${preco(x.valor)}<small>${x.dia}${x.grau === base ? '' : x.grau ? `, ${alta ? 'alta' : 'queda'} de ${x.grau}` : `, ${alta ? 'maior' : 'menor'} do mês`}</small></td>`;
       return `<h4>Média das ${alta ? 'máximas' : 'mínimas'} de 12 meses</h4>
-        <table class="num"><thead><tr><th>Mês</th><th>${d.ticker}</th><th>${nome}</th></tr></thead><tbody>${M.meses.slice().reverse().map(m => `<tr><td>${m.mes}</td>${cel(m.acao, din, 4)}${cel(m.indice, f, 1)}</tr>`).join('')}
+        <table class="num"><thead><tr><th>Mês</th><th>${nomeAcao}</th><th>${nome}</th></tr></thead><tbody>${M.meses.slice().reverse().map(m => `<tr><td>${m.mes}</td>${cel(m.acao, din, 4)}${cel(m.indice, f, 1)}</tr>`).join('')}
           <tr><td><b>Média</b></td><td><b>${din(M.acao.media)}</b></td><td><b>${f(M.indice.media)}</b></td></tr>
           <tr><td>${M.data}</td><td>${din(M.acao.hoje)}<small>${sinal(M.acao.dist, 1)}</small></td><td>${f(M.indice.hoje)}<small>${sinal(M.indice.dist, 1)}</small></td></tr></tbody></table>
-        <p class="nota">Tarja: o ${alta ? 'maior' : 'menor'} fechamento do mês nos dias em que ${d.ticker} foi 4 pontos ou mais ${alta ? 'melhor' : 'pior'} que o ${nome}; sem dia assim, 3, 2 ou 1 ponto, ou o ${alta ? 'maior' : 'menor'} do mês. No ${nome}, nos dias de ${alta ? 'alta' : 'queda'} de 1% ou mais. O mês atual ainda pode mudar.</p>`;
+        <p class="nota">Tarja: o ${alta ? 'maior' : 'menor'} fechamento do mês nos dias em que ${nomeAcao} foi 4 pontos ou mais ${alta ? 'melhor' : 'pior'} que o ${nome}; sem dia assim, 3, 2 ou 1 ponto, ou o ${alta ? 'maior' : 'menor'} do mês. No ${nome}, nos dias de ${alta ? 'alta' : 'queda'} de 1% ou mais. O mês atual ainda pode mudar.</p>`;
     }
     // abas "Mín." e "Alta" do gráfico (só no Quantitativo): os dois em % da própria média (0%), com um ponto na mínima ou na máxima de cada mês
     function extremosGrafico(alta) {
@@ -420,12 +420,12 @@
       let ya = Y(M.acao.dist), yi = Y(M.indice.dist); const falta = 15 - Math.abs(ya - yi);
       if (falta > 0) { const m = falta / 2 * (M.acao.dist >= M.indice.dist ? 1 : -1); ya -= m; yi += m; }
       const fim = (v, y, c) => `<path d="M${X(n - 1)} ${Y(v)}L${W - dir + 7} ${y}" stroke="${c}" stroke-opacity=".6" fill="none"/><text x="${W - dir + 9}" y="${y + 4}" fill="${c}" font-weight="700" font-size="11">${sinal(v, 1)}</text>`;
-      return `<div class="card comp-indice"><h3>${d.ticker} x ${nome}: ${alta ? 'máximas nas altas' : 'mínimas nas quedas'}</h3>
+      return `<div class="card comp-indice"><h3>${nomeAcao} x ${nome}: ${alta ? 'máximas nas altas' : 'mínimas nas quedas'}</h3>
         <p class="nota">Linha tracejada: a média das 12 ${alta ? 'máximas' : 'mínimas'} de cada um (0%). Pontos ${alta ? 'verdes: a máxima' : 'vermelhos: a mínima'} de cada mês entre os dias de ${alta ? 'alta' : 'queda'} forte, por isso o ${alta ? 'topo' : 'fundo'} do mês pode ficar sem ponto.</p>
-        <div class="tres num"><div><span><i style="background:var(--azul)"></i>${d.ticker}, média</span><b>${din(M.acao.media)}</b></div>
+        <div class="tres num"><div><span><i style="background:var(--azul)"></i>${nomeAcao}, média</span><b>${din(M.acao.media)}</b></div>
           <div><span><i style="background:${COR_INDICE}"></i>${nome}, média</span><b>${f(M.indice.media)}</b></div>
           <div><span>Diferença</span><b>${sinal(Number((M.acao.dist - M.indice.dist).toFixed(1)), 1).replace('%', '')} pontos</b></div></div>
-        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${d.ticker} ${sinal(M.acao.dist, 1)} e ${nome} ${sinal(M.indice.dist, 1)} em relação à média">
+        <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${nomeAcao} ${sinal(M.acao.dist, 1)} e ${nome} ${sinal(M.indice.dist, 1)} em relação à média">
           <path d="M2 ${Y(0)}H${W - dir}" stroke="#e3e7ee" stroke-opacity=".75" stroke-dasharray="4 4"/><text x="4" y="${Y(0) - 5}" fill="#e3e7ee" font-size="10">Média</text>
           ${lados2.map(([l, c]) => `<path d="${M.serie[l].map((v, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join('')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/>`).join('')}
           ${lados2.map(([l, c]) => M.meses.map(m => `<circle cx="${X(m[l].i).toFixed(1)}" cy="${Y(M.serie[l][m[l].i]).toFixed(1)}" r="3.4" fill="var(--${alta ? 'verde' : 'vermelho'})" stroke="${c}" stroke-width="1.2"/>`).join('')).join('')}
@@ -441,7 +441,7 @@
       const A = T.hoje.acao, I = T.hoje.indice, sn = v => (v ? sinal(v) : '0,00%');
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Queda desde o topo</h3>
         <p class="nota">Abaixo do maior fechamento ${desde52 || 'de 52 semanas'}, em ${T.ate}</p>
-        <div class="q-lados num"><div><b>${sn(A.pct)}</b><span>${d.ticker}<br>Topo ${din(A.topo)} em ${A.data}</span></div>
+        <div class="q-lados num"><div><b>${sn(A.pct)}</b><span>${nomeAcao}<br>Topo ${din(A.topo)} em ${A.data}</span></div>
           <div><b>${sn(I.pct)}</b><span>${nome}<br>Topo ${f(I.topo)} em ${I.data}</span></div></div>
         <p class="nota">Só preço, sem somar proventos. Fonte: Yahoo Finance.</p></div>`;
     }

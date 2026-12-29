@@ -14,6 +14,16 @@ def num(v, casas: int = 2) -> str:
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def casas_do_preco(v, moeda: str | None = None) -> int:
+    """2; won, iene, dólar de Taiwan e de Hong Kong (código ou símbolo) ficam sem centavos a partir de 1.000."""
+    return 0 if moeda in ("KRW", "JPY", "TWD", "HKD", "₩", "¥", "NT$", "HK$") and v is not None and abs(v) >= 1000 else 2
+
+
+def num_preco(v, moeda: str | None = None) -> str:
+    """Preço, dividendo ou limite na moeda da ação: 773.92 -> '773,92'; 181100 em won -> '181.100'."""
+    return num(v, casas_do_preco(v, moeda))
+
+
 def pct(v, casas: int = 2) -> str:
     """12.3 -> '+12,30%'."""
     if v is None or (isinstance(v, float) and math.isnan(v)):

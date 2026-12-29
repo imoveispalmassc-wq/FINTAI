@@ -22,17 +22,17 @@
 const INDISP = 'Dados indisponíveis';
 
 const tem = v => v !== null && v !== undefined && Number.isFinite(v);
-const f = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
+const numero = (v, casas = 2) => tem(v) ? v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas }) : '—';
 const sinal = (v, casas = 2) => {      // sem sinal quando arredonda para zero: "-0%" não existe
   if (!tem(v)) return '—';
-  const t = f(Math.abs(v), casas);
+  const t = numero(Math.abs(v), casas);
   return `${/[1-9]/.test(t) ? (v > 0 ? '+' : '-') : ''}${t}%`;
 };
 const ret = v => sinal(v, tem(v) && Math.abs(v) >= 100 ? 0 : 1);
 function qtd(v) {
   if (!tem(v)) return null;
-  for (const [lim, suf] of [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi']]) if (Math.abs(v) >= lim) return `${f(v / lim)} ${suf}`;
-  return f(v, 0);
+  for (const [lim, suf] of [[1e12, 'tri'], [1e9, 'bi'], [1e6, 'mi']]) if (Math.abs(v) >= lim) return `${numero(v / lim)} ${suf}`;
+  return numero(v, 0);
 }
 function passoBonito(x) {
   const p = Math.pow(10, Math.floor(Math.log10(x))), m = x / p;
@@ -45,7 +45,10 @@ function montar(root, d) {
   // por padrão - certo pra quase todo ticker (resultado e cotação na mesma moeda). Um valor vindo
   // de `dados_fixos_tela`/`utils/dados_usd.json` pode ter sua PRÓPRIA moeda (dadosFixos.
   // moedaResultado) - aí usa essa, nunca mistura "R$ X" onde o valor real da fonte é em US$.
-  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${f(v, casas)}` : '—';
+  // won, iene, NT$ e HK$ sem centavos a partir de 1.000, como na lista da Ásia (₩ 181.100)
+  const asia = ['₩', '¥', 'NT$', 'HK$'].includes(d.moeda);
+  const f = (v, casas = 2) => numero(v, asia && casas === 2 && Math.abs(v) >= 1000 ? 0 : casas);
+  const din = (v, casas = 2, moeda) => tem(v) ? `${moeda || d.moeda} ${moeda ? numero(v, casas) : f(v, casas)}` : '—';
   const limpar = [];
   const FOLHAS = {};
   const fonte = `<p><b>Fonte:</b> ${d.fonte} · atualizado em ${d.atualizado}.</p>`;
