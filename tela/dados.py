@@ -35,7 +35,8 @@ from utils.signals import (avaliar_fundamentos, backtest_percentil, decidir_esta
 from utils.simons import SELO as SELO_SIMONS
 from utils.simons import JANELA, classificar, historico, leitura, melhor_linha, queda_desde_topo, timing
 
-SIMBOLO = {"BRL": "R$", "USD": "US$", "EUR": "€", "GBP": "£"}
+SIMBOLO = {"BRL": "R$", "USD": "US$", "EUR": "€", "GBP": "£",
+           "KRW": "₩", "JPY": "¥", "TWD": "NT$", "HKD": "HK$"}     # as da lista da Ásia, iguais às da tabela
 ROTULO_PERIODOS = ["1 ano", "3 anos", "5 anos"]
 
 

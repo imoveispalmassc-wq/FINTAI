@@ -12,6 +12,7 @@ from tela.estudo import (
     MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, avaliar, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
     inadimplencia, limpo_reprova, lucro_limpo, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
 )
+from utils.formato import casas_do_preco, num_preco
 from utils.lista_asia import nome as nome_na_lista
 
 
@@ -33,7 +34,7 @@ def cotacao(p: dict) -> str:
         sinal = "" if not texto.strip("0,") else "+" if v > 0 else "-"
         return f"<span class='{'sobe' if v >= 0 else 'cai'}'>{'▲' if v >= 0 else '▼'} {sinal}{texto}%</span>"
     var, fora, ind = p.get("varDia"), p.get("after"), p.get("indiceCotacao")
-    partes = [f"<strong class='{'' if var is None else 'sobe' if var >= 0 else 'cai'}'>{escape(p.get('moeda') or '')} {_f(p['preco'])}</strong>"]
+    partes = [f"<strong class='{'' if var is None else 'sobe' if var >= 0 else 'cai'}'>{escape(p.get('moeda') or '')} {num_preco(p['preco'], p.get('codMoeda'))}</strong>"]
     if var is not None:
         partes.append(variacao(var))
     lado = [f"<span>{escape(ind['nome'])} {_f(ind['valor'], 0)} {variacao(ind['varDia'])}</span>"] if ind else []
@@ -82,7 +83,7 @@ def _conservador(p: dict) -> list[dict]:
     limite = faixa.get("oportunidadeAte")
     if not faixa.get("ancora1a") or limite is None or preco is None:
         return []
-    return [{**_quadro("Preço hoje", _f(preco), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), "vivo": True}, _quadro("Faixa inferior", f"até {_f(limite)}")]
+    return [{**_quadro("Preço hoje", num_preco(preco, p.get("codMoeda")), preco <= limite, "" if preco <= limite else f"falta cair {_ate(preco, limite)}"), "vivo": True}, _quadro("Faixa inferior", f"até {num_preco(limite, p.get('codMoeda'))}")]
 
 
 def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
@@ -120,7 +121,7 @@ def _regua(p: dict, e: dict, fechou: str = "") -> str:
     sinal = lambda v: ("+" if v > 0 else "−" if v < 0 else "") + _f(abs(v), 1)      # noqa: E731
     dif = f"<b>{_f(abs(f['dif']), 1)} {'ponto' if abs(f['dif']) < 2 else 'pontos'}</b> {'à frente' if f['dif'] > 0 else 'atrás'} do" if f["dif"] else "igual ao"
     aviso = f"<div class='ev-agora'>Preço de agora. A etapa vale pelo fechamento de {escape(fechou)}.</div>" if fechou else ""
-    return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', 2)}{_barra(nome, e['indice'], 'indice', 0)}"
+    return (f"<div class='ev-regua'>{_barra(acao, e['acao'], 'acao', casas_do_preco(e['acao']['hoje'], p.get('codMoeda')))}{_barra(nome, e['indice'], 'indice', 0)}"
             f"<div class='ev-dist'>{escape(acao)} está {dif} {escape(nome)}<div><span class='acao'>{escape(acao)} <b>{sinal(f['acao'])}%</b></span>"
             f"<span class='indice'>{escape(nome)} <b>{sinal(f['indice'])}%</b></span></div><small>contra a média das mínimas de 12 meses</small></div>"
             f"{aviso}</div>")

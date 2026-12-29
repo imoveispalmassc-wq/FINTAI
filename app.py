@@ -1218,7 +1218,7 @@ def texto_dividendos(retorno: dict, per: int, moeda: str, reinveste: bool) -> st
         return (f"Em {p_sel}: {_ret_fmt(total)} reinvestindo os dividendos em mais ações e {_ret_fmt(dinheiro)} "
                 "guardando o dinheiro, sem reinvestir.")
     lado = f" ({utils.formato.num(abs(dif), 1)} pontos a {'mais' if dif > 0 else 'menos'})" if abs(dif) >= 0.1 else ""
-    return (f"Em {p_sel}, a ação pagou {moeda} {utils.formato.num(divs)} em dividendos. Só preço: {_ret_fmt(preco)}. "
+    return (f"Em {p_sel}, a ação pagou {moeda} {utils.formato.num_preco(divs, moeda)} em dividendos. Só preço: {_ret_fmt(preco)}. "
             f"Somando esse dinheiro: {_ret_fmt(dinheiro)}. Reinvestindo: {_ret_fmt(total)}{lado}.")
 
 def _retorno_bloco(dados: dict, ticker: str) -> None:

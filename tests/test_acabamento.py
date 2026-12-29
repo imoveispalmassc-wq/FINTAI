@@ -28,7 +28,7 @@ def test_zero_arredondado_nao_leva_sinal():
 @pytest.mark.parametrize("arquivo", ["detalhe.js", "detalhe_fundo.js"])
 def test_sinal_da_tela(arquivo):
     js = (RAIZ / "tela" / arquivo).read_text(encoding="utf-8")
-    partes = [re.search(p, js, re.M | re.S).group(0) for p in (r"^const tem = .*?;$", r"^const f = .*?;$", r"^const sinal = .*?^};$")]
+    partes = [re.search(p, js, re.M | re.S).group(0) for p in (r"^const tem = .*?;$", r"^const numero = .*?;$", r"^const sinal = .*?^};$")]
     assert _node("\n".join(partes) + "\nconsole.log(JSON.stringify([sinal(-0.3,0),sinal(0.004),sinal(0),sinal(-0.6,0),sinal(12.345),sinal(null)]))") == \
         ["0%", "0,00%", "0,00%", "-1%", "+12,35%", "—"]
 
