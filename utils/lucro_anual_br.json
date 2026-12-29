@@ -1034,7 +1034,8 @@
         "ano": 2021,
         "documento": "DFP 2022",
         "fim": "31/12/2021",
-        "lpa": 1.61429,
+        "lpa": 1.227917,
+        "lpa_total": 1.61429,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=124426"
       },
       {
@@ -1042,7 +1043,8 @@
         "ano": 2022,
         "documento": "DFP 2023",
         "fim": "31/12/2022",
-        "lpa": 0.38839,
+        "lpa": 0.432332,
+        "lpa_total": 0.38839,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=134367"
       },
       {
@@ -1050,7 +1052,8 @@
         "ano": 2023,
         "documento": "DFP 2024",
         "fim": "31/12/2023",
-        "lpa": 0.78574,
+        "lpa": 0.750699,
+        "lpa_total": 0.78574,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=145117"
       },
       {
@@ -1058,7 +1061,8 @@
         "ano": 2024,
         "documento": "DFP 2025",
         "fim": "31/12/2024",
-        "lpa": 0.89163,
+        "lpa": 0.744479,
+        "lpa_total": 0.89163,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154946"
       },
       {
@@ -1066,7 +1070,8 @@
         "ano": 2025,
         "documento": "DFP 2025",
         "fim": "31/12/2025",
-        "lpa": 0.90524,
+        "lpa": 0.898877,
+        "lpa_total": 0.90524,
         "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154946"
       }
     ],

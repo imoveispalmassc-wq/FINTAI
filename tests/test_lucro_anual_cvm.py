@@ -163,3 +163,27 @@ def test_quantidade_na_classe_do_ticker():
     assert la._na_classe(p, {"ON": 100.0, "PN": 200.0}, "AAAA4") == pytest.approx(100 / 1.1 + 200)
     docs = {2025: {"ult": p, "acoes": {"ON": 1e5, "PN": 2e5}}}
     assert la._razoes("AAAA4", [{"ano": 2025, "lpa": 1.1}], docs, []) == {2025: pytest.approx(1.0)}
+
+
+def test_so_o_que_continua_na_empresa(monkeypatch):
+    """CPLE3 2021: 1,61 com a Copel Telecom vendida; 1,23 só do que continua. O total fica guardado."""
+    dfp = _dfp(BASE)
+    p = dfp["2025-12-31"]["pen"]                       # 2024, lido na DFP de 2025
+    p["lucro"]["ind"], p["desc_base"] = p["lucro"]["con"], {"con": 300 * MI, "ind": 225 * MI}
+    antes = {"AAAA3": la.montar("AAAA3", dfp, _itr(), HOJE, yahoo=YAHOO)}
+    assert _anos(antes["AAAA3"])[2024] == 0.9           # fora da lista: nada muda
+    monkeypatch.setattr(la, "SO_CONTINUAS", {"AAAA3"})
+    r = la.montar("AAAA3", dfp, _itr(), HOJE, yahoo=YAHOO)
+    assert _anos(r) == {2023: 0.8, 2024: 0.675, 2025: 1.0}
+    assert [a.get("lpa_total") for a in r["anos"]] == [None, 0.9, None]
+    assert "do que continua" in la.anos_para_tela("AAAA3", [], {"AAAA3": r})[1]
+    # a trava aceita só se o total guardado for o número que já estava aprovado
+    assert revisar(antes, {"AAAA3": r}, arquivo="lucro_anual_br.json")["passou"]
+    r["anos"][1]["lpa_total"] = 0.95
+    assert not revisar(antes, {"AAAA3": r}, arquivo="lucro_anual_br.json")["passou"]
+
+
+@pytest.mark.parametrize("desc,ind", [({"con": 300 * MI}, 900), ({"con": 300 * MI, "ind": -200 * MI}, 900), ({"con": 300 * MI, "ind": 225 * MI}, 700)])
+def test_sem_prova_da_parte_da_controladora_nao_mexe(desc, ind):
+    """VALE3 2021 (individual não separa), VALE3 2016 (sinal contrário) e lucro que não é o mesmo nas duas demonstrações."""
+    assert la._parte_que_continua({"lucro": {"con": 900 * MI, "ind": ind * MI}, "desc_base": desc}) == 1.0
