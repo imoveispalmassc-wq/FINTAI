@@ -1,0 +1,23 @@
+"""O texto da variação diz o período que a conta cobre (29/12/2026, CBRS e AZUL3 mostravam "em 12 meses" com menos de 1 ano)."""
+import pandas as pd
+
+from tela.montagem_js import js_da_tela
+from tela.series import series_do_grafico
+
+
+def _textos(inicio):
+    dias = pd.bdate_range(inicio, "2026-12-28")
+    h = pd.DataFrame({c: 10.0 for c in ("Open", "High", "Low", "Close", "Volume")}, index=dias)
+    s = series_do_grafico(h, {})
+    return s["1a"]["variacao"], s["5a"]["variacao"]
+
+
+def test_diz_desde_quando_se_falta_historico():
+    assert _textos("2026-05-14") == ("desde 14/05/2026", "desde 14/05/2026")
+    assert _textos("2024-01-02") == ("em 12 meses", "desde 02/01/2024")
+    assert _textos("2015-01-02") == ("em 12 meses", "em 5 anos")
+    assert _textos("2026-01-12")[0] == "em 12 meses"            # quase completou: 30 dias de tolerância
+
+
+def test_minimo_e_maximo_usam_o_mesmo_periodo():
+    assert "v1a.startsWith('desde')" in js_da_tela("detalhe")
