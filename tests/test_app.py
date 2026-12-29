@@ -215,6 +215,8 @@ def test_lista_mostra_quantas_acoes_ja_abriram():
     import concurrent.futures as cf
     import time
 
+    from utils.guardados import Guardados
+
     class Lugar:
         textos, limpo = [], False
         def progress(self, valor, text):
@@ -228,12 +230,32 @@ def test_lista_mostra_quantas_acoes_ja_abriram():
             self.lugar = Lugar()
             return self.lugar
     st, f = St(), _carregar_funcao("com_progresso")
-    f.__globals__.update(st=st, cf=cf)
+    guardados = Guardados()
+    f.__globals__.update(st=st, cf=cf, _guardados=lambda: guardados)
     Lugar.textos = []
     assert f(lambda t: time.sleep(.9 if t == "A" else .5) or t.lower(), ["A", "B", "C"]) == ["a", "b", "c"]
     assert st.lugar.textos[0] == "Abrindo a lista: 0 de 3 ações" and st.lugar.textos[-1] == "Abrindo a lista: 2 de 3 ações" and st.lugar.limpo
     Lugar.textos = []
     assert f(str.lower, ["A", "B"]) == ["a", "b"] and not st.lugar.textos        # já guardada: a barra nem aparece
+    vistos, barra = [], Lugar()      # 29/12/2026: a tabela recebe as que já chegaram, na ordem da lista, com a preparação das outras listas parada
+    assert f(lambda t: time.sleep({"A": .9, "B": .5, "C": .7}[t]) or guardados.ocupado(), ["A", "B", "C"], lambda c: vistos.append(list(c)), barra) == [True] * 3
+    assert vistos == [[], ["B"], ["B", "C"]] and not guardados.ocupado() and not barra.limpo
+
+
+def test_tabela_aparece_enquanto_a_lista_carrega():
+    """29/12/2026, pedido do usuário: todas as linhas na hora, com o preço; "…" no que falta e nada de "—", que quer dizer sem dado."""
+    f, telas = _carregar_funcao("mostrar_carregando"), []
+    g = f.__globals__
+    g["st"] = type("St", (), {"dataframe": staticmethod(lambda t, **k: telas.append((t, k)))})
+    g["_colunas_comparativo"], g["_tabela_comparativo"] = lambda t: {}, _carregar_funcao("_tabela_comparativo")
+    import tela.estudo
+    g["_tabela_comparativo"].__globals__.update(tela=tela)
+    pronta = {"Ticker": "MU", "_estudo": {}, "_sem_dado": False, "Etapas": 1, "Preço": 712.35, "No dia": -4.54, "Fora do pregão": "After 710,00 (-0,33%)", "_variacao_fora": -.33, "Zona": "Neutro"}
+    f(["LRCX", "MU"], {}, {"LRCX": {"preco": 181.22}})
+    f(["LRCX", "MU"], {"MU": pronta}, {"LRCX": {"preco": 181.22}})
+    assert all(k["placeholder"] == "…" and list(t.data.index) == ["LRCX", "MU"] for t, k in telas) and "_estudo" in pronta
+    html = telas[1][0].to_html()
+    assert "181,22" in telas[0][0].to_html() and "1 de 3" in html and "After 710,00" in html and "…" in html
 
 
 def test_banco_central_e_pedido_ao_abrir_sem_ninguem_esperar():
