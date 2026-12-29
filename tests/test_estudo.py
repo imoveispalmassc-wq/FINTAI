@@ -113,7 +113,7 @@ def test_sem_dado_nao_conta_alerta_aparece_e_texto_neutro():
     assert a["passa"] == 0 and [c["avaliado"] for c in a["criterios"]] == [True, False, False]
     lista = [("BBB", avaliar(_p())), ("AAA.SA", a)]
     blocos = [(titulo(x), " ".join(c["motivo"] for c in x["criterios"])) for t, x in lista]
-    assert blocos[0][0] == "3 de 3 etapas" and blocos[1][0] == "0 de 3 etapas · Fundamentos em alerta"
+    assert blocos[0][0] == "3 de 3 etapas" and blocos[1][0] == "Sem dado para avaliar · Fundamentos em alerta"
     assert a["criterios"][0]["passa"] is None and a["alerta"] and not lista[0][1]["alerta"]
     junto = " ".join(t + x for t, x in blocos).lower()
     assert not any(x in junto for x in ("compr", "vend", "oportunidade", "barat"))

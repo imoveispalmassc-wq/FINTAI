@@ -333,7 +333,7 @@ def avaliar(p: dict) -> dict:
         if parou is None and passa is not True:
             parou, resta = modulo, falta(p, modulo, passa)
     quadro = fundamentos(p)
-    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "fora": p.get("ticker") in ACOES_ASIA, "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "salto": criterios[0]["passa"] is True and salto(p), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
+    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "fora": p.get("ticker") in ACOES_ASIA, "sem_dado": criterios[0]["passa"] is None, "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "salto": criterios[0]["passa"] is True and salto(p), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
             "forca": forca(p)}
 
 
@@ -389,4 +389,4 @@ def etapas(p: dict) -> dict:
 def titulo(a: dict) -> str:
     if a.get("fora"):                      # Ásia: "0 de 3" parecia reprovação (29/12/2026)
         return "Só preço, sem avaliação"
-    return f"{a['passa']} de 3 etapas" + (f" · {a['alerta']}" if a["alerta"] else "")
+    return ("Sem dado para avaliar" if a.get("sem_dado") else f"{a['passa']} de 3 etapas") + (f" · {a['alerta']}" if a["alerta"] else "")
