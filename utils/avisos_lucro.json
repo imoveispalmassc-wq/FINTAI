@@ -514,5 +514,21 @@
       "tirar_do_ano": "depois do imposto",
       "o_que": "crédito de imposto"
     }
+  ],
+  "EMBJ3": [
+    {
+      "trimestre": "30/06/2026",
+      "texto": "O lucro do 2T26 inclui US$ 68 mi (cerca de R$ 345 mi) de crédito de imposto extraordinário, antes do imposto.",
+      "valor": 345000000.0,
+      "valor_conta": "US$ 68 mi x 5,07 (receita do trimestre em R$, CVM, dividida pela receita em US$, release)",
+      "fonte": "Embraer, resultado do 2T26 (6-K na SEC, em inglês)",
+      "pagina": 3,
+      "link": "https://www.sec.gov/Archives/edgar/data/1355444/000129281426004151/embjpr2q26_6k1.htm",
+      "source_date": "30/06/2026",
+      "last_updated": "2026-12-29",
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "crédito de imposto"
+    }
   ]
 }
