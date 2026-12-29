@@ -256,6 +256,12 @@ faixa_mercado = st.components.v2.component("fintai_mercado", html="<div class='m
 arrastar_fila = st.components.v2.component("fintai_arrastar_fila", html="<i hidden></i>",
                                            js=(_PASTA / "arrastar_fila.js").read_text(encoding="utf-8"))
 
+compartilhar = st.components.v2.component(
+    "fintai_compartilhar",
+    html="<div class='compartilhar'><button type='button'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/>"
+         "</svg>Compartilhar o FINTAI</button><small role='status'></small></div>",
+    css=(_PASTA / "compartilhar.css").read_text(encoding="utf-8"), js=(_PASTA / "compartilhar.js").read_text(encoding="utf-8"))
+
 def curto(ticker: str) -> str:
     return ticker[:-3] if ticker.endswith(".SA") else ticker
 
@@ -1874,6 +1880,7 @@ if not tickers:
     adiantar_minha_lista()
     if not entrada.strip(" ,") and not _antigos:
         st.info("Digite o ticker ou o nome da empresa, ou abra uma lista.")
+        compartilhar(data={"texto": "FINTAI: ações do Brasil, EUA e Ásia em um só painel."}, key="compartilhar")
         if "t" in st.query_params:
             del st.query_params["t"]
     st.stop()
