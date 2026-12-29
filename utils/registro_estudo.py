@@ -27,6 +27,8 @@ CAMPOS = ["pregao", "ticker", "passa", "crescimento", "conservador", "quantitati
           "indice_media_minimas", "alerta", "biblioteca", "versao"]
 PRAZO = 15 * 60                # segundos: depois disso nenhuma ação nova começa, e o que foi lido é gravado
 SIMULTANEOS = 4
+# (pregão, é da B3?) -> por que essas linhas ficam fora de qualquer teste das regras. A linha segue no arquivo (nunca se troca nem se apaga).
+RESSALVAS = {("2026-12-28", True): "lucro oficial da CVM perdido na leitura em paralelo: LPA, P/L e etapas podem ter usado o Yahoo (corrigido em 29/12/2026, PR 495)"}
 
 
 def carregar_app():
@@ -95,6 +97,20 @@ def acrescentar(pasta: Path, linhas: list[dict]) -> int:
             w.writerows(x for _, x in entram)
         novas += len(entram)
     return novas
+
+
+def ressalva(x: dict) -> str | None:
+    """Motivo para não usar a linha em teste das regras, ou None."""
+    return RESSALVAS.get((x["pregao"], x["ticker"].endswith(".SA")))
+
+
+def linhas_confiaveis(pasta: Path) -> list[dict]:
+    """O registro inteiro, sem as linhas com ressalva. Todo teste das regras com o registro lê por aqui."""
+    linhas = []
+    for arq in sorted(pasta.glob("*.csv")):
+        with arq.open(encoding="utf-8", newline="") as f:
+            linhas += [x for x in csv.DictReader(f) if not ressalva(x)]
+    return linhas
 
 
 def gravar_lista(pasta: Path, avaliadas: list[dict], total: int) -> bool:

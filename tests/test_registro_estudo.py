@@ -69,3 +69,11 @@ def test_relatorio():
     linhas, fora = re_.ler(["MU"], _app({"MU": _p()}), NOITE)
     t = re_.relatorio(2, linhas, 1, {**fora, "X": "erro"})
     assert "duas 1" in t and "2026-12-23 (1)" in t and "X (erro)" in t
+
+
+def test_linhas_com_ressalva_ficam_no_arquivo_mas_fora_do_teste_das_regras(tmp_path):
+    x = re_.linha("MU", _p(), tela.estudo.avaliar(_p()), "v1")
+    todas = [{**x, "pregao": dia, "ticker": t} for dia in ("2026-12-23", "2026-12-28", "2026-12-29") for t in ("MU", "MOTV3.SA")]
+    assert re_.acrescentar(tmp_path, todas) == 6
+    lidas = {(y["pregao"], y["ticker"]) for y in re_.linhas_confiaveis(tmp_path)}
+    assert lidas == {(y["pregao"], y["ticker"]) for y in todas} - {("2026-12-28", "MOTV3.SA")}
