@@ -235,7 +235,8 @@ def guidance_trimestral_legitimo(campo: str, antes: dict, depois: dict) -> bool:
 
 def anos_alterados(antes: dict, depois: dict) -> list[dict]:
     """TRAVA 2 (lucro_anual_br.json): lucro por ação de um ano mudou lendo o MESMO documento, na mesma quantidade de
-    ações. Documento mais novo ou desdobramento confirmado é atualização legítima."""
+    ações. Documento mais novo ou desdobramento confirmado é atualização legítima, assim como tirar as operações descontinuadas (2.4)
+    guardando em `lpa_total` exatamente o número que já estava aprovado."""
     achados = []
     for t in sorted(set(antes) & set(depois)):
         if not all(isinstance(r, dict) and isinstance(r.get("anos"), list) for r in (antes[t], depois[t])):
@@ -244,7 +245,7 @@ def anos_alterados(antes: dict, depois: dict) -> list[dict]:
         for x in antes[t]["anos"]:
             n = novos.get(x.get("ano"))
             mesmo = n and all(n.get(k) == x.get(k) for k in ("documento", "url", "ajuste_acoes"))
-            if mesmo and n.get("lpa") != x.get("lpa"):
+            if mesmo and n.get("lpa") != x.get("lpa") and not ("lpa_total" not in x and n.get("lpa_total") == x.get("lpa")):
                 achados.append({"ticker": t, "campo": f"anos.{x['ano']}.lpa", "antes": x.get("lpa"), "depois": n.get("lpa")})
     return achados
 

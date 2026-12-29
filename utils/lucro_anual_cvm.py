@@ -10,6 +10,8 @@ O robô (`fixos-cvm.yml`, semanal) grava em `utils/lucro_anual_br.json` por PR; 
   mesmo lucro): aquele ano e os anteriores ficam de fora;
 - bonificação que a empresa não levou para os anos antigos (BRAP4 2020, KLBN4 2023, FIQE3): as ações que o LPA supõe são
   comparadas com as da empresa (composição do capital, CVM); o fator só entra se bater com o evento (`_bonificacao`);
+- operação descontinuada (2.4): nas empresas de `SO_CONTINUAS`, o ano fica só com o que continua, pela proporção do balanço
+  individual (a parte da controladora), e o total vai em `lpa_total`; sem essa separação, fica o total e o ano em `descontinuadas`;
 - lucro ÷ lucro por ação tem que dar um número de ações plausível (pega valor em milhares, caso ITUB4 2019);
 - o último ano, ainda sem DFP seguinte, precisa bater com o ITR do ano (ENEV3 informou 1,00 em 2025; seria 0,60);
 - só anos seguidos até o último exercício; menos de 3 anos, unit, BDR ou desdobramento novo sem prova: não grava.
@@ -31,6 +33,8 @@ ARQ = Path(__file__).parent / "lucro_anual_br.json"
 ANOS = 10
 MIN_ANOS = 3
 CLASSE = {"3": "ON", "4": "PN", "5": "PNA", "6": "PNB"}
+# 29/12/2026, pedido do usuário. MOTV3 e EQTL3 ficam fora: só 2024 e 2025 vêm separados, e a série misturaria as duas bases.
+SO_CONTINUAS = {"CPLE3", "CXSE3", "TOTS3", "UGPA3"}
 FONTE = "CVM, demonstrações anuais (DFP), lucro básico por ação"
 
 
@@ -74,7 +78,7 @@ def _linha(p: dict, base: str, r: dict) -> None:
         return                                      # ITR traz o trimestre e o acumulado: vale o acumulado
     if p.get("ini") != ini:
         p.clear()
-        p.update(ini=ini, fim=fim, lpa={}, lucro={}, desc=0.0)
+        p.update(ini=ini, fim=fim, lpa={}, lucro={}, desc=0.0, desc_base={})
     conta, nome, valor = r["CD_CONTA"], r["DS_CONTA"].strip(), float(r["VL_CONTA"])
     if not valor:
         return
@@ -90,6 +94,7 @@ def _linha(p: dict, base: str, r: dict) -> None:
         p["lucro"][base] = fx._valor(r)
     elif conta.count(".") == 1 and "operações descontinuadas" in nome.lower():
         p["desc"] = p["desc"] or fx._valor(r)
+        p["desc_base"].setdefault(base, fx._valor(r))
 
 
 # ------------------------------------------------------------ montagem (pura)
@@ -181,6 +186,10 @@ def montar(ticker: str, dfp: dict, itr: dict, hoje: dt.date, *, yahoo: dict) -> 
     falta = _bonificacao(_razoes(ticker, anos, docs, splits), [a["ano"] for a in anos], splits)
     for a in anos:
         a.update(lpa=a["lpa"] / falta[a["ano"]], fator=a["fator"] * falta[a["ano"]], falta=falta[a["ano"]])
+        doc = docs[a["documento"]]["ult" if a["documento"] == a["ano"] else "pen"]
+        parte = _parte_que_continua(doc) if ticker in SO_CONTINUAS else 1.0
+        if parte != 1:
+            a.update(lpa_total=a["lpa"], lpa=a["lpa"] * parte)
     anos = sorted(anos, key=lambda a: a["ano"])[-ANOS:]
     if len(anos) < MIN_ANOS:
         raise fx.Fora(f"só {len(anos)} ano(s) confirmado(s) ({parou})")
@@ -190,7 +199,8 @@ def montar(ticker: str, dfp: dict, itr: dict, hoje: dt.date, *, yahoo: dict) -> 
         "fonte": FONTE, "classe": CLASSE[ticker[4]],
         "anos": [{"ano": a["ano"], "fim": f"31/12/{a['ano']}", "lpa": round(a["lpa"], 6), "ajuste_acoes": round(a["fator"], 6),
                   "documento": f"DFP {a['documento']}", "url": docs[a["documento"]]["link"],
-                  **({"bonificacao": round(a["falta"], 6)} if a["falta"] != 1 else {})} for a in anos],
+                  **({"bonificacao": round(a["falta"], 6)} if a["falta"] != 1 else {}),
+                  **({"lpa_total": round(a["lpa_total"], 6)} if "lpa_total" in a else {})} for a in anos],
         "descontinuadas": [a["ano"] for a in anos if docs.get(a["ano"], {}).get("ult", {}).get("desc")],
         "parou_em": parou, "url": docs[ultimo]["link"], "base_acoes_em": hoje.isoformat(),
         "last_updated": hoje.isoformat(), "updated_by": "utils/lucro_anual_cvm.py",
@@ -204,6 +214,15 @@ def _na_classe(p: dict, acoes: dict, ticker: str) -> float:
     if not (on and pn and meu and acoes.get("PN")):
         return sum(acoes.values())
     return (acoes["ON"] * on + acoes["PN"] * pn) / meu
+
+
+def _parte_que_continua(p: dict) -> float:
+    """Parte do lucro da controladora que vem das operações que continuam (CPLE3 2021: 0,76). 1.0 = nada a tirar ou sem prova:
+    precisa da linha nas duas demonstrações, e o lucro do individual tem que ser o atribuído no consolidado."""
+    d, lucro = p.get("desc_base") or {}, p.get("lucro", {})
+    if not d.get("con") or not d.get("ind") or not lucro.get("con") or not lucro.get("ind") or d["con"] * d["ind"] < 0:
+        return 1.0
+    return 1 - d["ind"] / lucro["ind"] if abs(lucro["ind"] / lucro["con"] - 1) <= 0.005 else 1.0
 
 
 def _razoes(ticker: str, anos: list[dict], docs: dict, splits: list) -> dict[int, float]:
@@ -305,6 +324,7 @@ def anos_para_tela(ticker: str, desdobramentos: list[str], tabela: dict | None =
     if not reg or any(d > reg["base_acoes_em"] for d in desdobramentos):
         return {}, ""
     extra = ", já com a bonificação de ações" if any(a.get("bonificacao") for a in reg["anos"]) else ""
+    extra += ", só do que continua na empresa" if any("lpa_total" in a for a in reg["anos"]) else ""
     return {f"{a['ano']}-12-31": a["lpa"] for a in reg["anos"]}, reg["fonte"] + extra
 
 

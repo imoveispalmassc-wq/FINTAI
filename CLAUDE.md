@@ -439,7 +439,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   classe do ticker, na quantidade ATUAL de ações. Desdobramento só com duas provas (dois documentos seguidos + evento do
   Yahoo). Bonificação que a empresa não levou para os anos antigos (29/12/2026, `_bonificacao`, BRAP4/KLBN4/FIQE3): as ações
   que o LPA supõe (lucro ÷ LPA) são comparadas com as da empresa (CVM); só desconta se a diferença bater em até 1% com um
-  evento conhecido, e o ano leva `bonificacao`; diferença sem evento não mexe em nada. Documentos que se contradizem tiram o ano e os anteriores; o último ano precisa bater com o ITR seguinte.
+  evento conhecido, e o ano leva `bonificacao`; diferença sem evento não mexe em nada.
+  Operação descontinuada (29/12/2026, `SO_CONTINUAS`: CPLE3, CXSE3, TOTS3 e UGPA3; MOTV3/EQTL3 fora, só separam 2024-25): o ano fica com a parte que continua, pela proporção do
+  balanço individual (parte da controladora); o total fica em `lpa_total`. Sem essa separação, não mexe. Documentos que se contradizem tiram o ano e os anteriores; o último ano precisa bater com o ITR seguinte.
   Unit/BDR não entram. Desdobramento depois de gravado: a tela esconde a série até o robô regravar.
 - Ações = total emitido (ON+PN+Units), nunca free float nem tesouraria. EUA (24/12/2026, caso DELL): total de TODAS as classes,
   da SEC; o `sharesOutstanding` do Yahoo é só a classe do ticker, nunca usar sozinho (`tela.dados._acoes_eua`).
