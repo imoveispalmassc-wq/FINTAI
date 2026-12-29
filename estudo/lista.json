@@ -1,32 +1,49 @@
 {
  "eua": {
-  "pregao": "2026-12-24",
+  "pregao": "2026-12-28",
   "tickers": [
    "SNDK",
-   "UPST",
-   "CIEN",
+   "LRCX",
+   "MU",
+   "SMCI",
+   "ALAB",
+   "DELL",
    "NVDA",
-   "VRT",
+   "AVGO",
+   "PLTR",
    "CLS",
-   "INTU",
-   "CRM",
-   "NFLX",
-   "ADM"
+   "VRT",
+   "STX",
+   "ANET",
+   "APP",
+   "WDC",
+   "AMAT",
+   "HPE",
+   "COHR",
+   "ASML",
+   "ZETA"
   ]
  },
  "brasil": {
-  "pregao": "2026-12-23",
+  "pregao": "2026-12-28",
   "tickers": [
    "RENT3.SA",
-   "CURY3.SA",
-   "SAPR11.SA",
-   "AXIA3.SA",
-   "ITUB4.SA",
-   "MULT3.SA",
-   "ALOS3.SA",
+   "BBDC4.SA",
    "PETR4.SA",
+   "CURY3.SA",
+   "MULT3.SA",
+   "UGPA3.SA",
+   "ALOS3.SA",
+   "AURA33.SA",
    "PRIO3.SA",
-   "CMIG4.SA"
+   "VBBR3.SA",
+   "CMIG4.SA",
+   "B3SA3.SA",
+   "VIVT3.SA",
+   "ITSA4.SA",
+   "FLRY3.SA",
+   "BPAC11.SA",
+   "ITUB4.SA"
   ]
  }
 }
