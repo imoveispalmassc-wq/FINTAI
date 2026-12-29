@@ -115,3 +115,36 @@ def ler(texto: str, conhecidos: dict, entregue: dt.date) -> tuple[dict | None, s
     anos = {round(p["ano"], 3) for p in provados if p["ano"] is not None} \
         | {round(a, 3) for v in todas for a, ant in zip(v, v[1:]) if _fecha_o_ano(a, ant, novo, conhecidos)}
     return {**provados[0], "ano": anos.pop() if len(anos) == 1 else None, "fim": fim}, ""
+
+
+# receita do trimestre (29/12/2026): sem ela a 1ª etapa do Estudo ficava "Sem dado" entre o comunicado e o balanço (CEG, CTAS)
+RE_RECEITA = re.compile(r"\b(?:revenues?|sales)\b[^\d$%.;]{0,40}?(?=\$?\s*\d)", re.I)
+RE_VALOR = re.compile(r"\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?(?![\d,.]*\d|\s*%)\s*")
+ESCALAS = (1.0, 1e3, 1e6)
+DIGITOS_PROVA = 4          # menos que isso ("9.6 bilhões", "412") pode coincidir por acaso
+
+
+def ler_receita(texto: str, antes: float, ultimo: float | None = None, oficiais=()) -> float | None:
+    """Receita do trimestre novo, em dólares. Mesma regra do lucro por ação: só vale com a receita OFICIAL do mesmo trimestre do ano anterior
+    na coluna seguinte (ou o trimestre anterior e depois ela). `oficiais`: receitas já conhecidas; se a 1ª coluna é uma delas, a tabela vai
+    do ano antigo para o novo e a linha não serve. Linhas que discordam (receita ajustada, orgânica): nenhuma vale."""
+    achados = []
+    for r in RE_RECEITA.finditer(texto):
+        valores, pos = [], r.end()
+        while len(valores) < 3 and (m := RE_VALOR.match(texto, pos)):
+            casas = len(m.group(2) or ".") - 1
+            valores.append((float(m.group(1).replace(",", "") + (m.group(2) or "")), 0.51 * 10 ** -casas, len(re.sub(r"\D", "", m.group(0)))))
+            pos = m.end()
+        for escala in ESCALAS:
+            def bate(i, oficial):
+                return oficial is not None and len(valores) > i and valores[i][2] >= DIGITOS_PROVA \
+                    and abs(valores[i][0] * escala - oficial) <= valores[i][1] * escala
+            if not (bate(1, antes) or (bate(1, ultimo) and bate(2, antes))):
+                continue
+            novo = valores[0][0] * escala
+            if valores[0][2] >= DIGITOS_PROVA and 0.2 <= novo / antes <= 5 and not any(bate(0, o) for o in oficiais):
+                achados.append((valores[0][1] * escala, novo))
+    if not achados:
+        return None
+    fino = min(achados)
+    return fino[1] if all(abs(v - fino[1]) <= folga + fino[0] for folga, v in achados) else None

@@ -4029,7 +4029,46 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/1168165/000186827526000119/R2.htm",
       "operacional": 2492000000.0,
       "operacional_antes": 1086000000.0
-    }
+    },
+    "receita_trimestres": [
+      {
+        "fim": "30/09/2025",
+        "valor": 6570000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000116/ceg-20261109991.htm",
+        "data": "09/11/2026"
+      },
+      {
+        "fim": "31/12/2025",
+        "valor": 6074000000.0,
+        "form": "10-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000032/R3.htm",
+        "data": "24/02/2026",
+        "q4": "10-K - 9 meses"
+      },
+      {
+        "fim": "31/03/2026",
+        "valor": 11122000000.0,
+        "form": "10-Q",
+        "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000067/R2.htm",
+        "data": "11/05/2026"
+      },
+      {
+        "fim": "30/06/2026",
+        "valor": 7504000000.0,
+        "form": "10-Q",
+        "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000104/R2.htm",
+        "data": "06/08/2026"
+      },
+      {
+        "fim": "30/09/2026",
+        "valor": 9550000000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/1868275/000186827526000116/ceg-20261109991.htm",
+        "data": "09/11/2026"
+      }
+    ],
+    "receita_fonte": "SEC 10-Q/10-K e 8-K Exhibit 99.1 (último trimestre), receita (Operating revenues), leitura manual de 29/12/2026"
   },
   "CIEN": {
     "status": "ok",
@@ -5654,7 +5693,45 @@
       "url_antes": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000052/ex992026-11x30.htm",
       "operacional": 715157000.0,
       "operacional_antes": 655714000.0
-    }
+    },
+    "receita_trimestres": [
+      {
+        "fim": "30/11/2025",
+        "valor": 2799992000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000052/ex992026-11x30.htm",
+        "data": "17/12/2026"
+      },
+      {
+        "fim": "28/02/2026",
+        "valor": 2841444000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000006/ex992026-2x28.htm",
+        "data": "25/03/2026"
+      },
+      {
+        "fim": "31/05/2026",
+        "valor": 2905203000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000025/ex992026-5x31.htm",
+        "data": "15/07/2026"
+      },
+      {
+        "fim": "31/08/2026",
+        "valor": 3013981000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/0000723254/000072325426000044/ex992026-8x31.htm",
+        "data": "23/09/2026"
+      },
+      {
+        "fim": "30/11/2026",
+        "valor": 3066067000.0,
+        "form": "8-K",
+        "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000052/ex992026-11x30.htm",
+        "data": "17/12/2026"
+      }
+    ],
+    "receita_fonte": "SEC 8-K Ex. 99, receita (Total revenue), leitura manual de 29/12/2026"
   },
   "CVX": {
     "status": "ok",
