@@ -447,7 +447,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Tudo aparece num card só, "Indicadores". Não existe mais o bloco "Dados fixos".
 - Nunca calcular "preço do ADR em USD" por câmbio: ADR só com cotação real do ticker do ADR.
 
-- **Lucro limpo (28/12/2026, pedido do usuário; só B3 por enquanto)**: no Crescimento do Estudo, além do lucro oficial, o lucro do trimestre
+- **Lucro limpo (28/12/2026, pedido do usuário; B3 e EUA)**: no Crescimento do Estudo, além do lucro oficial, o lucro do trimestre
   antes do imposto e sem itens pontuais também tem de subir o mínimo (10%; financeira 5%). Só cresceu pelo imposto ou por ganho pontual:
   "Reprovada", com o motivo; banco: "Aprovada com ressalva". O lucro antes do imposto vem do robô da CVM (`trimestre_br.json`); o item pontual
   entra à mão em `avisos_lucro.json` com `no_trimestre`, `valor` e `valor_antes` (do mesmo trimestre um ano antes), sempre antes do imposto,
@@ -455,8 +455,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Conferência automática (28/12/2026, `sem_explicacao`): ação que passa na receita e tem 30%+ do lucro antes do imposto que a alta da receita não
   explica entra em "Conferir no balanço" no PR semanal da CVM e ganha uma linha no Estudo, sem mudar a aprovação. Sai quando o motivo do
   trimestre é registrado em `avisos_lucro.json`. Banco fora.
-  EUA: o robô só GUARDA, em `contabil_sec.json` (`lucro_limpo`: antes do imposto e da operação, trimestre x um ano antes, SEC); nenhuma etapa
-  usa ainda, até o usuário ver os números e decidir a regra.
+  EUA (29/12/2026, pedido do usuário; `tela.modos.lucro_limpo_sec`): a mesma regra, com o lucro antes do imposto que o robô da SEC guarda em
+  `contabil_sec.json` (`lucro_limpo`). Só do mesmo trimestre do lucro por ação, com link da SEC. Os itens pontuais dos EUA não são tirados, e o
+  texto diz só "antes do imposto". Sem o dado (ASML, ADBE...), a etapa segue sem ele. O lucro da operação é guardado, mas não decide.
 
 - P/L real (nome dado pelo usuário; 29/12/2026, pedido do usuário, `tela.dados.pl_limpo`, só B3): LPA e P/L de 12 meses sem os itens de `avisos_lucro.json` com
   `tirar_do_ano`, no mesmo quadro do oficial no Crescimento ("P/L real: N"), e uma linha só abaixo: "Real: sem [`o_que`] (N% do lucro). Valor
