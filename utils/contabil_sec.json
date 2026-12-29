@@ -750,7 +750,18 @@
     "nota_ttm": "TTM = ano fiscal 2026 completo: LPA diluído GAAP de 18,27 no release (p. 5), igual à soma dos 4 trimestres. 10-K ainda não entregue.",
     "last_updated": "24/12/2026 às 11:47",
     "updated_by": "claude-chat (pedido do usuário 24/12)",
-    "source_date": "09/12/2026"
+    "source_date": "09/12/2026",
+    "lucro_limpo": {
+      "antes_imposto": 2376000000.0,
+      "antes_imposto_antes": 2264000000.0,
+      "fim": "27/11/2026",
+      "fim_antes": "28/11/2025",
+      "fonte": "SEC 8-K Ex. 99.1, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000177/adbeex991q426.htm",
+      "operacional": 2418000000.0,
+      "operacional_antes": 2261000000.0
+    }
   },
   "ADI": {
     "status": "ok",
@@ -2848,7 +2859,19 @@
     "updated_by": "Claude (leitura manual, 2 leituras independentes)",
     "source_date": "14/10/2026",
     "moeda_original": "EUR",
-    "lpa_12m_eur": 35.0
+    "lpa_12m_eur": 35.0,
+    "lucro_limpo": {
+      "antes_imposto": 5750700000.0,
+      "antes_imposto_antes": 2487800000.0,
+      "fim": "27/09/2026",
+      "fim_antes": "28/09/2025",
+      "fonte": "SEC 6-K Ex. 99.3, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026, em euro",
+      "url": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/financial_statementsxusx.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/937966/000162828026065813/financial_statementsxusx.htm",
+      "operacional": 5172800000.0,
+      "operacional_antes": 2468400000.0,
+      "moeda": "EUR"
+    }
   },
   "AUR": {
     "status": "ok",
@@ -3995,7 +4018,18 @@
     ],
     "atualizado_em": "26/12 08:18",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "lucro_limpo": {
+      "antes_imposto": 2231000000.0,
+      "antes_imposto_antes": 1395000000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1168165/000186827526000119/R2.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1168165/000186827526000119/R2.htm",
+      "operacional": 2492000000.0,
+      "operacional_antes": 1086000000.0
+    }
   },
   "CIEN": {
     "status": "ok",
@@ -4754,7 +4788,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
     "atualizado_em": "26/12 08:18",
     "trimestre_ref": "4T26",
-    "trimestre_data": "nov/26"
+    "trimestre_data": "nov/26",
+    "lucro_limpo": {
+      "antes_imposto": 3078000000.0,
+      "antes_imposto_antes": 2583000000.0,
+      "fim": "22/11/2026",
+      "fim_antes": "23/11/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/R2.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/909832/000090983226000185/R2.htm",
+      "operacional": 2920000000.0,
+      "operacional_antes": 2463000000.0
+    }
   },
   "CRM": {
     "status": "ok",
@@ -5598,7 +5643,18 @@
         "accn": "0000723254-26-000002",
         "data": "07/01/2026"
       }
-    ]
+    ],
+    "lucro_limpo": {
+      "antes_imposto": 687795000.0,
+      "antes_imposto_antes": 628504000.0,
+      "fim": "30/11/2026",
+      "fim_antes": "30/11/2025",
+      "fonte": "SEC 8-K Ex. 99, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000052/ex992026-11x30.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/723254/000072325426000052/ex992026-11x30.htm",
+      "operacional": 715157000.0,
+      "operacional_antes": 655714000.0
+    }
   },
   "CVX": {
     "status": "ok",
@@ -8866,7 +8922,18 @@
         "accn": "0000896878-26-000045",
         "data": "19/11/2026"
       }
-    ]
+    ],
+    "lucro_limpo": {
+      "antes_imposto": 966000000.0,
+      "antes_imposto_antes": 561000000.0,
+      "fim": "31/10/2026",
+      "fim_antes": "31/10/2025",
+      "fonte": "SEC 8-K Ex. 99.1, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/896878/000089687826000043/fy27q1earningspressrelease.htm",
+      "operacional": 868000000.0,
+      "operacional_antes": 534000000.0
+    }
   },
   "IONQ": {
     "status": "ok",
@@ -10812,7 +10879,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
     "atualizado_em": "23/12 23:21",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "lucro_limpo": {
+      "antes_imposto": 3188000000.0,
+      "antes_imposto_antes": 2949000000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/63908/000006390826000083/mcd-20260930.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/63908/000006390826000083/mcd-20260930.htm",
+      "operacional": 3595000000.0,
+      "operacional_antes": 3357000000.0
+    }
   },
   "MDB": {
     "status": "ok",
@@ -11503,7 +11581,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
     "atualizado_em": "23/12 23:21",
     "trimestre_ref": "4T26",
-    "trimestre_data": "out/26"
+    "trimestre_data": "out/26",
+    "lucro_limpo": {
+      "antes_imposto": 796800000.0,
+      "antes_imposto_antes": 2215400000.0,
+      "fim": "31/10/2026",
+      "fim_antes": "01/11/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/mrvl-20261031.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1835632/000183563226000034/mrvl-20261031.htm",
+      "operacional": 643900000.0,
+      "operacional_antes": 357800000.0
+    }
   },
   "MS": {
     "status": "ok",
@@ -12462,7 +12551,18 @@
         "accn": "0000320187-25-000151",
         "data": "30/12/2025"
       }
-    ]
+    ],
+    "lucro_limpo": {
+      "antes_imposto": 793000000.0,
+      "antes_imposto_antes": 999000000.0,
+      "fim": "30/11/2026",
+      "fim_antes": "30/11/2025",
+      "fonte": "SEC 8-K Ex. 99.1, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
+      "operacional": 820000000.0,
+      "operacional_antes": 1006000000.0
+    }
   },
   "NU": {
     "status": "ok",
@@ -13052,7 +13152,18 @@
         "data": "15/12/2026"
       }
     ],
-    "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)"
+    "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "lucro_limpo": {
+      "antes_imposto": 6237000000.0,
+      "antes_imposto_antes": 6342000000.0,
+      "fim": "30/11/2026",
+      "fim_antes": "30/11/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/orcl-20261130.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/orcl-20261130.htm",
+      "operacional": 7430000000.0,
+      "operacional_antes": 4731000000.0
+    }
   },
   "PANW": {
     "status": "ok",
@@ -13633,7 +13744,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "lucro_limpo": {
+      "antes_imposto": 6023000000.0,
+      "antes_imposto_antes": 6034000000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000256/pg-20260930.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/80424/000008042426000256/pg-20260930.htm",
+      "operacional": 5937000000.0,
+      "operacional_antes": 5856000000.0
+    }
   },
   "PLTR": {
     "status": "ok",
@@ -13932,7 +14054,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "lucro_limpo": {
+      "antes_imposto": 1374000000.0,
+      "antes_imposto_antes": 1533000000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1633917/000163391726000088/pypl-20260930.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1633917/000163391726000088/pypl-20260930.htm",
+      "operacional": 1402000000.0,
+      "operacional_antes": 1520000000.0
+    }
   },
   "QBTS": {
     "status": "ok",
@@ -15131,7 +15264,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "lucro_limpo": {
+      "antes_imposto": 499000000.0,
+      "antes_imposto_antes": 308000000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000068/R4.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1594805/000159480526000068/R4.htm",
+      "operacional": 568000000.0,
+      "operacional_antes": 343000000.0
+    }
   },
   "SMCI": {
     "status": "ok",
@@ -17526,7 +17670,18 @@
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
     "atualizado_em": "23/12 23:22",
     "trimestre_ref": "3T26",
-    "trimestre_data": "set/26"
+    "trimestre_data": "set/26",
+    "lucro_limpo": {
+      "antes_imposto": 37243000.0,
+      "antes_imposto_antes": 31929000.0,
+      "fim": "30/09/2026",
+      "fim_antes": "30/09/2025",
+      "fonte": "SEC 10-Q, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
+      "url": "https://www.sec.gov/Archives/edgar/data/1647639/000164763926000084/R4.htm",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/1647639/000164763926000084/R4.htm",
+      "operacional": 35999000.0,
+      "operacional_antes": 23666000.0
+    }
   },
   "V": {
     "status": "ok",

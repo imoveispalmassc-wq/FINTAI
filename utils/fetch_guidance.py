@@ -1690,8 +1690,29 @@ def lucro_limpo_sec(fatos: dict, cik: str | None, fim: dt.date) -> dict:
                              url=_link_filing_sec(cik, a.get("accn")), url_antes=_link_filing_sec(cik, b.get("accn")))
             break
         if "antes_imposto" not in saida:
-            return {}
+            saida.update(_antes_do_imposto_pela_soma(fatos, cik, fim))
+            if not saida:
+                return {}
     return saida
+
+
+def _antes_do_imposto_pela_soma(fatos: dict, cik: str | None, fim: dt.date) -> dict:
+    """Sem a linha pronta no XBRL (COST, SHOP, UPST, 29/12/2026): lucro líquido + imposto do mesmo trimestre e do mesmo documento, que é a
+    própria conta do balanço ao contrário. Com operação descontinuada a conta não fecha: não calcula."""
+    imposto = trimestrais_sec(fatos, "IncomeTaxExpenseBenefit", "USD")
+    if fim in trimestrais_sec(fatos, "IncomeLossFromDiscontinuedOperationsNetOfTax", "USD"):
+        return {}
+    for tag in ("ProfitLoss", "NetIncomeLoss"):
+        lucro = trimestrais_sec(fatos, tag, "USD")
+        antes = _ano_antes(lucro, fim) if fim in lucro else None
+        if not antes or any(f not in imposto or imposto[f].get("accn") != lucro[f].get("accn") for f in (fim, antes)):
+            continue
+        a, b = lucro[fim], lucro[antes]
+        return {"antes_imposto": round(a["val"] + imposto[fim]["val"], 2), "antes_imposto_antes": round(b["val"] + imposto[antes]["val"], 2),
+                "fim": f"{fim:%d/%m/%Y}", "fim_antes": f"{antes:%d/%m/%Y}",
+                "fonte": f"SEC {_balancos((a['form'], b['form']))}, lucro líquido + imposto de renda ({tag} + IncomeTaxExpenseBenefit)",
+                "url": _link_filing_sec(cik, a.get("accn")), "url_antes": _link_filing_sec(cik, b.get("accn"))}
+    return {}
 
 
 def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str | None = None) -> dict:

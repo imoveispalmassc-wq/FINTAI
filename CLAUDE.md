@@ -467,7 +467,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   trimestre é registrado em `avisos_lucro.json`. Banco fora.
   EUA (29/12/2026, pedido do usuário; `tela.modos.lucro_limpo_sec`): a mesma regra, com o lucro antes do imposto que o robô da SEC guarda em
   `contabil_sec.json` (`lucro_limpo`). Só do mesmo trimestre do lucro por ação, com link da SEC. Os itens pontuais dos EUA não são tirados, e o
-  texto diz só "antes do imposto". Sem o dado (ASML, ADBE...), a etapa segue sem ele. O lucro da operação é guardado, mas não decide.
+  texto diz só "antes do imposto". Sem a linha pronta na SEC (COST, SHOP, 29/12/2026), o robô usa lucro líquido + imposto do mesmo documento; sem isso também, a etapa segue sem ele. O lucro da operação é guardado, mas não decide.
 
 - P/L real (nome dado pelo usuário; 29/12/2026, pedido do usuário, `tela.dados.pl_limpo`, só B3): LPA e P/L de 12 meses sem os itens de `avisos_lucro.json` com
   `tirar_do_ano`, no mesmo quadro do oficial no Crescimento ("P/L real: N"), e uma linha só abaixo: "Real: sem [`o_que`] (N% do lucro). Valor
