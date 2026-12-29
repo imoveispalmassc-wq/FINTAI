@@ -16,12 +16,53 @@ def _fechamentos(df, fuso: str | None) -> pd.Series:
     return s
 
 
+VOLTA = 0.10      # quanto o preço precisa voltar, da distância entre a mínima e a máxima do período, para contar que parou ali
+PERTO = 0.05      # paradas a até esta distância umas das outras são o mesmo nível
+TOQUES = 2
+
+
+def _paradas(c: list[float]) -> tuple[list, list]:
+    """(fundos, topos): (posição, preço) de onde o preço parou de cair e voltou a subir, e o contrário. A última perna, ainda aberta, não conta."""
+    volta = (max(c) - min(c)) * VOLTA
+    fundos, topos, i_min, i_max, sentido = [], [], 0, 0, 0
+    if not volta:
+        return fundos, topos
+    for i, v in enumerate(c):
+        i_min, i_max = (i if v < c[i_min] else i_min), (i if v > c[i_max] else i_max)
+        if sentido >= 0 and c[i_max] - v >= volta:
+            if sentido:          # o começo do gráfico não é uma parada
+                topos.append((i_max, c[i_max]))
+            sentido, i_min = -1, i
+        elif sentido <= 0 and v - c[i_min] >= volta:
+            if sentido:
+                fundos.append((i_min, c[i_min]))
+            sentido, i_max = 1, i
+    return fundos, topos
+
+
+def _mais_tocado(paradas: list, perto: float) -> dict | None:
+    """O nível com mais paradas; no empate, o que foi tocado por último. Só uma parada não é nível."""
+    grupos = [[p for p in paradas if 0 <= p[1] - base <= perto] for _, base in paradas]
+    grupo = max(grupos, key=lambda g: (len(g), max(i for i, _ in g)), default=[])
+    return {"preco": _n(sum(v for _, v in grupo) / len(grupo), 4), "toques": len(grupo)} if len(grupo) >= TOQUES else None
+
+
+def niveis(c: list[float]) -> dict:
+    """Suporte e resistência do período (29/12/2026, pedido do usuário): fundos abaixo e topos acima do preço de agora. Conta do app sobre o que
+    já aconteceu; não diz para onde o preço vai."""
+    fundos, topos = _paradas(c)
+    perto = (max(c) - min(c)) * PERTO
+    achados = {"suporte": _mais_tocado([p for p in fundos if p[1] < c[-1]], perto), "resistencia": _mais_tocado([p for p in topos if p[1] > c[-1]], perto)}
+    return {k: v for k, v in achados.items() if v}
+
+
 def _pontos(s: pd.Series, preco: float, desde: str, base: float | None = None) -> dict | None:
     """Os instantes vão como horário local tratado como UTC, igual ao gráfico da ação. O último ponto é o preço de agora, o mesmo da faixa."""
     if len(s) < 2:
         return None
     base = base or float(s.iloc[0])
-    return {"t": ((s.index - pd.Timestamp(0)) // pd.Timedelta(milliseconds=1)).tolist(), "c": [_n(x, 4) for x in s.iloc[:-1]] + [_n(preco, 4)],
+    c = [_n(x, 4) for x in s.iloc[:-1]] + [_n(preco, 4)]
+    return {"t": ((s.index - pd.Timestamp(0)) // pd.Timedelta(milliseconds=1)).tolist(), "c": c, "niveis": niveis(c),
             "base": _n(base, 4), "variacao": _n((preco / base - 1) * 100, 4), "desde": desde}
 
 
