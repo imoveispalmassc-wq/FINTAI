@@ -600,6 +600,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Primeira abertura (24/12/2026): consultas que não dependem umas das outras saem juntas por `em_paralelo` (`app.py`), fila
   única de no máximo 8 para o app inteiro (o Yahoo bloqueia por excesso). Função que roda na fila nunca chama `em_paralelo`.
   Banco Central e Ibovespa só para a B3; Nasdaq e S&P 500 só para as demais.
+  Banco Central lento (29/12/2026, `utils/segundo_plano.py`): a tela espera no máximo 4 s; depois abre sem CDI, Selic, IPCA e poupança, a consulta
+  continua sozinha, em fila própria, e os dados entram na próxima leitura.
 
 - Abrir com dados guardados (24/12/2026, `utils/guardados.py`): se há dados do MESMO pregão na memória do servidor, a tela abre com
   eles, mostra de que horas são e redesenha uma vez quando os novos chegam (só se algo mudou). Pregão novo, versão nova do app ou
