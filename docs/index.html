@@ -700,7 +700,7 @@ function montar(root, d) {
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const bullets = (A.motivos || []).filter(m => m.resumoLinha).map(m => `<div class="selo-fund-motivo">• ${esc(m.resumoLinha)}</div>`).join('');
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
-    const entenda = !I ? '' : `<details class="entenda"${entendaAberto ? ' open' : ''}><summary>Entenda</summary><div class="aviso aviso-lucro">${I.explica} <a href="${I.url}" target="_blank" rel="noopener">${I.fonte}</a></div><span class="sub">${I.nota}</span></details>`;
+    const entenda = !I ? '' : `<details class="entenda"${entendaAberto ? ' open' : ''}><summary>Entenda</summary><div class="aviso aviso-lucro">${I.explica} <a href="${I.url}" target="_blank" rel="noopener">${I.fonte}</a></div>${I.origem ? `<div class="aviso aviso-lucro">${I.origem.texto} <a href="${I.origem.link}" target="_blank" rel="noopener">${I.origem.fonte}, página ${I.origem.pagina}</a></div>` : ''}<span class="sub">${I.nota}</span></details>`;
     return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo || 'Atenção: parte do lucro é imposto a favor')}</b>${bullets}${subHtml}${impostoBancoHtml()}${entenda}</div>`;
   };
   const ICONE_SAUDE = { ok: '✓', queda: '↓', info: '•', neutro: '–', sem: '?', atencao: '⚠' };
