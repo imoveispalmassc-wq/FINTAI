@@ -21,7 +21,7 @@ ACOES = {
 }
 # símbolo, nome na faixa, nome na tela do gráfico
 INDICES = (("^N225", "Japão", "Nikkei 225 (Japão)"), ("^KS11", "Coreia", "Kospi (Coreia do Sul)"),
-           ("^TWII", "Taiwan", "Taiex (Taiwan)"), ("^HSI", "Hong Kong", "Hang Seng (Hong Kong)"))
+           ("^TWII", "Taiwan", "Taiex (Taiwan)"), ("000001.SS", "China", "SSE Composite, Xangai (China)"), ("^HSI", "Hong Kong", "Hang Seng (Hong Kong)"))
 TITULOS = {s: titulo for s, _, titulo in INDICES}
 COLUNAS = ("Ticker", "País", "Preço", "No dia", "Zona", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %")
 NOTA = "Preços na moeda de cada bolsa, que abre à noite no horário de Brasília. Lista fixa, só para acompanhar: sem balanço oficial, o Estudo fica sem dado. Não é recomendação."
