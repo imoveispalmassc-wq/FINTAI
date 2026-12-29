@@ -81,6 +81,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | Secret | Onde | Para quê |
 |---|---|---|
 | `SEC_CONTACT_EMAIL` | Streamlit Cloud e GitHub Actions | User-Agent exigido pela SEC (EUA) |
+| `CADASTRO_URL` | Streamlit Cloud | Endereço privado do n8n que guarda os cadastros do Beta. Sem ele, não existe tela de entrada |
 | `GITHUB_QUEUE_TOKEN` | Streamlit Cloud | Abrir Issues da fila pública (permissão só de Issues) |
 | `ANTHROPIC_API_KEY` | GitHub Actions | Leitura de documento quando os padrões de texto falham |
 | `PERPLEXITY_API_KEY` | GitHub Actions | Biblioteca própria (último recurso) |
@@ -743,6 +744,15 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
   guardar nada sensível em cookie.
+
+### 5.3.1 Entrada do Beta e compartilhar (29/12/2026, pedido do usuário, `utils/acesso.py`)
+- Quem abre o link faz, uma vez por aparelho, o cadastro do **FINTAI Beta** (nome e e-mail, 30 dias com tudo liberado). O FINTAI PRO (código,
+  sem prazo) entra só depois do Beta aprovado; está pronto no commit `62c16c9`. A entrada só existe com o Secret `CADASTRO_URL`; sem ele, o app abre direto.
+- Nome e e-mail ficam só na tabela privada do n8n: nunca no repositório (público), em Issue, log ou cookie. O cookie
+  `fintai_acesso` leva plano, validade e assinatura. O prazo é o da tabela: o mesmo e-mail não ganha outros 30 dias.
+- n8n fora do ar: a pessoa entra só naquela visita (sem cookie), nunca fica do lado de fora.
+- "Compartilhar o FINTAI" (`tela/compartilhar.js`) manda só a entrada do app, nunca o endereço da página, que leva a lista (`?w=`).
+  E-mail novo que chegou por um endereço com `?w=` começa com a Minha lista vazia.
 
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
