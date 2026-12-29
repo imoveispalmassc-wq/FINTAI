@@ -15,7 +15,7 @@ import threading
 from zoneinfo import ZoneInfo
 
 RECENTE = dt.timedelta(seconds=90)      # mais novo que isto: usa sem refazer (a cotação viva já renova o preço a cada 60 s)
-MAXIMO = 80                             # ações guardadas; passou disso, sai a mais antiga
+MAXIMO = 120                            # ações guardadas (as 2 listas FINTAI cheias e mais 2 de pessoas); passou disso, sai a mais antiga
 ABRE = {"America/New_York": dt.time(9, 30), "America/Sao_Paulo": dt.time(10, 0)}
 
 

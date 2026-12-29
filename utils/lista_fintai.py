@@ -1,4 +1,4 @@
-"""Listas FINTAI EUA e FINTAI Brasil (28/12/2026, pedido do usuário): até 20 ações de cada país, as que passam em mais etapas do Estudo dele.
+"""Listas FINTAI EUA e FINTAI Brasil (28/12/2026, pedido do usuário): até 30 ações de cada país, as que passam em mais etapas do Estudo dele.
 São separadas porque a regra do Estudo não é a mesma nos dois (`tela.estudo.modulos`).
 
 Critérios (28/12/2026, pedido do usuário): 1) bolsa principal (NYSE, Nasdaq ou B3); 2) liquidez, porque sem ela não se consegue vender: pelo menos
@@ -16,7 +16,7 @@ from pathlib import Path
 
 URL = "https://raw.githubusercontent.com/imoveispalmassc-wq/fintai/dados-estudo/estudo/lista.json"
 PAISES = {"eua": "EUA", "brasil": "Brasil"}
-POR_PAIS = 20       # o mesmo limite de ações abertas do app
+POR_PAIS = 30       # o mesmo limite de ações abertas do app
 GIRO_MINIMO = 100e6     # por dia, na moeda da ação
 PREGOES = 60
 BOLSAS = ("NYSE", "Nasdaq", "São Paulo")       # nomes do Yahoo; "NasdaqGS" e afins contam, balcão (OTC) não

@@ -146,8 +146,8 @@ def _versao_deploy() -> str:
         return "desconhecido"
 
 VERSAO_DEPLOY = _versao_deploy()
-MAX_TICKERS = 20
-LISTA_FINTAI = "LISTA-FINTAI"      # no endereço, no lugar das 20 ações
+MAX_TICKERS = 30
+LISTA_FINTAI = "LISTA-FINTAI"      # no endereço, no lugar das 30 ações
 NOME_FINTAI = "**FINT**:green[**AI**]"      # como na logo: AI em verde (27/12/2026, pedido do usuário)
 
 CSS = """
