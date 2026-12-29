@@ -57,7 +57,7 @@ def linha(ticker: str, p: dict, avaliado: dict, versao: str) -> dict:
          "peg": (lynch.get("pegRealizado") or {}).get("peg"), "lucro_tri_pct": lynch.get("lucroTrimestre"),
          "receita_tri_pct": lynch.get("receitaTrimestre"), "ancora_1a": faixa.get("ancora1a"), "limite_inferior": faixa.get("oportunidadeAte"),
          "media_minimas": acao.get("media"), "indice": p.get("indiceGrafico"), "indice_fechamento": indice.get("hoje"),
-         "indice_media_minimas": indice.get("media"), "alerta": avaliado["alerta"], "biblioteca": "sim" if p.get("soBiblioteca") else "",
+         "indice_media_minimas": indice.get("media"), "alerta": avaliado["alerta"], "biblioteca": "sim" if p.get("soBiblioteca") or p.get("numerosSalvosEm") else "",
          "versao": versao}
     return {k: "" if r[k] is None else round(r[k], 4) if isinstance(r[k], float) else r[k] for k in CAMPOS}
 

@@ -54,6 +54,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
 | `utils/trava_acoes.py` | Trava do número de ações fixo quando chega balanço novo |
 | `utils/isolamento.py` | Limite de tempo por etapa/ticker, disjuntor de fonte fora do ar e relatório da rodada |
 | `utils/checagem.py` | Checagem barata de documento novo (índice SEC `submissions` / IPE da CVM) antes de qualquer chamada paga |
+| `utils/numeros_yahoo.py` + ramo `dados-fechamentos` (`numeros/`) | Biblioteca dos números que só o Yahoo tem (lucro e receita sem fonte oficial, ações, dívida, estimativas): salva no fim do pregão, revisa no dia seguinte; ver seção 6 |
 | `utils/fechamentos.py` + ramo `dados-fechamentos` | Biblioteca de fechamentos diários (robô `fechamentos.yml`); usada quando o Yahoo falha, ver seção 6 |
 | `utils/fixos_cvm.py` | Robô dos dados fixos da B3 pelas tabelas ITR/DFP da CVM (`fixos-cvm.yml`, por PR), ver 3.9 |
 | `utils/trimestre_cvm.py` + `utils/trimestre_br.json` | Lucro e receita do último trimestre x mesmo trimestre do ano anterior na B3 (CVM), ver 3.8 |
@@ -813,6 +814,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   B3 à noite (29/12/2026): o Yahoo demora horas para mandar a barra do dia. O robô monta o dia com o fechamento oficial da
   cotação + mínima e máxima dos 5 min (provisório até a barra chegar) e lista quem ficou sem o último pregão. Na tela, preço
   anterior ao último dia útil encerrado leva um aviso curto (`preco_sem_o_ultimo_pregao`); pode ser feriado, e o texto diz isso.
+- **Outros números do Yahoo (29/12/2026, pedido do usuário: "salva no final do pregão e revisa no dia seguinte",
+  `utils/numeros_yahoo.py`, mesmo robô e ramo)**: igual na revisão = conferido; conferido só é trocado se o novo aparecer igual em
+  duas leituras seguidas ou insistir por 3 dias (estimativa de analista: vale a mais nova). Leitura vazia ou pela metade nunca
+  apaga. Na tela, só quando o GRUPO inteiro não veio do Yahoo naquela hora, com a data; nunca no lugar de número oficial, nem
+  salvo há mais de 45 dias ou antes de um desdobramento. Nada que dependa da cotação é salvo.
 
 ### 6.1 Revisão cruzada: um revisa o outro, no final um decide
 

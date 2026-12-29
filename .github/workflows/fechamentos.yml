@@ -18,7 +18,7 @@ concurrency:
 jobs:
   gravar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -56,8 +56,26 @@ jobs:
           git commit -qm "Fechamentos - $(TZ=America/Sao_Paulo date +'%d/%m/%Y %H:%M')"
           git push origin dados-fechamentos
 
+      # Depois de gravar os preços: se o Yahoo recusar estas consultas, o fechamento já está salvo.
+      - name: Buscar os outros números do Yahoo
+        id: numeros
+        timeout-minutes: 17
+        continue-on-error: true
+        run: |
+          mkdir -p .streamlit && echo 'TESTE = "1"' > .streamlit/secrets.toml
+          python -m utils.numeros_yahoo --pasta ../dados/numeros --relatorio "$GITHUB_STEP_SUMMARY"
+
+      - name: Gravar os outros números no ramo de dados
+        working-directory: ${{ github.workspace }}/../dados
+        run: |
+          if ! ls numeros/*.json >/dev/null 2>&1; then echo "Nada lido."; exit 0; fi
+          git add -A numeros/*.json
+          if git diff --cached --quiet; then echo "Nenhum número novo."; exit 0; fi
+          git commit -qm "Outros números do Yahoo - $(TZ=America/Sao_Paulo date +'%d/%m/%Y %H:%M')"
+          git push origin dados-fechamentos
+
       - name: Avisar se algo precisa de conferência
-        if: steps.buscar.outcome == 'failure'
+        if: steps.buscar.outcome == 'failure' || steps.numeros.outcome == 'failure'
         run: |
           echo "::error::Há fechamento para conferir ou o Yahoo não respondeu. Veja o resumo desta rodada."
           exit 1

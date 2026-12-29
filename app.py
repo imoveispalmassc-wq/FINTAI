@@ -61,6 +61,7 @@ import utils.juros_br
 import utils.juros_eua
 import utils.trava_acoes
 import utils.lista_fintai
+import utils.numeros_yahoo
 import utils.lynch
 import utils.outlook_trimestral_eua
 import utils.override
@@ -76,7 +77,7 @@ for _modulo in (utils.isolamento, utils.segundo_plano, utils.trava_acoes, utils.
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.escala_preco, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -270,6 +271,16 @@ def fechamentos_salvos(ticker: str) -> dict | None:
     except Exception:
         return None
 
+@st.cache_data(ttl=3600, show_spinner=False)
+def _numeros_salvos(ticker: str) -> dict | None:
+    return utils.numeros_yahoo.ler_salvo(ticker)
+
+def numeros_salvos(ticker: str) -> dict | None:
+    try:
+        return _numeros_salvos(ticker)
+    except Exception:
+        return None
+
 @st.cache_data(ttl=30, show_spinner=False)
 def cotacao_fora_do_pregao(ticker: str) -> dict:
     """Pré, after e madrugada (20h às 4h de Nova York) numa consulta leve só deles. A ficha (`tk.info`) não traz a madrugada,
@@ -384,6 +395,9 @@ def baixar(ticker: str) -> dict:
         d["hist"] = utils.fechamentos.completar(hist, utils.fechamentos.para_df(salvo), d["intraday"].get("hoje"),
                                                 d["intraday"].get("1s"), d["info"].get("regularMarketPreviousClose"))
     d["hist"] = calculos.cortar_outra_escala(utils.escala_preco.corrigir(d["hist"], ticker))
+    if utils.numeros_yahoo.grupos_vazios(d):        # o Yahoo não mandou lucro, ações, dívida ou estimativas: último valor salvo, com a data
+        splits = d["hist"].get("Stock Splits", pd.Series(dtype=float))
+        d = utils.numeros_yahoo.completar(d, numeros_salvos(ticker), dt.date.today(), splits.index[splits > 0][-1].date() if (splits > 0).any() else None)
     return d
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -720,7 +734,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
                 "cardFuturo": tela.dados.com_proximo_resultado(
                     tela.dados.card_futuro(dados["outlookTrimestral"], dados.get("lpaSec"),
                                            dados.get("preco"), dados.get("pl"), dados.get("lpaFonte")), curto(ticker))}
-    dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados), "soBiblioteca": bool(d.get("so_biblioteca"))}
+    dados = {**dados, "ultimosTrimestres": _pontos_trimestres_ttm(dados), "soBiblioteca": bool(d.get("so_biblioteca")), "numerosSalvosEm": d.get("numeros_salvos_em")}
     dados = com_indice_no_grafico(ticker, d, dados)
     # Bloco "Banco" (utils/banco.py): só para banco pelo setor do Yahoo; None = não mostra nada.
     dados = {**dados, "banco": utils.banco.bloco_banco(curto(codigo_dos_dados(ticker)), d["info"])}
@@ -1243,6 +1257,8 @@ def painel(ticker: str):
     elif preco_sem_o_ultimo_pregao(ticker, dados["data"], dt.datetime.now(dt.timezone.utc)):
         st.info(f"Preço de {dados['data']}. O Yahoo Finance ainda não enviou um pregão mais novo (pode ter sido feriado).",
                 icon=":material/history:")
+    if dados.get("numerosSalvosEm"):
+        st.caption(f"Parte dos números foi salva em {dados['numerosSalvosEm']}. O Yahoo Finance não respondeu agora.")
     aviso = aviso_guidance_pendente(ticker)
     if aviso:
         dados = {**dados, "avisoGuidanceAnual": aviso}
