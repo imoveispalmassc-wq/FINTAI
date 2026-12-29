@@ -58,17 +58,17 @@ def test_fundamentos_viram_blocos_e_texto_neutro_e_seguro():
 
 
 def test_reprovada_diz_que_as_proximas_nao_sao_avaliadas():
-    """27/12/2026, pedido do usuário. Sem dado nunca vira "Reprovada"; quem passa nas 3 não tem aviso."""
+    """27/12/2026, pedido do usuário. Sem dado nunca vira "Não atendida"; quem passa nas 3 não tem aviso."""
     um = html(_montar(_p(lpa=-1.0)))
-    assert "Reprovada" in um and "Reprovada na etapa 1. Não segue para as próximas." in um
-    assert "Reprovada na etapa 2. Não segue para a próxima." in html(_montar(_p(preco=90.0)))
+    assert "Não atendida" in um and "Etapa 1 não atendida. Não segue para as próximas." in um
+    assert "Etapa 2 não atendida. Não segue para a próxima." in html(_montar(_p(preco=90.0)))
     m = _p()["minimas"]
     tres = html(_montar(_p(minimas={**m, "fecha": False, "indice": {**m["indice"], "dist": 5.0, "abaixo": False}})))
-    assert "Reprovada" in tres and "Não segue" not in tres
+    assert "Não atendida" in tres and "Não segue" not in tres
     sem = html(_montar(_p(lynch={})))
-    assert "Reprovada" not in sem and "Sem dado para a etapa 1. Não segue" in sem and "Sem lucro e receita oficiais" in sem
+    assert "Não atendida" not in sem and "Sem dado para a etapa 1. Não segue" in sem and "Sem lucro e receita oficiais" in sem
     passa = html(_montar(_p()))
-    assert "Reprovada" not in passa and "Não segue" not in passa
+    assert "Não atendida" not in passa and "Não segue" not in passa
 
 
 def test_ressalva_salto_e_peg_que_so_informa_aparecem_na_tela():
@@ -79,7 +79,7 @@ def test_ressalva_salto_e_peg_que_so_informa_aparecem_na_tela():
     assert pagina([("MU", mu)]).count("salto: lucro mais de 4x o de 1 ano antes</span></h3>") == 1
     assert "salto: lucro" not in pagina([("NVDA", _montar(_p()))])
     a = html(_montar(_p(avisosLucro=[{"variacaoSemGanho": -12.0}])))
-    assert "Aprovada com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
+    assert "Atendida com ressalva" in a and "Só passa com os ganhos pontuais: sem eles, a empresa informa lucro 12% menor em um ano." in a
 
 
 def test_lucro_e_dividendo_em_alerta_trazem_o_numero():
@@ -118,9 +118,9 @@ def test_toque_vale_mesmo_com_o_app_aberto_durante_a_atualizacao():
 def test_barras_dos_eua_estado_e_posicao_real():
     """28/12/2026, pedido do usuário: ticker e índice em duas barras, com entrada, fundo e 7 dias atrás."""
     dois, um, nenhum = (html(_montar(p)) for p in (eua(), eua(indice=850.0), eua(60.0, 850.0)))
-    assert dois.count("Aprovada") == 3 and dois.count("já tocou a entrada") == 2 and "Tocou por um lado" in um and "Falta tocar a entrada" in nenhum
+    assert dois.count("Atendida") == 3 and dois.count("já tocou a entrada") == 2 and "Tocou por um lado" in um and "Falta tocar a entrada" in nenhum
     for t in (dois, um, nenhum):
-        assert "Reprovada" not in t and "Não segue" not in t and "<em>só informa</em>" not in t and t.count("7 dias atrás") == 2
+        assert "Não atendida" not in t and "Não segue" not in t and "<em>só informa</em>" not in t and t.count("7 dias atrás") == 2
         assert "XYZ está <b>3,8 pontos</b> atrás do Nasdaq" in t
         assert not any(x in t.lower() for x in ("compr", "vend", "oportunidade", "barat"))
     # cada barra na sua escala; quem ainda não tocou fica antes do risco, quem tocou, depois
@@ -150,13 +150,13 @@ def test_quadro_do_brasil():
     juros = {"selic": 13.75, "inflacao": 4.82, "mes": "nov/26"}
     t = html({**_montar(b3()), "juros": juros})
     ordem = [t.index(x) for x in ("1. Crescimento", "2. Quantitativo", "3. Dividendos", "<b>Conservador</b>", "Juros do Brasil")]
-    assert ordem == sorted(ordem) and t.count("Aprovada") == 3 and t.count("Só informa") == 2 and "juros dos EUA" not in t
+    assert ordem == sorted(ordem) and t.count("Atendida") == 3 and t.count("Só informa") == 2 and "juros dos EUA" not in t
     assert all(x in t for x in ("5,0% em 12 meses", "passou dos 4%", "4,00 por ação, antes do imposto", "13,75%", "4,82%", "Inflação até nov/26"))
     pouco = html(_montar(b3(dividendo=1.6)))
-    assert "Reprovada" in pouco and "precisa de 4%" in pouco and "Não segue" not in pouco
+    assert "Não atendida" in pouco and "precisa de 4%" in pouco and "Não segue" not in pouco
     assert "não pagou em 12 meses" in html(_montar(b3(dividendo=0.0))) and "Sem dado" in html(_montar(b3(dividendo=None)))
     espera = html(_montar(b3(60.0)))
-    assert "Ainda não segue para a próxima etapa" in espera and "Reprovada" not in espera and espera.count("Não avaliada") == 1 and "passou dos 4%" in espera
+    assert "Ainda não segue para a próxima etapa" in espera and "Não atendida" not in espera and espera.count("Não avaliada") == 1 and "passou dos 4%" in espera
     reprovada = html({**_montar(b3(lpa=-1.0)), "juros": juros})        # mesmo desenho para quem parou no Crescimento
     assert "<b>Conservador</b>" in reprovada and "Juros do Brasil" in reprovada and "Juros do Brasil" not in html(_montar(b3()))
     for texto in (t, pouco, espera):
@@ -200,7 +200,7 @@ def test_bolinhas_no_preco_de_agora_e_etapa_pelo_fechamento():
     assert "Falta fechar na entrada" in texto and texto.count("já tocou a entrada") == 2 and avaliar(p)["passa"] == 2
     # fechou na entrada e agora voltou: continua valendo o fechamento
     p, texto = montar((79.0, 79.0), (85.0, 85.0), 85.0)
-    assert texto.count("Aprovada") == 3 and "falta cair" in texto and avaliar(p)["passa"] == 3
+    assert texto.count("Atendida") == 3 and "falta cair" in texto and avaliar(p)["passa"] == 3
     assert "Preço de agora" not in montar((90.0, 90.0), None, 90.0)[1]
 
 
@@ -229,7 +229,7 @@ def test_etapa_nao_avaliada_mostra_os_numeros_sem_julgar():
     for p in ({**eua(), "lynch": lynch}, {**b3(), "lynch": lynch}):
         a = _montar(p)
         t = html(a)
-        assert a["passa"] == 0 and t.count("Não avaliada") == 2 and t.count("Reprovada") >= 1 and "Aprovada" not in t
+        assert a["passa"] == 0 and t.count("Não avaliada") == 2 and t.count("Não atendida") >= 1 and "Atendida" not in t
         assert t.count("7 dias atrás") == 2 and "Falta tocar" not in t and "Tocou por" not in t and "Falta fechar" not in t
         assert all(q["ok"] is None for m in ("Conservador",) for q in a["quadros"].get(m, []))
         assert "Distância até a média dos preços baixos" not in t             # a barra já traz a comparação com o índice
@@ -266,3 +266,10 @@ def test_conservador_do_brasil_ao_vivo_so_informa():
     assert "data-vivo" in viva and "ev-q sim" not in viva and "ev-q nao" not in viva and "Só informa" in viva
     assert cotacao_viva(eua())["informa"] == ""
     assert "soInforma.outerHTML = e.informa" in (Path(__file__).resolve().parent.parent / "tela" / "cotacao.js").read_text(encoding="utf-8")
+
+
+def test_estudo_diz_o_que_aconteceu_e_nunca_da_nota():
+    """29/12/2026, pedido do usuário: "Aprovada/Reprovada" soa como nota; o Estudo usa as mesmas palavras da tela da ação."""
+    from pathlib import Path
+    fonte = Path("tela/estudo_visual.py").read_text(encoding="utf-8")
+    assert '"Aprovada' not in fonte and '"Reprovada' not in fonte and '"Atendida com ressalva"' in fonte

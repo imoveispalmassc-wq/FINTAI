@@ -470,7 +470,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - **Lucro limpo (28/12/2026, pedido do usuário; B3 e EUA)**: no Crescimento do Estudo, além do lucro oficial, o lucro do trimestre
   antes do imposto e sem itens pontuais também tem de subir o mínimo (10%; financeira 5%). Só cresceu pelo imposto ou por ganho pontual:
-  "Reprovada", com o motivo; banco: "Aprovada com ressalva". O lucro antes do imposto vem do robô da CVM (`trimestre_br.json`); o item pontual
+  "Não atendida", com o motivo; banco: "Atendida com ressalva". O lucro antes do imposto vem do robô da CVM (`trimestre_br.json`); o item pontual
   entra à mão em `avisos_lucro.json` com `no_trimestre`, `valor` e `valor_antes` (do mesmo trimestre um ano antes), sempre antes do imposto,
   com fonte, link e página. Só compara trimestres: nunca entra no LPA, no P/L nem no TTM. `utils.trimestre_cvm.lucro_limpo`.
   Conferência automática (28/12/2026, `sem_explicacao`): ação que passa na receita e tem 30%+ do lucro antes do imposto que a alta da receita não
@@ -675,8 +675,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   etapa. Sem o dado: some.
   Quadro visual por ação (27/12/2026, pedido do usuário: menos texto, para leigo; `tela/estudo_visual.py`): as 3 etapas em linha do tempo
   com o número que decidiu cada uma, os fundamentos em alerta e a ação x índice, sem conta nova. Não há mais o motivo por
-  extenso (pedido do usuário): etapa que passa mostra "Aprovada" (só no Estudo) e a que não passa, "Reprovada" e "Não segue para as próximas etapas"; sem
-  dado nunca vira "Reprovada". Ressalva do lucro, salto e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
+  extenso (pedido do usuário): etapa que passa mostra "Atendida" e a que não passa, "Não atendida" e "Não segue para as próximas" (nunca "Aprovada"/"Reprovada", que soam como nota: pedido do usuário em 29/12/2026); sem
+  dado nunca vira "Não atendida". Ressalva do lucro, salto e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
   o Estudo", fechada.
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
   ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
