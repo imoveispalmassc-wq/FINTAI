@@ -1,11 +1,14 @@
 """Índice do país e dólar acima da lista, com a mesma atualização dos preços (29/12/2026, pedido do usuário)."""
+import pandas as pd
+
+from tela import mercado
 from tests.test_app import _carregar_funcao
 
 
 def _funcoes():
     f = {n: _carregar_funcao(n) for n in ("_do_mercado", "_faixa_do_mercado")}
     for funcao in f.values():
-        funcao.__globals__.update({**f, "CSS_FAIXA": ""})
+        funcao.__globals__.update(f)
     return f
 
 
@@ -19,16 +22,61 @@ def test_cada_lista_com_os_indices_dela():
     assert nomes(["MU", "PETR4.SA"]) == ["Ibovespa", "S&P 500", "Nasdaq", "Dólar"] and nomes([]) == []
 
 
-def test_valor_variacao_e_cor():
-    h = _funcoes()["_faixa_do_mercado"](["PETR4.SA"], {"^BVSP": _cot(166830.0, 167000.0), "BRL=X": _cot(5.65, 5.60)})
-    assert "<b>166.830</b>" in h and "▼ 0,10%" in h and "<b>R$ 5,65</b>" in h and "▲ 0,89%" in h
+def test_valor_e_variacao():
+    ibov, dolar = _funcoes()["_faixa_do_mercado"](["PETR4.SA"], {"^BVSP": _cot(166830.0, 167000.0), "BRL=X": _cot(5.65, 5.60)})
+    assert (ibov["nome"], ibov["moeda"], ibov["casas"], round(ibov["dia"], 2)) == ("Ibovespa", "", 0, -0.10)
+    assert (dolar["nome"], dolar["moeda"], dolar["casas"], round(dolar["dia"], 2)) == ("Dólar", "R$ ", 2, 0.89)
 
 
 def test_sem_cotacao_a_celula_some():
     f = _funcoes()["_faixa_do_mercado"]
-    assert f(["PETR4.SA"], {}) == "" and "Ibovespa" not in f(["PETR4.SA"], {"BRL=X": _cot(5.6, None)})
+    assert f(["PETR4.SA"], {}) == [] and [c["dia"] for c in f(["PETR4.SA"], {"BRL=X": _cot(5.6, None)})] == [None]
 
 
 def test_mesma_consulta_dos_precos():
     fonte = open("app.py", encoding="utf-8").read()
     assert "*(s for s, _ in _do_mercado(tickers))" in fonte.split("def get_cotacoes(")[1][:500]
+
+
+def _dia(anos, fuso="America/Sao_Paulo"):
+    i = pd.bdate_range(end="2026-12-29", start=pd.Timestamp("2026-12-29") - pd.DateOffset(years=anos), tz=fuso)
+    return pd.DataFrame({"Close": [100.0 + n for n in range(len(i))]}, index=i)
+
+
+def _hora(inicio, n, passo, fuso):
+    return pd.DataFrame({"Close": [5.0 + k / 100 for k in range(n)]}, index=pd.date_range(inicio, periods=n, freq=passo, tz=fuso))
+
+
+def test_todos_os_periodos_terminam_no_preco_da_faixa():
+    intra = {"hoje": _hora("2026-12-29 10:00", 5, "5min", "America/Sao_Paulo"), "1s": _hora("2026-12-22 10:00", 50, "3h", "America/Sao_Paulo"),
+             "1m": _hora("2026-11-30 10:00", 90, "7h", "America/Sao_Paulo")}
+    s = mercado.series(_dia(12), intra, 7.0, 6.9)
+    assert list(s) == ["hoje", "1s", "1m", "1a", "5a", "max"]
+    assert all(v["c"][-1] == 7.0 and len(v["t"]) == len(v["c"]) and v["t"] == sorted(v["t"]) for v in s.values())
+    assert round(s["hoje"]["variacao"], 4) == round((7.0 / 6.9 - 1) * 100, 4) and s["hoje"]["desde"] == "no dia"      # a mesma da faixa
+    assert s["1a"]["desde"] == "desde 29/12/2025" and s["5a"]["desde"] == "desde 29/12/2021"
+    assert len(s["5a"]["c"]) < 270 and len(s["max"]["c"]) < 150
+
+
+def test_periodo_sem_dado_ou_sem_historico_nao_entra():
+    assert list(mercado.series(_dia(3), {}, 7.0, 6.9)) == ["1a", "max"]
+    assert mercado.series(None, {"hoje": None}, 7.0, None) == {}
+
+
+def test_dolar_abre_as_9_no_horario_de_brasilia():
+    """29/12/2026, pedido do usuário. O Yahoo data o dólar em Londres (3 horas à frente) e traz as 24 horas."""
+    hora = lambda s, i: pd.Timestamp(s["t"][i], unit="ms")      # noqa: E731
+    londres = _hora("2026-12-29 01:00", 16, "60min", "Europe/London")
+    s = mercado.series(None, {"hoje": londres, "1s": _hora("2026-12-22 01:00", 160, "60min", "Europe/London")}, 5.68, 5.67, "America/Sao_Paulo")
+    assert hora(s["hoje"], 0) == pd.Timestamp("2026-12-29 09:00") and hora(s["hoje"], -1) == pd.Timestamp("2026-12-29 13:00")
+    assert {hora(s["1s"], i).hour for i in range(len(s["1s"]["t"]) - 1)} == set(range(9, 18))
+    cedo = mercado.series(None, {"hoje": londres.iloc[:8]}, 5.68, 5.67, "America/Sao_Paulo")["hoje"]      # 5:00 daqui: a madrugada
+    assert hora(cedo, 0) == pd.Timestamp("2026-12-29 00:00")
+
+
+def test_minima_e_maxima_do_periodo_longo_sao_as_do_dia():
+    """29/12/2026: com um ponto por mês, a máxima do Ibovespa em "Máx." saía menor que a de 1 ano."""
+    d = _dia(12)
+    d.iloc[1000], d.iloc[-300] = 1.0, 9999.0
+    s = mercado.series(d, {}, 7.0, 6.9)
+    assert min(s["max"]["c"]) == 1.0 and max(s["max"]["c"]) == max(s["5a"]["c"]) == 9999.0
