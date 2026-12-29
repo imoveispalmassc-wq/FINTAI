@@ -2103,6 +2103,8 @@ def aplicar_contabil_br(plano: list[dict], agora: dt.datetime | None = None) -> 
         elif c.get("status") == "sem_novidade":                # nada novo na CVM: só tira o erro de uma tentativa antiga
             novo = {k: v for k, v in atual.items() if k != "ultima_tentativa"}
         elif atual.get("status") != "ok":
+            if not atual and not c.get("trimestres"):          # leitura sem número nenhum não cria registro: o motivo fica no log
+                continue
             novo = c
         else:
             base = {k: v for k, v in atual.items() if k not in CAMPOS_ATUALIZACAO}
@@ -2128,7 +2130,7 @@ def aplicar_contabil(plano: list[dict], agora: dt.datetime | None = None) -> int
         if c.get("status") == "ok":
             novo = _preservar_marcacoes(atual, carimbo_atualizacao(c, agora))
         elif atual.get("status") != "ok":
-            novo = {k: v for k, v in c.items() if k != "completar"}
+            continue           # sem número antes e agora: o motivo fica no log. SHEL entrava vazia e travava o PR das outras (29/12/2026)
         else:
             base = {k: v for k, v in atual.items() if k not in CAMPOS_ATUALIZACAO}
             novo = {**(c.get("completar") or {}), **base, "ultima_tentativa": c.get("motivo"), **{k: atual[k] for k in CAMPOS_ATUALIZACAO if k in atual}}

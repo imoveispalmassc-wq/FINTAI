@@ -745,7 +745,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   `fila/revisar` e `biblioteca/lista`. `utils/pr_robo.py` soma ao PR aberto o que cada rodada achar (nada que espera
   aprovação se perde); PR fechado sem merge = recusado. Teste: `tests/test_pr_robo.py`.
 - Contábil (o que a tela mostra) vai por PR: `ttm/contabil-revisar`. O histórico diário do TTM (`utils/ttm_auto.py`), que a tela não
-  lê, vai para o ramo `dados-ttm`, um arquivo por mês, só com as 5 travas OK (29/12/2026; antes, um PR por dia parado). Biblioteca: `biblioteca/revisar`.
+  lê, vai para o ramo `dados-ttm`, um arquivo por mês, só com as 5 travas OK (29/12/2026; antes, um PR por dia parado).
+  Ação lida sem nenhum número não entra no arquivo do contábil: o motivo fica no log da rodada (29/12/2026). Biblioteca: `biblioteca/revisar`.
   Divergência: `divergencia/revisar-N`. Banco automático da fila (seção 4): `banco/<ticker>-auto-<data>`.
 - Antes de mergear qualquer PR automático, rodar as 5 travas de `utils/revisao_pr.py`
   (`python utils/revisao_pr.py --arquivo <json1> --arquivo <json2> --base origin/main`, CLI real -
