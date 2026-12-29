@@ -147,6 +147,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .zona { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--borda);
   border-left: 3px solid var(--c); border-radius: 12px; padding: 13px 14px; }
 .zona b { font-size: 15.5px; font-weight: 700; text-align: right; }
+/* as 3 zonas lado a lado, na ordem da régua (29/12/2026: aba Conservador mais curta) */
+.zonas-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.zonas-3 .zona { display: block; border-left-width: 1px; border-top: 3px solid var(--c); padding: 9px 10px; min-width: 0; }
+.zonas-3 .rot { font-size: 10px; letter-spacing: .02em; } .zonas-3 .zona b { display: block; margin-top: 3px; font-size: 13.5px; text-align: left; }
 
 /* Selo de Fundamentos (issue #47, item 11): só um fato, nunca recomendação - fica abaixo da
    Faixa inferior, dentro do mesmo cartão (flex-basis 100% força a quebra de linha). */
@@ -286,8 +290,8 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 
 /* indicadores */
 .grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ind { text-align: left; background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 13px 14px; min-width: 0; }
-.ind .v { display: block; font-size: 21px; font-weight: 700; margin: 5px 0 3px; overflow-wrap: anywhere; }
+.ind { text-align: left; background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 9px 12px; min-width: 0; }
+.ind .v { display: block; font-size: 19px; font-weight: 700; margin: 2px 0 0; overflow-wrap: anywhere; }
 .ind .s { display: block; color: var(--suave); font-size: 12px; }
 .ind .dica { display: none; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--borda); color: var(--texto); font-size: 12.5px; line-height: 1.45; }
 .ind[aria-expanded="true"] { border-color: var(--azul); } .ind[aria-expanded="true"] .dica { display: block; }

@@ -169,6 +169,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .zona { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--borda);
   border-left: 3px solid var(--c); border-radius: 12px; padding: 13px 14px; }
 .zona b { font-size: 15.5px; font-weight: 700; text-align: right; }
+/* as 3 zonas lado a lado, na ordem da régua (29/12/2026: aba Conservador mais curta) */
+.zonas-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.zonas-3 .zona { display: block; border-left-width: 1px; border-top: 3px solid var(--c); padding: 9px 10px; min-width: 0; }
+.zonas-3 .rot { font-size: 10px; letter-spacing: .02em; } .zonas-3 .zona b { display: block; margin-top: 3px; font-size: 13.5px; text-align: left; }
 
 /* Selo de Fundamentos (issue #47, item 11): só um fato, nunca recomendação - fica abaixo da
    Faixa inferior, dentro do mesmo cartão (flex-basis 100% força a quebra de linha). */
@@ -308,8 +312,8 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 
 /* indicadores */
 .grade2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ind { text-align: left; background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 13px 14px; min-width: 0; }
-.ind .v { display: block; font-size: 21px; font-weight: 700; margin: 5px 0 3px; overflow-wrap: anywhere; }
+.ind { text-align: left; background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 9px 12px; min-width: 0; }
+.ind .v { display: block; font-size: 19px; font-weight: 700; margin: 2px 0 0; overflow-wrap: anywhere; }
 .ind .s { display: block; color: var(--suave); font-size: 12px; }
 .ind .dica { display: none; margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--borda); color: var(--texto); font-size: 12.5px; line-height: 1.45; }
 .ind[aria-expanded="true"] { border-color: var(--azul); } .ind[aria-expanded="true"] .dica { display: block; }
@@ -1679,11 +1683,13 @@ function montar(root, d) {
     const faixaVerde = bordasVerde.slice(0, -1).map((ini, i) => `${coresVerde[i]} ${ini}% ${bordasVerde[i + 1]}%`).join(',');
     const fundo = `linear-gradient(90deg,${faixaVerde},var(--ardosia) ${a}% ${b}%,var(--ambar) ${b}% 100%)`;
     const titulo = C ? 'Valuation (preço médio de 1 ano)' : fx.rotulo;
-    el.innerHTML = `<h2>Faixa de preço <small>${titulo}</small></h2>
+    el.innerHTML = `<h2>Faixa de preço <small>${titulo} · valores em ${d.moeda}</small></h2>
       <div class="pilha">
-        <div class="zona" style="--c:var(--verde)"><span class="rot">Faixa inferior</span><b class="num">até ${din(zO)}</b></div>
+        <div class="zonas-3">
+        <div class="zona" style="--c:var(--verde)"><span class="rot">Faixa inferior</span><b class="num">até ${f(zO)}</b></div>
         <div class="zona" style="--c:var(--ardosia)"><span class="rot">Zona neutra</span><b class="num">${f(zO)} a ${f(zC)}</b></div>
-        <div class="zona" style="--c:var(--ambar)"><span class="rot">Faixa superior</span><b class="num">acima de ${din(zC)}</b></div>
+        <div class="zona" style="--c:var(--ambar)"><span class="rot">Faixa superior</span><b class="num">acima de ${f(zC)}</b></div>
+        </div>
         <div class="card">
           ${(() => {
             // o nome da zona some quando a própria coluna é estreita demais pra caber o texto sem
@@ -1730,7 +1736,8 @@ function montar(root, d) {
   renderFaixa();
 
   /* ---------------- tendência e força */
-  (function TrendStrength(el) {
+  function renderTendencia() {
+    const el = $('tendencia');
     const dist = tem(d.mm200) ? (d.preco / d.mm200 - 1) * 100 : null;
     // Força da tendência: distância do preço até a média de 200 dias. Escala fixa de -30% a +30%
     // (só estica além disso se a distância real passar desses limites): abaixo de -10% perdeu força;
@@ -1787,14 +1794,13 @@ function montar(root, d) {
         : absHoje > abs7 ? `Continuou em ${dirHoje.toLowerCase()} e piorou: de ${f(abs7)}% para ${f(absHoje)}%${qualif}.`
         : absHoje < abs7 ? `Continuou em ${dirHoje.toLowerCase()} e melhorou: de ${f(abs7)}% para ${f(absHoje)}%${qualif}.`
         : `Continuou em ${dirHoje.toLowerCase()}, sem variação.`;
-      evolucaoT = `<div class="nota" style="margin-top:4px">7 dias atrás: ${dir7} (${sinal(d.dist200d7d)}) → Hoje: ${dirHoje} (${sinal(dist)})</div>
-          <div class="nota" style="margin-top:2px">${linha2}</div>`;
+      evolucaoT = `<div class="nota" style="margin-top:4px">Em 7 dias: ${linha2.charAt(0).toLowerCase() + linha2.slice(1)}</div>`;      // os dois valores já estão na régua
     }
     let textoT = '', notaSubirCairT = '';
     if (tem(dist)) {
       const cair = (d.preco - d.mm200) / d.preco * 100, subir = (d.mm200 / d.preco - 1) * 100;
-      textoT = dist < 0 ? `${f(Math.abs(dist), 1)}% abaixo da média de 200 dias.`
-        : `${f(dist, 1)}% acima da média de 200 dias.`;
+      textoT = dist < 0 ? `${f(Math.abs(dist), 1)}% abaixo da média de 200 dias (${din(d.mm200)}).`
+        : `${f(dist, 1)}% acima da média de 200 dias (${din(d.mm200)}).`;
       notaSubirCairT = dist < 0 ? `${f(subir, 1)}% para voltar à média.`
         : `${f(cair, 1)}% para perder a tendência.`;
     }
@@ -1851,7 +1857,6 @@ function montar(root, d) {
             <span class="bola" style="left:${pDistBola}%"></span>
           </div>
           ${linha7T}
-          <div class="nota num" style="margin-top:18px">Média de 200 dias: ${din(d.mm200)} - é o ponto 0% da régua acima (referência de onde o preço está perto ou longe).</div>
           <div class="destaque num">${textoT}</div>
           <div class="nota num">${notaSubirCairT}</div>
         </div>`;
@@ -1863,7 +1868,7 @@ function montar(root, d) {
         ${evolucaoT}
         ${barraT}
         <div style="${divisor}">
-          <strong>Força - RSI</strong><div class="nota">Últimos 14 dias</div>
+          <strong>Força - RSI</strong> <span class="nota">Últimos 14 dias</span>
           ${tem(d.forca) ? `<div style="position:relative;height:16px;margin-top:8px;font-size:11px;font-weight:700;white-space:nowrap">
             <span style="position:absolute;left:0;color:var(--vermelho)">Muita venda</span>
             <span style="position:absolute;left:35%;transform:translateX(-50%);color:var(--ambar)">Venda</span>
@@ -1881,11 +1886,16 @@ function montar(root, d) {
             <span class="bola" style="left:${forcaBola}%"></span>
           </div>
           ${tem(d.forca7d) ? `<div class="marca-baixo num" style="margin-top:10px"><span style="${ancora(forca7dBola)};color:var(--suave);font-weight:500;font-size:10.5px">7 dias atrás<b style="color:var(--texto)">${f(d.forca7d, 0)}</b></span></div>` : ''}
-          <div class="nota num" style="margin-top:18px">50 é o ponto neutro da régua acima (nem sobrecomprada, nem sobrevendida).</div>
           <div class="destaque">${leitura}</div>` : `<div class="nota" style="margin-top:8px">${INDISP}</div>`}
         </div>
       </div>`;
-  })($('tendencia'));
+  }
+  renderTendencia();
+  // os rótulos das réguas se afastam pela largura real, mas no 1º desenho ela é 0 (.sec:empty e a aba escondida não ocupam lugar): refaz
+  // quando o bloco aparece ou o celular gira (29/12/2026: o limite de 5 anos da BBAS3 ia parar fora da régua)
+  let largReguas = 0;
+  const roReguas = new ResizeObserver(() => { const l = $('faixa').clientWidth; if (l && l !== largReguas) { largReguas = l; renderFaixa(); renderTendencia(); } });
+  roReguas.observe($('faixa')); limpar.push(() => roReguas.disconnect());
 
   /* ---------------- mínimo, máximo e ponto médio */
   (function MinMaxMidpoint(el) {
@@ -1918,7 +1928,7 @@ function montar(root, d) {
       </div>`;
     };
     const v1a = (d.series['1a'] || {}).variacao || '', ano = v1a.startsWith('desde') ? v1a.replace('desde', 'Desde') : 'Últimos 12 meses';      // menos de 1 ano de preços
-    el.innerHTML = `<h2>Mínimo, máximo e ponto médio</h2><div class="sub">Valores em ${d.moeda}</div>
+    el.innerHTML = `<h2>Mínimo, máximo e ponto médio</h2>
       <div class="pilha">${bloco('mm12', ano, d.min52, d.max52, '12 meses')}${bloco('mm30', 'Últimos 30 dias', d.min30, d.max30, '30 dias')}</div>`;
   })($('minmax'));
 
@@ -2411,7 +2421,7 @@ function montar(root, d) {
       <div class="sub">${barras ? 'Últimos 12 meses, por ação' : 'Por ação'} · <button class="link" data-folha="div">Ver como calculamos</button></div>
       <div class="card">
         ${linhasDiv.length ? `<div class="lista-v num" style="margin:0">${linhasDiv.map(([r, v]) => `<div>${r}<b>${v}</b></div>`).join('')}</div>` : ''}
-        ${fraseDiv ? `<p class="nota" style="margin-top:8px">${fraseDiv}</p>` : ''}
+        ${fraseDiv ? `<p class="nota" style="margin:8px 0 0">${fraseDiv}</p>` : ''}
       </div>`;
   })($('fundamentos'));
 
@@ -2419,7 +2429,7 @@ function montar(root, d) {
     const difPL = tem(d.pl) && tem(d.plMedio12) && d.plMedio12 > 0 ? (d.pl / d.plMedio12 - 1) * 100 : null;
     // ações: o número do LPA contábil (d.acoes) ou, sem ele, o total emitido da fonte oficial (SEC/CVM)
     const q = qtd(tem(d.acoes) ? d.acoes : (d.dadosFixos && d.dadosFixos.status === 'ok' ? d.dadosFixos.acoesTotal : null));
-    const medioSub = { trimestral: 'com o LPA de cada trimestre', contabil: 'com o lucro contábil de cada balanço', simplificado: 'preço médio do ano ÷ LPA atual' }[d.plMetodo] || '';
+    const medioSub = { trimestral: 'com o LPA de cada trimestre', contabil: 'lucro contábil de cada balanço', simplificado: 'preço médio do ano ÷ LPA atual' }[d.plMetodo] || '';
     const DF = d.dadosFixos;
     const temDF = DF && DF.status === 'ok';
     const fonteDF = temDF ? `${DF.fonteOficial || 'CVM'} · balanço de ${DF.dataUltimoBalanco || '—'}.` : '';
@@ -2443,21 +2453,21 @@ function montar(root, d) {
     const cartoes = [
       c('P/L atual', tem(d.pl) ? f(d.pl) : tem(d.lpa) && d.lpa <= 0 ? 'Não se aplica' : null, !tem(d.pl) ? 'prejuízo em 12 meses' : avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), !tem(d.pl) ? 'A empresa teve prejuízo nos últimos 12 meses: a relação preço/lucro não se aplica.' : `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
-      c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'contábil, últimos 12 meses', `Lucro por ação. Cada ${DF && DF.unit ? 'unit' : 'ação'} ganhou ${din(d.lpa)} em 12 meses.${DF && DF.unit ? ` ${DF.unit}.` : DF && DF.papel ? ` ${DF.papel}; por isso não é só dividir o lucro por ${q} de ações.` : q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora && tem(d.lpa) && d.lpa > 0 ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
-      temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
-        : c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, saiu ? `${subLucro}. ${saiu}` : subLucro, `Lucro líquido ${saiu ? 'das operações que continuam' : 'total da empresa'} nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
+      c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || '', `Lucro por ação contábil. Cada ${DF && DF.unit ? 'unit' : 'ação'} ganhou ${din(d.lpa)} em 12 meses.${DF && DF.unit ? ` ${DF.unit}.` : DF && DF.papel ? ` ${DF.papel}; por isso não é só dividir o lucro por ${q} de ações.` : q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
+      temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
+        : c('Ações em circulação', q, '', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
     ];
     const B12 = d.balanco12m;
     const cartoesExtra = [
-      temDF && tem(DF.vpa) && (tem(DF.pvp) || DF.vpa < 0) && DF.fatorAdr === 1 ? c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), `patrimônio ÷ ${DF.unit ? 'units' : 'ações'}`,
+      temDF && tem(DF.vpa) && (tem(DF.pvp) || DF.vpa < 0) && DF.fatorAdr === 1 ? c(`Patrimônio por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), '',
         `Quanto do patrimônio da empresa cabe a cada ${DF.unit ? 'unit' : 'ação'}.${tem(DF.patrimonioLiquido) && tem(DF.acoesTotal) ? ` Conta: ${f(DF.patrimonioLiquido / 1e9, 2)} bi ÷ ${f(DF.acoesTotal / 1e9, 3)} bi de ${DF.unit ? 'units' : 'ações'} = ${din(DF.vpa)}.` : ''} Fonte: ${fonteDF}`) : null,
-      temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
-        `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
-      temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, 'dividendo declarado ÷ LPA',
+      temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), '',
+        `P/VP = Preço ÷ Valor patrimonial por ação.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
+      temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, '',
         `Payout = Dividendo declarado na ${orgao} ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
-      temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, 'lucro líquido ÷ patrimônio líquido',
+      temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, '',
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
       // (23/12/2026, pedido do usuário) balanço da CVM: só empresas de utils/balanco_cvm.json; sem dado, o cartão some
       B12 && tem(B12.margem) ? c('Margem líquida', `${f(B12.margem, 1)}%`, `lucro ÷ receita · até ${B12.ate}`,
@@ -2468,11 +2478,11 @@ function montar(root, d) {
     ].filter(Boolean);
     const todosCartoes = [...cartoes, ...cartoesExtra];
     el.innerHTML = `<h2>Indicadores</h2>
-      <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · <button class="link" data-folha="ind">Ver como calculamos</button></div>
+      <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · Toque num cartão para entender · <button class="link" data-folha="ind">Ver como calculamos</button></div>
       ${avisoHtml}
       <div class="grade2">${todosCartoes.map(([r, v, s, dica]) => v === null
         ? `<div class="ind"><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
-        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
+        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span>${s ? `<span class="s num">${s}</span>` : ''}<span class="dica">${dica}</span></button>`).join('')}</div>`;
     el.querySelectorAll('button.ind').forEach(b => { b.onclick = () => {
       const abrir = b.getAttribute('aria-expanded') !== 'true';
       el.querySelectorAll('button.ind').forEach(o => o.setAttribute('aria-expanded', 'false')); b.setAttribute('aria-expanded', abrir);

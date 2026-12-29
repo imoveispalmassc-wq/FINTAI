@@ -128,7 +128,7 @@ function montar(root, d) {
       <div class="sub">${barras ? 'Últimos 12 meses, por ação' : 'Por ação'} · <button class="link" data-folha="div">Ver como calculamos</button></div>
       <div class="card">
         ${linhasDiv.length ? `<div class="lista-v num" style="margin:0">${linhasDiv.map(([r, v]) => `<div>${r}<b>${v}</b></div>`).join('')}</div>` : ''}
-        ${fraseDiv ? `<p class="nota" style="margin-top:8px">${fraseDiv}</p>` : ''}
+        ${fraseDiv ? `<p class="nota" style="margin:8px 0 0">${fraseDiv}</p>` : ''}
       </div>`;
   })($('fundamentos'));
 
@@ -136,7 +136,7 @@ function montar(root, d) {
     const difPL = tem(d.pl) && tem(d.plMedio12) && d.plMedio12 > 0 ? (d.pl / d.plMedio12 - 1) * 100 : null;
     // ações: o número do LPA contábil (d.acoes) ou, sem ele, o total emitido da fonte oficial (SEC/CVM)
     const q = qtd(tem(d.acoes) ? d.acoes : (d.dadosFixos && d.dadosFixos.status === 'ok' ? d.dadosFixos.acoesTotal : null));
-    const medioSub = { trimestral: 'com o LPA de cada trimestre', contabil: 'com o lucro contábil de cada balanço', simplificado: 'preço médio do ano ÷ LPA atual' }[d.plMetodo] || '';
+    const medioSub = { trimestral: 'com o LPA de cada trimestre', contabil: 'lucro contábil de cada balanço', simplificado: 'preço médio do ano ÷ LPA atual' }[d.plMetodo] || '';
     const DF = d.dadosFixos;
     const temDF = DF && DF.status === 'ok';
     const fonteDF = temDF ? `${DF.fonteOficial || 'CVM'} · balanço de ${DF.dataUltimoBalanco || '—'}.` : '';
@@ -160,21 +160,21 @@ function montar(root, d) {
     const cartoes = [
       c('P/L atual', tem(d.pl) ? f(d.pl) : tem(d.lpa) && d.lpa <= 0 ? 'Não se aplica' : null, !tem(d.pl) ? 'prejuízo em 12 meses' : avisoFonteLpa || (tem(difPL) ? `${sinal(difPL)} vs. média de 12m` : ''), !tem(d.pl) ? 'A empresa teve prejuízo nos últimos 12 meses: a relação preço/lucro não se aplica.' : `Você paga ${din(d.pl)} para cada ${d.moeda} 1 de lucro. Conta: ${f(d.preco)} / ${f(d.lpa)} = ${f(d.pl)}.${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('P/L médio 12 meses', tem(d.plMedio12) ? f(d.plMedio12) : null, medioSub, d.plMetodo === 'simplificado' ? 'Estimativa: preço médio do ano dividido pelo LPA atual, porque o Yahoo não traz o lucro de cada trimestre.' : d.plMetodo === 'contabil' ? `Média do P/L de cada pregão desde ${d.mediaDesde}, com o lucro contábil em vigor em cada data.` : 'Média do P/L de cada pregão do último ano, com o lucro já divulgado em cada data.'),
-      c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || 'contábil, últimos 12 meses', `Lucro por ação. Cada ${DF && DF.unit ? 'unit' : 'ação'} ganhou ${din(d.lpa)} em 12 meses.${DF && DF.unit ? ` ${DF.unit}.` : DF && DF.papel ? ` ${DF.papel}; por isso não é só dividir o lucro por ${q} de ações.` : q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
       c('Dividend yield', tem(dy) ? `${f(dy)}%` : null, tem(dy) ? `${f(dividendoDy)} / ${f(d.preco)}${tem(divDeclarado) ? ' (declarado)' : ''}` : '', `Quanto o dividendo representa sobre o preço. ${f(dividendoDy)} / ${f(d.preco)} = ${f(dy)}%.${naoPagadora && tem(d.lpa) && d.lpa > 0 ? ` É baixo porque a ${d.ticker} reinveste o lucro, não porque está com problema.` : ''}`),
-      temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
-        : c('Ações em circulação', q, 'quantos pedaços a empresa foi dividida', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
       c('Lucro líquido (12 meses)', temDF && tem(DF.lucro12m) ? `${f(DF.lucro12m / 1e9, 2)} bi` : null, saiu ? `${subLucro}. ${saiu}` : subLucro, `Lucro líquido ${saiu ? 'das operações que continuam' : 'total da empresa'} nos últimos 4 trimestres declarados na ${orgao}. Fonte: ${fonteDF}`),
+      c('LPA (12 meses)', tem(d.lpa) ? din(d.lpa) : null, avisoFonteLpa || '', `Lucro por ação contábil. Cada ${DF && DF.unit ? 'unit' : 'ação'} ganhou ${din(d.lpa)} em 12 meses.${DF && DF.unit ? ` ${DF.unit}.` : DF && DF.papel ? ` ${DF.papel}; por isso não é só dividir o lucro por ${q} de ações.` : q ? ` Conta: Lucro / ${q} de ações` : ''}${avisoFonteLpa ? ` ${avisoFonteLpa}.` : ''}`),
+      temDF && DF.unit ? c('Units (total da empresa)', q, `${qtd(DF.acoesEmitidas)} de ações ÷ ${DF.acoesPorUnit}`, `${DF.unit}. A empresa tem ${qtd(DF.acoesEmitidas)} de ações, o equivalente a ${q} de units. Fonte: ${fonteDF}`)
+        : c('Ações em circulação', q, '', `A ${d.ticker} foi fatiada em ${q} de ações.${temDF ? ` Fonte: ${fonteDF}` : ''}`),
     ];
     const B12 = d.balanco12m;
     const cartoesExtra = [
-      temDF && tem(DF.vpa) && (tem(DF.pvp) || DF.vpa < 0) && DF.fatorAdr === 1 ? c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), `patrimônio ÷ ${DF.unit ? 'units' : 'ações'}`,
+      temDF && tem(DF.vpa) && (tem(DF.pvp) || DF.vpa < 0) && DF.fatorAdr === 1 ? c(`Patrimônio por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), '',
         `Quanto do patrimônio da empresa cabe a cada ${DF.unit ? 'unit' : 'ação'}.${tem(DF.patrimonioLiquido) && tem(DF.acoesTotal) ? ` Conta: ${f(DF.patrimonioLiquido / 1e9, 2)} bi ÷ ${f(DF.acoesTotal / 1e9, 3)} bi de ${DF.unit ? 'units' : 'ações'} = ${din(DF.vpa)}.` : ''} Fonte: ${fonteDF}`) : null,
-      temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
-        `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
-      temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, 'dividendo declarado ÷ LPA',
+      temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), '',
+        `P/VP = Preço ÷ Valor patrimonial por ação.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,
+      temDF && tem(DF.payout) ? c('Payout', `${f(DF.payout * 100, 1)}%`, '',
         `Payout = Dividendo declarado na ${orgao} ÷ LPA.${tem(DF.dividendo12m) && tem(d.lpa) ? ` Conta: ${din(DF.dividendo12m, 2, DF.moedaResultado === 'USD' ? 'US$' : null)} ÷ ${din(d.lpa)} = ${f(DF.payout * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
-      temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, 'lucro líquido ÷ patrimônio líquido',
+      temDF && tem(DF.roe) ? c('ROE', `${f(DF.roe * 100, 1)}%`, '',
         `ROE = Lucro líquido (12 meses) ÷ Patrimônio líquido.${tem(DF.lucro12m) && tem(DF.patrimonioLiquido) ? ` Conta: ${f(DF.lucro12m / 1e9, 2)} bi ÷ ${f(DF.patrimonioLiquido / 1e9, 2)} bi = ${f(DF.roe * 100, 1)}%.` : ''} Fonte: ${fonteDF}`) : null,
       // (23/12/2026, pedido do usuário) balanço da CVM: só empresas de utils/balanco_cvm.json; sem dado, o cartão some
       B12 && tem(B12.margem) ? c('Margem líquida', `${f(B12.margem, 1)}%`, `lucro ÷ receita · até ${B12.ate}`,
@@ -185,11 +185,11 @@ function montar(root, d) {
     ].filter(Boolean);
     const todosCartoes = [...cartoes, ...cartoesExtra];
     el.innerHTML = `<h2>Indicadores</h2>
-      <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · <button class="link" data-folha="ind">Ver como calculamos</button></div>
+      <div class="sub">Dados de ${d.data} · Cotação: ${d.fonte} · Toque num cartão para entender · <button class="link" data-folha="ind">Ver como calculamos</button></div>
       ${avisoHtml}
       <div class="grade2">${todosCartoes.map(([r, v, s, dica]) => v === null
         ? `<div class="ind"><span class="rot">${r}</span><span class="s" style="margin-top:8px">${INDISP}</span></div>`
-        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span><span class="s num">${s}</span><span class="dica">${dica}</span></button>`).join('')}</div>`;
+        : `<button class="ind" aria-expanded="false"><span class="rot">${r}</span><span class="v num">${v}</span>${s ? `<span class="s num">${s}</span>` : ''}<span class="dica">${dica}</span></button>`).join('')}</div>`;
     el.querySelectorAll('button.ind').forEach(b => { b.onclick = () => {
       const abrir = b.getAttribute('aria-expanded') !== 'true';
       el.querySelectorAll('button.ind').forEach(o => o.setAttribute('aria-expanded', 'false')); b.setAttribute('aria-expanded', abrir);

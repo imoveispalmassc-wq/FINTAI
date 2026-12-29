@@ -108,11 +108,13 @@
     const faixaVerde = bordasVerde.slice(0, -1).map((ini, i) => `${coresVerde[i]} ${ini}% ${bordasVerde[i + 1]}%`).join(',');
     const fundo = `linear-gradient(90deg,${faixaVerde},var(--ardosia) ${a}% ${b}%,var(--ambar) ${b}% 100%)`;
     const titulo = C ? 'Valuation (preço médio de 1 ano)' : fx.rotulo;
-    el.innerHTML = `<h2>Faixa de preço <small>${titulo}</small></h2>
+    el.innerHTML = `<h2>Faixa de preço <small>${titulo} · valores em ${d.moeda}</small></h2>
       <div class="pilha">
-        <div class="zona" style="--c:var(--verde)"><span class="rot">Faixa inferior</span><b class="num">até ${din(zO)}</b></div>
+        <div class="zonas-3">
+        <div class="zona" style="--c:var(--verde)"><span class="rot">Faixa inferior</span><b class="num">até ${f(zO)}</b></div>
         <div class="zona" style="--c:var(--ardosia)"><span class="rot">Zona neutra</span><b class="num">${f(zO)} a ${f(zC)}</b></div>
-        <div class="zona" style="--c:var(--ambar)"><span class="rot">Faixa superior</span><b class="num">acima de ${din(zC)}</b></div>
+        <div class="zona" style="--c:var(--ambar)"><span class="rot">Faixa superior</span><b class="num">acima de ${f(zC)}</b></div>
+        </div>
         <div class="card">
           ${(() => {
             // o nome da zona some quando a própria coluna é estreita demais pra caber o texto sem

@@ -1150,11 +1150,9 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
     st.session_state.setdefault(key_rein, True)
     if key_per not in st.session_state or st.session_state[key_per] not in idx:
         st.session_state[key_per] = idx[0]
-    col1, col2 = st.columns([3, 2])
-    with col2:
+    with st.container(horizontal=True, vertical_alignment="center"):
+        per = st.segmented_control("Período", options=idx, format_func=lambda i: periodos[i], key=key_per, label_visibility="collapsed")
         reinveste = st.toggle("Reinvestindo dividendos", key=key_rein)
-    with col1:
-        per = st.segmented_control("Período", options=idx, format_func=lambda i: periodos[i], key=key_per)
     if per is None:
         per = st.session_state[key_per]
     vals = total if reinveste else preco
@@ -1191,26 +1189,23 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
                 lado = "acima" if dif >= 0 else "abaixo"
                 st.markdown(f"{cab}  \n{comp.get('nome')}: {_ret_fmt(comp_v)} | Diferença: "
                             f"{utils.formato.num(abs(dif), casas)} pontos {lado} "
-                            f"{comp.get('artigo', '')}")
+                            f"{comp.get('artigo', '')}",
+                            help=f"Pontos percentuais: {utils.formato.num(v_sel, 1)}% - {utils.formato.num(comp_v, 1)}% = "
+                                 f"{utils.formato.num(abs(dif), casas)} pontos. Não é {utils.formato.num(abs(dif), casas)}%.")
                 if not reinveste and comp.get("comDividendos"):
                     st.caption(f"O {comp.get('nome')} já inclui dividendos; aqui a ação está só com o preço.")
-                with st.popover("O que são pontos percentuais?"):
-                    st.caption(f"p.p. = pontos percentuais. É só a conta: {utils.formato.num(v_sel, 1)}% - "
-                               f"{utils.formato.num(comp_v, 1)}% = {utils.formato.num(abs(dif), casas)} pontos. "
-                               f"Não é {utils.formato.num(abs(dif), casas)}%.")
     renda_fixa = dados.get("rendaFixa") or {}
     linhas_rf = [o for o in renda_fixa.values()
                  if o.get("taxaAno") is not None or any(v is not None for v in (o.get("v") or []))]
     if linhas_rf:
         with st.container(border=True):
-            st.markdown("**Renda fixa** *[Outro tipo de investimento]*")
+            textos_rf = ["**Renda fixa** *[Outro tipo de investimento]*"]
             for o in linhas_rf:
                 v = (o.get("v") or [None])[per] if per < len(o.get("v") or []) else None
                 taxa = f" ({utils.formato.num(o['taxaAno'])}% a.a. hoje)" if o.get("taxaAno") is not None else ""
                 valor_txt = _ret_fmt(v) if v is not None else "Dados indisponíveis"
-                st.markdown(f"{o.get('nome')}{taxa}: **{valor_txt} em {p_sel}**")
-            st.caption("CDI e Selic são renda fixa, não um índice de bolsa - ficam fora do gráfico "
-                       "de retorno acima de propósito.")
+                textos_rf.append(f"{o.get('nome')}{taxa}: **{valor_txt} em {p_sel}**")
+            st.markdown("  \n".join(textos_rf), help="CDI e Selic não são índice de bolsa: por isso ficam fora do gráfico.")
     t3 = total[1] if len(total) > 1 else None
     t5 = total[2] if len(total) > 2 else None
     porque = ""
@@ -1219,8 +1214,7 @@ def _retorno_bloco(dados: dict, ticker: str) -> None:
         porque = (f"Por que 3 anos ({_ret_fmt(t3)}) rendeu mais que 5 anos ({_ret_fmt(t5)})? Porque "
                   f"entre 5 e 3 anos atrás a ação caiu {utils.formato.num(queda, 0)}%. O ganho veio "
                   f"todo nos últimos 3 anos. ")
-    st.caption(f"{porque}Retorno passado não garante retorno futuro.")
-    st.caption(f"Fonte: Yahoo Finance - Dados até {dados.get('data', '')}.")
+    st.caption(f"{porque}Retorno passado não garante retorno futuro.  \nFonte: Yahoo Finance - Dados até {dados.get('data', '')}.")
 
 # o que a cotação viva troca na tela: preço, variação, pré/after e a zona do preço (tela/detalhe.js, "fintai-cotacao")
 CAMPOS_COTACAO = ("ticker", "data", "preco", "varDia", "after", "indiceCotacao", "decisao", "faixas", "conservadorFaixa", "simons", "etapas")
