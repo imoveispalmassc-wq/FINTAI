@@ -309,6 +309,8 @@ function montar(root, d) {
     zOport = fx.zOport; zCara = fx.zCara;
   }
   aplicarFaixa('1a');
+  // menos de 1 ano de preços: "desde DD/MM/AAAA" no lugar de 52 semanas (tela.modos.faixas_por_periodo)
+  const desde52 = fx.curto.startsWith('desde') ? fx.curto : '';
   // rótulo embaixo da bolinha: centrado nela; perto das pontas, alinhado à ponta para não sair da barra
   const ancora = p => p < 8 ? 'left:0;transform:none;text-align:left'
     : p > 92 ? 'left:auto;right:0;transform:none;text-align:right' : `left:${p}%`;
@@ -471,8 +473,8 @@ function montar(root, d) {
       const mmTxt = !tem(sm.mm200) ? 'Sem média de 200 dias (histórico curto).'
         : `Preço ${f(Math.abs(sm.distMM200), 1)}% ${sm.distMM200 < 0 ? 'abaixo' : 'acima'} da média de 200 dias (${din(sm.mm200)})${sm.mm200Caindo ? ', que está caindo' : ''}.`;
       // limite da PRÓPRIA zona em que o preço está, mesma regra travada de utils.signals.decidir_estado
-      const zona = { 'Faixa inferior': `Na faixa inferior das 52 semanas, que vai até ${din(sm.oportunidadeAte)}.`,
-        'Faixa superior': `Na faixa superior das 52 semanas, acima de ${din(sm.caraAcima)}.` }[sm.zona52] || `Na zona neutra das 52 semanas, que começa em ${din(sm.oportunidadeAte)}.`;
+      const zona = { 'Faixa inferior': `Na faixa inferior ${desde52 || 'das 52 semanas'}, que vai até ${din(sm.oportunidadeAte)}.`,
+        'Faixa superior': `Na faixa superior ${desde52 || 'das 52 semanas'}, acima de ${din(sm.caraAcima)}.` }[sm.zona52] || `Na zona neutra ${desde52 || 'das 52 semanas'}, que começa em ${din(sm.oportunidadeAte)}.`;
       // a média de 200 dias pode mudar a classificação da faixa (utils/simons.py): aí o texto diz o motivo
       const porque = sm.classe === 'CARO' && sm.zona52 !== 'Faixa superior' ? ' Classificado na faixa superior por estar 15% ou mais acima da média.'
         : sm.classe === 'NEUTRO' && sm.zona52 === 'Faixa inferior' ? ' Classificado como neutro por estar mais de 5% acima da média.' : '';

@@ -439,7 +439,7 @@
       if (modo !== 'simons' || !T) { cx.innerHTML = ''; return; }
       const A = T.hoje.acao, I = T.hoje.indice, sn = v => (v ? sinal(v) : '0,00%');
       cx.innerHTML = `<div class="card comp-indice quedas-indice"><h3>Queda desde o topo</h3>
-        <p class="nota">Abaixo do maior fechamento de 52 semanas, em ${T.ate}</p>
+        <p class="nota">Abaixo do maior fechamento ${desde52 || 'de 52 semanas'}, em ${T.ate}</p>
         <div class="q-lados num"><div><b>${sn(A.pct)}</b><span>${d.ticker}<br>Topo ${din(A.topo)} em ${A.data}</span></div>
           <div><b>${sn(I.pct)}</b><span>${nome}<br>Topo ${f(I.topo)} em ${I.data}</span></div></div>
         <p class="nota">Só preço, sem somar proventos. Fonte: Yahoo Finance.</p></div>`;
