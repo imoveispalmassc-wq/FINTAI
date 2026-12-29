@@ -1,5 +1,6 @@
   /* ---------------- tendência e força */
-  (function TrendStrength(el) {
+  function renderTendencia() {
+    const el = $('tendencia');
     const dist = tem(d.mm200) ? (d.preco / d.mm200 - 1) * 100 : null;
     // Força da tendência: distância do preço até a média de 200 dias. Escala fixa de -30% a +30%
     // (só estica além disso se a distância real passar desses limites): abaixo de -10% perdeu força;
@@ -56,14 +57,13 @@
         : absHoje > abs7 ? `Continuou em ${dirHoje.toLowerCase()} e piorou: de ${f(abs7)}% para ${f(absHoje)}%${qualif}.`
         : absHoje < abs7 ? `Continuou em ${dirHoje.toLowerCase()} e melhorou: de ${f(abs7)}% para ${f(absHoje)}%${qualif}.`
         : `Continuou em ${dirHoje.toLowerCase()}, sem variação.`;
-      evolucaoT = `<div class="nota" style="margin-top:4px">7 dias atrás: ${dir7} (${sinal(d.dist200d7d)}) → Hoje: ${dirHoje} (${sinal(dist)})</div>
-          <div class="nota" style="margin-top:2px">${linha2}</div>`;
+      evolucaoT = `<div class="nota" style="margin-top:4px">Em 7 dias: ${linha2.charAt(0).toLowerCase() + linha2.slice(1)}</div>`;      // os dois valores já estão na régua
     }
     let textoT = '', notaSubirCairT = '';
     if (tem(dist)) {
       const cair = (d.preco - d.mm200) / d.preco * 100, subir = (d.mm200 / d.preco - 1) * 100;
-      textoT = dist < 0 ? `${f(Math.abs(dist), 1)}% abaixo da média de 200 dias.`
-        : `${f(dist, 1)}% acima da média de 200 dias.`;
+      textoT = dist < 0 ? `${f(Math.abs(dist), 1)}% abaixo da média de 200 dias (${din(d.mm200)}).`
+        : `${f(dist, 1)}% acima da média de 200 dias (${din(d.mm200)}).`;
       notaSubirCairT = dist < 0 ? `${f(subir, 1)}% para voltar à média.`
         : `${f(cair, 1)}% para perder a tendência.`;
     }
@@ -120,7 +120,6 @@
             <span class="bola" style="left:${pDistBola}%"></span>
           </div>
           ${linha7T}
-          <div class="nota num" style="margin-top:18px">Média de 200 dias: ${din(d.mm200)} - é o ponto 0% da régua acima (referência de onde o preço está perto ou longe).</div>
           <div class="destaque num">${textoT}</div>
           <div class="nota num">${notaSubirCairT}</div>
         </div>`;
@@ -132,7 +131,7 @@
         ${evolucaoT}
         ${barraT}
         <div style="${divisor}">
-          <strong>Força - RSI</strong><div class="nota">Últimos 14 dias</div>
+          <strong>Força - RSI</strong> <span class="nota">Últimos 14 dias</span>
           ${tem(d.forca) ? `<div style="position:relative;height:16px;margin-top:8px;font-size:11px;font-weight:700;white-space:nowrap">
             <span style="position:absolute;left:0;color:var(--vermelho)">Muita venda</span>
             <span style="position:absolute;left:35%;transform:translateX(-50%);color:var(--ambar)">Venda</span>
@@ -150,8 +149,13 @@
             <span class="bola" style="left:${forcaBola}%"></span>
           </div>
           ${tem(d.forca7d) ? `<div class="marca-baixo num" style="margin-top:10px"><span style="${ancora(forca7dBola)};color:var(--suave);font-weight:500;font-size:10.5px">7 dias atrás<b style="color:var(--texto)">${f(d.forca7d, 0)}</b></span></div>` : ''}
-          <div class="nota num" style="margin-top:18px">50 é o ponto neutro da régua acima (nem sobrecomprada, nem sobrevendida).</div>
           <div class="destaque">${leitura}</div>` : `<div class="nota" style="margin-top:8px">${INDISP}</div>`}
         </div>
       </div>`;
-  })($('tendencia'));
+  }
+  renderTendencia();
+  // os rótulos das réguas se afastam pela largura real, mas no 1º desenho ela é 0 (.sec:empty e a aba escondida não ocupam lugar): refaz
+  // quando o bloco aparece ou o celular gira (29/12/2026: o limite de 5 anos da BBAS3 ia parar fora da régua)
+  let largReguas = 0;
+  const roReguas = new ResizeObserver(() => { const l = $('faixa').clientWidth; if (l && l !== largReguas) { largReguas = l; renderFaixa(); renderTendencia(); } });
+  roReguas.observe($('faixa')); limpar.push(() => roReguas.disconnect());

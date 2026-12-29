@@ -29,6 +29,6 @@
       </div>`;
     };
     const v1a = (d.series['1a'] || {}).variacao || '', ano = v1a.startsWith('desde') ? v1a.replace('desde', 'Desde') : 'Últimos 12 meses';      // menos de 1 ano de preços
-    el.innerHTML = `<h2>Mínimo, máximo e ponto médio</h2><div class="sub">Valores em ${d.moeda}</div>
+    el.innerHTML = `<h2>Mínimo, máximo e ponto médio</h2>
       <div class="pilha">${bloco('mm12', ano, d.min52, d.max52, '12 meses')}${bloco('mm30', 'Últimos 30 dias', d.min30, d.max30, '30 dias')}</div>`;
   })($('minmax'));
