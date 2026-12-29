@@ -4,8 +4,8 @@ name: Biblioteca de fechamentos
 # Grava SÓ no ramo "dados-fechamentos" (nunca na main). Regras da gravação: utils/fechamentos.py.
 on:
   schedule:
-    - cron: "47 22 * * 1-5"   # 19:47 em Brasília: B3 e EUA já fechados - grava o dia (provisório)
-    - cron: "41 6 * * 2-6"    # 03:41 em Brasília: confirma o dia anterior
+    - cron: "37 21 * * 1-5"   # 18:37 em Brasília: B3 e EUA (no inverno de lá) já fechados - salva o dia no fim do pregão (provisório)
+    - cron: "41 6 * * 2-6"    # 03:41 em Brasília: revisa e confirma o dia anterior
   workflow_dispatch:
 
 permissions:
