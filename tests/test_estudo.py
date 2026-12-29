@@ -1,6 +1,6 @@
 """Estudo dos 3 módulos (pedido do usuário, 24/12/2026)."""
 from tela.estudo import MODULOS, avaliar, conservador, crescimento, dados_de_ordem, entrada, etapas, ordenar, quantitativo, titulo
-from tela.estudo_visual import html
+from tela.estudo_visual import html, notas
 from tela.montagem_js import js_da_tela
 from utils.lynch import peg_realizado
 
@@ -317,3 +317,16 @@ def test_americana_com_prejuizo_no_trimestre_e_reprovada_e_nunca_sem_dado():
     passa, motivo = crescimento(_p(lynch=lynch(0.0, -0.48)))      # ESTC: arredondado, não se afirma nada
     assert passa is None and "0,00" in motivo
     assert "trimestrePrejuizo" not in lynch(2.5, 2.0) and crescimento(_p(lynch=lynch(2.5, -1.0)))[0] is True
+
+
+def test_acao_com_menos_de_12_meses_diz_o_motivo_no_quantitativo():
+    """AZUL3, 29/12/2026: código novo desde 10/02/2026; a etapa aparecia vazia, sem dizer por quê."""
+    nova = {**_p(minimas=None), "faixas": {"1a": {"curto": "desde 10/02/2026"}}}
+    assert quantitativo(nova) == (None, "menos de 12 meses de pregões, desde 10/02/2026")
+    parou = [{"modulo": "Crescimento", "avaliado": True, "passa": False, "motivo": "x"}, {"modulo": "Quantitativo", "avaliado": False, "passa": None, "motivo": "parou"}]
+    assert notas(nova, parou)["Quantitativo"] == ["Menos de 12 meses de pregões, desde 10/02/2026"]
+    antiga = {**nova, "faixas": {"1a": {"curto": "52 semanas"}}}
+    assert notas(antiga, parou)["Quantitativo"] == [] and "sem 12 meses" in quantitativo(antiga)[1]
+    juros = {"selic": 13.75, "fim": None}
+    quadro = {"brasil": True, "criterios": parou, "quadros": {}, "notas": notas(nova, parou), "juros": juros}
+    assert "Menos de 12 meses de pregões, desde 10/02/2026." in html(quadro) and "Juros do Brasil" in html(quadro)

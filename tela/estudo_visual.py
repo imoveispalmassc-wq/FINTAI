@@ -9,8 +9,9 @@ import re
 from html import escape
 
 from tela.estudo import (
-    MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, avaliar, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
-    inadimplencia, limpo_reprova, lucro_limpo, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
+    MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, avaliar, banco_em_alerta, brasil, chega,
+    dividendo_ano, entrada, financeira, forca, inadimplencia, limpo_reprova, lucro_limpo, lucro_minimo,
+    pl_guidance, pouco_historico, salto, so_com_ganho, titulo,
 )
 from utils.formato import casas_do_preco, num_preco
 from utils.lista_asia import nome as nome_na_lista
@@ -242,7 +243,9 @@ def _notas(p: dict, c: dict) -> list[str]:
 
 
 def notas(p: dict, criterios: list[dict]) -> dict:
-    return {c["modulo"]: _notas(p, c) if c["avaliado"] else [] for c in criterios}
+    """Etapa não avaliada não tem nota, menos a que ficaria vazia por falta de 12 meses de pregões (AZUL3, 29/12/2026)."""
+    curta = [t[:1].upper() + t[1:]] if (t := pouco_historico(p)) else []
+    return {c["modulo"]: _notas(p, c) if c["avaliado"] else curta if c["modulo"] == "Quantitativo" else [] for c in criterios}
 
 
 def quadros(p: dict, criterios: list[dict]) -> dict:
@@ -328,7 +331,7 @@ def html(a: dict) -> str:
     com_regua = any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)      # ela já traz a comparação com o índice
     if com_regua:
         etapas += a.get("informa") or ""
-    if com_regua and a.get("juros"):
+    if (com_regua or a.get("brasil")) and a.get("juros"):      # na B3 a barra dos dividendos existe mesmo sem 12 meses de pregões
         etapas += (_juros_brasil if a.get("brasil") else _juros)(a["juros"])
     return f"<div class='ev'><ol>{etapas}</ol>{_fundamentos(a.get('fundamentos') or {})}{'' if com_regua else _comparacao(a.get('forca'))}</div>"
 

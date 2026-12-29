@@ -256,10 +256,16 @@ def entrada(p: dict) -> dict | None:
     return {k: {**x, "tocou": x["hoje"] <= x["entrada"]} for k, x in lados.items()}
 
 
+def pouco_historico(p: dict) -> str | None:
+    """Ação com menos de 12 meses de pregões (AZUL3, código novo desde 10/02/2026): desde quando ela tem preço."""
+    curto = ((p.get("faixas") or {}).get("1a") or {}).get("curto") or ""
+    return f"menos de 12 meses de pregões, {curto}" if not p.get("minimas") and curto.startswith("desde ") else None
+
+
 def quantitativo(p: dict) -> tuple[bool | None, str]:
     m, nome = p.get("minimas"), p.get("indiceGrafico") or "índice"
     if not m:
-        return None, "sem 12 meses de pregões ou sem o índice para comparar"
+        return None, pouco_historico(p) or "sem 12 meses de pregões ou sem o índice para comparar"
     e = entrada(p)
     if brasil(p) and not e:
         return None, "sem a entrada da ação e do índice"
