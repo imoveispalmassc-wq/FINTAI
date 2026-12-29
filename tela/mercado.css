@@ -6,6 +6,7 @@
 .faixa b { font-size:14px; margin-right:5px; white-space:nowrap; }
 .faixa i { font-style:normal; white-space:nowrap; }
 .faixa em { display:block; font-style:normal; font-size:11px; white-space:nowrap; } .futuro { font-size:14px; margin-top:4px; } .futuro small { opacity:.65; margin-left:6px; font-size:12px; }
+@media (max-width:400px) { .faixa:has(> button:nth-child(4)) b { margin:0; font-size:13px; } .faixa:has(> button:nth-child(4)) > button > i { display:block; } }
 @media (max-width:640px) { .faixa.cheia b { margin:0; font-size:13px; } .faixa.cheia > button > i { display:block; } }
 .sobe { color:#34d399; } .desce { color:#f87171; }
 .tela { width:100vw; max-width:none; height:100vh; height:100dvh; max-height:none; margin:0; padding:0; border:0; background:var(--st-background-color); color:var(--st-text-color);

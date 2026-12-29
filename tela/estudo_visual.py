@@ -12,7 +12,7 @@ from tela.estudo import (
     MARCA_DIVIDENDO, MODULOS, RECEITA_MINIMA, _ate, _f, avaliar, banco_em_alerta, brasil, chega, dividendo_ano, entrada, financeira, forca,
     inadimplencia, limpo_reprova, lucro_limpo, lucro_minimo, pl_guidance, salto, so_com_ganho, titulo,
 )
-
+from utils.lista_asia import nome as nome_na_lista
 
 
 def _quadro(rotulo: str, valor: str, ok: bool | None = None, nota: str = "") -> dict:
@@ -341,8 +341,8 @@ def pagina(estudos: list[tuple[str, dict]]) -> str:
     mostra = ",".join([f'{a} .ev-ind[data-ticker="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-ind.primeira"])
     acende = ",".join([f'{a} .ev-troca button[data-estudo="{n}"]' for a, n in zip(aberta, nomes)] + [f"{nenhuma} .ev-troca button:first-child"])
     troca = "" if len(nomes) == 1 else "<div class='ev-troca'>" + "".join(
-        f"<button type='button' data-estudo='{n}'>{n}</button>" for n in nomes) + "</div>"
-    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(t.removesuffix('.SA'))}</b><div>{a.get('cotacao') or ''}</div></div><h3><span data-titulo>{escape(titulo(a))}</span>{"<span class='ev-salto'>salto: lucro mais de 4x o de 1 ano antes</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
+        f"<button type='button' data-estudo='{n}'>{escape(nome_na_lista(t))}</button>" for n, (t, _) in zip(nomes, estudos)) + "</div>"
+    quadros_ = "".join(f"<section class='ev-ind{'' if i else ' primeira'}' data-ticker='{n}'><div class='ev-topo'><b>{escape(nome_na_lista(t))}</b><div>{a.get('cotacao') or ''}</div></div><h3><span data-titulo>{escape(titulo(a))}</span>{"<span class='ev-salto'>salto: lucro mais de 4x o de 1 ano antes</span>" if a.get("salto") else ""}</h3>{html(a)}</section>"
                        for i, (n, (t, a)) in enumerate(zip(nomes, estudos)))
     return f"<style>{mostra} {{ display:block; }} {acende} {{ background:#e6ebf5; color:#0e131d; }}</style>{troca}{quadros_}"
 

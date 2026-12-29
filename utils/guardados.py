@@ -2,7 +2,7 @@
 
 Pedido do usuário, 24/12/2026 (o app refazia tudo a cada abertura). Regras:
 - só valem no MESMO pregão em que foram feitos: abriu um pregão novo, o app espera os dados novos, como antes;
-- só para a B3 e as bolsas dos EUA, cujo horário de abertura está aqui; nas demais, nunca;
+- só para a B3, as bolsas dos EUA e as da lista Ásia, cujo horário de abertura está aqui; nas demais, nunca;
 - mudou a versão do app, não valem mais;
 - dado de reserva (Yahoo fora do ar) nunca entra no lugar de um bom.
 """
@@ -16,13 +16,18 @@ from zoneinfo import ZoneInfo
 
 RECENTE = dt.timedelta(seconds=90)      # mais novo que isto: usa sem refazer (a cotação viva já renova o preço a cada 60 s)
 MAXIMO = 120                            # ações guardadas (as 2 listas FINTAI cheias e mais 2 de pessoas); passou disso, sai a mais antiga
-ABRE = {"America/New_York": dt.time(9, 30), "America/Sao_Paulo": dt.time(10, 0)}
+ABRE = {"America/New_York": dt.time(9, 30), "America/Sao_Paulo": dt.time(10, 0),
+        "Asia/Tokyo": dt.time(9, 0), "Asia/Seoul": dt.time(9, 0), "Asia/Taipei": dt.time(9, 0), "Asia/Hong_Kong": dt.time(9, 30)}
+ASIA = {".T": "Asia/Tokyo", ".KS": "Asia/Seoul", ".TW": "Asia/Taipei", ".HK": "Asia/Hong_Kong"}
 
 
 def fuso_da_bolsa(ticker: str) -> str | None:
     t = ticker.upper()
     if t.endswith(".SA"):
         return "America/Sao_Paulo"
+    for sufixo, fuso in ASIA.items():
+        if t.endswith(sufixo):
+            return fuso
     return None if "." in t or "^" in t or "=" in t else "America/New_York"
 
 

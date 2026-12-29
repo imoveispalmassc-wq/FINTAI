@@ -109,7 +109,7 @@ export default function (component) {
     const k = tem.some(([p]) => p === eu.periodo) ? eu.periodo : (tem[0] || [])[0], s = k && series[k];
     const dentro = novo('div', 'dentro'), voltar = novo('button', 'voltar', '‹ Voltar'), preco = novo('div', 'valor', valor(c.preco)), mudou = novo('div', 'mudou'), caixa = novo('div', 'grafico'), marcado = novo('div', 'regua');
     voltar.type = 'button'; voltar.onclick = () => tela.close();
-    dentro.append(voltar, novo('div', 'nome', c.nome + (c.moeda ? ' (US$ 1 em reais)' : '')), preco, mudou);
+    dentro.append(voltar, novo('div', 'nome', (c.titulo || c.nome) + (c.moeda ? ' (US$ 1 em reais)' : '')), preco, mudou);
     if (c.futuro) {
       const f = novo('div', 'futuro', `Futuro do ${c.futuro.nome}: ${num(c.futuro.preco, 0)} `);
       f.append(novo('b', direcao(c.futuro.dia), `${seta(c.futuro.dia)}${num(Math.abs(c.futuro.dia), 2)}%`), novo('small', '', `desde o fechamento · ${c.futuro.hora}`)); dentro.append(f);
