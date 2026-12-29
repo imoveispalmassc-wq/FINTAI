@@ -16,6 +16,26 @@ def _fechamentos(df, fuso: str | None) -> pd.Series:
     return s
 
 
+FUTUROS = {"^GSPC": ("ES=F", "S&P 500"), "^IXIC": ("NQ=F", "Nasdaq 100")}      # Ibovespa: o Yahoo não tem
+
+
+def fechou_as(bruta: dict, hora) -> pd.Timestamp | None:
+    """Hora em que a bolsa dos EUA fechou, pela cotação do índice: 16:00, ou 13:00 nos dias de meio pregão. Pregão aberto: None."""
+    if hora is None or (bruta or {}).get("marketState") in (None, "REGULAR"):
+        return None
+    ultimo = hora.tz_convert("America/New_York")
+    return ultimo.normalize() + pd.Timedelta(hours=16 if ultimo.hour >= 15 else 13)
+
+
+def futuro_no_fechamento(df: pd.DataFrame | None, fechou: pd.Timestamp) -> float | None:
+    """Preço do futuro na hora em que a bolsa fechou (barras de 5 minutos, datadas pelo começo). Sem negócio na última meia hora, None."""
+    if df is None or df.empty:
+        return None
+    s = df["Close"].dropna()
+    s = s[(s.index < fechou) & (s.index >= fechou - pd.Timedelta(minutes=30))]
+    return float(s.iloc[-1]) if len(s) else None
+
+
 VOLTA = 0.10      # quanto o preço precisa voltar, da distância entre a mínima e a máxima do período, para contar que parou ali
 PERTO = 0.05      # paradas a até esta distância umas das outras são o mesmo nível
 TOQUES = 2

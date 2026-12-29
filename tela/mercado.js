@@ -110,6 +110,10 @@ export default function (component) {
     const dentro = novo('div', 'dentro'), voltar = novo('button', 'voltar', '‹ Voltar'), preco = novo('div', 'valor', valor(c.preco)), mudou = novo('div', 'mudou'), caixa = novo('div', 'grafico'), marcado = novo('div', 'regua');
     voltar.type = 'button'; voltar.onclick = () => tela.close();
     dentro.append(voltar, novo('div', 'nome', c.nome + (c.moeda ? ' (US$ 1 em reais)' : '')), preco, mudou);
+    if (c.futuro) {
+      const f = novo('div', 'futuro', `Futuro do ${c.futuro.nome}: ${num(c.futuro.preco, 0)} `);
+      f.append(novo('b', direcao(c.futuro.dia), `${seta(c.futuro.dia)}${num(Math.abs(c.futuro.dia), 2)}%`), novo('small', '', `desde o fechamento · ${c.futuro.hora}`)); dentro.append(f);
+    }
     if (s) {
       mudou.classList.add((!c.medo && direcao(s.variacao)) || 'igual'); mudou.textContent = `${seta(s.variacao)}${num(Math.abs(s.variacao), 2)}%`; mudou.append(novo('small', '', s.desde));
       const barra = novo('div', 'periodos');
@@ -151,6 +155,8 @@ export default function (component) {
     const b = novo('button'); b.type = 'button'; b.setAttribute('aria-label', `Abrir o gráfico: ${c.nome}`);
     b.append(novo('span', '', `${c.nome} ›`), novo('b', '', `${c.moeda}${num(c.preco, c.casas)}`));
     if (c.dia !== null) b.append(novo('i', c.medo ? '' : direcao(c.dia), `${seta(c.dia)}${num(Math.abs(c.dia), 2)}%`));
+    if (c.futuro) { const f = novo('em', '', data.celulas.length > 4 ? 'Fut. ' : 'Futuro '); f.append(novo('i', direcao(c.futuro.dia), `${seta(c.futuro.dia)}${num(Math.abs(c.futuro.dia), 2)}%`)); b.append(f); }
+    else if (data.celulas.some((o) => o.futuro)) b.append(novo('em', '', '\u00a0'));          // mesma altura das que têm futuro
     b.onclick = () => { eu.aberto = c.simbolo; eu.periodo = 'hoje'; pintar(); eu.avisar('tela', c.simbolo); };
     return b;
   }));

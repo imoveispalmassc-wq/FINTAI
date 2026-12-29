@@ -694,6 +694,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   e livre, que nasce no meio do gráfico com "Arraste a régua" (some no toque; nada fica sobre o desenho além da linha): a pessoa arrasta ou digita qualquer preço, a escala se abre até ele e a tela diz a distância em % até agora. Suporte e resistência
   (`tela.mercado.niveis`): o fundo abaixo e o topo acima do preço onde ele mais parou no período (2 toques ou mais); só informa.
   VIX sem verde nem vermelho: subir é mais medo, não ganho.
+  Futuro (S&P 500 e Nasdaq 100) só com a bolsa dos EUA fechada, medido desde o preço do futuro na hora do fechamento; Ibovespa sem fonte.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via
