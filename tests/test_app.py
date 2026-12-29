@@ -256,3 +256,38 @@ def test_banco_central_e_pedido_ao_abrir_sem_ninguem_esperar():
     f()                              # a volta seguinte da página não pede de novo
     time.sleep(.1)
     assert pedidos == ["2026-12-28"]
+
+
+def _preparar(pacote, listas=None):
+    import datetime as dt
+    import types
+
+    from utils.guardados import Guardados
+    g, f = Guardados(), _carregar_funcao("preparar_listas_fintai")
+    pedidos = []
+    def novo(t):
+        pedidos.append(t)
+        d = pacote(t)
+        g.guardar(t, "v", d, dt.datetime.now(dt.timezone.utc))
+        return d
+    f.__globals__.update(dt=dt, time=types.SimpleNamespace(sleep=lambda s: None), _guardados=lambda: g, VERSAO_GUARDADOS="v", pacote_novo=novo,
+                         get_lista_fintai=lambda: {"eua": {"tickers": ["MU", "AMD"]}, "brasil": {"tickers": ["PETR4.SA"]}} if listas is None else listas)
+    return f, pedidos
+
+
+def test_listas_fintai_ficam_prontas_e_nao_sao_refeitas():
+    f, pedidos = _preparar(lambda t: {"preco": 1})
+    assert f() and pedidos == ["PETR4.SA", "MU", "AMD"]
+    assert f() and len(pedidos) == 3                    # já guardadas neste pregão
+    assert _preparar(lambda t: {"preco": 1}, {})[0]() is False        # a lista não veio: tenta de novo depois
+
+
+def test_preparo_das_listas_segue_depois_de_um_erro_e_para_se_o_yahoo_recusar():
+    def falha(t):
+        if t == "MU":
+            raise ValueError("sem dado")
+        return {"preco": 1}
+    f, pedidos = _preparar(falha)
+    assert f() is False and pedidos == ["PETR4.SA", "MU", "AMD"]
+    f, pedidos = _preparar(lambda t: {"soBiblioteca": True}, {"eua": {"tickers": [f"T{i}" for i in range(20)]}})
+    assert f() is False and len(pedidos) == 4

@@ -1586,8 +1586,32 @@ def adiantar_brasil() -> None:
         return bool(brasil_ou_parcial(f"{pregao:%Y-%m-%d}"))
     _segundo_plano(VERSAO_CALCULO).ler(("adiantar", f"{dt.datetime.now(utils.fetch_guidance.BRASILIA):%Y-%m-%d}"), pedir, serve=bool, espera=0, validade=86400)
 
+def preparar_listas_fintai() -> bool:
+    """Uma ação por vez, para não disputar com quem está usando o app. Pula o que já está guardado neste pregão e para se o Yahoo recusar."""
+    time.sleep(3)                    # a tela de quem acabou de abrir vem primeiro
+    listas, falhas, seguidas = get_lista_fintai(), 0, 0
+    for t in [t for pais in ("brasil", "eua") for t in (listas.get(pais) or {}).get("tickers", [])]:
+        if _guardados().ler(t, VERSAO_GUARDADOS, dt.datetime.now(dt.timezone.utc)):
+            continue
+        try:
+            ok = not pacote_novo(t).get("soBiblioteca")
+        except Exception:
+            ok = False
+        falhas, seguidas = falhas + (not ok), 0 if ok else seguidas + 1
+        if seguidas >= 4:
+            break
+    return bool(listas) and not falhas
+
+def adiantar_listas() -> None:
+    """Listas FINTAI prontas antes de alguém tocar nelas (29/12/2026, pedido do usuário). Uma rodada por pregão e por versão do app, na
+    primeira visita; o que falhou tenta de novo depois de 15 minutos, em outra visita."""
+    agora = dt.datetime.now(dt.timezone.utc)
+    chave = ("listas", VERSAO_GUARDADOS, utils.guardados.pregao("PETR4.SA", agora), utils.guardados.pregao("MU", agora))
+    _segundo_plano(VERSAO_CALCULO).ler(chave, preparar_listas_fintai, serve=bool, espera=0, validade=86400, nova_tentativa=900)
+
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
+adiantar_listas()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
     f"<div class='marca'>{f'<img src=\"data:image/png;base64,{_logo_b64}\" alt=\"FINTAI\">' if _logo_b64 else ''}"
