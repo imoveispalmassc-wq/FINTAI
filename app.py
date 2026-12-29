@@ -1819,7 +1819,7 @@ with st.container(horizontal=True, key="escolher_lista"):
             st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
                       key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
     _e_ela = _aberta == "asia"
-    st.button("Ásia", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else ("asia",), key="abrir_asia",
+    st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} Ásia", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else ("asia",), key="abrir_asia",
               type="primary" if _e_ela else "secondary", width="stretch")
 if st.session_state.pop("_lista_vazia", False):
     st.info("Sua lista está vazia. Abra uma ação e toque em **Salvar na lista**.")

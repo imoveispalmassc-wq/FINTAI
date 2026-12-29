@@ -719,8 +719,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Brasil; a soma dos 3 módulos não separou. O robô
   `registro-estudo.yml` grava `estudo/lista.json` no ramo `dados-estudo` a cada noite; a tela lê só os tickers e refaz a ordem com a contagem de agora (`linhas_em_ordem`), nunca a gravada. Sem a lista de um país, ou com ela
   velha (mais de 10 dias), o botão dele some. Não entra na lista salva nem no cookie. Na tela, nunca "melhores".
-- **Lista "Ásia"** (29/12/2026, pedido do usuário, `utils/lista_asia.py`): 4º botão, lista fixa de 11 ações e, na faixa de cima, os índices de Japão, Coreia, Taiwan e Hong Kong.
-  Só para acompanhar preço e variação: sem a marca FINTAI (que quer dizer "passou no Crescimento"), porque sem balanço oficial o Estudo fica sem dado. A tabela mostra o nome da
+- **Lista "FINTAI Ásia"** (29/12/2026, pedido do usuário, `utils/lista_asia.py`): 4º botão, lista fixa de 11 ações e, na faixa de cima, os índices de Japão, Coreia, Taiwan e Hong Kong.
+  Só para acompanhar preço e variação: leva a marca FINTAI no botão (pedido do usuário), mas não passou no Crescimento como as outras duas (sem balanço oficial, o Estudo fica sem dado), e a nota embaixo da tabela diz isso. A tabela mostra o nome da
   empresa, o país e o preço na moeda da bolsa; não mostra P/L, dividendo nem etapas. A ordem é a da lista.
   Abrir uma delas NUNCA pede nada na fila pública (o robô só lê CVM e SEC). Nas abas, o nome é só desenho (CSS): o texto da aba continua o código, por onde o app acha a ação.
   A caixa também acha estas ações pelo nome ("samsung"), depois das do Brasil e dos EUA. As 11 são preparadas em segundo plano, junto das listas FINTAI.
