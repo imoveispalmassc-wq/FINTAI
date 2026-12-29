@@ -1219,6 +1219,11 @@ def cotacao_viva(ticker: str, aberto_em: str, da_biblioteca: bool):
         dados = com_fora_do_pregao(ticker, dados)
         tela_cotacao(data={"cotacao": {k: dados.get(k) for k in CAMPOS_COTACAO}, "estudo": tela.estudo_visual.cotacao_viva(dados)}, key=f"tela_cotacao_{ticker}")
 
+def preco_sem_o_ultimo_pregao(ticker: str, data: str, agora) -> bool:
+    """O preço da tela é de antes do último dia útil já encerrado na bolsa (só B3 e EUA)."""
+    fuso = utils.guardados.fuso_da_bolsa(ticker)
+    return bool(fuso) and dt.datetime.strptime(data, "%d/%m/%Y").date() < utils.fechamentos.ultimo_dia_util_fechado(fuso, agora)
+
 @st.fragment
 def painel(ticker: str):
     # o clique em "Salvar na lista" só reroda este fragmento: grava o cookie aqui também
@@ -1234,6 +1239,9 @@ def painel(ticker: str):
     barra_de_acoes(ticker)
     if dados.get("soBiblioteca"):
         st.info(f"O Yahoo Finance não respondeu agora. Preço de fechamento salvo em {dados['data']}.",
+                icon=":material/history:")
+    elif preco_sem_o_ultimo_pregao(ticker, dados["data"], dt.datetime.now(dt.timezone.utc)):
+        st.info(f"Preço de {dados['data']}. O Yahoo Finance ainda não enviou um pregão mais novo (pode ter sido feriado).",
                 icon=":material/history:")
     aviso = aviso_guidance_pendente(ticker)
     if aviso:

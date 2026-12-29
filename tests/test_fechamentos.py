@@ -125,6 +125,48 @@ def test_robo_sem_resposta_do_yahoo_nao_apaga_nada(tmp_path):
     assert _rodar(tmp_path, _hist({"2026-12-21": 800.0}))["avisos"] and (tmp_path / "MU.json").read_text() == "{quebrado"
 
 
+def _noite_na_b3(pasta, hist, preco=41.63, dia="2026-12-28", agora=dt.datetime(2026, 12, 29, 4, 25, tzinfo=dt.timezone.utc)):
+    """29/12/2026, 01:25: o Yahoo ainda não tinha a barra de 28/12 da B3, só a cotação e o gráfico de 5 min dela."""
+    fecho = pd.Timestamp(f"{dia} 18:05", tz="America/Sao_Paulo")
+    barras = pd.DataFrame({"Open": [41.04, 41.5], "High": [41.69, 41.6], "Low": [40.91, 41.4], "Close": [41.5, 41.55], "Volume": [10, 20]},
+                          index=pd.DatetimeIndex([f"{dia} 10:00", f"{dia} 16:50"]).tz_localize("America/Sao_Paulo"))
+    cotacao = {"regularMarketPrice": preco, "regularMarketTime": int(fecho.timestamp())}
+    return fe.atualizar(pasta, ["PETR4.SA"], agora, baixar=lambda ts, **k: {"PETR4.SA": hist} if ts else {},
+                        info=lambda t: {"currency": "BRL", "regularMarketPreviousClose": 41.04}, minutos=lambda t: (barras, cotacao))
+
+
+def test_robo_monta_o_pregao_da_b3_que_o_yahoo_ainda_nao_mandou_e_troca_pelo_oficial(tmp_path):
+    velho = _hist({"2026-12-22": 40.80, "2026-12-23": 41.04})
+    rel = _noite_na_b3(tmp_path, velho)
+    arq = tmp_path / "PETR4.SA.json"
+    ultimo = json.loads(arq.read_text())["dias"][-1]
+    assert ultimo[:5] == ["2026-12-28", 41.04, 41.69, 40.91, 41.63] and ultimo[-1] == 1 and len(ultimo) == 9      # provisório
+    assert rel["atrasados"] == [] and rel["ultimos"] == {"2026-12-28": 1}
+    oficial = _hist({"2026-12-22": 40.80, "2026-12-23": 41.04, "2026-12-28": 41.63})
+    fe.atualizar(tmp_path, ["PETR4.SA"], dt.datetime(2026, 12, 29, 12, tzinfo=dt.timezone.utc),
+                 baixar=lambda ts, **k: {"PETR4.SA": oficial} if ts else {}, info=lambda t: {}, minutos=lambda t: pytest.fail("não precisa"))
+    ultimo = json.loads(arq.read_text())["dias"][-1]
+    assert len(ultimo) == 8 and ultimo[5] == 10                                                                   # barra oficial, confirmada
+
+
+def test_robo_avisa_quando_houve_pregao_e_nao_conseguiu_salvar(tmp_path):
+    rel = _noite_na_b3(tmp_path, _hist({"2026-12-22": 40.80, "2026-12-23": 41.04}), preco=50.0)       # fora da faixa dos 5 min: não grava
+    assert rel["atrasados"] == ["PETR4.SA"] and rel["ultimos"] == {"2026-12-23": 1} and "PETR4.SA" in fe.relatorio(rel).split("não salvo")[1]
+
+
+def test_feriado_nao_vira_pregao_nem_aviso(tmp_path):
+    rel = _noite_na_b3(tmp_path, _hist({"2026-12-22": 40.80, "2026-12-23": 41.55}), preco=41.55, dia="2026-12-23",
+                       agora=dt.datetime(2026, 12, 25, 4, 25, tzinfo=dt.timezone.utc))
+    assert rel["atrasados"] == [] and rel["ultimos"] == {"2026-12-23": 1}
+
+
+def test_ultimo_dia_util_fechado():
+    def dia(*h):
+        return fe.ultimo_dia_util_fechado("America/Sao_Paulo", dt.datetime(2026, 12, *h, tzinfo=dt.timezone.utc))
+    assert dia(29, 4) == dia(29, 15) == dt.date(2026, 12, 28) and dia(29, 22) == dt.date(2026, 12, 29)
+    assert dia(27, 12) == dia(28, 15) == dt.date(2026, 12, 25)
+
+
 # ------------------------------------------------------------ leitura
 @pytest.fixture(autouse=True)
 def _dia_do_teste(monkeypatch):
