@@ -19,7 +19,14 @@
     "acoes": 10592012028,
     "fonte_acoes": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (CVM), Notas Explicativas, Nota 27(a) \"Composição do capital social em quantidade de ações\", linha Subtotal: ON 5.303.870.781 + PN 5.288.141.247 = 10.592.012.028 em 30/09/2026 (total emitido, sem Units, Bradesco não tem Units)",
     "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
-    "acoes_em": "30/09/2026"
+    "acoes_em": "30/09/2026",
+    "classes": {
+      "on": 5303870781,
+      "pn": 5288141247,
+      "pn_sobre_on": 1.1,
+      "fonte": "Quantidades: mesma Nota 27(a) de fonte_acoes. Proporção: CVM, ITR de 30/09/2026 (individual), lucro por ação de 9 meses, ON 1,73 e PN 1,90",
+      "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161840"
+    }
   },
   "ITUB4": {
     "linha": "Lucro Líquido",
@@ -40,7 +47,14 @@
     "acoes": 10592012028,
     "fonte_acoes": "Bradesco, Relatório de Análise Econômica e Financeira 3T26 (CVM), Notas Explicativas, Nota 27(a) \"Composição do capital social em quantidade de ações\", linha Subtotal: ON 5.303.870.781 + PN 5.288.141.247 = 10.592.012.028 em 30/09/2026 (total emitido, sem Units, Bradesco não tem Units)",
     "url_acoes": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579512&numSequencia=1104218&numVersao=1",
-    "acoes_em": "30/09/2026"
+    "acoes_em": "30/09/2026",
+    "classes": {
+      "on": 5303870781,
+      "pn": 5288141247,
+      "pn_sobre_on": 1.1,
+      "fonte": "Quantidades: mesma Nota 27(a) de fonte_acoes. Proporção: CVM, ITR de 30/09/2026 (individual), lucro por ação de 9 meses, ON 1,73 e PN 1,90",
+      "url": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=161840"
+    }
   },
   "BPAC11": {
     "linha": "Lucro Líquido Contábil",

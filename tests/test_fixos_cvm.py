@@ -293,3 +293,34 @@ def test_sinal_trocado_no_consolidado_vale_o_individual():
     k = ("lucro", "2026-01-01", "2026-03-31")
     assert fx._completar_com_individual({k: 329.0}, {k: -329.0}) == {k: -329.0}
     assert fx._completar_com_individual({k: 329.0}, {k: -100.0})[k] == 329.0
+
+
+def _duas_classes(ticker, lpa_classe):
+    fim = FINS[4]
+    e = _emp(classes={fim: (1, (0.5e9, 0.5e9))}, lpa_classe={(i, f, c): (1, v) for (i, f, c), v in lpa_classe.items()})
+    return fx.montar(ticker, e, HOJE, yahoo=SEM_SPLIT)
+
+
+def test_pn_avulsa_que_recebe_10_por_cento_a_mais():
+    """BRAP4 e USIM5 (29/12/2026): o LPA é o do papel; o total de ações não muda."""
+    lpa = {("2026-01-01", FINS[4], "ON"): 1.0, ("2026-01-01", FINS[4], "PN"): 1.1}
+    pn, on = _duas_classes("AAAA4", lpa), _duas_classes("AAAA3", lpa)
+    por_on = 460e6 / (0.5e9 + 1.1 * 0.5e9)
+    assert df.calcular_indicadores(pn, 10.0)["lpa"] == pytest.approx(por_on * 1.1, rel=1e-5) and pn["acoes_total"] == 1e9
+    assert df.calcular_indicadores(on, 10.0)["lpa"] == pytest.approx(por_on, rel=1e-5) and "10% a mais" in pn["papel"]
+
+
+def test_proporcao_vale_so_no_ultimo_balanco():
+    """AXIA3: as PN de 10% acabaram em 2026; a classe que ficou recebe igual à ON."""
+    antigo = {("2025-01-01", "2025-03-31", "ON"): 1.0, ("2025-01-01", "2025-03-31", "PNA"): 1.1, ("2025-01-01", "2025-03-31", "PNB"): 1.1}
+    assert "lucro_por_papel_fator" not in _duas_classes("AAAA3", {**antigo, ("2026-01-01", FINS[4], "ON"): 1.0, ("2026-01-01", FINS[4], "PNC"): 1.0})
+    assert "lucro_por_papel_fator" not in _duas_classes("AAAA3", antigo)
+
+
+def test_bradesco_bate_com_o_lucro_por_acao_do_itr():
+    """9 meses de 2026, balanço individual: lucro de R$ 19.188.782 mil; a CVM traz ON 1,73 e PN 1,90."""
+    cfg = {"BBDC4": {"classes": {"on": 5303870781, "pn": 5288141247, "pn_sobre_on": 1.1}}}
+    cfg["BBDC3"] = cfg["BBDC4"]
+    media = 19188782e3 / (5303870781 + 5288141247)
+    assert round(media * df.fator_do_contabil("BBDC4.SA", cfg), 2) == 1.90 and round(media * df.fator_do_contabil("BBDC3", cfg), 2) == 1.73
+    assert df.fator_do_contabil("PETR4", cfg) is None and df.fator_do_contabil(None, cfg) is None

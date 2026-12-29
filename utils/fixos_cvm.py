@@ -14,7 +14,8 @@ Regras (na dúvida não grava, e o motivo vai para o relatório):
   por ação do próprio ITR; empresa que não preenche o LPA, pela ordem de grandeza do Yahoo (só confere, não grava);
 - linha da controladora que falta em parte dos balanços (TIMS3) também vale o individual, se os dois são iguais nos demais períodos;
 - unit: a composição (1 ON + 4 PN...) vem do cadastro FCA. Ações e lucro ficam por UNIT, a mesma base da cotação; se a PN recebe mais
-  que a ON (SAPR11, 10%), o lucro por unit usa a proporção que a própria empresa informa no lucro por ação;
+  que a ON (SAPR11, 10%), o lucro por unit usa a proporção que a própria empresa informa no lucro por ação. Vale também para a PN
+  ou ON avulsa (BRAP4, USIM5);
 - operação descontinuada (2.4): fora só se algum dos 4 trimestres tiver valor (CPLE3: encerrada no 3T25, os 4 seguintes são zero) ou, nas empresas
   de `CONTINUAS`, com o lucro só das operações que CONTINUAM (parte da controladora, pelo balanço individual; o que saiu fica como nota);
 - fora: banco (convenção própria, CLAUDE.md 5.4), BDR (1 papel ≠ 1 ação),
@@ -256,15 +257,32 @@ def _descontinuado_por_trimestre(ticker: str, e: dict, quatro: list[dict]) -> di
     return saida["ind"]
 
 
+def _razao_pn(e: dict, periodo: tuple[str, str] | None = None) -> float | None:
+    """Quantas vezes o lucro por ação da PN é o da ON, pelo próprio balanço. Lei das S.A., art. 17: igual ou 10% a mais; outra proporção = None.
+    `periodo`: só o lucro por ação desse período (senão, a mediana de todos)."""
+    razoes = [v[1] / o for (ini, f, classe), v in e["lpa_classe"].items() if classe.startswith("PN") and periodo in (None, (ini, f)) and (o := (e["lpa_classe"].get((ini, f, "ON")) or (0, 0))[1])]
+    razao = sorted(razoes)[len(razoes) // 2] if razoes else 1.0
+    return 1.0 if abs(razao - 1) <= 0.01 else 1.1 if abs(razao - 1.1) <= 0.01 else None
+
+
+def _por_classe(ticker: str, e: dict, fim: str) -> dict:
+    """Papel que não é unit (BRAP4, USIM5): só grava o fator quando a PN recebe 10% a mais e o ITR separa as ações ON e PN. Vale o período mais
+    longo que termina no último balanço: na AXIA3 as PN de 10% acabaram em 2026, e a classe que ficou recebe igual à ON."""
+    q_on, q_pn = ((e.get("classes") or {}).get(fim) or (0, (0.0, 0.0)))[1]
+    inicios = [ini for ini, f, _ in e.get("lpa_classe") or {} if f == fim]
+    if not inicios or _razao_pn(e, (min(inicios), fim)) != 1.1 or not q_on or not q_pn or abs((q_on + q_pn) / e["acoes"][fim][1] - 1) > 0.001:
+        return {}
+    fator = df.fator_da_classe(ticker, q_on, q_pn, 1.1)
+    return {"lucro_por_papel_fator": fator, "papel": df.PN_MAIS} if abs(fator - 1) >= 0.001 else {}          # CPLE3: quase não há PN
+
+
 def _por_unit(ticker: str, e: dict, fim: str, unit: tuple[int, int], acoes: float) -> dict:
     """Campos por unit: `acoes_total` = ações emitidas ÷ ações por unit, e `lucro_por_papel_fator` se a PN recebe mais que a ON."""
     on, pn = unit
     q_on, q_pn = (e["classes"].get(fim) or (0, (0.0, 0.0)))[1]
     if not q_on or not q_pn or abs((q_on + q_pn) / e["acoes"][fim][1] - 1) > 0.001:
         raise Fora("unit: o ITR não separa as ações ON e PN")
-    razoes = [v[1] / o for (ini, f, classe), v in e["lpa_classe"].items() if classe.startswith("PN") and (o := (e["lpa_classe"].get((ini, f, "ON")) or (0, 0))[1])]
-    razao = sorted(razoes)[len(razoes) // 2] if razoes else 1.0
-    razao = 1.0 if abs(razao - 1) <= 0.01 else 1.1 if abs(razao - 1.1) <= 0.01 else None      # Lei das S.A., art. 17: igual ou 10% a mais
+    razao = _razao_pn(e)
     if razao is None:
         raise Fora("unit: lucro por ação da PN e da ON em proporção que não dá para explicar")
     fator = (on + razao * pn) / (on + pn) * (q_on + q_pn) / (q_on + razao * q_pn)
@@ -359,7 +377,7 @@ def montar(ticker: str, e: dict, hoje: dt.date, *, yahoo: dict, contabil: dict |
         "trimestres": [{"tri": tri(q["end"]), "fim": br(q["end"]), "lucro": q["val"], "data": br(e["links"][q["end"]][1][1]),
                         "url": e["links"][q["end"]][1][0]} for q in quatro],
         "source_date": e["links"][fim][1][1], "last_updated": hoje.isoformat(), "updated_by": "utils/fixos_cvm.py",
-        **(_por_unit(ticker, e, fim, unit, acoes) if unit else {}),
+        **(_por_unit(ticker, e, fim, unit, acoes) if unit else _por_classe(ticker, e, fim)),
         **({"descontinuado_12m": sum(saiu.values()), "descontinuado_o_que": CONTINUAS[ticker][1]} if saiu else {}),
     }
 
