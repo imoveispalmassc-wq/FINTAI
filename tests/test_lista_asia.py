@@ -58,3 +58,45 @@ def test_busca_pelo_nome_acha_a_da_asia_e_mantem_as_outras():
 def test_aba_mostra_o_nome_sem_trocar_o_codigo():
     css = lista_asia.css_das_abas(["PETR4.SA", "2330.TW"])
     assert ":nth-of-type(2) p::after { content:'TSMC'" in css and ":nth-of-type(1)" not in css
+
+
+def test_indice_do_proprio_pais_nunca_o_dos_eua():
+    """Samsung (won) aparecia contra S&P 500 e Nasdaq (dólar), 29/12/2026."""
+    from tela.series import indice_da_bolsa
+    assert [indice_da_bolsa(t, {})[1] for t in ("005930.KS", "8035.T", "2330.TW", "9988.HK")] == ["Kospi", "Nikkei", "Taiex", "Hang Seng"]
+    assert indice_da_bolsa("PETR4.SA", {})[1] == "Ibovespa" and indice_da_bolsa("MU", {"exchange": "NMS"})[1] == "Nasdaq" and indice_da_bolsa("SAP.DE", {}) is None
+    assert all(lista_asia.indice(t) for t in lista_asia.ACOES)
+    dias, pedidos = pd.date_range("2021-01-01", "2026-12-29"), []
+    f = _carregar_funcao("comparadores")
+    f.__globals__.update(utils=utils, pd=pd, retorno_periodo=lambda s, anos: 24.1, baixar_indice=lambda s: pedidos.append(s) or (pd.Series(range(1, len(dias) + 1), dias, dtype=float), s[0]))
+    comps, padrao, fixa = f("005930.KS", dias[-1], {"currency": "KRW"})
+    assert list(comps) == [padrao] == ["asia"] and fixa == {} and set(pedidos) == {("^KS11",)}
+    assert comps["asia"]["v"] == [24.1] * 3 and comps["asia"]["moeda"] == "KRW" and "sem dividendos" in comps["asia"]["nome"]
+
+
+def test_estudo_da_asia_nao_e_reprovacao():
+    from tela import estudo_visual
+    p = {"ticker": "005930.KS", "preco": 181100.0, "codMoeda": "KRW", "lpa": -5.0}
+    a = tela.estudo.avaliar(p)
+    assert a["fora"] and tela.estudo.titulo(a) == "Só preço, sem avaliação" and a["criterios"][0]["passa"] is None
+    html = estudo_visual.html(a)
+    assert "só informam" in html and "Reprovada" not in html
+    assert not tela.estudo.avaliar({**p, "ticker": "MU"})["fora"]
+
+
+def test_dia_fechado_da_asia_completa_o_indice():
+    f = _carregar_funcao("fechar_dia_da_asia")
+    dias = pd.DatetimeIndex(["2026-12-28", "2026-12-29"], tz="Asia/Seoul")
+    h = pd.DataFrame({"Open": [5100.0, 5150.0], "High": [5150.0, 5240.0], "Low": [5090.0, 5140.0], "Close": [5139.1, float("nan")], "Volume": [1.0, 1.0]}, dias)
+    cinco = pd.DataFrame({"High": [5240.0], "Low": [5140.0], "Close": [5225.2]}, pd.DatetimeIndex(["2026-12-29 14:55"], tz="Asia/Seoul"))
+    tk = type("T", (), {"history": lambda self, **k: cinco, "history_metadata": {"regularMarketPrice": 5238.4, "exchangeTimezoneName": "Asia/Seoul",
+                                                                                "regularMarketTime": int(pd.Timestamp("2026-12-29 15:32", tz="Asia/Seoul").timestamp())}})()
+    import calculos
+    import utils.fechamentos
+    f.__globals__.update(utils=utils, dt=dt, calculos=calculos)
+    aberto = type("D", (dt.datetime,), {"now": classmethod(lambda c, tz=None: dt.datetime(2026, 12, 29, 3, 0, tzinfo=dt.timezone.utc))})
+    fechou = type("D", (dt.datetime,), {"now": classmethod(lambda c, tz=None: dt.datetime(2026, 12, 29, 9, 0, tzinfo=dt.timezone.utc))})
+    f.__globals__["dt"] = type("M", (), {"datetime": aberto, "timezone": dt.timezone})
+    assert pd.isna(f("^KS11", h, tk)["Close"].iloc[-1])          # meio-dia em Seul: bolsa aberta
+    f.__globals__["dt"] = type("M", (), {"datetime": fechou, "timezone": dt.timezone})
+    assert f("^KS11", h, tk)["Close"].iloc[-1] == 5238.4 and pd.isna(f("^GSPC", h, tk)["Close"].iloc[-1])

@@ -5,6 +5,8 @@ código Python puro (ela não chama nada externo: só lê chaves de dict)."""
 import ast
 from pathlib import Path
 
+import pandas as pd
+
 import utils.lista_asia
 from utils.percentile import zonas
 
@@ -16,7 +18,7 @@ def _carregar_funcao(nome: str):
     for no in arvore.body:
         if isinstance(no, ast.FunctionDef) and no.name == nome:
             modulo = ast.Module(body=[no], type_ignores=[])
-            ns = {"zonas": zonas, "utils": utils}   # nomes que a função extraída referencia como globais de app.py
+            ns = {"zonas": zonas, "utils": utils, "pd": pd}   # nomes que a função extraída referencia como globais de app.py
             exec(compile(modulo, str(APP), "exec"), ns)
             return ns[nome]
     raise AssertionError(f"não achei {nome} em app.py")

@@ -41,7 +41,8 @@ TOLERANCIA = 0.005       # diferença aceita entre o salvo e o Yahoo de hoje (0,
 SALTO = 0.60             # variação de um dia para o outro que só entra quando o pregão seguinte confirma
 ANOS = 5
 JANELA = 10              # últimas barras olhadas na tela
-FECHA = {"America/New_York": dt.time(16, 30), "America/Sao_Paulo": dt.time(18, 30)}   # com 30 min de folga
+FECHA = {"America/New_York": dt.time(16, 30), "America/Sao_Paulo": dt.time(18, 30),      # com 30 min de folga
+         "Asia/Tokyo": dt.time(16, 0), "Asia/Seoul": dt.time(16, 0), "Asia/Taipei": dt.time(14, 0), "Asia/Hong_Kong": dt.time(16, 40)}
 
 
 # ------------------------------------------------------------ formato

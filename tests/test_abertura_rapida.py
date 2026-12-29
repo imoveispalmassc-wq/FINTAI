@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+import utils.lista_asia
 import utils.benchmarks as b
 
 FONTE = Path(__file__).parents[1].joinpath("app.py").read_text(encoding="utf-8")
@@ -24,6 +25,7 @@ def _comparadores(ticker, info, usado=lambda simbolos: simbolos[0]):
         pedidos["bc"] += 1
         return {k: [1.0, 2.0, 3.0] for k in ("cdi", "selic", "ipca", "poupanca")}
     ns = {"pd": pd, "baixar_indice": baixar_indice, "brasil_ou_parcial": brasil, "retorno_periodo": lambda s, a: 10.0 * a}
+    ns["utils"] = utils
     exec(FUNCOES["comparadores"], ns)
     return ns["comparadores"](ticker, FIM, info), pedidos
 
