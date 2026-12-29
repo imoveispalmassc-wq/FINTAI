@@ -11,7 +11,9 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
       "no_trimestre": "R$ 1,55 bi de créditos fiscais",
-      "valor_antes": 319000000
+      "valor_antes": 319000000,
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "créditos fiscais"
     }
   ],
   "ASAI3": [
@@ -24,7 +26,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162076",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "créditos de imposto"
     },
     {
       "trimestre": "30/09/2026",
@@ -36,7 +40,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162076",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "créditos de imposto"
     }
   ],
   "CMIG4": [
@@ -51,7 +57,9 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
       "no_trimestre": "R$ 1,07 bi de reversão de provisão",
-      "valor_antes": 22573000
+      "valor_antes": 22573000,
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "reserva para o INSS que voltou ao lucro"
     },
     {
       "trimestre": "31/12/2025",
@@ -62,7 +70,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=155515",
       "source_date": "31/12/2025",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "fim do plano de saúde de aposentados"
     }
   ],
   "SUZB3": [
@@ -75,7 +85,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162068",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "reavaliação das florestas"
     },
     {
       "trimestre": "30/06/2026",
@@ -87,7 +99,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162068",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "reavaliação das florestas"
     }
   ],
   "VBBR3": [
@@ -100,7 +114,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162001",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "impostos recuperados"
     },
     {
       "trimestre": "30/09/2026",
@@ -114,7 +130,9 @@
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
       "no_trimestre": "R$ 379 mi de recuperação de impostos",
-      "valor_antes": 78000000
+      "valor_antes": 78000000,
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "impostos recuperados"
     }
   ],
   "VIVT3": [
@@ -127,7 +145,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "venda de cobre e ativos"
     },
     {
       "trimestre": "30/09/2026",
@@ -140,7 +160,9 @@
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
-      "no_trimestre": "R$ 366 mi com venda de ativos"
+      "no_trimestre": "R$ 366 mi com venda de ativos",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "venda de cobre e ativos"
     },
     {
       "trimestre": "31/12/2025",
@@ -151,7 +173,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162224",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "reavaliação da FiBrasil"
     }
   ],
   "MULT3": [
@@ -164,7 +188,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=159814",
       "source_date": "30/06/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "créditos de imposto"
     }
   ],
   "GGBR4": [
@@ -178,7 +204,9 @@
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
-      "no_trimestre": "R$ 244 mi de reavaliação da DFESA"
+      "no_trimestre": "R$ 244 mi de reavaliação da DFESA",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "reavaliação da DFESA"
     },
     {
       "trimestre": "30/09/2026",
@@ -190,7 +218,9 @@
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
-      "no_trimestre": "R$ 60 mi de créditos e provisões"
+      "no_trimestre": "R$ 60 mi de créditos e provisões",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "créditos recuperados"
     }
   ],
   "ALOS3": [
@@ -204,7 +234,9 @@
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
-      "no_trimestre": "R$ 122 mi de ganho em trocas de imóveis"
+      "no_trimestre": "R$ 122 mi de ganho em trocas de imóveis",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "troca de shoppings e terrenos"
     }
   ],
   "PRIO3": [
@@ -218,7 +250,9 @@
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
       "updated_by": "conferência manual no balanço",
-      "no_trimestre": "R$ 371 mi de seguro"
+      "no_trimestre": "R$ 371 mi de seguro",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "seguro recebido"
     }
   ],
   "RENT3": [
@@ -244,7 +278,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162080",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "antes do imposto",
+      "o_que": "venda da Voll"
     }
   ],
   "ENGI11": [
@@ -257,7 +293,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162254",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "acordo com Rondônia"
     }
   ],
   "PSSA3": [
@@ -282,7 +320,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "efeitos no imposto"
     },
     {
       "trimestre": "30/09/2026",
@@ -294,7 +334,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=162028",
       "source_date": "30/09/2026",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "efeitos no imposto"
     }
   ],
   "AXIA3": [
@@ -307,7 +349,9 @@
       "link": "https://www.rad.cvm.gov.br/ENETCONSULTA/frmDownloadDocumento.aspx?CodigoInstituicao=1&NumeroSequencialDocumento=154939",
       "source_date": "31/12/2025",
       "last_updated": "2026-12-24",
-      "updated_by": "conferência manual no balanço"
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "crédito de imposto"
     }
   ],
   "IONQ": [

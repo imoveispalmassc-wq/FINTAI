@@ -1328,10 +1328,16 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
     prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
-    df = df.drop(columns=["_variacao_fora", "_erro", "_prejuizo", "_ordem"], errors="ignore").rename_axis(None)
+    # P/L sem o ganho extra (29/12/2026, pedido do usuário, tela.dados.pl_limpo): os dois números na célula, o oficial em cima
+    extras = df["_pl_extra"].dropna().to_dict() if "_pl_extra" in df else {}
+    df = df.drop(columns=["_pl_extra", "_variacao_fora", "_erro", "_prejuizo", "_ordem"], errors="ignore").rename_axis(None)
     if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
         df["P/L"] = pd.to_numeric(df["P/L"])
         df.loc[prejuizo, "P/L"] = float("inf")
+    oficiais = {}
+    if extras:         # só célula de TEXTO aceita duas linhas: guarda o P/L oficial com zeros à esquerda (ordena como número) e MOSTRA os dois
+        oficiais = pd.to_numeric(df["P/L"]).dropna().to_dict()
+        df["P/L"] = pd.Series({t: "~" if v == float("inf") else f"{v:012.4f}" for t, v in oficiais.items()}, dtype=object).reindex(df.index)
     # coluna comum: o Streamlit não avisa o toque no índice. Guarda a posição pelo Estudo (1 = passou em mais etapas) e MOSTRA o ticker:
     # tocar no título ordena por ela (27/12/2026, pedido do usuário); ação que não abriu fica no fim
     ordem = tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha})
@@ -1347,6 +1353,10 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         tabela = tabela.format(_quantidade, subset=["Nº de ações"], na_rep="—")
     for ticker, texto in textos.items():
         tabela = tabela.format(lambda _, texto=texto: texto, subset=pd.IndexSlice[[ticker], [coluna]])
+    for ticker, v in oficiais.items():
+        # o Streamlit troca "\n" por espaço: quem quebra a linha é a largura da coluna (92), e o \u00a0 segura "real" junto do número
+        texto = f"{v:.2f} {extras[ticker]:.2f}\u00a0real" if ticker in extras else f"{v:.2f}"
+        tabela = tabela.format(lambda _, texto=texto.replace(".", ","): texto, subset=pd.IndexSlice[[ticker], ["P/L"]])
     if prejuizo:
         tabela = tabela.format(lambda _: "prejuízo", subset=pd.IndexSlice[prejuizo, ["P/L"]])
     return tabela
@@ -1375,8 +1385,11 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str]):
             st.session_state["_fora_desce"] = direcao == "desce"
 
     # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
-    st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
+    dois_pl = tabela.data["P/L"].dtype == object if "P/L" in tabela.data else False
+    st.dataframe(tabela, width="content", height="content", row_height=65 if dois_pl else None, column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
+    if dois_pl:
+        st.caption("P/L real: sem ganhos extras do lucro (valor aproximado).")
     # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
     ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers],
              "semAfter": [curto(t) for t in sem_after], "foraDesce": st.session_state.get("_fora_desce", False)}
@@ -1404,6 +1417,8 @@ def mostrar_comparativo(linhas: list[dict]):
         help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
     for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
         colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
+    if tabela.data["P/L"].dtype == object:      # tem P/L real embaixo do oficial
+        colunas["P/L"] = st.column_config.Column(width=92, alignment="center")
     # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))])
@@ -1478,7 +1493,7 @@ def linhas_em_ordem(linhas: list[dict]) -> list[dict]:
     lugar = {t: n for n, t in enumerate(tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha}))}
     return sorted(linhas, key=lambda linha: lugar.get(linha["Ticker"], len(lugar)))
 
-def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False):
+def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str = ""):
     """`em_ordem`: Lista FINTAI. O robô grava a ordem no fechamento e a contagem é de agora: na ordem gravada, um "0 de 3" aparecia
     no meio dos "1 de 3" (28/12/2026, print do usuário)."""
     if not tickers:
@@ -1498,7 +1513,7 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False):
                 "Ticker": t, "Etapas": estudo["passa"], "Preço": preco, "Fora do pregão": _fora_do_pregao_comparativo(fora),
                 "_variacao_fora": (fora.get("after") or {}).get("variacao"),
                 "Zona": _zona_comparativo(p), "Âncora": (p.get("conservadorFaixa") or {}).get("ancora1a"), "Média 200d": p.get("mm200"),
-                "P/L": p["pl"], "_prejuizo": p.get("lpa") is not None and p["lpa"] < 0, "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
+                "P/L": p["pl"], "_pl_extra": (p.get("plLimpo") or {}).get("pl"), "_prejuizo": p.get("lpa") is not None and p["lpa"] < 0, "Lucro a.a. %": _crescimento_comparativo(p), "Nº de ações": _acoes_comparativo(p),
                 "DY %": dy, "Ret. 1a %": p["retorno"]["total"][0],
                 "Ret. 3a %": p["retorno"]["total"][1], "Ret. 5a %": p["retorno"]["total"][2],
             }
@@ -1517,6 +1532,8 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False):
             aba_comparativo, aba_estudo = st.tabs(["Comparativo", "Estudo"])
         with aba_comparativo:
             mostrar_comparativo(linhas)
+            if nota:
+                st.caption(nota)
         with aba_estudo:
             mostrar_estudo(_com_juros(estudos))
         for linha in linhas:
@@ -1604,18 +1621,14 @@ if st.session_state["lista"] or _fintai:          # as 3 listas sempre à vista,
                 _e_ela = _aberta == _p
                 st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
                           key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
-if _aberta:
+if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em "Ticker" já volta à ordem delas (29/12/2026, pedido do usuário)
     with st.container(horizontal=True, key="botoes_lista"):
-        if st.session_state["_abertos"] and (_da_lista or not _digitados):      # só com a lista aberta (27/12/2026, pedido do usuário)
-            with st.popover("Organizar lista", icon=":material/swap_vert:"):
-                st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
-                ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
-                              on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
+        with st.popover("Organizar lista", icon=":material/swap_vert:"):
+            st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
+            ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
+                          on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
         if len(_da_lista) > 1:
-            st.button("Ordem da lista" if _pronta else "Minha ordem", on_click=minha_ordem, key="minha_ordem")
-    if _pronta and _da_lista:
-        st.caption(f"{len(_pronta)} ações {'do Brasil' if _pais == 'brasil' else 'dos EUA'} com pelo menos {'R$' if _pais == 'brasil' else 'US$'} 100 milhões negociados por dia, escolhidas no fechamento de "
-                   f"{_fintai[_pais]['pregao']:%d/%m} e na ordem das etapas do Estudo. Filtro do app, não é recomendação.")
+            st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
 
 if not tickers:
     if not entrada.strip(" ,") and not _antigos:
@@ -1637,10 +1650,13 @@ if _refazendo:
 elif "_atualizado_as" in st.session_state:
     _aviso.caption(st.session_state.pop("_atualizado_as"))
 
+# embaixo da tabela, para a lista começar mais alto na tela (29/12/2026, pedido do usuário)
+_nota = "" if not (_pronta and _da_lista) else (f"Ações que costumam negociar {'R$' if _pais == 'brasil' else 'US$'} 100 milhões ou mais por dia. "      # mediana de 60 pregões
+                                               f"Lista de {_fintai[_pais]['pregao']:%d/%m}. Filtro do app, não é recomendação.")
 _lugar_da_lista = st.container()      # uma ação só: ela aparece primeiro e o Comparativo/Estudo dela entra aqui depois
 if len(tickers) > 1:
     with _lugar_da_lista:
-        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista))
+        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista), nota=_nota)
 
 manter_aba(data={"nome": curto(_abrir) if _abrir else "", "pedido": f"{_abrir or ''}|{entrada}|{_pais if _pronta else ''}", "tela": "lista" if len(tickers) > 1 and not _abrir else "acao"},
            key="manter_aba")
@@ -1655,7 +1671,7 @@ for aba, t in zip(abas, tickers):
             st.error(f"{t}: {e}")
 if len(tickers) == 1:
     with _lugar_da_lista:
-        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista))
+        resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista), nota=_nota)
 
 menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."

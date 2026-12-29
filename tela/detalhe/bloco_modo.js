@@ -122,6 +122,7 @@
       const mini = (r, val, extra = '') => `<div class="ind"><span class="rot">${r}</span><span class="v num" style="font-size:18px">${val}</span>${extra}</div>`;
       const anos = d.lpaAnos;
       // PEG realizado: só dado oficial (P/L contábil ÷ crescimento do LPA anual da SEC/CVM)
+      // 29/12/2026, pedido do usuário: só o número quando existe, sem conta nem explicação; sem PEG, nada aparece. Sem cor se o lucro oscilou ou tem ganho extra
       const P = L.pegRealizado || {};
       // cor do PEG (pedido do usuário, 16/12/2026): referência do Lynch, só a cor, sem texto de juízo -
       // abaixo de 1 verde, acima de 1 vermelho, exatamente 1 neutro
@@ -140,7 +141,10 @@
       // valores já prontos em d e em card_futuro. Sem LPA, o P/L volta para a grade de baixo (sem célula vazia).
       const lpa12 = tem(d.lpa) ? d.lpa : C.lpaTtm;
       const comPrejuizo = tem(d.lpa) && d.lpa <= 0;
-      const tileP = tem(d.pl) ? mini('P/L', f(d.pl)) : comPrejuizo ? mini('P/L', 'Não se aplica', '<div class="nota" style="margin-top:6px">prejuízo em 12 meses</div>') : '';
+      // sem o ganho extra já conferido no balanço (29/12/2026, pedido do usuário, tela.dados.pl_limpo): no mesmo quadro do oficial, só informa
+      const PLL = d.plLimpo, real = (r, v) => PLL ? `<div class="nota num" style="margin-top:6px">${r} real: <b style="font-size:15px">${v}</b></div>` : '';
+      const notaExtra = PLL ? `<div class="nota" style="margin:6px 2px 0">Real: sem ${PLL.oQue} (${f(PLL.parte, 0)}% do lucro). Valor aproximado.</div>` : '';
+      const tileP = tem(d.pl) ? mini('P/L', f(d.pl), real('P/L', PLL && tem(PLL.pl) ? f(PLL.pl) : 'não se aplica')) : comPrejuizo ? mini('P/L', 'Não se aplica', '<div class="nota" style="margin-top:6px">prejuízo em 12 meses</div>') : '';
       // de onde vem o lucro de 12 meses (o bloco "Lucro e Preço vs Lucro" do Conservador saiu em 27/12/2026)
       const Sc = d.lpaSec && d.lpaSec.status === 'ok' && (d.lpaSec.trimestres || []).length ? d.lpaSec : null, ult = Sc ? Sc.trimestres[Sc.trimestres.length - 1] : {};
       const release = Sc ? Sc.trimestre_ref || ult.tri || ult.fim || (d.balanco && d.balanco.data) || '' : '';
@@ -148,7 +152,7 @@
         && Math.abs(d.lpaAgora / d.lpa - 1) > 0.10 ? d.lpaAgora : null;
       const notaLucro12 = tem(d.lpa) && (d.lpaFonte || tem(lpaAjustado)) ? `<div class="nota" style="margin:6px 2px 0">${tem(lpaAjustado)
         ? `[Ajustado] LPA ${din(lpaAjustado)} · P/L ${f(d.preco / lpaAjustado)}. ` : ''}${d.lpaFonte ? `Fonte do lucro: ${d.lpaFonte}${release ? ` · release ${release}` : ''}.` : ''}</div>` : '';
-      const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';
+      const fileira1 = tem(lpa12) ? `<div class="grade2">${mini('LPA 12 meses', din(lpa12), real('LPA', din(PLL && PLL.lpa)) + bolaAtualizacao(d.atualizacao))}${tileP}</div>${notaExtra}` : '';
       // empresa que só dá previsão AJUSTADA (24/12/2026, tela.modos.guidance_ajustado): mesmos tiles, marcados
       const J = C.regra !== 1 && C.ajustado ? C.ajustado : null, V = J || C;
       const per = V.periodo || 'próximo trimestre';
@@ -180,7 +184,7 @@
           <div class="lista-v num" style="margin-top:8px">
             ${linha(`LPA 12 meses até ${C.fimTtm}`, din(C.lpaTtm))}
             ${linha(`LPA 12 meses até ${C.fimTtmAntes}`, din(C.lpaTtmAntes))}
-            ${tem(C.peg) ? linha('PEG realizado (12 meses)', `<span style="color:${corPeg(C.peg)}">${f(C.peg)}</span>`) : linha('PEG realizado (12 meses)', `Sem PEG${C.pegMotivo ? `: ${C.pegMotivo}` : ''}`)}
+            ${tem(C.peg) ? linha('PEG realizado (12 meses)', `<span style="color:${corPeg(C.peg)}">${f(C.peg)}</span>`) : ''}
           </div>
           <div class="nota">Fonte: ${C.fonteTtmAntes || C.fonte} · sem previsão da empresa</div>
         </div>`;
@@ -188,31 +192,26 @@
         // regra 3 (pedido do usuário, 19/12/2026): sem card de futuro - o P/L de 12 meses já está no tile P/L
         pegTriHtml = '';
       }
-      // regra 1 com PEG futuro barrado: só uma linha curta com o motivo, logo abaixo das fileiras do futuro (2 e 3)
-      const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo
-        ? `<div class="nota" style="margin:6px 2px 0">Sem PEG futuro: ${C.pegMotivo}</div>` : '';
       const LA = lucroPorAcao();
-      // sem dado, o quadrinho some (CLAUDE.md 2.3; 27/12/2026): nunca "—"; o motivo de não ter PEG fica na linha logo abaixo
-      // lucro que oscilou na janela (27/12/2026, pedido do usuário): aviso curto e PEG sem cor
-      const notaOscilou = P.oscilou ? `<div class="nota" style="margin:6px 2px 0">${P.oscilou[0].toUpperCase()}${P.oscilou.slice(1)}${(P.excluidos || []).length ? ', fora da conta' : ''}: o PEG muda conforme o ano em que a conta começa.</div>` : '';
+      // sem dado, o quadrinho some (CLAUDE.md 2.3; 27/12/2026): nunca "—"
       const tilesCresc = (tem(vezesP) ? mini(`Crescimento do lucro ${P.anoIni} → ${P.anoFim}`, `${f(vezesP, 2)}x`) : '')
         + (tem(P.crescimento) ? mini('Crescimento ao ano', `${f(P.crescimento, 1)}%`) : '');
       // o trimestre contra o do ano anterior já está no quadro Fundamentos; os 2 quadrinhos ficam só para quem não tem o quadro (banco da B3).
       // Os trimestres, um a um, são o gráfico nativo logo abaixo (app.py)
       el.innerHTML = `<h2>Crescimento <small>passado x futuro</small></h2>
         ${fileira1}${fileira2}${fileira3}
-        ${linhaPegFuturo}${notaAjuste}
+        ${notaAjuste}
         ${fileira1 || !tileP ? '' : `<div style="margin-bottom:10px">${tileP}</div>`}
         ${tilesCresc ? `<div class="grade2" style="margin-top:${fileira1 ? 10 : 0}px">${tilesCresc}</div>` : ''}
         ${!d.saude && (tem(L.receitaTrimestre) || tem(L.lucroTrimestre)) ? `<div class="grade2" style="margin-top:10px">
           ${tem(L.receitaTrimestre) ? mini('Receita no trimestre', sinal(L.receitaTrimestre, 1)) : ''}${tem(L.lucroTrimestre) ? mini(L.trimestreRotulo || 'Lucro por ação no trimestre', sinal(L.lucroTrimestre, 1)) : ''}
         </div>
         <div class="nota" style="margin:6px 2px 0">Trimestre terminado em ${L.trimestreFim} contra o de ${L.trimestreAntes} (mesmo trimestre do ano anterior). Fonte: ${L.trimestreFonte}.</div>` : ''}
-        ${tem(P.peg) ? `<div style="margin-top:10px">${mini('PEG (lucro realizado)', `<span style="color:${P.oscilou ? 'inherit' : corPeg(P.peg)}">${f(P.peg)}</span>`)}</div>${notaOscilou}` : `<div class="nota" style="margin:6px 2px 0">Sem PEG${P.motivo ? `: ${P.motivo}` : ''}.</div>`}
+        ${tem(P.peg) ? `<div style="margin-top:10px">${mini('PEG (lucro realizado)', `<span style="color:${P.oscilou || PLL ? 'inherit' : corPeg(P.peg)}">${f(P.peg)}</span>`)}</div>` : ''}
         ${notaLucro12}
         <div style="margin-bottom:12px"></div>
         ${pegTriHtml}
-        <div class="aviso" style="margin-top:10px">PEG usa só lucro já realizado, de fonte oficial. Crescimento passado não garante crescimento futuro.</div>
+        <div class="nota" style="margin:6px 2px 0">Crescimento passado não garante crescimento futuro.</div>
         ${LA.html.replace('<h2>', '<h2 style="margin-top:28px">')}`;
       LA.preencher();
       if (notaAjuste) { const aj = el.querySelector('#aj-fonte'); aj.textContent = J.fonteGuia; aj.href = J.urlGuia || ''; }

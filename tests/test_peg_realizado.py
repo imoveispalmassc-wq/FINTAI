@@ -143,7 +143,7 @@ def test_aba_crescimento_abre_sem_peg_e_so_fecha_sem_lucro():
     assert "if (modo === 'lynch' && !crescimentoOk) modo = 'graham';" in js
     assert "const crescimentoOk = temNum(d.pl) || temNum(d.lpa);" in js
     assert "b.disabled = true" in js and "if (b.disabled) return;" in js
-    assert "Sem PEG${P.motivo ? `: ${P.motivo}` : ''}." in js
+    assert "Sem PEG" not in js            # 29/12/2026, pedido do usuário: sem PEG, a tela não diz nada
     # a escolha salva não é apagada (o próximo ticker com PEG abre em Crescimento)
     trecho = js.split("const crescimentoOk")[1].split("let aoMudarModo")[0]
     assert "sessionStorage.setItem" not in trecho
@@ -209,16 +209,15 @@ def test_b3_sem_historico_cvm_fica_sem_peg_mesmo_com_guidance():
             "acoesFonte": "Yahoo Finance", "fonte": "Banco do Brasil, Fato Relevante", "data": "11/11/2026"}
     L = modo_lynch(d, 8.0, {"status": "ok"}, lpa_fonte="BB, Análise do Desempenho", guidance=g_bb)
     assert L["pegRealizado"]["peg"] is None and "CVM" in L["pegRealizado"]["motivo"]
-    assert L["veredito"]["titulo"] == "Sem PEG"   # a aba abre com o motivo
+    assert L["veredito"]["titulo"] == "Sem PEG"
 
 
-def test_peg_de_lucro_oscilante_tem_aviso_curto_e_sem_cor():
-    """27/12/2026 (print da MU: PEG 0,09 em verde com prejuízo em 2023): o aviso existia no Python e não chegava à tela."""
+def test_peg_de_lucro_oscilante_ou_com_ganho_extra_fica_sem_cor():
+    """27/12/2026 (print da MU: PEG 0,09 em verde com prejuízo em 2023): lucro que oscilou ou tem ganho extra não pinta o PEG."""
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert peg_realizado(10.47, MU_SEC)["oscilou"] == "prejuízo em 2023"
-    assert "', fora da conta' : ''}: o PEG muda conforme o ano em que a conta começa." in js and "${notaOscilou}" in js
-    assert "P.oscilou ? 'inherit' : corPeg(P.peg)" in js
+    assert "P.oscilou || PLL ? 'inherit' : corPeg(P.peg)" in js
 
 
 def test_aba_crescimento_so_informa_sem_juizo():
@@ -230,8 +229,8 @@ def test_aba_crescimento_so_informa_sem_juizo():
         assert proibido not in js, proibido
     # pedido do usuário (16/12/2026): crescimento no topo (Nx e % ao ano) com a explicação logo abaixo
     assert "Crescimento do lucro" in js and "'Crescimento ao ano'" in js
-    # pedido do usuário: sem o texto de explicação, só os dados; sem PEG, só o motivo
-    assert "Como é calculado" not in js and "Sem PEG${P.motivo ? `: ${P.motivo}` : ''}." in js
+    # pedido do usuário: sem o texto de explicação, só os dados
+    assert "Como é calculado" not in js and "PEG = P/L" not in js and "PEG usa só" not in js
 
 
 def test_serie_do_peg_vai_inteira_para_a_tela():
