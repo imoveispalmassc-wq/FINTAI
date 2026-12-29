@@ -302,3 +302,18 @@ def test_ordem_de_cada_pais_no_empate():
     assert set(ordenar({**eua_, **br})) == {*eua_, *br} and ordenar({}) == []
     a = avaliar(_p())
     assert dados_de_ordem(_p(), a)["cresce"] == 8.0 and dados_de_ordem(_p(financeira=True), a)["cresce"] == 20.0
+
+
+def test_americana_com_prejuizo_no_trimestre_e_reprovada_e_nunca_sem_dado():
+    """BA (29/12/2026): -0,26 contra -7,14 um ano antes não tem percentual; 12 meses positivos escondiam o prejuízo."""
+    from tela.modos import trimestre_oficial
+    def lynch(ult, antes):
+        tri = [{"fim": f"t{i}", "lpa": 3.0} for i in range(3)] + [{"fim": "t4", "lpa": ult}]
+        rec = [{"fim": f"r{i}", "valor": 100.0 + 10 * i} for i in range(5)]
+        return trimestre_oficial({"status": "ok", "trimestres": tri, "trimestre_ano_antes": {"fim": "t", "lpa": antes}, "receita_trimestres": rec})
+    for antes in (-7.14, 2.0):
+        passa, motivo = crescimento(_p(lynch=lynch(-0.26, antes)))
+        assert passa is False and motivo.startswith("prejuízo no último trimestre")
+    passa, motivo = crescimento(_p(lynch=lynch(0.0, -0.48)))      # ESTC: arredondado, não se afirma nada
+    assert passa is None and "0,00" in motivo
+    assert "trimestrePrejuizo" not in lynch(2.5, 2.0) and crescimento(_p(lynch=lynch(2.5, -1.0)))[0] is True
