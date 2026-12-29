@@ -168,6 +168,7 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 .stApp { font-family: 'Inter', system-ui, sans-serif; }
 .block-container { padding-top: 2.2rem; max-width: 1150px; }
+@media (max-width:640px) { html:not([data-fintai-tela="acao"]) .block-container { padding-left:8px; padding-right:8px; } }
 /* Quantitativo sem os gráficos que já estão nas outras abas; quem marca a aba ativa é tela/detalhe_fundo.js */
 html[data-fintai-modo="simons"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-trimestres_bloco_"],
@@ -1511,7 +1512,8 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 CAMPOS_AO_VIVO = ("preco", "varDia", "data", "after", "dividendo", "conservadorFaixa", "decisao")
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
-LARGURA_COLUNA = {"Etapas": 62, "Preço": 62, "No dia": 78, "Âncora": 66, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
+# Ticker (76) até Âncora somam 422: cabem no iPhone de 440 pontos com a margem de 8 (29/12/2026, pedido do usuário: "para a âncora aparecer na tela")
+LARGURA_COLUNA = {"Etapas": 56, "Preço": 58, "No dia": 76, "Zona": 94, "Âncora": 62, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 
 
@@ -1659,7 +1661,7 @@ def _colunas_comparativo(tabela) -> dict:
              "Período e avisos ficam lá.", width=LARGURA_COLUNA["Lucro a.a. %"], alignment="center")
     colunas["Nº de ações"] = st.column_config.Column(
         help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
-    for coluna in ("Preço", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
+    for coluna in ("Preço", "Zona", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
         colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
     if "P/L real" in colunas:
         colunas["P/L real"] = st.column_config.Column(help="P/L sem os ganhos extras do lucro (valor aproximado). \"—\": sem ganho extra marcado.",

@@ -316,3 +316,11 @@ def test_preparo_das_listas_segue_depois_de_um_erro_e_para_se_o_yahoo_recusar():
     assert f() is False and pedidos == ["PETR4.SA", "MU", "AMD", *utils.lista_asia.ACOES]
     f, pedidos = _preparar(lambda t: {"soBiblioteca": True}, {"eua": {"tickers": [f"T{i}" for i in range(20)]}})
     assert f() is False and len(pedidos) == 4
+
+
+def test_ancora_cabe_na_largura_do_celular():
+    """29/12/2026, pedido do usuário (iPhone de 440 pontos): da coluna Ticker até a Âncora, sem rolar para o lado."""
+    app = APP.read_text(encoding="utf-8")
+    larguras = next(ast.literal_eval(no.value) for no in ast.parse(app).body if isinstance(no, ast.Assign) and no.targets[0].id == "LARGURA_COLUNA")
+    assert 76 + sum(larguras[c] for c in ("Etapas", "Preço", "No dia", "Zona", "Âncora")) <= 440 - 2 * 8
+    assert "padding-left:8px; padding-right:8px;" in app.split("@media (max-width:640px)")[1][:150]
