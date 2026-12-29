@@ -746,9 +746,10 @@ def calcular_indicadores(fixos: dict, cotacao: float, *, cotacoes_trimestrais: l
     dy = dividendo / cotacao if dividendo is not None and cotacao else None
     pl_medio = pl_medio_12m_fixo(fixos, cotacoes_trimestrais)
     vpa = patrimonio / acoes if acoes and patrimonio is not None else None
-    pvp = cotacao / vpa if vpa and cotacao else None
+    # patrimônio negativo (AZUL3, 29/12/2026): P/VP e ROE perdem o sentido (lucro viraria "ROE de −43%"); o valor patrimonial por ação segue na tela
+    pvp = cotacao / vpa if vpa and vpa > 0 and cotacao else None
     payout = dividendo / lpa if dividendo is not None and lpa else None
-    roe = lucro / patrimonio if patrimonio and lucro is not None else None
+    roe = lucro / patrimonio if patrimonio and patrimonio > 0 and lucro is not None else None
     return {
         "cotacao": cotacao, "lpa": lpa, "pl": pl, "dy": dy, "plMedio12m": pl_medio,
         "lpaAdr": lpa * fator_adr if lpa is not None else None,

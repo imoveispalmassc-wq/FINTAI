@@ -499,5 +499,20 @@
       "last_updated": "2026-12-28",
       "updated_by": "conferência manual no balanço"
     }
+  ],
+  "AZUL3": [
+    {
+      "trimestre": "31/03/2026",
+      "texto": "O lucro do 1T26 inclui R$ 7,5 bi de crédito de imposto reconhecido no fim da recuperação judicial nos EUA, que não vem da operação. Sem ele, há prejuízo em 12 meses.",
+      "valor": 7515404000,
+      "fonte": "Azul, demonstrações de 31/03/2026 (RI, em inglês), nota 2.2.5",
+      "pagina": 18,
+      "link": "https://api.mziq.com/mzfilemanager/v2/d/ed78542a-4e01-429a-8926-03d69ccfa307/09be7eee-e55c-bde6-2c3d-ed5b4a528029?origin=2",
+      "source_date": "31/03/2026",
+      "last_updated": "2026-12-29",
+      "updated_by": "conferência manual no balanço",
+      "tirar_do_ano": "depois do imposto",
+      "o_que": "crédito de imposto"
+    }
   ]
 }

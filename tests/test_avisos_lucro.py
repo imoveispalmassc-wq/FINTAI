@@ -46,3 +46,18 @@ def test_variacao_sem_ganho_so_vale_no_ultimo_trimestre():
     assert avisos_lucro("AAAA3", NA_CONTA, tabela)[0]["variacaoSemGanho"] == -14
     depois = {"trimestres": [{"fim": "30/09/2026"}, {"fim": "31/12/2026"}]}
     assert "variacaoSemGanho" not in avisos_lucro("AAAA3", depois, tabela)[0]
+
+
+def test_documento_no_ri_vale_como_fonte_e_patrimonio_negativo_fica_sem_pvp_e_roe():
+    """29/12/2026, AZUL3: crédito de imposto do 1T26 está no balanço publicado no RI (mziq); com patrimônio negativo, lucro não vira ROE negativo."""
+    from tela.dados import pl_limpo
+    from utils.dados_fixos import calcular_indicadores
+    mziq = "https://api.mziq.com/mzfilemanager/v2/d/x"
+    assert avisos_lucro("AAAA3", NA_CONTA, {"AAAA3": [{**AVISO, "link": mziq}]})[0]["link"] == mziq
+    fixos = {"acoes_total": 100.0, "lucro_12m": 200.0, "dividendo_12m": None, "patrimonio_liquido": -500.0}
+    ind = calcular_indicadores(fixos, 10.0)
+    assert ind["pvp"] is None and ind["roe"] is None and ind["vpa"] == -5
+    assert calcular_indicadores({**fixos, "patrimonio_liquido": 500.0}, 10.0)["roe"] == pytest.approx(0.4)
+    item = [{"valor": 700.0, "tirarDoAno": "depois do imposto", "oQue": "crédito de imposto"}]
+    limpo = pl_limpo(item, {"lucro_12m": 200.0}, 2.0, 10.0)
+    assert limpo["pl"] is None and limpo["lpa"] == -5

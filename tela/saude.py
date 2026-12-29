@@ -152,7 +152,9 @@ def prejuizo(p: dict) -> dict | None:
         elif lynch.get("lucroTrimestre") is not None or tri or lynch.get("trimestrePrejuizo") is False:
             partes.append("O último trimestre foi de lucro.")
     elif lpa is not None:
-        partes.append("Nos últimos 12 meses, o resultado ainda é positivo.")
+        limpo = p.get("plLimpo") or {}            # AZUL3 (29/12/2026): o ano só fica positivo pelo item pontual já conferido
+        partes.append(f"Nos últimos 12 meses, só há lucro por causa de {limpo['oQue']}." if limpo.get("lpa") is not None and limpo["lpa"] <= 0
+                      else "Nos últimos 12 meses, o resultado ainda é positivo.")
     if anos:
         partes.append(("Anos" if len(anos) > 1 else "Ano") + " com prejuízo: " + ", ".join(anos) + ".")
     return {"titulo": "Empresa com prejuízo em 12 meses" if doze else "Prejuízo no último trimestre", "texto": " ".join(partes), "doze": doze}

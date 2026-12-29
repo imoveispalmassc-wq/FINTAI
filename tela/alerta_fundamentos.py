@@ -67,10 +67,10 @@ def _roe_trimestral(lpa_sec: dict | None, dados_fixos: dict | None) -> tuple[dic
     `utils.dados_fixos.calcular_indicadores`, pra bater com o que "Indicadores" já mostra) - só
     pra texto, não entra na comparação de tendência. Hoje só a B3 tem patrimonio_trimestres (ver
     `utils.dados_fixos.buscar_fixos_br`) - EUA ainda não (SEC, outra issue)."""
-    pats = {p["trimestre"]: p["valor"] for p in (dados_fixos or {}).get("patrimonio_trimestres") or [] if p.get("valor")}
+    pats = {p["trimestre"]: p["valor"] for p in (dados_fixos or {}).get("patrimonio_trimestres") or [] if (p.get("valor") or 0) > 0}
     roe_atual = None
     lucro_12m, patrimonio_liquido = (dados_fixos or {}).get("lucro_12m"), (dados_fixos or {}).get("patrimonio_liquido")
-    if lucro_12m is not None and patrimonio_liquido:
+    if lucro_12m is not None and patrimonio_liquido and patrimonio_liquido > 0:
         roe_atual = lucro_12m / patrimonio_liquido
     pontos = [{"label": t["tri"], "valor": t["lucro"] / pats[t["tri"]]} for t in (lpa_sec or {}).get("trimestres") or []
              if t.get("tri") in pats and t.get("lucro") is not None]

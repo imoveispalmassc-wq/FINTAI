@@ -2073,7 +2073,7 @@ function montar(root, d) {
       const comPrejuizo = tem(d.lpa) && d.lpa <= 0;
       // sem o ganho extra já conferido no balanço (29/12/2026, pedido do usuário, tela.dados.pl_limpo): no mesmo quadro do oficial, só informa
       const PLL = d.plLimpo, real = (r, v) => PLL ? `<div class="nota num" style="margin-top:6px">${r} real: <b style="font-size:15px">${v}</b></div>` : '';
-      const notaExtra = PLL ? `<div class="nota" style="margin:6px 2px 0">Real: sem ${PLL.oQue} (${f(PLL.parte, 0)}% do lucro). Valor aproximado.</div>` : '';
+      const notaExtra = PLL ? `<div class="nota" style="margin:6px 2px 0">Real: sem ${PLL.oQue} (${PLL.parte > 100 ? 'maior que todo o lucro' : f(PLL.parte, 0) + '% do lucro'}). Valor aproximado.</div>` : '';
       const tileP = tem(d.pl) ? mini('P/L', f(d.pl), real('P/L', PLL && tem(PLL.pl) ? f(PLL.pl) : 'não se aplica')) : comPrejuizo ? mini('P/L', 'Não se aplica', '<div class="nota" style="margin-top:6px">prejuízo em 12 meses</div>') : '';
       // de onde vem o lucro de 12 meses (o bloco "Lucro e Preço vs Lucro" do Conservador saiu em 27/12/2026)
       const Sc = d.lpaSec && d.lpaSec.status === 'ok' && (d.lpaSec.trimestres || []).length ? d.lpaSec : null, ult = Sc ? Sc.trimestres[Sc.trimestres.length - 1] : {};
@@ -2426,7 +2426,7 @@ function montar(root, d) {
     ];
     const B12 = d.balanco12m;
     const cartoesExtra = [
-      temDF && tem(DF.vpa) && tem(DF.pvp) && DF.fatorAdr === 1 ? c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), `patrimônio ÷ ${DF.unit ? 'units' : 'ações'}`,
+      temDF && tem(DF.vpa) && (tem(DF.pvp) || DF.vpa < 0) && DF.fatorAdr === 1 ? c(`Valor patrimonial por ${DF.unit ? 'unit' : 'ação'}`, din(DF.vpa), `patrimônio ÷ ${DF.unit ? 'units' : 'ações'}`,
         `Quanto do patrimônio da empresa cabe a cada ${DF.unit ? 'unit' : 'ação'}.${tem(DF.patrimonioLiquido) && tem(DF.acoesTotal) ? ` Conta: ${f(DF.patrimonioLiquido / 1e9, 2)} bi ÷ ${f(DF.acoesTotal / 1e9, 3)} bi de ${DF.unit ? 'units' : 'ações'} = ${din(DF.vpa)}.` : ''} Fonte: ${fonteDF}`) : null,
       temDF && tem(DF.pvp) ? c('P/VP', f(DF.pvp, 2), 'Preço / Valor Patrimonial por Ação',
         `P/VP = Preço ÷ VPA.${tem(DF.vpa) ? ` Conta: ${f(d.preco)} ÷ ${f(DF.vpa, 2)} = ${f(DF.pvp, 2)}.` : ''} Fonte: ${fonteDF}`) : null,

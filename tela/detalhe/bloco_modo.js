@@ -143,7 +143,7 @@
       const comPrejuizo = tem(d.lpa) && d.lpa <= 0;
       // sem o ganho extra já conferido no balanço (29/12/2026, pedido do usuário, tela.dados.pl_limpo): no mesmo quadro do oficial, só informa
       const PLL = d.plLimpo, real = (r, v) => PLL ? `<div class="nota num" style="margin-top:6px">${r} real: <b style="font-size:15px">${v}</b></div>` : '';
-      const notaExtra = PLL ? `<div class="nota" style="margin:6px 2px 0">Real: sem ${PLL.oQue} (${f(PLL.parte, 0)}% do lucro). Valor aproximado.</div>` : '';
+      const notaExtra = PLL ? `<div class="nota" style="margin:6px 2px 0">Real: sem ${PLL.oQue} (${PLL.parte > 100 ? 'maior que todo o lucro' : f(PLL.parte, 0) + '% do lucro'}). Valor aproximado.</div>` : '';
       const tileP = tem(d.pl) ? mini('P/L', f(d.pl), real('P/L', PLL && tem(PLL.pl) ? f(PLL.pl) : 'não se aplica')) : comPrejuizo ? mini('P/L', 'Não se aplica', '<div class="nota" style="margin-top:6px">prejuízo em 12 meses</div>') : '';
       // de onde vem o lucro de 12 meses (o bloco "Lucro e Preço vs Lucro" do Conservador saiu em 27/12/2026)
       const Sc = d.lpaSec && d.lpaSec.status === 'ok' && (d.lpaSec.trimestres || []).length ? d.lpaSec : null, ult = Sc ? Sc.trimestres[Sc.trimestres.length - 1] : {};
