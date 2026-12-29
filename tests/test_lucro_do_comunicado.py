@@ -125,3 +125,38 @@ def test_porta_so_olha_o_indice(monkeypatch, envio, do_comunicado, le_de_novo):
     fim = "31/12/2026" if do_comunicado else "30/09/2026"
     reg = {"status": "ok", "trimestres": [{"fim": fim}], **({"do_comunicado": True} if do_comunicado else {})}
     assert le.saiu_documento("X", reg, D(2027, 2, 11)) is le_de_novo
+
+
+# ---- receita do mesmo comunicado (29/12/2026: CEG e CTAS ficavam "Sem dado" na 1ª etapa do Estudo até sair o balanço)
+CTAS = ("Three Months Ended November 30, 2026 November 30, 2025 % Change Revenue: Uniform rental and facility services $ 2,341,002 $ 2,155,307 8.6% "
+        "Other 725,065 644,685 12.5% Total revenue 3,066,067 2,799,992 9.5% Costs and expenses: Cost of uniform rental 1,160,000 1,080,000 7.4%")
+
+
+@pytest.mark.parametrize("texto, antes, ultimo, oficiais, esperado", [
+    (CTAS, 2799992e3, 3013981e3, [2799992e3, 3013981e3], 3066067e3),
+    ("Operating revenues $ 9,550 $ 6,570 $ 28,176 $ 19,459", 6570e6, 7504e6, [], 9550e6),
+    ("Revenue $ 5,000 $ 4,800 $ 4,000 4 %", 4000e6, 4800e6, [], 5000e6),                                   # trimestre anterior no meio
+    ("Revenue was $3.07 billion, compared to $2.80 billion. " + CTAS, 2799992e3, None, [], 3066067e3),       # frase em bilhões não atrapalha
+    ("Total revenue (in millions) $ 3,066.1 $ 2,800.0 " + CTAS, 2799992e3, None, [], 3066067e3),             # a mesma receita arredondada: vale a exata
+    ("Organic revenue 3,020,000 2,799,992 7.9% " + CTAS, 2799992e3, None, [], None),                          # receita ajustada discorda
+    ("Net sales $ 3,500 $ 4,000 $ 5,000", 4000e6, None, [3500e6, 4000e6], None),                              # do ano antigo para o novo
+    ("Total revenue 3,066,067 2,700,000 13.6%", 2799992e3, None, [], None),                                   # não bate com o oficial
+    ("Revenue $ 9 $ 6", 6e6, None, [], None)])                                                               # poucos dígitos: coincidência
+def test_receita_so_vale_com_a_do_ano_anterior_ao_lado(texto, antes, ultimo, oficiais, esperado):
+    assert lc.ler_receita(texto, antes, ultimo, oficiais) == esperado
+
+
+def test_receita_entra_com_o_comunicado_e_nao_some_depois(sec, monkeypatch):
+    f, base = _fatos(), [("2025-08-30", "2025-11-28", 6194e6), ("2025-11-29", "2026-02-27", 6400e6), ("2026-02-28", "2026-05-29", 6500e6), ("2026-05-30", "2026-08-28", 6600e6)]
+    f["facts"]["us-gaap"]["Revenues"] = {"units": {"USD": [{"start": a, "end": b, "val": v, "form": "10-Q", "filed": b, "accn": "0000796343-26-000001"} for a, b, v in base]}}
+    monkeypatch.setattr(fg, "anexo_sec", lambda doc, cab: ("https://www.sec.gov/x/ex991.htm", ADBE + " Total revenue 6,900 6,194 23,000 21,000"))
+    sec(D(2026, 12, 24))
+    monkeypatch.setattr(fg, "fatos_sec", lambda *a, **k: f)
+    c = fg.contabil_eua("ADBE", D(2026, 12, 24), cabecalho=lambda: {"x": 1}, buscar_cik=lambda t, c: ("0000796343", "Adobe"))
+    r = c["receita_trimestres"]
+    assert len(r) == 5 and (r[0]["valor"], r[-1]["valor"], r[-1]["form"], r[-1]["url"]) == (6194e6, 6900e6, "8-K", "https://www.sec.gov/x/ex991.htm")
+    assert r[-1]["fim"] == c["trimestres"][-1]["fim"] == "27/11/2026" and "8-K Exhibit 99.1" in c["receita_fonte"] and "receita_comunicado" not in c
+    sem = {k: v for k, v in c.items() if not k.startswith("receita_")}
+    assert fg._preservar_marcacoes(c, dict(sem))["receita_trimestres"] == r                                   # mesma janela: não some
+    outro = {**sem, "trimestres": [*sem["trimestres"][1:], {"fim": "26/02/2027", "lpa": 5.0}]}
+    assert "receita_trimestres" not in fg._preservar_marcacoes(c, outro)                                      # trimestre novo: a antiga não serve

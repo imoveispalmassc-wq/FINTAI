@@ -1715,6 +1715,11 @@ def _antes_do_imposto_pela_soma(fatos: dict, cik: str | None, fim: dt.date) -> d
     return {}
 
 
+def _linha_receita(fim: dt.date, r: dict, cik: str | None) -> dict:
+    return {"fim": f"{fim:%d/%m/%Y}", "valor": round(r["val"], 2), "form": r["form"], "url": _link_filing_sec(cik, r.get("accn")),
+            "data": _data_br(r.get("filed", "")), **({"q4": r["q4"]} if r.get("q4") else {})}
+
+
 def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str | None = None) -> dict:
     """Campos extras para o registro de contabil_sec.json: `trimestre_ano_antes` (LPA GAAP do mesmo
     trimestre do ano anterior ao último da janela) e `receita_trimestres` (5 trimestres consecutivos
@@ -1751,10 +1756,7 @@ def quinto_trimestre_sec(fatos: dict, cik: str | None, gaap: dict, ticker: str |
             break
     if melhor:
         tag_r, rec, fins = melhor
-        saida["receita_trimestres"] = [
-            {"fim": f"{f:%d/%m/%Y}", "valor": round(rec[f]["val"], 2), "form": rec[f]["form"],
-             "url": _link_filing_sec(cik, rec[f].get("accn")), "data": _data_br(rec[f].get("filed", "")),
-             **({"q4": rec[f]["q4"]} if rec[f].get("q4") else {})} for f in fins]
+        saida["receita_trimestres"] = [_linha_receita(f, rec[f], cik) for f in fins]
         saida["receita_fonte"] = f"SEC {_balancos(rec[f]['form'] for f in fins)}, receita ({tag_r})"
     return saida
 
@@ -1997,8 +1999,26 @@ def _com_o_comunicado(gaap: dict, fatos: dict, hoje: dt.date, ticker: str, cik: 
                             lpa_12m=achado["ano"], ttm_regra="ano fiscal completo: LPA anual do comunicado (10-K ainda não entregue)")
         novo["ano_antes_comunicado"] = {"fim": f"{conhecidos['ano_antes_fim']:%d/%m/%Y}", "lpa": achado["ano_antes"], "tipo": "GAAP",
                                         "fonte": fonte + ", coluna do ano anterior", "url": lido[0], "data": _data_br(doc["data"])}
+        novo["receita_comunicado"] = _receita_do_comunicado(fatos, cik, achado["fim"], doc, lido)
         return novo
     return None
+
+
+def _receita_do_comunicado(fatos: dict, cik: str, fim: dt.date, doc: dict, lido: tuple) -> dict:
+    """`receita_trimestres` com o último trimestre lido no comunicado e os 4 anteriores do balanço oficial. {} = sem prova."""
+    for tag in TAGS_RECEITA:
+        rec = trimestrais_sec(fatos, tag, "USD")
+        fins = sorted(f for f in rec if f < fim)[-4:]
+        if len(fins) < 4 or not base_acoes.consecutivos([*fins, fim]) or not 350 <= (fim - fins[0]).days <= 380 or rec[fins[0]]["val"] <= 0:
+            continue
+        valor = lucro_do_comunicado.ler_receita(lido[1], rec[fins[0]]["val"], rec[fins[-1]]["val"], [r["val"] for r in rec.values()])
+        if valor is None:
+            continue
+        linhas = [_linha_receita(f, rec[f], cik) for f in fins]
+        linhas.append({"fim": f"{fim:%d/%m/%Y}", "valor": round(valor, 2), "form": "8-K", "url": lido[0], "data": _data_br(doc["data"])})
+        return {"receita_trimestres": linhas,
+                "receita_fonte": f"SEC {_balancos(rec[f]['form'] for f in fins)} e 8-K Exhibit 99.1 (último trimestre), receita ({tag})"}
+    return {}
 
 
 def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_cik=cik_do_ticker,
@@ -2033,6 +2053,8 @@ def contabil_eua(ticker: str, hoje: dt.date, *, cabecalho=cabecalho_sec, buscar_
     quinto = quinto_trimestre_sec(fatos, cik, gaap, ticker)
     if gaap.get("ano_antes_comunicado"):        # as duas colunas do mesmo documento
         quinto["trimestre_ano_antes"] = gaap["ano_antes_comunicado"]
+        if not quinto.get("receita_trimestres"):
+            quinto.update(gaap.get("receita_comunicado") or {})
     return {**res, **quinto}
 
 
@@ -2051,6 +2073,11 @@ def _preservar_marcacoes(atual: dict, novo: dict) -> dict:
     for campo in CAMPOS_MARCACAO_MANUAL:
         if campo in atual and campo not in novo:
             novo[campo] = atual[campo]
+    # receita e lucro limpo já conferidos do MESMO último trimestre não somem se a leitura nova não os achou (CEG, 29/12/2026)
+    if (_ultimo_fim_ttm(atual) or 0) == _ultimo_fim_ttm(novo):
+        for campo in ("receita_trimestres", "receita_fonte", "lucro_limpo"):
+            if atual.get(campo) and not novo.get(campo):
+                novo[campo] = atual[campo]
     return _preservar_fontes_trimestre(atual, novo)
 
 

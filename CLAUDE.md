@@ -414,6 +414,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   TTM. O número só vale com PROVA na própria linha: a coluna do ano anterior (ou do trimestre anterior) tem de ser igual à do balanço oficial.
   Linha ajustada, valores que discordam, operações descontinuadas ou data não encontrada: não grava, espera o balanço. Registro leva
   `do_comunicado`; quando o 10-Q/10-K sai, é ele que vale.
+- Receita do comunicado (29/12/2026, `lucro_do_comunicado.ler_receita`): trimestre novo que vem do 8-K, antes do 10-Q/10-K, traz também
+  a receita, SÓ se a coluna do ano anterior bater com a receita oficial da SEC; linhas que discordam (ajustada, orgânica): nenhuma vale.
+  Receita e `lucro_limpo` já conferidos do mesmo último trimestre não somem quando o robô relê.
 - `trimestres_anteriores` (19/12/2026, `trimestres_anteriores_sec`, só EUA): os 4 trimestres GAAP do
   XBRL imediatamente anteriores aos 4 do TTM (4º tri pela mesma REGRA 3), com accession e link. NUNCA
   entram no TTM; só alimentam a regra 2 do card de futuro (TTM de 12 meses atrás). Faltou um: não grava.
