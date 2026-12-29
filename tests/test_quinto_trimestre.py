@@ -147,3 +147,18 @@ def test_guarda_o_lucro_antes_do_imposto_e_o_da_operacao():
     assert fg.lucro_limpo_sec(fatos, "1", dt.date(2026, 1, 25)) == {}                                    # sem o de um ano antes
     assert fg.lucro_limpo_sec(fatos, "1", dt.date(2026, 10, 25))["operacional_antes"] == 57.0e9
     assert "lucro_limpo" not in fg.quinto_trimestre_sec(FATOS, "1", GAAP)
+
+
+def test_sem_a_linha_pronta_o_lucro_antes_do_imposto_sai_da_soma():
+    """COST (29/12/2026): a SEC não traz a linha; lucro 2.514 + imposto 564 = 3.078, o número do balanço."""
+    def tag(atual, antes, accn="n1"):
+        um = lambda ini, fim, val, a: {"start": ini, "end": fim, "val": val, "filed": "2026-12-16", "form": "10-Q", "accn": a}      # noqa: E731
+        return {"units": {"USD": [um("2026-08-31", "2026-11-22", atual, accn), um("2025-09-01", "2025-11-23", antes, accn)]}}
+    fim = dt.date(2026, 11, 22)
+    ler = lambda **k: fg.lucro_limpo_sec({"facts": {"us-gaap": k}}, "909832", fim)      # noqa: E731
+    lucro, imposto = tag(2514e6, 2001e6), tag(564e6, 582e6)
+    r = ler(NetIncomeLoss=lucro, IncomeTaxExpenseBenefit=imposto, OperatingIncomeLoss=tag(2920e6, 2463e6))
+    assert (r["antes_imposto"], r["antes_imposto_antes"], r["operacional"]) == (3078e6, 2583e6, 2920e6) and "imposto de renda" in r["fonte"]
+    assert ler(NetIncomeLoss=lucro) == {}                                                                # sem o imposto, não calcula
+    assert ler(NetIncomeLoss=lucro, IncomeTaxExpenseBenefit=tag(564e6, 582e6, "outro")) == {}            # documentos diferentes: não mistura
+    assert ler(NetIncomeLoss=lucro, IncomeTaxExpenseBenefit=imposto, IncomeLossFromDiscontinuedOperationsNetOfTax=tag(1e6, 1e6)) == {}
