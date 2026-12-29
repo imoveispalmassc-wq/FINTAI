@@ -345,6 +345,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   linhas de 12 meses abaixo. Com prejuízo em 12 meses, o P/L diz "Não se aplica".
 - Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
   diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
+- PN que recebe 10% a mais que a ON (BRAP4, USIM5, BBDC4; na BBDC3 a ON recebe menos): LPA e P/L são os do papel, pela proporção do próprio
+  balanço mais recente (`fator_da_classe`; Bradesco em `classes` de `contabil_br_config.json`). Ações totais não mudam.
 - Patrimônio negativo (AZUL3): sem P/VP e sem ROE; o valor patrimonial por ação negativo aparece.
 - LPA do Yahoo mais de 50 vezes o preço da ação é erro da fonte (AZUL3 após o grupamento): fica sem dado.
 - Fechamento 10 vezes maior ou menor que o anterior é preço em outra escala (grupamento que o Yahoo não registrou: AZUL3; cotação que passou a ser por 100 ações: RAIZ55): o

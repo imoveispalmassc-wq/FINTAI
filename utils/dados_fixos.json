@@ -4063,8 +4063,10 @@
       }
     ],
     "source_date": "2026-10-30",
-    "last_updated": "2026-12-23",
-    "updated_by": "utils/fixos_cvm.py"
+    "last_updated": "2026-12-29",
+    "updated_by": "utils/fixos_cvm.py",
+    "lucro_por_papel_fator": 1.053925,
+    "papel": "A ação preferencial (PN) recebe 10% a mais que a ordinária (ON)"
   },
   "VALE3": {
     "acoes_total": 4439159764.0,
@@ -4624,7 +4626,9 @@
     ],
     "source_date": "2026-11-12",
     "last_updated": "2026-12-29",
-    "updated_by": "utils/fixos_cvm.py"
+    "updated_by": "utils/fixos_cvm.py",
+    "lucro_por_papel_fator": 1.032964,
+    "papel": "A ação preferencial (PN) recebe 10% a mais que a ordinária (ON)"
   },
   "KLBN4": {
     "acoes_total": 6241478850.0,

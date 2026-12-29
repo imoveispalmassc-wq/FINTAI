@@ -101,6 +101,9 @@ def _contabil_b3(curto: str, lpa_yahoo: float | None, tabela_br: dict | None) ->
     c = (tabela_br if tabela_br is not None else _ler(ARQ_CONTABIL_BR)).get(curto)
     if not c or c.get("status") != "ok" or c.get("lpa_12m") is None:
         return lpa_yahoo, "Yahoo - pendente (release de resultados ainda não lido)", c
+    if fator := _df.fator_do_contabil(curto):          # BBDC3/BBDC4: a PN recebe 10% a mais (29/12/2026); o arquivo guarda a média das ações
+        c = {**c, "lpa_12m": round(c["lucro_12m"] / c["acoes"] * fator, 4), "lucroPorPapelFator": fator,
+             "fonte": (c.get("fonte") or "Divulgação de Resultados") + "; a PN recebe 10% a mais que a ON"}
     return float(c["lpa_12m"]), c.get("fonte") or "Divulgação de Resultados", c
 
 
@@ -121,7 +124,7 @@ def lucro_12m_cvm(fixos: dict | None, hist, hoje) -> dict | None:
     tri = f.get("trimestres") or []
     return {"status": "ok", "base": "contábil", "origem": ORIGEM, "lucro_12m": f["lucro_12m"], "acoes": f["acoes_total"], "lucroPorPapelFator": f.get("lucro_por_papel_fator"),
             "lpa_12m": round(f["lucro_12m"] / f["acoes_total"] * (f.get("lucro_por_papel_fator") or 1), 4), "trimestres": tri, "data": tri[-1].get("data") if tri else None,
-            "fonte": "CVM, lucro de 12 meses" + (" das operações que continuam" if f.get("descontinuado_o_que") else "") + " ÷ ações totais (ITR/DFP)", "fonte_acoes": "CVM, total emitido (ITR)"}
+            "fonte": "CVM, lucro de 12 meses" + (" das operações que continuam" if f.get("descontinuado_o_que") else "") + (" por ação; a PN recebe 10% a mais que a ON (ITR/DFP)" if f.get("papel") else " ÷ ações totais (ITR/DFP)"), "fonte_acoes": "CVM, total emitido (ITR)"}
 
 
 def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None = None) -> list[dict]:
@@ -431,8 +434,10 @@ def dados_fixos_tela(fixos: dict | None, cotacao: float | None, moeda_cotacao: s
     if fixos.get("status") != "ok":
         return {"status": "nao_encontrado", "ticker": fixos.get("ticker") or "",
                 "mensagem": fixos.get("mensagem") or _df.MENSAGEM_NAO_ENCONTRADO}
+    if fator := _df.fator_do_contabil(fixos.get("ticker")):
+        fixos = {**fixos, "lucro_por_papel_fator": fator, "papel": _df.PN_MAIS}
     base = {
-        "status": "ok", "ticker": fixos.get("ticker") or "",
+        "status": "ok", "ticker": fixos.get("ticker") or "", "papel": fixos.get("papel"),
         "acoesTotal": _n(fixos.get("acoes_total"), 0), "tipoAcao": fixos.get("tipo_acao") or "",
         "unit": fixos.get("unit"), "descontinuado12m": _n(fixos.get("descontinuado_12m"), 2), "descontinuadoOQue": fixos.get("descontinuado_o_que"),
         "acoesEmitidas": _n(fixos.get("acoes_emitidas"), 0), "acoesPorUnit": fixos.get("acoes_por_unit"),

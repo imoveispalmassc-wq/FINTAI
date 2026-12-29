@@ -727,6 +727,21 @@ def _contas(fixos: dict, lpa: float | None, pl: float | None, dy: float | None, 
     }
 
 
+PN_MAIS = "A ação preferencial (PN) recebe 10% a mais que a ordinária (ON)"
+
+
+def fator_da_classe(ticker: str, q_on: float, q_pn: float, razao: float) -> float:
+    """Quanto do lucro médio por ação cabe a este papel quando a PN recebe `razao` vezes a ON (Lei das S.A., art. 17; 29/12/2026, BRAP4,
+    USIM5, BBDC3 e BBDC4). Final 3 = ON; 4, 5 e 6 = PN."""
+    return round((1 if ticker.endswith("3") else razao) * (q_on + q_pn) / (q_on + razao * q_pn), 6)
+
+
+def fator_do_contabil(ticker: str | None, cfg: dict | None = None) -> float | None:
+    """Fator do papel para ticker de `contabil_br_config.json` (BBDC3/BBDC4): quantidades e proporção vêm do balanço, com link."""
+    c = ((cfg if cfg is not None else _ler_json(ARQ_CONTABIL_BR_CFG)).get(chave(ticker or "")) or {}).get("classes")
+    return fator_da_classe(chave(ticker), c["on"], c["pn"], c["pn_sobre_on"]) if c else None
+
+
 def calcular_indicadores(fixos: dict, cotacao: float, *, cotacoes_trimestrais: list[float] | None = None) -> dict:
     """As fórmulas fixas da Issue #29 (LPA, P/L, DY, P/L Médio 12m, ADR) + Issue #35 (P/VP, Payout,
     ROE), puras (sem rede).
@@ -740,7 +755,7 @@ def calcular_indicadores(fixos: dict, cotacao: float, *, cotacoes_trimestrais: l
     acoes, lucro, dividendo = fixos.get("acoes_total"), fixos.get("lucro_12m"), fixos.get("dividendo_12m")
     patrimonio = fixos.get("patrimonio_liquido")
     fator_adr = fixos.get("fator_adr") or 1
-    # unit em que a PN recebe mais que a ON (SAPR11): fator gravado por utils/fixos_cvm.py; nas demais, 1
+    # PN que recebe mais que a ON (SAPR11, BRAP4, BBDC4): fator gravado por utils/fixos_cvm.py ou `fator_do_contabil`; nas demais, 1
     lpa = lucro / acoes * (fixos.get("lucro_por_papel_fator") or 1) if acoes and lucro is not None else None
     pl = cotacao / lpa if lpa and cotacao else None
     dy = dividendo / cotacao if dividendo is not None and cotacao else None
