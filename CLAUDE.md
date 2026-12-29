@@ -688,6 +688,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - As listas FINTAI são preparadas em segundo plano na primeira visita de cada pregão (`adiantar_listas`, uma ação por vez).
 - Acima da tabela, uma faixa com o índice do país da lista (EUA: S&P 500 e Nasdaq; Brasil: Ibovespa) e o dólar em R$, na mesma consulta
   ao Yahoo e no mesmo minuto dos preços (29/12/2026, pedido do usuário). Sem cotação, a célula some.
+  Tocar na célula abre uma tela só com o gráfico (`tela/mercado.py`, `tela/mercado.js`): Hoje, 1S, 1M, 1A, 5A e Máx. "Hoje" usa o fechamento anterior
+  da faixa (o fechamento diário do dólar no Yahoo é o do começo do dia em Londres); os outros, o primeiro ponto do período, com a data.
 
 ### 5.3 Lista salva por pessoa (cookie)
 - Cookie `fintai_lista` (tickers separados por vírgula), validade de 365 dias, via

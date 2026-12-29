@@ -1,0 +1,24 @@
+.faixa { display:flex; border:1px solid var(--st-border-color); border-radius:10px; font-family:var(--st-font); font-variant-numeric:tabular-nums; overflow:hidden; }
+.faixa button { flex:1; border:0; background:none; color:var(--st-text-color); font:12px/1.35 var(--st-font); padding:5px 2px; text-align:center; cursor:pointer; }
+.faixa button + button { border-left:1px solid var(--st-border-color); }
+.faixa button:active { background:var(--st-secondary-background-color); }
+.faixa span { display:block; opacity:.65; }
+.faixa b { font-size:14px; margin-right:5px; white-space:nowrap; }
+.faixa i { font-style:normal; white-space:nowrap; }
+.sobe { color:#34d399; } .desce { color:#f87171; }
+.tela { width:100vw; max-width:none; height:100vh; height:100dvh; max-height:none; margin:0; padding:0; border:0; background:var(--st-background-color); color:var(--st-text-color);
+  font-family:var(--st-font); font-variant-numeric:tabular-nums; overscroll-behavior:contain; }
+.dentro { max-width:760px; height:100%; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px calc(70px + env(safe-area-inset-bottom)); box-sizing:border-box; display:flex; flex-direction:column; }
+.voltar { align-self:flex-start; min-height:44px; padding:0 14px 0 0; border:0; background:none; color:var(--st-text-color); font:600 16px var(--st-font); cursor:pointer; }
+.nome { font-size:16px; opacity:.7; margin-top:6px; }
+.valor { font-size:34px; font-weight:700; line-height:1.2; }
+.mudou { font-size:16px; font-weight:600; min-height:24px; } .mudou small { color:var(--st-text-color); opacity:.65; font-size:14px; font-weight:400; margin-left:6px; }
+.periodos { display:flex; gap:6px; margin:16px 0 10px; }
+.periodos button { flex:1; min-height:44px; border:1px solid var(--st-border-color); border-radius:10px; background:none; color:var(--st-text-color); font:600 14px var(--st-font); cursor:pointer; }
+.periodos button[aria-pressed=true] { background:#e6eaf2; color:#0f1420; }
+.grafico { flex:1; min-height:220px; max-height:460px; position:relative; }
+.grafico svg { position:absolute; inset:0; width:100%; height:100%; touch-action:pan-y; user-select:none; -webkit-user-select:none; }
+.grafico text { font:12px var(--st-font); fill:var(--st-text-color); opacity:.65; }
+.espera { opacity:.7; padding:40px 0; text-align:center; }
+.extremos { display:flex; justify-content:space-between; font-size:14px; margin-top:12px; } .extremos b { margin-left:4px; }
+.fonte { font-size:12px; opacity:.65; margin-top:14px; }

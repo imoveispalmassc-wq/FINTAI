@@ -88,7 +88,7 @@ def test_no_maximo_8_consultas_ao_mesmo_tempo():
 def test_consulta_da_fila_nunca_espera_a_propria_fila():
     """Quem ocupa uma vaga e espera outra trava o app quando a fila enche."""
     quem_pede = {n for n, c in FUNCOES.items() if "em_paralelo(" in c and n != "em_paralelo"}
-    assert quem_pede == {"_dados_lentos", "baixar", "com_indice_no_grafico", "pacote", "_com_juros"}
+    assert quem_pede == {"_dados_lentos", "baixar", "com_indice_no_grafico", "pacote", "_com_juros", "_series_do_mercado"}
     depende = {n: {m for m in FUNCOES if m != n and f"{m}(" in FUNCOES[n]} for n in FUNCOES}
     def alcanca(n, vistos):
         for m in depende.get(n, ()):

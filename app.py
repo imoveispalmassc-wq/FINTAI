@@ -26,6 +26,7 @@ import calculos
 import components.lpa_chart
 import components.retorno_chart
 import tela.series
+import tela.mercado
 import tela.estudo
 import tela.estudo_visual
 import tela.saude
@@ -76,7 +77,7 @@ for _modulo in (utils.isolamento, utils.segundo_plano, utils.trava_acoes, utils.
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -245,6 +246,9 @@ menu_portugues = st.components.v2.component("fintai_menu_portugues", html="<i hi
 ordenar_lista = st.components.v2.component("fintai_ordenar_lista", html="<div class='ordem'></div>",
                                            css=(_PASTA / "ordenar_lista.css").read_text(encoding="utf-8"),
                                            js=(_PASTA / "ordenar_lista.js").read_text(encoding="utf-8"))
+faixa_mercado = st.components.v2.component("fintai_mercado", html="<div class='mercado'></div>",
+                                           css=(_PASTA / "mercado.css").read_text(encoding="utf-8"),
+                                           js=(_PASTA / "mercado.js").read_text(encoding="utf-8"))
 arrastar_fila = st.components.v2.component("fintai_arrastar_fila", html="<i hidden></i>",
                                            js=(_PASTA / "arrastar_fila.js").read_text(encoding="utf-8"))
 
@@ -424,7 +428,7 @@ def _indice_diario(simbolo: str) -> pd.DataFrame:
     h = yf.Ticker(simbolo).history(period="max", interval="1d", auto_adjust=False)
     if h is None or h.empty:
         raise ValueError(f"sem histórico de {simbolo}")      # vazio não fica guardado
-    if utils.fechamentos.precisa_da_biblioteca(h):           # pregão que o Yahoo não mandou: mesma reposição da ação
+    if simbolo in utils.fechamentos.INDICES and utils.fechamentos.precisa_da_biblioteca(h):           # pregão que o Yahoo não mandou: mesma reposição da ação
         tk, semana, anterior = yf.Ticker(simbolo), None, None
         try:
             semana = tk.history(period="5d", interval="30m", auto_adjust=False)
@@ -492,26 +496,40 @@ def _do_mercado(tickers: list[str]) -> list[tuple[str, str]]:
     br = [t.endswith(".SA") for t in tickers]
     return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq")] if not all(br) else []) + [("BRL=X", "Dólar")]
 
-def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> str:
-    """Uma célula por índice, e o dólar no fim: nome, valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
+def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
+    """Uma célula por índice, e o dólar no fim: valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
     celulas = []
     for simbolo, nome in _do_mercado(tickers):
         c = cotacoes.get(simbolo) or {}
         preco, antes = c.get("preco"), (c.get("bruta") or {}).get("regularMarketPreviousClose")
-        if preco is None:
-            continue
-        valor = f"R$ {preco:.2f}".replace(".", ",") if simbolo == "BRL=X" else f"{preco:,.0f}".replace(",", ".")
-        dia = (preco / antes - 1) * 100 if antes else None
-        cor = "" if dia is None or abs(dia) < 0.005 else "#34d399" if dia > 0 else "#f87171"
-        seta = "▲ " if cor == "#34d399" else "▼ " if cor else ""
-        var = "" if dia is None else f'<i style="color:{cor or "inherit"}">{seta}{abs(dia):.2f}%</i>'.replace(".", ",")
-        celulas.append(f"<div><span>{nome}</span><b>{valor}</b> {var}</div>")
-    return f"<style>{CSS_FAIXA}</style><div class='faixa-mercado'>{''.join(celulas)}</div>" if celulas else ""
+        if preco is not None:
+            dolar = simbolo == "BRL=X"
+            celulas.append({"simbolo": simbolo, "nome": nome, "preco": preco, "moeda": "R$ " if dolar else "", "casas": 2 if dolar else 0, "anterior": antes,
+                            "dia": (preco / antes - 1) * 100 if antes else None,
+                            "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
+    return celulas
 
-CSS_FAIXA = (".faixa-mercado{display:flex;border:1px solid rgba(250,250,250,.12);border-radius:10px;font-variant-numeric:tabular-nums}"
-             ".faixa-mercado div{flex:1;text-align:center;padding:5px 2px;font-size:12px;line-height:1.35}"
-             ".faixa-mercado div+div{border-left:1px solid rgba(250,250,250,.12)}"
-             ".faixa-mercado span{display:block;opacity:.65}.faixa-mercado b{font-size:14px;margin-right:5px;white-space:nowrap}.faixa-mercado i{font-style:normal;white-space:nowrap}")
+def _series_do_mercado(celula: dict) -> dict:
+    """Gráfico do índice ou do dólar que está aberto (tela/mercado.py), com as mesmas leituras guardadas do índice do Quantitativo."""
+    def tentar(funcao, *args):
+        try:
+            return funcao(*args)
+        except Exception:
+            return None
+    simbolo = celula["simbolo"]
+    pedidos = {"hoje": em_paralelo(tentar, _indice_hoje, simbolo), "1s": em_paralelo(tentar, _indice_intraday, simbolo, "5d", "30m"),
+               "1m": em_paralelo(tentar, _indice_intraday, simbolo, "1mo", "60m")}
+    diario = tentar(_indice_diario, simbolo)
+    return tela.mercado.series(diario, {k: p.result() for k, p in pedidos.items()}, celula["preco"], celula["anterior"],
+                               "America/Sao_Paulo" if simbolo == "BRL=X" else None)
+
+def mostrar_mercado(celulas: list[dict]):
+    """Tocar abre a tela do gráfico; as séries só são buscadas para a que estiver aberta."""
+    def tocou():
+        st.session_state["_mercado_aberto"] = st.session_state["faixa_mercado"].get("tela") or None
+    aberta = next((c for c in celulas if c["simbolo"] == st.session_state.get("_mercado_aberto")), None)
+    faixa_mercado(data={"celulas": celulas, "simbolo": aberta and aberta["simbolo"], "series": _series_do_mercado(aberta) if aberta else None},
+                  key="faixa_mercado", on_tela_change=tocou)
 
 def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
     """Yahoo recusou: ficam as últimas que chegaram nesta sessão; sem nenhuma, o Comparativo usa o preço do pacote da ação."""
@@ -1487,7 +1505,7 @@ def mostrar_comparativo(linhas: list[dict]):
         novas.append({**linha, **vivo})
     linhas = novas
     if faixa := _faixa_do_mercado([linha["Ticker"] for linha in linhas], cotacoes):
-        st.html(faixa)
+        mostrar_mercado(faixa)
     tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(
