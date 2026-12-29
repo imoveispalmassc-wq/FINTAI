@@ -416,7 +416,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 ### 3.9 Dados fixos (ações, lucro, dividendo, patrimônio) e Indicadores
 - Só fonte oficial (CVM para B3, SEC XBRL para EUA), nunca Yahoo. Gravado em
-  `utils/dados_fixos.json` (versionado), sob demanda, sem recalcular todo dia.
+  `utils/dados_fixos.json` (versionado), sem recalcular todo dia. A tela só LÊ esse arquivo (29/12/2026): quem grava
+  são os robôs, por PR. Ação dos EUA fora dele é lida da SEC na hora e fica só no cache do app.
 - B3 (23/12/2026, `utils/fixos_cvm.py`): a tela nunca lê PDF na hora; o robô preenche `dados_fixos.json` pelas tabelas
   ITR/DFP da CVM, por PR, e só regrava o que ele mesmo gravou (`origem`). Fora: banco, unit, BDR, operação
   descontinuada, desdobramento depois do balanço. Linha zerada da controladora = não preenchida (vale o individual),

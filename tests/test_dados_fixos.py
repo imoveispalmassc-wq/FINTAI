@@ -1,5 +1,6 @@
 import datetime as dt
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -317,7 +318,7 @@ def test_patrimonio_sec_sem_dado_na_data():
 
 
 # ------------------------------------------------------------ item 1: lista sob demanda / cache
-def test_ticker_novo_busca_na_fonte_e_salva(tmp_path, monkeypatch):
+def test_ticker_novo_busca_na_fonte_e_nao_grava(tmp_path, monkeypatch):
     arq = tmp_path / "dados_fixos.json"
     monkeypatch.setattr(df, "ARQ", arq)
     chamadas = []
@@ -329,13 +330,32 @@ def test_ticker_novo_busca_na_fonte_e_salva(tmp_path, monkeypatch):
     r1 = df.obter("PETR4", dt.date(2026, 11, 22), 42.67, buscar_br=busca, verificar_novo=False)
     assert r1["status"] == "ok" and r1["pl"] == pytest.approx(3.92, abs=0.01)
     assert chamadas == ["PETR4"]
-    assert json.loads(arq.read_text(encoding="utf-8"))["PETR4"]["acoes_total"] == PETR4["acoes_total"]
+    assert not arq.exists()                            # a tela só lê; quem grava é robô, por PR
 
-    # 2ª vez: usa o salvo, não busca de novo na fonte oficial
+    # já salvo: usa o arquivo, não busca na fonte oficial
+    arq.write_text(json.dumps({"PETR4": PETR4}), encoding="utf-8")
     r2 = df.obter("PETR4", dt.date(2026, 11, 23), 43.00, buscar_br=busca, verificar_novo=False)
     assert chamadas == ["PETR4"]                       # não chamou busca() outra vez
     assert r2["pl"] == pytest.approx(43.00 / r2["lpa"])
     assert r2["lpa"] == r1["lpa"]                       # fundamentos não mudaram, só a cotação
+
+
+def test_varias_acoes_novas_ao_mesmo_tempo_nao_apagam_as_salvas(tmp_path, monkeypatch):
+    """29/12/2026: abrir a lista dos EUA regravava o arquivo em paralelo e as ações da B3 perdiam o lucro oficial."""
+    arq = tmp_path / "dados_fixos.json"
+    salvo = json.dumps({f"AAA{letra}3": PETR4 for letra in "ABCDEFGHIJ"})
+    arq.write_text(salvo, encoding="utf-8")
+    monkeypatch.setattr(df, "ARQ", arq)
+    hoje = dt.date(2026, 12, 29)
+
+    def le(ticker):
+        return df.obter(ticker, hoje, None, buscar_br=df.sem_busca_na_tela, buscar_eua=lambda t, h: {"status": "ok", **PETR4},
+                        verificar_novo=False)["status"]
+
+    tickers = [t for letra in "ABCDEFGHIJ" for t in (f"US{letra}", f"AAA{letra}3")] * 5
+    with ThreadPoolExecutor(8) as ex:
+        assert set(ex.map(le, tickers)) == {"ok"}
+    assert arq.read_text(encoding="utf-8") == salvo
 
 
 def test_ticker_nao_encontrado_na_fonte_oficial_nao_cria_entrada(tmp_path, monkeypatch):
