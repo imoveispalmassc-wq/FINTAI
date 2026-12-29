@@ -122,3 +122,22 @@ def test_limites_da_asia_sem_centavos():
     ok, texto = tela.estudo.conservador({"preco": 181100.0, "codMoeda": "KRW", "conservadorFaixa": {"ancora1a": 230101.92, "oportunidadeAte": 161071.35, "caroAcima": 299132.5}})
     assert ok is False and texto.endswith("vai até 161.071")
     assert "₩ 161.071" in str(decidir_estado_conservador(181100.0, 230101.92, 299132.5, simbolo="₩"))
+
+
+def test_listas_sao_preparadas_de_novo_quando_a_asia_abre():
+    f, chaves = _carregar_funcao("adiantar_listas"), []
+    fundo = type("F", (), {"ler": lambda self, chave, *a, **k: chaves.append(chave)})()
+    import utils.guardados
+    f.__globals__.update(utils=utils, VERSAO_GUARDADOS="v", VERSAO_CALCULO="c", _segundo_plano=lambda v: fundo, preparar_listas_fintai=None)
+
+    def chave(hora, minuto):
+        agora = dt.datetime(2026, 12, 29, hora, minuto, tzinfo=dt.timezone.utc)
+        f.__globals__["dt"] = type("M", (), {"datetime": type("D", (), {"now": staticmethod(lambda tz: agora)}), "timezone": dt.timezone})
+        f()
+        return chaves[-1]
+    fim_da_tarde = chave(21, 0)                                     # 18:00 em Brasília: EUA e Brasil já fechados
+    assert chave(23, 59) == fim_da_tarde
+    agora = dt.datetime(2026, 12, 30, 0, 1, tzinfo=dt.timezone.utc)          # 21:01 em Brasília: Tóquio e Seul abriram
+    f.__globals__["dt"] = type("M", (), {"datetime": type("D", (), {"now": staticmethod(lambda tz: agora)}), "timezone": dt.timezone})
+    f()
+    assert chaves[-1] != fim_da_tarde and chaves[-1][:4] == fim_da_tarde[:4]

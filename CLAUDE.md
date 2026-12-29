@@ -731,7 +731,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Em todas as telas: o nome da empresa (Samsung) no lugar do código, e won, iene, NT$ e HK$ sem centavos a partir de 1.000 (`utils.formato.num_preco`; no JS, `f` dentro de `montar`). A tabela mostra o nome da
   empresa, o país e o preço na moeda da bolsa; não mostra P/L, dividendo nem etapas. A ordem é a da lista.
   Abrir uma delas NUNCA pede nada na fila pública (o robô só lê CVM e SEC). Nas abas, o nome é só desenho (CSS): o texto da aba continua o código, por onde o app acha a ação.
-  A caixa também acha estas ações pelo nome ("samsung"), depois das do Brasil e dos EUA. As 11 são preparadas em segundo plano, junto das listas FINTAI.
+  A caixa também acha estas ações pelo nome ("samsung"), depois das do Brasil e dos EUA. As 11 são preparadas em segundo plano, junto das listas FINTAI, a cada pregão novo, inclusive o de lá (21h em Brasília).
 - "Organizar lista" (só com a lista aberta; 27/12/2026, pedido do usuário, `tela/ordenar_lista.js`; juntou o antigo "Excluir da lista"): arrastar pelo ☰ muda
   a ordem na lista salva, no Comparativo, no Estudo e nas abas; o ✕ tira a ação da lista salva e da tela. Arrastar só troca posição (nunca
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.

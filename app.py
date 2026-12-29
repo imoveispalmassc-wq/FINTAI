@@ -1753,7 +1753,8 @@ def adiantar_listas() -> None:
     """Listas FINTAI prontas antes de alguém tocar nelas (29/12/2026, pedido do usuário). Uma rodada por pregão e por versão do app, na
     primeira visita; o que falhou tenta de novo depois de 15 minutos, em outra visita."""
     agora = dt.datetime.now(dt.timezone.utc)
-    chave = ("listas", VERSAO_GUARDADOS, utils.guardados.pregao("PETR4.SA", agora), utils.guardados.pregao("MU", agora))
+    # a Ásia abre à noite: sem o pregão dela na chave, a lista só era refeita quando alguém tocava, e a pessoa esperava uns 15 s
+    chave = ("listas", VERSAO_GUARDADOS, *(utils.guardados.pregao(t, agora) for t in ("PETR4.SA", "MU", *utils.lista_asia.ACOES)))
     _segundo_plano(VERSAO_CALCULO).ler(chave, preparar_listas_fintai, serve=bool, espera=0, validade=86400, nova_tentativa=900)
 
 st.markdown(CSS, unsafe_allow_html=True)
