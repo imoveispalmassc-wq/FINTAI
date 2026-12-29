@@ -88,4 +88,4 @@ def test_lista_fintai_abre_na_ordem_da_contagem_que_esta_na_tela():
     linhas = [{"Ticker": "RUIM", "_erro": "x"}, linha("AXIA3.SA", 0), linha("ITUB4.SA", 1), linha("RENT3.SA", 3)]
     assert [x["Ticker"] for x in f(linhas)] == ["RENT3.SA", "ITUB4.SA", "AXIA3.SA", "RUIM"]
     fonte = open("app.py", encoding="utf-8").read()
-    assert fonte.count("resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista))") == 2      # a lista da pessoa segue a ordem dela
+    assert fonte.count("resumo(tickers, _prontos, em_ordem=bool(_pronta and _da_lista), nota=_nota)") == 2      # a lista da pessoa segue a ordem dela

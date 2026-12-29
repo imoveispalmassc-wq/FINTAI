@@ -53,19 +53,19 @@ def test_js_fileira3_anualizada_so_junto_da_fileira2():
     assert "const fileira3 = fileira2 && tem(V.lpaGuiaAnual) && tem(V.plGuiaAnual)" in js
     assert "mini(`LPA guidance anualizado${marca} (${per})`, din(V.lpaGuiaAnual))}${mini(`P/L guidance anualizado${marca}`, f(V.plGuiaAnual))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
-    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}")
+    assert "${fileira1}${fileira2}${fileira3}" in corpo
     assert "* 4" not in js and "*4" not in js      # o × 4 fica só em card_futuro
 
 
 def test_js_fileiras_lpa_antes_do_pl_e_futuro_so_com_guidance():
     """19/12/2026 (pedido do usuário): fileira 1 = LPA 12 meses | P/L; fileira 2 (só regra 1) = LPA c/ guidance
-    (LPA pro-forma de card_futuro) | P/L guidance; depois a linha do motivo e os demais tiles."""
+    (LPA pro-forma de card_futuro) | P/L guidance; depois os demais tiles."""
     js = js_da_tela("detalhe")
-    assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12), bolaAtualizacao(d.atualizacao))}${tileP}</div>` : '';" in js
+    assert "const fileira1 = tem(lpa12) ? `<div class=\"grade2\">${mini('LPA 12 meses', din(lpa12), real('LPA', din(PLL && PLL.lpa)) + bolaAtualizacao(d.atualizacao))}${tileP}</div>${notaExtra}` : '';" in js
     assert "const fileira2 = (C.regra === 1 || J) && tem(V.plFuturo) && tem(V.lpaProForma)" in js
     assert "mini(`LPA c/ guidance${marca} (${per})`, din(V.lpaProForma), proxResultado)}${mini(`P/L guidance${marca} (${per})`, f(V.plFuturo))" in js
     corpo = js[js.index("Crescimento <small>passado x futuro</small>"):]
-    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${linhaPegFuturo}") < corpo.index("${tilesCresc}") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
+    assert corpo.index("${fileira1}${fileira2}${fileira3}") < corpo.index("${tilesCresc}") < corpo.index("Receita no trimestre") < corpo.index("PEG (lucro realizado)")
     # card avulso da regra 1 removido; conta não duplicada no JS (só lê valores prontos)
     assert "P/L Futuro (pro-forma)</span>" not in js and "Trimestre que sai" not in js
     assert "C.lpaTtm - " not in js and "lpaSai +" not in js
@@ -104,12 +104,6 @@ def _pagina_com(card, tmp_path, pl=None, lpa=None):
     return arq.as_uri()
 
 
-def test_js_linha_curta_do_pegfuturo_so_quando_barrado():
-    js = js_da_tela("detalhe")
-    assert "const linhaPegFuturo = C.regra === 1 && !tem(C.peg) && C.pegMotivo" in js
-    assert "${linhaPegFuturo}" in js[js.index("Crescimento <small>passado x futuro</small>"):]
-
-
 @pytest.mark.parametrize("caso", ["mu", "sem_guidance"])
 def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
     sync_api = pytest.importorskip("playwright.sync_api")
@@ -139,11 +133,11 @@ def test_tela_renderiza_tile_ou_grade_sem_ele(caso, tmp_path):
     if caso == "mu":
         assert re.search(r"P/L GUIDANCE \(2T FY2027\)\s*5,68", grade, re.I)
         assert "PRO-FORMA" not in texto.upper() and "Trimestre que sai" not in texto
-        assert "Sem PEG futuro: Base muito baixa" in grade
-        # ordem: LPA 12 meses | P/L, LPA c/ guidance | P/L guidance, anualizados, linha do motivo, depois o PEG realizado
+        assert "Sem PEG" not in grade
+        # ordem: LPA 12 meses | P/L, LPA c/ guidance | P/L guidance, anualizados, depois o PEG realizado
         assert re.search(r"LPA 12 MESES\s*US\$\s*110,80\s*P/L\s*7,28\s*LPA C/ GUIDANCE \(2T FY2027\)\s*US\$\s*141,88\s*"
                          r"P/L GUIDANCE \(2T FY2027\)\s*5,68\s*LPA GUIDANCE ANUALIZADO \(2T FY2027\)\s*US\$\s*172,60\s*"
-                         r"P/L GUIDANCE ANUALIZADO\s*4,67\s*Sem PEG futuro: Base muito baixa\s*CRESCIMENTO DO LUCRO.*CRESCIMENTO AO ANO.*PEG \(LUCRO REALIZADO\)",
+                         r"P/L GUIDANCE ANUALIZADO\s*4,67\s*CRESCIMENTO DO LUCRO.*CRESCIMENTO AO ANO.*PEG \(LUCRO REALIZADO\)",
                          grade, re.I | re.S)
     else:
         # regra 3: nenhum card de futuro, nenhuma linha de PEG futuro, P/L só no tile da grade
@@ -172,7 +166,6 @@ def test_crescimento_sem_card_de_guidance_e_bolinha_no_tile_2t():
     assert "outlookHtml" not in cresc
     assert "bolaAtualizacao(OT" not in cresc
     assert js.count("${outlookHtml}") == 1      # só no Conservador (Quantitativo sem ele desde 23/12/2026)
-    assert "PEG usa só lucro já realizado" in js
 
 
 def test_sexta_linha_previsao_no_card_ultimos_trimestres():
@@ -207,7 +200,7 @@ def test_quadrinho_sem_dado_some_do_crescimento(tmp_path):
         p.wait_for_timeout(500)
         bloco = p.inner_text("#modo-bloco")
         nav.close()
-    assert not erros and "Sem PEG: Sem lucro anual oficial." in bloco
+    assert not erros and "PEG" not in bloco
     assert "—" not in bloco and "Sem dado" not in bloco and "CRESCIMENTO AO ANO" not in bloco.upper()
 
 

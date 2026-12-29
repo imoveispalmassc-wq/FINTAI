@@ -464,12 +464,6 @@ function montar(root, d) {
         const e = fx.decisao; rotulo = e.rotulo; texto = e.texto;
         classe = e.codigo === 'COMPRAR' ? (e.validado ? 'COMPRAR' : '') : e.codigo === 'CARO' ? 'CARO' : '';
       }
-      if (modo === 'lynch') {
-      // só informação (pedido do usuário, 16/12/2026): nenhum juízo sobre o crescimento - a zona
-      // do preço vem no badge de cima e o PEG aparece com a conta, sem juízo
-      const PR = d.lynch.pegRealizado || {};
-      extra = !tem(PR.peg) ? '' : `<div class="lynch-linha"><div class="nota num" style="margin-top:8px">PEG = P/L ${f(d.pl)} ÷ crescimento do lucro ${f(PR.crescimento, 1)}% ao ano (${PR.anoIni} → ${PR.anoFim}${PR.comGuidance ? ', guidance oficial' : ''}) = ${f(PR.peg)}</div></div>`;
-      }
     } else {
       const sm = d.simons;
       const R = { OPORTUNIDADE: ['Faixa inferior', 'COMPRAR'], NEUTRO: ['Neutro', 'AGUARDAR'], CARO: ['Faixa superior', 'CARO'] }[sm.classe] || ['Sem dado', ''];

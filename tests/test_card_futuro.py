@@ -99,5 +99,5 @@ def test_js_regra1_vira_tile_e_linha_regra2_card_regra3_nada():
     from tela.montagem_js import js_da_tela
     js = js_da_tela("detalhe")
     assert "P/L guidance${marca} (" in js and "Crescimento do lucro (12 meses)" in js
-    assert "Sem PEG futuro: ${C.pegMotivo}" in js
+    assert "Sem PEG" not in js            # 29/12/2026, pedido do usuário: sem PEG, a tela não diz nada
     assert "P/L (12 meses)" not in js

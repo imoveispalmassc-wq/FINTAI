@@ -332,10 +332,11 @@ def avaliar(p: dict) -> dict:
 
 
 def dados_de_ordem(p: dict, a: dict) -> dict:
-    """O que `ordenar` precisa de cada ação. "cresce": alta da receita do trimestre em um ano (banco e seguradora: do lucro)."""
+    """O que `ordenar` precisa de cada ação. "cresce": alta da receita do trimestre em um ano (banco e seguradora: do lucro). "pl": o real,
+    sem o ganho extra do lucro, quando existe (29/12/2026, pedido do usuário); se sem o extra não sobra lucro, fica sem P/L."""
     lynch = p.get("lynch") or {}
     return {"antes": (-a["passa"], bool(a["ressalva"]), bool(a["alerta"]), a["falta"] == "sem dado"), "brasil": brasil(p),
-            "cresce": lynch.get("lucroTrimestre" if financeira(p) else "receitaTrimestre"), "pl": p.get("pl"), "dy": dividendo_ano(p)}
+            "cresce": lynch.get("lucroTrimestre" if financeira(p) else "receitaTrimestre"), "pl": (p.get("plLimpo") or {"pl": p.get("pl")})["pl"], "dy": dividendo_ano(p)}
 
 
 def ordenar(acoes: dict[str, dict]) -> list[str]:

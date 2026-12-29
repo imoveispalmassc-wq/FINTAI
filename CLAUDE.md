@@ -110,12 +110,13 @@ Sem o Secret, a função correspondente fica de fora com aviso. Nunca derruba o 
     - Faixa superior → "Faixa superior acima de [limite de 70%]"
 - Modo Crescimento (16/12/2026): nunca "Lynch aprova", "Lynch não compra", "fica de olho",
   "Crescimento aprovado" nem outro texto de juízo. Só a informação: o número, a conta, o período,
-  a fonte e os avisos de fato (cíclica, sem PEG e o motivo). Única marca visual (pedido do usuário):
+  a fonte e os avisos de fato. Única marca visual (pedido do usuário):
   o número do PEG em verde abaixo de 1 e vermelho acima de 1 (referência do Lynch), 1 exato neutro.
   Layout (pedido do usuário): no topo, P/L, PEG, "Crescimento do lucro" (LPA final ÷ inicial, Nx) e
-  "Crescimento ao ano", só os dados (sem texto de explicação; sem PEG, uma linha com o motivo); os anos da janela do PEG são o
-  gráfico nativo "Ano a ano" (27/12/2026, no lugar da lista "Passado"; prejuízo em vermelho). Lucro que oscilou (`oscilou`): PEG sem cor e
-  uma linha curta com o motivo, porque ele não decide a etapa. Não existe card grande separado do PEG realizado.
+  "Crescimento ao ano", só os dados (sem texto de explicação); os anos da janela do PEG são o
+  gráfico nativo "Ano a ano" (27/12/2026, no lugar da lista "Passado"; prejuízo em vermelho). PEG (29/12/2026, pedido do
+  usuário): só o número quando existe, sem conta, aviso nem explicação; sem PEG, a tela não diz nada (vale sobre qualquer "com o motivo" abaixo).
+  Sem cor quando o lucro oscilou (`oscilou`) ou tem ganho extra (`plLimpo`). Não existe card grande separado do PEG realizado.
 - Nunca simular renda ("Se você investir R$ 10.000...").
 - Nunca "percentil" nem sigla IFR como título. Card de IFR: "Força - RSI", subtítulo "Últimos 14 dias".
 - Nunca a palavra em inglês para operação de curto prazo: sempre "movimento curto".
@@ -197,7 +198,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Função: `utils.signals.decidir_estado_conservador`; dados em `d.conservadorFaixa`.
 
 ### 3.3 Lynch (Crescimento)
-- Quadrinho sem dado some do Crescimento (27/12/2026): nunca "—"; sem PEG, fica só a linha com o motivo.
+- Quadrinho sem dado some do Crescimento (27/12/2026): nunca "—"; vale também para o PEG.
 - Sem gráfico nem zona de preço no Crescimento (26/12/2026, pedido do usuário): a Faixa é assunto do Conservador (3.2). As zonas pela MM200
   (`utils.lynch.preco_lynch`) não aparecem na tela. Os trimestres são o gráfico nativo "Trimestre a trimestre" (`components.lpa_chart.pontos_por_trimestre`):
   LPA e receita dos 5 trimestres (SEC) ou LPA dos 4 do TTM (B3); o guidance contábil entra por último, marcado "previsão".
@@ -254,10 +255,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Validação na gravação (19/12/2026, `utils/proximo_resultado.py`; estimada e oficial): fonte obrigatória e não
   vazia (a estimativa do robô leva origem + data da coleta); data DD/MM/AAAA real, não passada e em até 200 dias.
   Inválida não grava (entrada gravada nunca é sobrescrita por estimativa, então erro travaria para sempre).
-  Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado na regra 1: só uma linha
-  curta abaixo da fileira 3 ("Sem PEG futuro: Base muito baixa"); PEG válido: sem linha. Regra 2 em card
+  Sem guidance GAAP válido, o tile não existe (nunca vazio). PEG futuro barrado: nada na tela. Regra 2 em card
   próprio; regra 3 sem card nenhum na tela (o P/L de 12 meses já está no tile P/L).
-- A aba CRESCIMENTO abre também sem PEG (24/12/2026, pedido do usuário), com o motivo dentro da aba; só fica desabilitada sem P/L e
+- A aba CRESCIMENTO abre também sem PEG (24/12/2026, pedido do usuário); só fica desabilitada sem P/L e
   sem LPA (modo salvo "lynch" abre no Conservador só naquela tela, sem apagar a escolha). Vale nas 2 metades.
 - Empresa que só dá guidance trimestral AJUSTADO (24/12/2026, caso SNDK, `tela.modos.guidance_ajustado`): as fileiras 2 e 3 aparecem
   com a mesma conta da regra 1. Se a própria empresa informa quanto deixou de fora, desconta esse valor (÷ ações diluídas do
@@ -453,6 +453,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   EUA: o robô só GUARDA, em `contabil_sec.json` (`lucro_limpo`: antes do imposto e da operação, trimestre x um ano antes, SEC); nenhuma etapa
   usa ainda, até o usuário ver os números e decidir a regra.
 
+- P/L real (nome dado pelo usuário; 29/12/2026, pedido do usuário, `tela.dados.pl_limpo`, só B3): LPA e P/L de 12 meses sem os itens de `avisos_lucro.json` com
+  `tirar_do_ano`, no mesmo quadro do oficial no Crescimento ("P/L real: N"), e uma linha só abaixo: "Real: sem [`o_que`] (N% do lucro). Valor
+  aproximado." No Comparativo, na mesma célula, embaixo do oficial. Item "antes do imposto" sai com desconto de 34% (IRPJ + CSLL). Só informa: P/L oficial, PEG, Indicadores e aprovações não mudam. Única conta que o usa: o
+  desempate da ordem no Brasil (`tela.estudo.dados_de_ordem`).
+  Menos de 1% do lucro: não aparece.
+
 ### 3.10 Selo de Fundamentos
 - 3 critérios: Lucro (contábil), ROE e Dividendo. Compara 2 trimestres mais recentes vs 2 anteriores.
   Lucro dos EUA (23/12/2026, pedido do usuário): os 2 mais recentes vs os MESMOS 2 do ano anterior
@@ -597,7 +603,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "Ticker" guarda a posição pelo Estudo e mostra o ticker: tocar no título (27/12/2026, pedido do usuário) põe primeiro quem passou em mais etapas;
   no empate, sem ressalva, fundamentos fora de alerta, com dado e, por último, o desempate do país (28/12/2026, `tela.estudo.ordenar`, a mesma ordem das Listas FINTAI). Só ordena, e só
   desse jeito: tocar de novo não inverte nem abre o menu das duas ordens (`tela/abrir_aba.js`). O botão "Minha ordem", ao lado de
-  "Organizar lista", volta a tabela para a ordem da lista salva (27/12/2026, pedido do usuário).
+  "Organizar lista", volta a tabela para a ordem da lista salva (27/12/2026, pedido do usuário). Só na Minha lista: nas FINTAI, tocar em
+  "Ticker" já volta à ordem delas, e a regra da lista fica em uma linha embaixo da tabela (29/12/2026, pedido do usuário).
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
   Caixa de busca (24/12/2026): vírgula sempre separa; espaço só separa tickers, nunca nome de empresa (`busca_nome.separar`).
   Com a lista salva aberta, a ação digitada vem na frente e já abre (`ordem_das_abas`, `tela/manter_aba.js`) quando já está salva. Ação não salva abre
@@ -660,7 +667,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   um botão por país na tela inicial, ao lado de "Minha lista", com até 20 ações, uma por empresa. Critérios: bolsa principal (NYSE, Nasdaq, B3; balcão não); liquidez de
   pelo menos 100 milhões por dia, em US$ ou R$ (mediana de 60 pregões: sem liquidez não se consegue vender); passar no Crescimento. Ordem
   (`tela.estudo.ordenar`): mais etapas, sem ressalva, fora de alerta e, no empate, EUA: quem mais cresceu em receita no trimestre; Brasil: média da posição em
-  receita ÷ P/L e da posição em dividendos (banco e seguradora: lucro no lugar da receita). Medido em 10 anos: metade de cima 58% x 50% nos EUA e 57% x 46% no
+  receita ÷ P/L e da posição em dividendos (banco e seguradora: lucro no lugar da receita). O P/L é o real, sem ganho extra, quando existe (29/12/2026, pedido do usuário; o teste de 10 anos usou o oficial). Medido em 10 anos: metade de cima 58% x 50% nos EUA e 57% x 46% no
   Brasil; a soma dos 3 módulos não separou. O robô
   `registro-estudo.yml` grava `estudo/lista.json` no ramo `dados-estudo` a cada noite; a tela lê só os tickers e refaz a ordem com a contagem de agora (`linhas_em_ordem`), nunca a gravada. Sem a lista de um país, ou com ela
   velha (mais de 10 dias), o botão dele some. Não entra na lista salva nem no cookie. Na tela, nunca "melhores".

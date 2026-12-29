@@ -141,10 +141,29 @@ def avisos_lucro(ticker: str | None, lpa_sec: dict | None, tabela: dict | None =
     # variacao_antes_imposto (PANW): % em um ano do lucro antes do imposto, os dois valores do próprio balanço; mesma validade
     return [{**{k: a[k] for k in ("texto", "fonte", "link", "pagina")},
              **({"variacaoSemGanho": a["variacao_sem_ganho"]} if a.get("variacao_sem_ganho") is not None and a["trimestre"] == ultimo else {}),
+             **({"valor": a["valor"], "tirarDoAno": a["tirar_do_ano"], "oQue": a["o_que"]} if a.get("tirar_do_ano") and a.get("o_que") and a.get("valor") else {}),
              **({"operacaoPrejuizo": True} if a.get("operacao_prejuizo") and a["trimestre"] == ultimo else {}),
              **({"variacaoAntesImposto": a["variacao_antes_imposto"]} if a.get("variacao_antes_imposto") is not None and a["trimestre"] == ultimo else {})}
             for a in tabela.get((ticker or "").upper().removesuffix(".SA"), [])
             if a.get("trimestre") in fins and a.get("depois_de") not in fins and a.get("texto") and a.get("fonte") and a.get("pagina") and (a.get("link") or "").startswith(oficial)]
+
+
+IMPOSTO_BR = 0.34          # IRPJ (25%) + CSLL (9%), a soma cheia da lei para empresa que não é financeira
+
+
+def pl_limpo(avisos: list[dict], lpa_sec: dict | None, lpa: float | None, preco: float | None) -> dict | None:
+    """LPA e P/L de 12 meses sem os itens pontuais já conferidos (29/12/2026, pedido do usuário). Só informa: o oficial segue em toda conta.
+    Item gravado antes do imposto (`tirar_do_ano`) sai com o desconto de `IMPOSTO_BR`: a empresa não publica o imposto de cada item, então
+    a tela diz "valor aproximado". Só entra item marcado; AURA33 não é: os contratos de ouro mexem nos 4 trimestres e só um foi conferido."""
+    itens, lucro = [a for a in avisos if a.get("tirarDoAno")], (lpa_sec or {}).get("lucro_12m")
+    if not itens or not lucro or lucro <= 0 or not lpa or lpa <= 0 or not preco:
+        return None
+    tirado = sum(a["valor"] * (1 - IMPOSTO_BR if a["tirarDoAno"] == "antes do imposto" else 1) for a in itens)
+    limpo = lpa * (1 - tirado / lucro)
+    if abs(tirado / lucro) < 0.01:                 # menos de 1% do lucro: o P/L não muda de verdade
+        return None
+    return {"lpa": round(limpo, 4), "pl": round(preco / limpo, 4) if limpo > 0 else None, "tirado": round(tirado), "parte": round(tirado / lucro * 100),
+            "oQue": " e ".join(dict.fromkeys(a["oQue"] for a in itens))}
 
 
 def _dia(txt):
@@ -619,7 +638,7 @@ def montar(ticker: str, d: dict, r: Resultado, comparadores: dict, padrao: str, 
         "pl": _n(f["pl"], 4), "plMedio12": _n(f["pl_medio"], 4), "precoMedio12": _n(f["preco_medio"], 4), "mediaDesde": f["media_desde"], "mediaMeses": f["media_meses"], "plMetodo": f["metodo"],
         "lpa": _n(f["lpa"], 4), "lpaAgora": _n(f["lpa_agora"], 4), "lpa12Atras": _n(f["lpa_antes"], 4),
         "baseLpa": f["base_lpa"], "balanco": f["balanco"], "lpaFonte": f["lpa_fonte"], "lpaSec": f["lpa_sec"],
-        "avisosLucro": avisos_lucro(ticker, f["lpa_sec"]),
+        "avisosLucro": (avisos := avisos_lucro(ticker, f["lpa_sec"])), "plLimpo": pl_limpo(avisos, f["lpa_sec"], f["lpa"], r.preco_atual),
         "atualizacao": atualizacao_contabil(f["lpa_sec"], ticker=ticker),
         "receita": _n(f["receita"], 0), "receitaMedia": _n(f["receita_media"], 0),
         "receitaPrev": _n(f["receita_prev"], 0), "analistasReceitaAno": f["analistas_rec"],
