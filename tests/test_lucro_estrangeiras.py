@@ -39,3 +39,21 @@ def test_valor_convertido_de_euro_guarda_o_original_e_o_cambio():
             continue
         for x in [*r["trimestres"], *r["trimestres_anteriores"], r["trimestre_ano_antes"]]:
             assert abs(x["lpa_eur"] * x["taxa_cambio"] - x["lpa"]) < .001 and x["taxa_cambio_data"] == x["data"], (t, x["fim"])
+
+
+def test_acao_sem_numero_nao_entra_e_as_outras_sao_gravadas(tmp_path, monkeypatch):
+    """29/12/2026: a SHEL entrava no arquivo sem nenhum valor e reprovava a revisão do PR inteiro."""
+    arq, br = tmp_path / "contabil_sec.json", tmp_path / "contabil_br.json"
+    vazia = {"status": "incompleto", "motivo": "SEC sem EarningsPerShareDiluted"}
+    arq.write_text(json.dumps({"XP": vazia}))
+    monkeypatch.setattr(fg, "ARQ_CONTABIL", arq)
+    monkeypatch.setattr(fg, "ARQ_CONTABIL_BR", br)
+    assert fg.aplicar_contabil([{"ticker": "SHEL", "contabil": vazia}, {"ticker": "XP", "contabil": {**vazia, "motivo": "outro"}}]) == 0
+    boa = {"status": "ok", "lpa_12m": 5.0, "trimestres": [{"fim": "30/09/2026", "lpa": 1.2}]}
+    assert fg.aplicar_contabil([{"ticker": "SHEL", "contabil": vazia}, {"ticker": "XP", "contabil": boa}]) == 1       # passou a ter: entra
+    tab = json.loads(arq.read_text())
+    assert set(tab) == {"XP"} and tab["XP"]["lpa_12m"] == 5.0
+    # B3: sem nenhum trimestre não entra; com trimestre lido e à espera de confirmação, continua entrando
+    assert fg.aplicar_contabil_br([{"ticker": "AAAA3", "contabil_br": {"status": "pendente", "motivo": "PDF não abriu"}}]) == 0 and not br.exists()
+    espera = {"status": "aguardando_confirmacao", "lpa_12m": None, "trimestres": [{"tri": "3T26", "lucro": 1.0}]}
+    assert fg.aplicar_contabil_br([{"ticker": "BBBB3", "contabil_br": espera}]) == 1
