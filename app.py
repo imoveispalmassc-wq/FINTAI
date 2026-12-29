@@ -209,6 +209,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
 .st-key-escolher_lista button p { white-space:nowrap; }
 .st-key-escolher_lista button[kind=primary] { background:#e6ebf5; border-color:#e6ebf5; color:#0e131d; }
+.st-key-escolher_lista button[kind=primary] p span { color:#0b7a4b !important; }      /* o AI da marca: verde mais escuro no botão claro */
 .st-key-botoes_lista button { padding-left:8px; padding-right:8px; } .st-key-escolher_lista button { padding-left:4px; padding-right:4px; }
 @media (max-width:480px) { .st-key-escolher_lista button p { font-size:14px; } }
 @media (max-width:400px) { .st-key-escolher_lista { gap:5px; } .st-key-escolher_lista button { padding-left:2px; padding-right:2px; } .st-key-escolher_lista button p { font-size:13px; } }
@@ -1816,10 +1817,10 @@ with st.container(horizontal=True, key="escolher_lista"):
     for _p, _lugar in utils.lista_fintai.PAISES.items():
         if _p in _fintai:
             _e_ela = _aberta == _p
-            st.button(f"{'**FINTAI**' if _e_ela else NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
+            st.button(f"{NOME_FINTAI} {_lugar}", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else (_p,),
                       key=f"abrir_fintai_{_p}", type="primary" if _e_ela else "secondary", width="stretch")
     _e_ela = _aberta == "asia"
-    st.button("Ásia", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else ("asia",), key="abrir_asia",
+    st.button(f"{NOME_FINTAI} Ásia", on_click=fechar_lista if _e_ela else abrir_lista_fintai, args=() if _e_ela else ("asia",), key="abrir_asia",
               type="primary" if _e_ela else "secondary", width="stretch")
 if st.session_state.pop("_lista_vazia", False):
     st.info("Sua lista está vazia. Abra uma ação e toque em **Salvar na lista**.")

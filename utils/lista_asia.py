@@ -1,5 +1,6 @@
 """Lista "Ásia" (29/12/2026, pedido do usuário): bolsas que fecham antes de Nova York abrir e ações ligadas às dos EUA da lista FINTAI (chips,
-memória e tecnologia). Escolhida à mão, para acompanhar: não é uma lista FINTAI, porque sem balanço oficial no app o Estudo delas fica sem dado.
+memória e tecnologia). Escolhida à mão, para acompanhar: leva a marca no botão (pedido do usuário), mas
+não passou pelo filtro das outras duas, porque sem balanço oficial no app o Estudo delas fica sem dado; a nota embaixo da tabela diz isso.
 
 Na tabela não entram P/L nem dividendo: só existiriam pelo Yahoo, que não os tem para todas, e parte das empresas publica o balanço em outra moeda."""
 from __future__ import annotations
@@ -20,7 +21,7 @@ ACOES = {
 }
 # símbolo, nome na faixa, nome na tela do gráfico
 INDICES = (("^N225", "Japão", "Nikkei 225 (Japão)"), ("^KS11", "Coreia", "Kospi (Coreia do Sul)"),
-           ("^TWII", "Taiwan", "Taiex (Taiwan)"), ("^HSI", "Hong Kong", "Hang Seng (Hong Kong)"))
+           ("^TWII", "Taiwan", "Taiex (Taiwan)"), ("000001.SS", "China", "SSE Composite, Xangai (China)"), ("^HSI", "Hong Kong", "Hang Seng (Hong Kong)"))
 TITULOS = {s: titulo for s, _, titulo in INDICES}
 COLUNAS = ("Ticker", "País", "Preço", "No dia", "Zona", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %")
 NOTA = "Preços na moeda de cada bolsa, que abre à noite no horário de Brasília. Lista fixa, só para acompanhar: sem balanço oficial, o Estudo fica sem dado. Não é recomendação."
