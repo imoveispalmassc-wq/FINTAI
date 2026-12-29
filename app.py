@@ -1626,7 +1626,7 @@ def _juros_br_do_dia() -> dict | None:
 def _com_juros(estudos: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
     """Juros do país no fim de quem chegou às barras da entrada; busca só se houver alguém. Demorou ou falhou: sai sem o bloco e, com a
     resposta já guardada, ele entra na próxima volta do painel."""
-    paises = {bool(a.get("brasil")) for _, a in estudos if any("regua" in q for itens in (a.get("quadros") or {}).values() for q in itens)}
+    paises = {bool(a.get("brasil")) for _, a in estudos if any("regua" in q or "barra" in q for itens in (a.get("quadros") or {}).values() for q in itens)}
     pedidos, juros = {br: em_paralelo(_juros_br_do_dia if br else _juros_eua) for br in paises}, {}
     for br, pedido in pedidos.items():
         try:
