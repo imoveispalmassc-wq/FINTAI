@@ -96,7 +96,7 @@ def test_consulta_da_fila_nunca_espera_a_propria_fila():
                 vistos.add(m)
                 alcanca(m, vistos)
         return vistos
-    for direta in ("lpa_anual_eua", "dados_fixos_fonte", "_indice_hoje", "_indice_intraday", "_juros_eua", "_juros_br", "_juros_br_do_dia"):
+    for direta in ("lpa_anual_eua", "dados_fixos_fonte", "_indice_hoje", "_indice_intraday", "_juros_eua", "_juros_br_do_dia"):
         assert direta in FUNCOES and not (alcanca(direta, set()) & quem_pede)
 
 

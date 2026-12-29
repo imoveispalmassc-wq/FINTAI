@@ -67,11 +67,12 @@ import utils.override
 import utils.percentile
 import utils.risco_pdf_ri
 import utils.sec_eps_trimestre
+import utils.segundo_plano
 import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
@@ -494,21 +495,14 @@ VERSAO_CALCULO = hashlib.md5(b"".join(open(m.__file__, "rb").read() for m in (
     calculos, tela.dados, utils.lynch, utils.override, utils.benchmarks, utils.simons, utils.signals,
     utils.percentile, utils.formato, utils.banco, utils.fechamentos, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.base_acoes)) + open(__file__, "rb").read()).hexdigest()[:10]
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def brasil(dia: str, versao: str = "") -> dict:
-    r = retornos_brasil(pd.Timestamp(dia))
-    if r.get("falhas"):
-        raise BrasilIncompleto(r)
-    return r
-
-class BrasilIncompleto(Exception):
-    pass
+@st.cache_resource(max_entries=2)
+def _segundo_plano(versao: str) -> utils.segundo_plano.SegundoPlano:
+    return utils.segundo_plano.SegundoPlano()
 
 def brasil_ou_parcial(dia: str) -> dict:
-    try:
-        return brasil(dia, VERSAO_CALCULO)
-    except BrasilIncompleto as e:
-        return e.args[0]
+    """CDI, Selic, IPCA e poupança. Banco Central lento ou fora: a tela abre sem eles, que entram na próxima leitura."""
+    r = _segundo_plano(VERSAO_CALCULO).ler(("comparadores", dia), lambda: retornos_brasil(pd.Timestamp(dia)), serve=lambda r: not r.get("falhas"), validade=86400)
+    return r or {k: [None, None, None] for k in ("cdi", "selic", "ipca", "poupanca")}
 
 def comparadores(ticker: str, fim: pd.Timestamp, info: dict) -> tuple[dict, str, dict]:
     usados, b3 = {}, ticker.endswith(".SA")
@@ -1441,14 +1435,10 @@ def _juros_eua() -> dict:
     guardado.update(novo, dia=agora.date())
     return {k: v for k, v in guardado.items() if k != "dia"}
 
-@st.cache_data(ttl=3600, show_spinner=False)
-def _juros_br(vez: int = 0) -> dict:
-    """Guardado por 1 hora; `vez` muda quando a resposta veio incompleta, para pedir de novo em 1 minuto."""
-    return utils.juros_br.quadro(pd.Timestamp.now("America/Sao_Paulo").tz_localize(None).normalize())
-
-def _juros_br_do_dia() -> dict:
-    r = _juros_br()
-    return r if utils.juros_br.completo(r) else _juros_br(int(pd.Timestamp.now().timestamp() // 60))
+def _juros_br_do_dia() -> dict | None:
+    """Guardado por 1 hora; resposta incompleta é pedida de novo em 1 minuto."""
+    hoje = pd.Timestamp.now("America/Sao_Paulo").tz_localize(None).normalize()
+    return _segundo_plano(VERSAO_CALCULO).ler("juros", lambda: utils.juros_br.quadro(hoje), serve=utils.juros_br.completo)
 
 def _com_juros(estudos: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
     """Juros do país no fim de quem chegou às barras da entrada; busca só se houver alguém. Demorou ou falhou: sai sem o bloco e, com a
@@ -1457,7 +1447,7 @@ def _com_juros(estudos: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
     pedidos, juros = {br: em_paralelo(_juros_br_do_dia if br else _juros_eua) for br in paises}, {}
     for br, pedido in pedidos.items():
         try:
-            juros[br] = pedido.result(timeout=4)
+            juros[br] = pedido.result(timeout=5)
         except Exception:  # noqa: BLE001, S112 - o Estudo nunca espera nem cai por causa dos juros
             continue
     return [(t, {**a, "juros": juros.get(bool(a.get("brasil")))}) for t, a in estudos]
