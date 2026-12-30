@@ -9,7 +9,7 @@ HOJE = dt.date(2026, 12, 30)
 
 
 def _da(tickers, **k):
-    return [(f"{x['dia']}", x["titulo"], x["prevista"]) for x in agenda.da_lista(tickers, HOJE, **{"gravadas": {}, **k}) if not x.get("geral")]
+    return [(f"{x['dia']}", x["titulo"], x["prevista"]) for x in agenda.da_lista(tickers, HOJE, **{"gravadas": {}, "calendario": {}, **k}) if not x.get("geral")]
 
 
 @pytest.mark.parametrize("texto,esperado", [
@@ -29,7 +29,7 @@ def test_data_de_pagamento_so_quando_o_resumo_diz(texto, esperado):
 
 def test_juros_e_inflacao_conforme_o_pais_das_acoes():
     def gerais(ts):
-        return {x["titulo"] for x in agenda.da_lista(ts, HOJE, gravadas={}) if x.get("geral")}
+        return {x["titulo"] for x in agenda.da_lista(ts, HOJE, gravadas={}, calendario={}) if x.get("geral")}
     assert gerais(["PETR4.SA"]) == {"Copom"}
     assert gerais(["MU"]) == {"Fed", "Inflação dos EUA"}
     assert gerais([]) == set()
