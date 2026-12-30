@@ -2,6 +2,15 @@
  "_sobre": "Resumos do dia para o botão Notícias do app (utils/novidades.py). Só dado lido no documento do link; valor por ação com 4 casas; sem recomendação.",
  "resumos": [
   {
+   "ticker": "RADL3",
+   "data": "2026-12-28",
+   "categoria": "Fato Relevante",
+   "titulo": "Ações para diretores e empregados",
+   "resumo": "A assembleia aprovou um novo plano que dá ações a diretores e empregados ligadas ao desempenho. Somado ao plano antigo, de 2020, que não terá novas entregas, o limite é de 2% do capital.",
+   "link": "https://www.rad.cvm.gov.br/ENETWeb/frmExibirArquivoIPEExterno.aspx?NumeroProtocoloEntrega=1605049",
+   "protocolo": "1605049"
+  },
+  {
    "ticker": "AZEV3",
    "data": "2026-12-28",
    "categoria": "Fato Relevante",
