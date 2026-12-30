@@ -70,6 +70,7 @@ import utils.lynch
 import utils.outlook_trimestral_eua
 import utils.override
 import utils.percentile
+import utils.previa
 import utils.registro_estudo
 import utils.risco_pdf_ri
 import utils.sec_eps_trimestre
@@ -82,7 +83,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.lista_asia, utils.segundo_
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.numeros_yahoo, utils.agenda, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -1502,6 +1503,29 @@ def _no_dia(p: dict, preco: float | None, data) -> float | None:
     return (preco / base - 1) * 100
 
 
+def _registro_da_noite(espera: float = 0) -> dict:
+    """O que o robô da noite gravou de cada ação no último fechamento (utils/previa.py), pedido assim que o app abre."""
+    hoje = dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
+    return _segundo_plano(VERSAO_CALCULO).ler("registro", lambda: utils.previa.buscar(hoje), serve=bool, espera=espera, validade=3 * 3600) or {}
+
+
+def _linhas_previas(tickers: list[str], cotacoes: dict) -> tuple[dict[str, dict], str]:
+    """Linhas do Comparativo com o último fechamento gravado e o preço de agora, para a lista abrir preenchida; e o dia desse fechamento."""
+    try:
+        salvas = _registro_da_noite(espera=1.5)
+        pacotes = {t: utils.previa.pacote(t, salvas.get(t), cotacoes.get(t) or {}, _hoje_brasilia()) for t in tickers}
+        linhas = {}
+        for t, p in pacotes.items():
+            if p:
+                vivo = {k: v for k, v in _ao_vivo(p, cotacoes.get(t) or {}).items() if k != "DY %"}
+                linhas[t] = {"Ticker": t, "Etapas": p["etapas"], **vivo, "No dia": vivo["No dia"] if p["vespera"] else None,
+                             "Âncora": p["conservadorFaixa"].get("ancora1a"), "P/L": p["pl"], "_prejuizo": p["prejuizo"]}
+        return linhas, utils.previa.fechamento(pacotes.values())
+    except Exception:  # noqa: BLE001 - é só o adiantamento: sem ele, a lista enche como antes
+        logging.getLogger("fintai").warning("prévia da lista não veio", exc_info=True)
+        return {}, ""
+
+
 def _ao_vivo(p: dict, cot: dict) -> dict:
     """O que muda na linha do Comparativo com a cotação de agora. `p` pode ser só o pedaço do pacote guardado na linha (CAMPOS_AO_VIVO)."""
     preco = _preco_comparativo(p, cot)
@@ -1704,9 +1728,11 @@ def _colunas_comparativo(tabela) -> dict:
     return colunas
 
 
-def mostrar_carregando(tickers: list[str], linhas: dict[str, dict], cotacoes: dict) -> None:
+def mostrar_carregando(tickers: list[str], linhas: dict[str, dict], cotacoes: dict, previas: dict[str, dict] | None = None) -> None:
     """A mesma tabela enquanto as ações chegam (29/12/2026, pedido do usuário: "conforme vai carregando vai subindo a lista"): todas aparecem na
-    hora com o preço, que vem numa consulta só, e cada linha se completa quando a ação termina. "…" é o que ainda não chegou; "—", o que não existe."""
+    hora com o preço, que vem numa consulta só, e cada linha se completa quando a ação termina. "…" é o que ainda não chegou; "—", o que não existe.
+    `previas`: linha do último fechamento, até a ação terminar (30/12/2026)."""
+    linhas = {**(previas or {}), **linhas}
     vazia, agora = dict.fromkeys(("Etapas", "Preço", "No dia", "Zona")), pd.Timestamp.now("UTC")
     tabela = _tabela_comparativo([{k: v for k, v in linhas[t].items() if k != "_estudo"} if t in linhas else
                                   {"Ticker": t, **vazia, "Preço": (cotacoes.get(t) or {}).get("preco"), "_bolsa": tela.mercado.bolsa(cotacoes.get(t) or {}, agora)} for t in tickers])
@@ -1866,18 +1892,18 @@ def linhas_em_ordem(linhas: list[dict]) -> list[dict]:
     lugar = {t: n for n, t in enumerate(tela.estudo.ordenar({linha["Ticker"]: linha["_ordem"] for linha in linhas if "_ordem" in linha}))}
     return sorted(linhas, key=lambda linha: lugar.get(linha["Ticker"], len(lugar)))
 
-def com_progresso(funcao, tickers: list[str], mostrar=None, lugar=None) -> list:
+def com_progresso(funcao, tickers: list[str], mostrar=None, lugar=None, aviso=str) -> list:
     """Uma conta por ação, ao mesmo tempo, com a barra de quantas já terminaram. Lista já guardada abre sem a barra aparecer.
     Quatro por vez: a espera é mais conta do app que resposta do Yahoo, e com 8 o total era o mesmo e a primeira demorava o dobro.
     `mostrar`: recebe {ticker: resultado} das que já terminaram, para a tela não esperar a última. A preparação das outras listas para enquanto isso.
-    `lugar`: o da barra, quando quem chamou é que a tira da tela."""
+    `lugar`: o da barra, quando quem chamou é que a tira da tela. `aviso`: função com a continuação do texto da barra."""
     barra, total = lugar or st.empty(), len(tickers)
     with _guardados().na_tela(), cf.ThreadPoolExecutor(max_workers=min(4, total)) as executor:
         pedidos = [executor.submit(funcao, t) for t in tickers]
         faltam = cf.wait(pedidos, timeout=0.4).not_done
         while faltam and total > 1:
             prontas = total - len(faltam)
-            barra.progress(prontas / total, text=f"Abrindo a lista: {prontas} de {total} ações")
+            barra.progress(prontas / total, text=f"Abrindo a lista: {prontas} de {total} ações{aviso()}")
             if mostrar:
                 mostrar({t: p.result() for t, p in zip(tickers, pedidos) if p not in faltam})
             faltam = cf.wait(faltam, return_when=cf.FIRST_COMPLETED).not_done
@@ -1913,10 +1939,21 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
         parcial = st.empty()
         # toque com a lista ainda enchendo: a página guarda o pedido e abre a ação quando a tela dela existir (30/12/2026)
         abrir_aba(data={"espera": [curto(t) for t in tickers], "larguraTicker": LARGURA_TICKER_ASIA if utils.lista_asia.so_asia(tickers) else LARGURA_COLUNA["Ticker"]}, key="abrir_aba_espera")
+    previa = {"linhas": {}, "dia": "", "tentativas": 0}
+    def adiantar_linhas() -> None:
+        """A 1ª consulta de preços com o app acabando de ligar às vezes é recusada: tenta de novo quando mais ações terminam."""
+        if previa["linhas"] and cotacoes or previa["tentativas"] >= 3 or all(t in prontos for t in tickers):
+            return
+        previa["tentativas"] += 1
+        if not cotacoes:
+            cotacoes.update(get_cotacoes(tickers))
+        previa["linhas"], previa["dia"] = _linhas_previas(tickers, cotacoes)
     def mostrar(chegaram: dict) -> None:
+        adiantar_linhas()
         with parcial.container():
-            mostrar_carregando(tickers, chegaram, cotacoes)
-    linhas = com_progresso(calcular_linha, tickers, mostrar, barra)
+            mostrar_carregando(tickers, chegaram, cotacoes, previa["linhas"])
+    adiantar_linhas()
+    linhas = com_progresso(calcular_linha, tickers, mostrar, barra, lambda: f"  \nEnquanto isso, números do fechamento de {previa['dia']}{' com o preço de agora' if cotacoes else ''}." if previa["linhas"] else "")
     if em_ordem:
         linhas = linhas_em_ordem(linhas)
     if len(tickers) == 1 and linhas[0].get("_erro"):
@@ -1987,6 +2024,7 @@ def adiantar_minha_lista() -> None:
 
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
+_registro_da_noite()
 _novidades_do_dia()
 _noticias_agora()
 adiantar_listas()
