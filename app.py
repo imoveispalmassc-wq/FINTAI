@@ -1982,11 +1982,11 @@ if salva_cookie and not st.session_state.get("_lista_do_cookie"):
     if not st.query_params.get("w"):
         st.query_params["w"] = salva_cookie
     if not st.session_state.get("_abertos") and not st.session_state.get("_pronta"):
-        st.session_state["tickers"] = texto_ao_abrir(st.session_state.get("tickers", ""), st.session_state["lista"])
+        st.session_state["tickers"] = st.session_state["_ao_abrir"] = texto_ao_abrir(st.session_state.get("tickers", ""), st.session_state["lista"])
 
 if "tickers" not in st.session_state:
     # VAZIO de propósito: sem PETR4, AAPL fixo pra ninguém.
-    st.session_state["tickers"] = texto_ao_abrir(st.query_params.get("t", ""), st.session_state["lista"])
+    st.session_state["tickers"] = st.session_state["_ao_abrir"] = texto_ao_abrir(st.query_params.get("t", ""), st.session_state["lista"])
 
 # o que já veio pronto (link compartilhado) abre direto, sem pedir confirmação
 if "_escolhidos" not in st.session_state:
@@ -1998,6 +1998,7 @@ with st.container():      # lugar fixo: solto, empurrava os botões de baixo e a
 
 entrada = st.text_input(
     "Ticker ou nome da empresa", key="tickers",
+    value=st.session_state.get("_ao_abrir", ""),      # nasce com a ação do link: vazia, o navegador às vezes devolvia o "" e o app voltava à tela inicial
     help="Digite o ticker ou o nome da empresa (Petrobras) e escolha a ação. Separe por vírgula ou espaço. Brasileiras podem ir sem o .SA (PETR4, ITUB4, BOVA11); americanas como AAPL, MSFT.",
     placeholder="Ex: PETR4, AAPL ou Petrobras", autocomplete="off",
     live="0.8s",      # abre sozinho quando a pessoa para de digitar, sem precisar do Enter/seta do teclado
