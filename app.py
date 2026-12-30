@@ -196,7 +196,7 @@ html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none;
 .st-key-entrada h4 { text-align:center; padding:0; } .st-key-entrada h4 + p, .st-key-entrada [data-testid="stForm"] > div > [data-testid="stElementContainer"]:nth-child(2) p { text-align:center; }
 .st-key-entrada [data-testid="stHeaderActionElements"] { display:none; }
 .st-key-marca { gap:.7rem; margin-bottom:-1.1rem; } .marca { color:#8c99b0; font:400 .95rem "Source Sans", sans-serif; position:relative; top:-4px; }
-.st-key-inicio button { width:2.8rem; height:2.8rem; min-height:0; padding:0; border:0; border-radius:22%; background:none center/cover no-repeat; } .st-key-inicio button:active { opacity:.6; }
+.st-key-inicio button { width:2.8rem; height:2.8rem; min-height:0; padding:0; border:0; border-radius:22%; background:none center/cover no-repeat; } .st-key-inicio button:active { opacity:.6; } .st-key-marca:has(.st-key-inicio_escrito) { position:relative; min-height:3.6rem; margin-bottom:-.4rem; } .st-key-marca:has(.st-key-inicio_escrito) .st-key-inicio { position:absolute; left:calc(50% - 1.8rem); top:0; width:3.6rem; } .st-key-marca:has(.st-key-inicio_escrito) .st-key-inicio button { width:3.6rem; height:3.6rem; }      /* aberto: voltar à esquerda, logo maior no centro */
 .st-key-inicio button * { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }      /* o nome fica só para o leitor de tela */
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
 /* abas Comparativo/Estudo: quem troca é a barra de baixo (tela/detalhe.js); só aparecem aqui quando não há barra na tela */
@@ -1169,6 +1169,13 @@ def ir_ao_inicio():
     fechar_lista()
     st.session_state["tickers"] = ""
 
+def algo_aberto() -> bool:
+    """Antes de a caixa existir (1ª execução), vale o endereço: link de ação já abre com o botão."""
+    s = st.session_state
+    if "tickers" in s:
+        return bool(s.get("_abertos") or s.get("_pronta") or s["tickers"].strip(" ,"))
+    return bool(texto_ao_abrir(st.query_params.get("t", ""), [normalizar_ticker(t) for t in st.query_params.get("w", "").split(",") if t.strip()]))
+
 def texto_ao_abrir(texto: str, lista: list[str]) -> str:
     """O que vai para a caixa ao carregar a página. As listas nunca abrem sozinhas: a pessoa escolhe entre a dela e a Lista FINTAI
     (pedido do usuário, 27/12/2026). Endereço que ficou com uma lista aberta: sobra só o que não é da lista. Link de ação (?t=MU) abre a ação."""
@@ -1952,7 +1959,10 @@ if _logo_b64:
     st.html(f"<style>.st-key-inicio button {{ background-image:url(data:image/png;base64,{_logo_b64}) !important; }}</style>")
 with st.container(horizontal=True, vertical_alignment="center", key="marca"):
     st.button("Voltar ao início", key="inicio", on_click=ir_ao_inicio, type="tertiary")
-    st.html("<span class='marca'>Ações do Brasil, EUA e Ásia em um só painel</span>")
+    if algo_aberto():      # escrito: a logo sozinha não conta que é um botão (30/12/2026, pergunta do usuário: "Como o leigo vai saber?")
+        st.button("Início", key="inicio_escrito", on_click=ir_ao_inicio, icon=":material/arrow_back:")
+    else:
+        st.html("<span class='marca'>Ações do Brasil, EUA e Ásia em um só painel</span>")
 
 entrada_do_app()
 
