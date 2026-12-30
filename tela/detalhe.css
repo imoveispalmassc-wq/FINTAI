@@ -376,6 +376,7 @@ details.acord > .dentro { padding: 0 12px 12px; display: grid; gap: 10px; }
 .etapa-t { display: flex; justify-content: space-between; gap: 8px; }
 .etapa-t em { font-style: normal; color: var(--suave); white-space: nowrap; }
 .etapa.sim { border-left-color: var(--verde); } .etapa.sim em { color: var(--verde); }
+.etapa.ressalva { border-left-color: var(--ambar); } .etapa.ressalva em { color: var(--ambar); }
 .etapa small { display: block; color: var(--suave); font-size: 11.5px; }
 #grafico .grafico { margin-top: 6px; }
 #decisao { margin-top: 14px; }
