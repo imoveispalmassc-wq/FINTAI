@@ -1,4 +1,14 @@
 {
  "_sobre": "Resumos do dia para o botão Notícias do app (utils/novidades.py). Só dado lido no documento do link; valor por ação com 4 casas; sem recomendação.",
- "resumos": []
+ "resumos": [
+  {
+   "ticker": "PETR4",
+   "data": "2026-12-22",
+   "categoria": "Fato Relevante",
+   "titulo": "Prazo maior na política de preços",
+   "resumo": "A Petrobras terá até 30/06/2027 para fechar a conta de 2026 da sua política de preços do diesel e da gasolina. A empresa cita a alta fora do comum do petróleo em 2026. As regras da política não mudam.",
+   "link": "https://filemanager-cdn.mziq.com/published/25fdf098-34f5-4608-b7fa-17d60b2de47d/35a253b8-879f-44d6-a5d6-ff0cde86748e",
+   "protocolo": "1604024"
+  }
+ ]
 }
