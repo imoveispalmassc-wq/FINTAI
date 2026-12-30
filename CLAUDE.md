@@ -631,6 +631,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   eles, mostra de que horas são e redesenha uma vez quando os novos chegam (só se algo mudou). Pregão novo, versão nova do app ou
   bolsa fora de B3/EUA: espera os dados novos. Resposta de reserva (Yahoo fora) nunca substitui um dado bom. A espera fica no fim de
   `app.py`, com a página já desenhada.
+- Lista que abre preenchida (30/12/2026, `utils/previa.py`): enquanto cada ação carrega, a linha mostra etapas, âncora, P/L e zona do último
+  fechamento que o robô gravou em `dados-estudo`, com o preço de agora (Yahoo fora: o preço do fechamento), e a barra diz de que dia são. É trocada
+  pela linha de verdade assim que a ação termina. Registro com mais de 7 dias, com ressalva ou de antes de um desdobramento não entra: a célula fica "…".
 
 ### 5.2 Comparativo (`resumo()` em `app.py`)
 - Colunas: Ticker, Etapas ("2 de 3", a contagem do Estudo; 28/12/2026, pedido do usuário), Preço, No dia, Zona, Âncora, Média 200d, P/L, Lucro a.a. %, Nº de ações, DY %, Ret. 1a/3a/5a %.
