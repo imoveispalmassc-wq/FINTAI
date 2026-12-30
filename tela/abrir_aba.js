@@ -1,19 +1,48 @@
-/* Toque no ticker do Comparativo: abre a aba daquela ação e rola até ela, sem refazer a página. O toque chega pelo Streamlit
-   (`vez` muda a cada um), com duas exceções tratadas aqui: ordenar pelo título também seleciona a 1ª linha (ignorado), e
-   tocar de novo na célula já selecionada não avisa ninguém (reabre a última ação). */
+/* Toque no ticker do Comparativo: abre a aba daquela ação e rola até ela, sem refazer a página. Quem diz a ação é a própria tabela, na hora
+   (30/12/2026: pelo servidor, o toque com a página ainda carregando se perdia). O aviso do Streamlit (`vez` muda a cada um) só vale quando a
+   tabela não deu a resposta, com duas exceções tratadas aqui: ordenar pelo título também seleciona a 1ª linha (ignorado), e tocar de novo
+   na célula já selecionada não avisa ninguém (reabre a última ação). */
 const ALTURA_TITULO = 35, TABELA = '.st-key-lista_bloco [data-testid="stDataFrame"]';
 const estado = window.__fintaiAbrirAba || (window.__fintaiAbrirAba = { vez: 0, toque: null, aberta: null });
 
 const abaDe = (nome) => [...document.querySelectorAll('.st-key-acoes_bloco [role="tab"]')].find((a) => a.textContent.trim() === nome);
 
+// Pedido à espera: a pessoa vê que o toque valeu
+function esperar(nome) {
+  clearInterval(estado.esperando);
+  document.querySelectorAll('.fintai-abrindo').forEach((e) => e.remove());
+  if (!nome) return;
+  const aviso = Object.assign(document.createElement('div'), { className: 'fintai-abrindo', textContent: `Abrindo ${nome}...` });
+  aviso.style.cssText = 'position:fixed;left:50%;bottom:130px;transform:translateX(-50%);z-index:999999;padding:10px 18px;border-radius:12px;'
+    + 'background:#e3e7ee;color:#10151f;font:600 15px Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 4px 18px #0008';
+  document.body.appendChild(aviso);
+  const limite = Date.now() + 60000;
+  estado.esperando = setInterval(() => {
+    if (abaDe(nome)) abrir(nome);
+    else if (Date.now() > limite) esperar(null);
+  }, 200);
+}
+
 function abrir(ticker) {
   const nome = ticker.replace(/\.SA$/, '');     // a aba mostra o ticker sem o .SA
   const aba = abaDe(nome);
+  esperar(aba ? null : nome);           // a tela da ação ainda não chegou: abre assim que ela existir; outro toque troca o pedido
   if (!aba) return;
   document.documentElement.dataset.fintaiTela = 'acao';
   aba.click();
   aba.style.scrollMarginTop = '70px';   // desconta a barra do Streamlit
   setTimeout(() => aba.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+}
+
+// A ação da linha tocada, lida da própria tabela: a coluna Ticker guarda a posição e `ordem` diz que ação é cada posição (ver lerOrdem)
+function acaoDaLinha(tabela, linha) {
+  if (tabela.closest('.st-key-lista_espera')) {          // lista ainda enchendo: as linhas seguem a ordem da lista, se ninguém ordenou
+    const ordenada = [...tabela.querySelectorAll('canvas thead th')].some((c) => /^[↑↓]/.test(c.textContent.trim()));
+    return ordenada ? null : (estado.espera || [])[linha - 1] || null;
+  }
+  const ordem = estado.ordem || [], linhas = [...tabela.querySelectorAll('canvas table tbody tr')];
+  if (linhas.length !== ordem.length || !linhas[linha - 1]) return null;       // tabela pela metade: quem responde é o servidor
+  return ordem[parseInt((linhas[linha - 1].querySelector('td') || {}).textContent, 10) - 1] || null;
 }
 
 // clique do app no nome de uma coluna, a `x` da borda da tabela
@@ -68,7 +97,12 @@ estado.aoTocar = (e) => {
   const y = e.clientY - r.top, t = { x: e.clientX - r.left, linha: Math.floor((y + (rolagem ? rolagem.scrollTop : 0)) / ALTURA_TITULO) };
   estado.toque = { ...t, tabela, noTitulo: y <= ALTURA_TITULO };
   const a = estado.aberta;
-  if (estado.toque.noTitulo) estado.aberta = null;      // a ordem mudou: a linha já é outra ação
+  const naHora = !estado.toque.noTitulo && t.x <= estado.larguraTicker && acaoDaLinha(tabela, t.linha);
+  if (naHora) {
+    estado.local = { nome: naHora, quando: Date.now() };
+    estado.aberta = null;
+    abrir(naHora);
+  } else if (estado.toque.noTitulo) estado.aberta = null;      // a ordem mudou: a linha já é outra ação
   else if (a && a.tabela === tabela && a.linha === t.linha && Math.abs(a.x - t.x) < 35) abrir(a.ticker);
 };
 document.addEventListener('click', estado.aoTocar, true);
@@ -131,10 +165,13 @@ function espelharOrdem(data, avisar) {
 
 export default function (component) {
   const { data } = component;
+  if (data && data.espera) { estado.espera = data.espera; estado.larguraTicker = data.larguraTicker; return; }
+  if (data && data.ordem) { estado.ordem = data.ordem; estado.larguraTicker = data.larguraTicker; }
   espelharOrdem(data, component.setTriggerValue);
   if (!data || !data.ticker || data.vez <= estado.vez) return;     // aviso antigo não reabre nada
   estado.vez = data.vez;
   if (!estado.toque || estado.toque.noTitulo) return;
+  if (estado.local && estado.local.nome === data.ticker.replace(/\.SA$/, '') && Date.now() - estado.local.quando < 90000) return;     // já aberta pelo toque
   estado.aberta = { ticker: data.ticker, tabela: estado.toque.tabela, linha: estado.toque.linha, x: estado.toque.x };
   abrir(data.ticker);
 }
