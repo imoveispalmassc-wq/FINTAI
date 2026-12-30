@@ -1,6 +1,6 @@
 {
  "eua": {
-  "pregao": "2026-12-28",
+  "pregao": "2026-12-29",
   "tickers": [
    "SNDK",
    "LRCX",
@@ -21,29 +21,40 @@
    "HPE",
    "COHR",
    "ASML",
-   "ZETA"
+   "ZETA",
+   "CEG",
+   "AMD",
+   "ADI",
+   "TSM",
+   "GS",
+   "LLY",
+   "REGN",
+   "CVX",
+   "DDOG",
+   "CIEN"
   ]
  },
  "brasil": {
-  "pregao": "2026-12-28",
+  "pregao": "2026-12-29",
   "tickers": [
    "RENT3.SA",
    "BBDC4.SA",
    "PETR4.SA",
    "CURY3.SA",
    "MULT3.SA",
+   "AURA33.SA",
    "UGPA3.SA",
    "ALOS3.SA",
-   "AURA33.SA",
    "PRIO3.SA",
    "VBBR3.SA",
    "CMIG4.SA",
    "B3SA3.SA",
-   "VIVT3.SA",
    "ITSA4.SA",
+   "VIVT3.SA",
    "FLRY3.SA",
    "BPAC11.SA",
-   "ITUB4.SA"
+   "ITUB4.SA",
+   "ROXO34.SA"
   ]
  }
 }
