@@ -124,7 +124,6 @@
       "2T26": 3.175,
       "3T26": 1.216
     },
-    "ultima_tentativa": "EtapaTravada: passou do limite de 300s e foi interrompida",
     "atualizado_em": "23/12 14:58",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
@@ -333,8 +332,7 @@
         "url": "https://filemanager-cdn.mziq.com/published/42787847-4cf6-4461-94a5-40ed237dca33/ca3e8c06-b6a6-4a7d-8d63-d33847b07388"
       }
     ],
-    "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido",
-    "ultima_tentativa": "EtapaTravada: sem tempo restante na rodada"
+    "fonte": "Itaú Unibanco, RAO, Conciliação entre o Resultado Contábil e Gerencial, linha Lucro Líquido"
   },
   "PETR4": {
     "status": "ok",
@@ -379,8 +377,7 @@
     "fonte": "Petrobras, Relatório de Desempenho, Lucro líquido - Acionistas Petrobras (contábil)",
     "data": "10/11/2026",
     "lucro_ajustado_12m": 153104000000.0,
-    "lpa_ajustado": 11.8789,
-    "ultima_tentativa": "EtapaTravada: passou do limite de 300s e foi interrompida"
+    "lpa_ajustado": 11.8789
   },
   "SANB11": {
     "status": "ok",
