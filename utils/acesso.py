@@ -29,6 +29,12 @@ def endereco(secrets) -> str | None:
     return url if url.startswith("https://") else None
 
 
+def endereco_noticias(secrets) -> str | None:
+    """Fluxo 21 do n8n (só leitura): mesmo endereço do cadastro com "-noticias" no fim, para não exigir outro Secret."""
+    url = endereco(secrets)
+    return url and url.rstrip("/") + "-noticias"
+
+
 def _assinar(texto: str, chave: str) -> str:
     return hmac.new(chave.encode(), texto.encode(), hashlib.sha256).hexdigest()[:32]
 
