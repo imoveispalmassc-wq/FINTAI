@@ -1,6 +1,7 @@
 """Botão "Notícias" da Minha lista (30/12/2026, pedido do usuário)."""
 import datetime as dt
 import io
+import json
 import re
 import zipfile
 from pathlib import Path
@@ -81,3 +82,46 @@ def test_desfazer_so_aparece_com_a_tabela_ordenada():
     assert "html:not([data-fintai-ordenada]) .st-key-minha_ordem" in APP and "toggleAttribute('data-fintai-ordenada', !!nova)" in js
     assert js.count("window.__fintaiOrdem = ") == 1           # sempre junto do aviso do botão
     assert "Minha ordem" not in APP and APP.index('key="novidades"') < APP.index('key="minha_ordem"')
+
+
+BR = dt.timezone(dt.timedelta(hours=-3))
+MOMENTO = dt.datetime(2026, 12, 30, 9, 0, tzinfo=BR)
+
+
+def _doc(ticker, data, numero, titulo="Assunto", categoria="Comunicado ao Mercado"):
+    return {"ticker": ticker, "categoria": categoria, "titulo": titulo, "data": data, "link": f"https://www.rad.cvm.gov.br/x.aspx?NumeroProtocoloEntrega={numero}"}
+
+
+def test_coletores_do_dia_entram_sem_limite_e_resposta_torta_nao_derruba():
+    docs = [_doc("PETR4", "2026-12-29", i) for i in range(4)]
+    corpo = {n.RESUMOS_DO_DIA: {"resumos": [{**docs[0], "resumo": "x", "protocolo": "0"}, {**docs[0], "resumo": "x", "protocolo": "0", "link": "https://exemplo.com"}, {**docs[0], "resumo": "x"}]},
+             "https://n8n/x": {"documentos": [*docs, {"ticker": "PETR4"}, None], "noticias": [{"titulo": "sem link"}]}}
+    a = n.buscar_agora("https://n8n/x", baixar=lambda url, espera=8: json.dumps(corpo[url]).encode())
+    assert len(a["documentos"]) == 4 and a["noticias"] == [] and len(a["resumos"]) == 1
+    assert len(n.da_lista(["PETR4.SA"], {}, HOJE, [], a)) == 4 and n.da_lista(["VALE3.SA"], {}, HOJE, [], a) == []
+    vazio = {"documentos": [], "noticias": [], "resumos": []}
+    assert n.buscar_agora("https://n8n/x", baixar=lambda url, espera=8: b"<html>") == n.buscar_agora(None, baixar=lambda url, espera=8: None) == vazio
+
+
+def test_resumo_substitui_so_o_documento_dele():
+    a = {"documentos": [_doc("BBDC4", "2026-12-29", 1), _doc("BBDC4", "2026-12-29", 2, "Outro")],
+         "resumos": [{**_doc("BBDC4", "2026-12-29", 1, "JCP"), "resumo": "R$ 0,3660 por ação", "protocolo": "1"}]}
+    base = {"cnpj": {"BBDC3": "9"}, "documentos": [{"cnpj": "9", "categoria": "Comunicado ao Mercado", "titulo": "Outro", "data": "2026-12-29", "link": "https://www.rad.cvm.gov.br/d?numProtocolo=2&x=1"}]}
+    assert [i["titulo"] for i in n.da_lista(["BBDC3.SA"], base, HOJE, [], a)] == ["JCP", "Outro"]         # índice semanal e coletor: uma vez só
+
+
+def test_noticias_de_mercado_so_titulo_fonte_e_link():
+    def x(titulo, em="2026-12-30T10:00:00.000Z", link="https://site.com/a", fonte="Investing Últimas (latest-news)"):
+        return {"titulo": titulo, "em": em, "link": link, "fonte": fonte, "fato": "texto da matéria"}
+    a = {"noticias": [x("Rede D&#8217;or sobe - Investing.com Brasil - Finanças"), x("Quanto renderam R$ 10 mil no Itaú?"), x("As melhores ações para 2027"),
+                      x("FTSE 100 today: Stocks rise"), x("Velha", "2026-12-20T10:00:00.000Z"), x("Sem https", link="javascript:alert(1)"), x("Data torta", "ontem"), x("Dólar cai <b>")]}
+    itens = n.noticias(a, MOMENTO)
+    assert [i["noticia"] for i in itens] == ["Rede D’or sobe", "Dólar cai <b>"] and {i["fonte"] for i in itens} == {"Investing"}
+    h = n.em_html([], itens)
+    assert "Dólar cai &lt;b&gt;" in h and "30/12, 07h00" in h and "texto da matéria" not in h and "<h4>Suas ações" not in h
+    assert n.noticias(None, MOMENTO) == []
+
+
+def test_endereco_das_noticias_sai_do_mesmo_secret():
+    from utils import acesso
+    assert acesso.endereco_noticias({"CADASTRO_URL": "https://n8n/abc/"}) == "https://n8n/abc-noticias" and acesso.endereco_noticias({}) is None

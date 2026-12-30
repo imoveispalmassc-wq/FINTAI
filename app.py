@@ -1751,19 +1751,26 @@ def _novidades_do_dia(espera: float = 0) -> dict | None:
     hoje = dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
     return _segundo_plano(VERSAO_CALCULO).ler("novidades", lambda: utils.novidades.buscar(hoje), serve=utils.novidades.completo, espera=espera, validade=3 * 3600)
 
+def _noticias_agora(espera: float = 0) -> dict | None:
+    """Documentos do dia, notícias de mercado e resumos novos (coletores do n8n), guardados por 15 minutos para todos."""
+    url = utils.acesso.endereco_noticias(st.secrets)
+    return _segundo_plano(VERSAO_CALCULO).ler("noticias", lambda: utils.novidades.buscar_agora(url), serve=lambda r: bool(r["documentos"] or not url),
+                                             espera=espera, validade=900)
+
 def mostrar_novidades(lugar, tickers: list[str], espera: float = 0) -> bool:
     """O que mudou nas ações da lista da pessoa (utils/novidades.py). Sem nada, não aparece; falha nunca derruba a lista.
     Falso: os documentos da CVM ainda estão chegando, e o fim da página tenta de novo no mesmo lugar."""
     try:
-        base = _novidades_do_dia(espera)
-        itens = utils.novidades.da_lista(tickers, base, dt.datetime.now(utils.fetch_guidance.BRASILIA).date())
+        momento = dt.datetime.now(utils.fetch_guidance.BRASILIA)
+        base, agora = _novidades_do_dia(espera), _noticias_agora(espera)
+        itens, mercado = utils.novidades.da_lista(tickers, base, momento.date(), agora=agora), utils.novidades.noticias(agora, momento)
     except Exception:
         logging.getLogger("fintai").warning("novidades da lista não vieram", exc_info=True)
         return True
-    if itens:
-        with lugar.popover(f"Notícias ({len(itens)})"):
-            st.html(utils.novidades.em_html(itens))
-    return bool(base and utils.novidades.completo(base))
+    if itens or mercado:
+        with lugar.popover(f"Notícias ({len(itens) + len(mercado)})"):
+            st.html(utils.novidades.em_html(itens, mercado))
+    return bool(base and utils.novidades.completo(base) and agora is not None)
 
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
     """Aba Estudo: até que etapa do funil a ação chega (tela/estudo.py), uma por vez; a lista fica só no Comparativo (27/12/2026, pedido do
@@ -1916,6 +1923,7 @@ def adiantar_minha_lista() -> None:
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
 _novidades_do_dia()
+_noticias_agora()
 adiantar_listas()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
