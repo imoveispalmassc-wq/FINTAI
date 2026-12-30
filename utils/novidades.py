@@ -136,8 +136,8 @@ def fatos(agora: dict | None, hoje: dt.date, resumos: list[dict] | None = None) 
     """Fatos relevantes dos últimos dias de todas as empresas acompanhadas, do mais novo para o mais antigo; o resumo toma o lugar do documento dele."""
     agora, desde, fato = agora or {}, f"{hoje - dt.timedelta(days=DO_DIA)}", CATEGORIAS[0]
     prontos = {r.get("protocolo") or (r["ticker"], r["data"], r["titulo"]): r for r in [*(_resumos() if resumos is None else resumos), *(agora.get("resumos") or [])]}.values()
-    meus = [r for r in prontos if r["categoria"] == fato and desde <= r["data"] <= f"{hoje}"]
-    ja, com_resumo = {str(r.get("protocolo")) for r in meus}, {(r["ticker"][:4], r["data"]) for r in meus if not r.get("protocolo")}
+    meus = [r for r in prontos if (r["categoria"] == fato or _dos_eua(r)) and desde <= r["data"] <= f"{hoje}"]
+    ja, com_resumo = {str(r.get("protocolo")) for r in meus}, {(r["ticker"][:4], r["data"]) for r in meus if not r.get("protocolo") and not _dos_eua(r)}
     outros = [d for d in agora.get("documentos") or [] if d["categoria"] == fato and d["data"] >= desde and (d["ticker"][:4], d["data"]) not in com_resumo and _protocolo(d["link"]) not in ja]
     return sorted([*meus, *outros], key=lambda d: (d["data"], d.get("hora") or ""), reverse=True)
 
@@ -174,10 +174,13 @@ def da_lista(tickers: list[str], base: dict | None, hoje: dt.date, resumos: list
         nome = t.removesuffix(".SA")
         if m := (base.get("etapas") or {}).get(t):
             etapas.append({"ticker": nome, "etapas": m})
-        if not t.endswith(".SA") or nome[:4] in vistas:          # BBDC3 e BBDC4: o documento é um só
+        if not t.endswith(".SA"):                                # EUA: só o documento da SEC já resumido em português
+            papeis += [{**r, "ticker": nome} for r in prontos if r["ticker"] == nome and _dos_eua(r) and desde <= r["data"] <= f"{hoje}"]
+            continue
+        if nome[:4] in vistas:          # BBDC3 e BBDC4: o documento é um só
             continue
         vistas.add(nome[:4])
-        meus = [{**r, "ticker": nome} for r in prontos if r["ticker"][:4] == nome[:4] and desde <= r["data"] <= f"{hoje}"]
+        meus = [{**r, "ticker": nome} for r in prontos if r["ticker"][:4] == nome[:4] and not _dos_eua(r) and desde <= r["data"] <= f"{hoje}"]
         ja = {str(r["protocolo"]) for r in meus if r.get("protocolo")}           # com o número do documento, o resumo substitui só ele
         com_resumo = {(r["data"], r["categoria"]) for r in meus if not r.get("protocolo")}
         cnpj = (base.get("cnpj") or {}).get(nome)
@@ -203,8 +206,12 @@ CSS = """<style>
 </style>"""
 
 
+def _dos_eua(d: dict) -> bool:
+    return d["link"].startswith("https://www.sec.gov/Archives/")
+
+
 def _link_oficial(link: str) -> bool:
-    return link.startswith(("https://www.rad.cvm.gov.br/", "https://filemanager-cdn.mziq.com/", "https://api.mziq.com/"))
+    return link.startswith(("https://www.sec.gov/Archives/", "https://www.rad.cvm.gov.br/", "https://filemanager-cdn.mziq.com/", "https://api.mziq.com/"))
 
 
 def em_html(itens: list[dict]) -> str:
@@ -221,8 +228,10 @@ def em_html(itens: list[dict]) -> str:
         link += "".join(f"<a class='ata' href='{esc(x, quote=True)}' target='_blank' rel='noopener'>Ver ata{f' {n}' if len(atas) > 1 else ''} ›</a>" for n, x in enumerate(atas, 1))
         partes.append(f"<div><div class='topo'><b>{esc(i['ticker'])}</b><span>{esc(i['categoria'])}, {dia:%d/%m}</span></div>"
                       f"<p>{esc(i['titulo'])}</p>{resumo}{link}</div>")
-    fonte = "Documentos: CVM e site de investidores da empresa. Resumos do FINTAI." if any("titulo" in i for i in itens) else "Etapas: conta do app no fechamento."
-    return f"{CSS}<div class='nov'>{''.join(partes)}</div><p class='nov-fonte'>{fonte}</p>"
+    origens = [o for o, tem in (("CVM e site de investidores da empresa", any("titulo" in i and not _dos_eua(i) for i in itens)), ("SEC, em inglês", any("titulo" in i and _dos_eua(i) for i in itens))) if tem]
+    fonte = f"Documentos: {'; '.join(origens)}. Resumos do FINTAI." if any("titulo" in i for i in itens) else "Etapas: conta do app no fechamento."
+    corpo = re.sub(r"\$ (?=\d)", "$\u00a0", "".join(partes))          # o cifrão nunca se separa do número na virada da linha
+    return f"{CSS}<div class='nov'>{corpo}</div><p class='nov-fonte'>{fonte}</p>"
 
 
 # "FINTAI Resumos" é o nome do serviço (30/12/2026, decisão do usuário): fato relevante é o documento público; o resumo é nosso
