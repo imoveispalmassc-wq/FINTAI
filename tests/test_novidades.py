@@ -140,3 +140,14 @@ def test_resumo_com_data_diferente_da_entrega_nao_repete():
     """SIMH3: documento de 28/12 entregue à CVM em 29/12 aparecia 2 vezes, com e sem resumo."""
     doc = _doc("SIMH3", "2026-12-29", 1605134, "Aditivo do contrato", "Fato Relevante")
     assert [i["titulo"] for i in n.fatos({"documentos": [doc]}, HOJE) if i["ticker"] == "SIMH3"] == ["Venda do CS Porto Aratu"]
+
+
+def test_resumo_do_robo_entra_uma_vez_por_documento():
+    """Para o mesmo documento: repositório, depois conversa, depois robô."""
+    def r(numero, texto, link=None):
+        d = {**_doc("PRIO3", "2026-12-29", numero, texto, "Fato Relevante"), "resumo": texto, "protocolo": str(numero)}
+        return {**d, "link": link or d["link"]}
+    corpo = {"https://n8n/x": {"documentos": [], "resumos": [r(7, "robô"), r(8, "só do robô"), r(1605134, "SIMH3 já no repositório"), r(9, "fora", "https://site.com/x")]},
+             n.RESUMOS_DO_DIA: {"resumos": [r(7, "conversa")]}}
+    a = n.buscar_agora("https://n8n/x", baixar=lambda url, espera=8: json.dumps(corpo[url]).encode())
+    assert [x["titulo"] for x in a["resumos"]] == ["conversa", "só do robô"]

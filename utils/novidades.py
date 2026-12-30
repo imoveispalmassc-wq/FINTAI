@@ -107,12 +107,23 @@ def _json(bruto: bytes | None) -> dict:
 
 
 def buscar_agora(url: str | None, baixar=_baixar) -> dict:
-    """O que muda durante o dia: documentos dos coletores (n8n) e os resumos novos. Parte que não veio, ou veio torta, fica vazia."""
+    """O que muda durante o dia: documentos e resumos do robô (n8n) e os resumos feitos na conversa. Parte que não veio, ou veio torta, fica vazia."""
     coletores, resumos = _json(baixar(url, 20)) if url else {}, _json(baixar(RESUMOS_DO_DIA))
     campos = ("ticker", "categoria", "titulo", "data", "link")
     bom = lambda x, cs: isinstance(x, dict) and all(isinstance(x.get(c), str) and x[c] for c in cs)      # noqa: E731
     return {"documentos": [{**{c: x[c] for c in campos}, "hora": str(x.get("hora") or ""), "titulo": _titulo(x["titulo"], str(x.get("empresa") or ""))} for x in coletores.get("documentos") or [] if bom(x, campos)],
-            "resumos": [x for x in resumos.get("resumos") or [] if bom(x, (*campos, "resumo", "protocolo")) and _link_oficial(x["link"])]}
+            "resumos": _um_por_documento(x for x in [*(resumos.get("resumos") or []), *(coletores.get("resumos") or [])]
+                                         if bom(x, (*campos, "resumo", "protocolo")) and _link_oficial(x["link"]))}
+
+
+def _um_por_documento(resumos) -> list[dict]:
+    """O primeiro resumo de cada documento vale: o conferido na conversa vem antes do robô. Os que já estão no repositório não repetem."""
+    vistos, bons = {str(r["protocolo"]) for r in _resumos() if r.get("protocolo")}, []
+    for r in resumos:
+        if r["protocolo"] not in vistos:
+            vistos.add(r["protocolo"])
+            bons.append(r)
+    return bons
 
 
 def _protocolo(link: str) -> str | None:

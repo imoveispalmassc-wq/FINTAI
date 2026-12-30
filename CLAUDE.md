@@ -772,6 +772,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   lugar nenhum (30/12/2026, decisão do usuário): é de graça em qualquer lugar; o valor é o documento resumido.
 - Resumo (`utils/resumos_documentos.json`) só com dado lido no PDF do link oficial, valor por ação com 4 casas, até 260 letras. Entra por PR ou, no dia, pelo ramo
   `dados-noticias` (`noticias/resumos.json`, com `protocolo` da CVM): o mesmo resumo mandado ao usuário na conversa, sempre com o link do documento.
+- Robô de resumos (30/12/2026, pedido do usuário; fluxo 22 do n8n, entregue ao app pelo 21): a IA resume só o que está no documento; uma conta sem IA confere se
+  todo número e toda data existem nele; uma segunda leitura da IA procura erro de sentido. Reprovou: corrige 1 vez; de novo: fica só o documento, sem
+  resumo. Limite de 60 leituras por dia. Para o mesmo documento, vale o resumo do repositório, depois o da conversa, depois o do robô.
 
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
