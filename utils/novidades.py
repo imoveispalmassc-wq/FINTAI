@@ -167,7 +167,8 @@ CSS = """<style>
 .nov .topo { display:flex; justify-content:space-between; font-size:13px; color:#94a3b8; } .nov b { color:#f1f5f9; font-size:15px; }
 .nov p { margin:3px 0 0; font-size:15px; line-height:1.4; color:#e2e8f0; } .nov p.res { color:#b6c2d4; font-size:14px; }
 .nov a { display:inline-block; margin-top:4px; font-size:14px; color:#7dd3fc; text-decoration:none; } .nov-fonte { font-size:12px; color:#94a3b8; margin:8px 0 0; }
-.nov-titulo { font-size:17px; font-weight:600; color:#f1f5f9; margin:4px 0 10px; }
+.nov-titulo { font-size:19px; font-weight:600; color:#f1f5f9; margin:4px 0 0; } .nov-titulo b { font-weight:800; color:#fff; letter-spacing:.02em; } .nov-titulo i { font-style:normal; color:#22f07a; }
+.nov-sub { font-size:14px; color:#94a3b8; margin:2px 0 12px; }
 </style>"""
 
 
@@ -191,6 +192,11 @@ def em_html(itens: list[dict]) -> str:
     return f"{CSS}<div class='nov'>{''.join(partes)}</div><p class='nov-fonte'>{fonte}</p>"
 
 
+# "FINTAI Resumos" é o nome do serviço (30/12/2026, decisão do usuário): fato relevante é o documento público; o resumo é nosso
+TITULO = ("<div class='nov-titulo'><b>FINT<i>AI</i></b> Resumos</div>"
+          "<div class='nov-sub'>Fatos relevantes das empresas, explicados em poucas linhas</div>")
+
+
 def fatos_em_html(itens: list[dict]) -> str:
     """Tela inicial, para todos. O botão de rolar é tela/rolar.js."""
-    return em_html(itens).replace(f"<span>{CATEGORIAS[0]}, ", "<span>").replace("<div class='nov'>", "<div class='nov-titulo'>Fatos relevantes</div><div class='nov'>", 1)
+    return em_html(itens).replace(f"<span>{CATEGORIAS[0]}, ", "<span>").replace("<div class='nov'>", f"{TITULO}<div class='nov'>", 1)

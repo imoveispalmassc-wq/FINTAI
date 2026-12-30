@@ -117,7 +117,7 @@ def test_fatos_relevantes_de_todas_as_empresas_na_tela_inicial():
     itens = n.fatos(a, HOJE, resumos)
     assert [i["titulo"] for i in itens] == ["Mina <b>", "Preço do diesel", "Novo presidente"] and n.fatos(None, HOJE, []) == []
     h = n.fatos_em_html(itens)
-    assert h.count("Fatos relevantes</div>") == 1 and "Mina &lt;b&gt;" in h and h.count("Ver documento") == 3 and "<span>29/12</span>" in h
+    assert h.count("<b>FINT<i>AI</i></b> Resumos</div>") == 1 and "Fatos relevantes das empresas" in h and "Mina &lt;b&gt;" in h and h.count("Ver documento") == 3 and "<span>29/12</span>" in h
 
 
 def test_endereco_das_noticias_sai_do_mesmo_secret():
