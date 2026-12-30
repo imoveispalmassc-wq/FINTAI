@@ -134,3 +134,9 @@ def test_botao_de_rolar_so_na_tela_inicial():
     js = (Path(__file__).parent.parent / "tela" / "rolar.js").read_text(encoding="utf-8")
     assert APP.count('rolar(key="rolar")') == 1 and 'rolar(key="rolar")' in APP.split("def mostrar_fatos_relevantes(")[1].split("\ndef ")[0]
     assert "ResizeObserver(ver)" in js and "Voltar ao topo" in js          # sem isso, ele nascia achando que já estava no fim
+
+
+def test_resumo_com_data_diferente_da_entrega_nao_repete():
+    """SIMH3: documento de 28/12 entregue à CVM em 29/12 aparecia 2 vezes, com e sem resumo."""
+    doc = _doc("SIMH3", "2026-12-29", 1605134, "Aditivo do contrato", "Fato Relevante")
+    assert [i["titulo"] for i in n.fatos({"documentos": [doc]}, HOJE) if i["ticker"] == "SIMH3"] == ["Venda do CS Porto Aratu"]
