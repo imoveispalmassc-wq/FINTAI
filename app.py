@@ -219,6 +219,8 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-abas_lista [role="tab"][aria-selected="true"] { color:#10151f; background:#e3e7ee; border-color:#e3e7ee; }
 .st-key-abas_lista [role="tab"][aria-selected="true"] p { font-weight:700; }
 /* barrinha do Streamlit (buscar, baixar, tela cheia...) cobria o botão Estudo ao tocar na tabela: fora, a pedido do usuário */
+/* Tocar numa célula já selecionada abria uma caixa com o valor bruto ("1" no Ticker), que ficava na frente e engolia o toque (30/12/2026) */
+#portal [id^="gdg-overlay"] { display:none !important; }
 .st-key-abas_lista [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
 /* os 3 botões da lista cabem numa linha no celular; "Minha ordem" é da tabela: some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
@@ -1629,7 +1631,8 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str], ho
         st.caption(nota)
     # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
     ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers],
-             "semAfter": [curto(t) for t in sem_after], "foraDesce": st.session_state.get("_fora_desce", False)}
+             "semAfter": [curto(t) for t in sem_after], "foraDesce": st.session_state.get("_fora_desce", False),
+             "larguraTicker": colunas["Ticker"].get("width")}
     abrir_aba(data={**st.session_state.get("_aba_tocada", {}), **ordem}, key=f"abrir_aba_{chave}", on_fora_change=fora_virou)
 
 
@@ -1814,6 +1817,8 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
     barra = st.empty()
     with st.container(key="lista_espera"):
         parcial = st.empty()
+        # toque com a lista ainda enchendo: a página guarda o pedido e abre a ação quando a tela dela existir (30/12/2026)
+        abrir_aba(data={"espera": [curto(t) for t in tickers], "larguraTicker": 88 if utils.lista_asia.so_asia(tickers) else 76}, key="abrir_aba_espera")
     def mostrar(chegaram: dict) -> None:
         with parcial.container():
             mostrar_carregando(tickers, chegaram, cotacoes)

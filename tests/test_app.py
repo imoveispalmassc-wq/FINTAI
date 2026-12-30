@@ -324,3 +324,11 @@ def test_ancora_cabe_na_largura_do_celular():
     larguras = next(ast.literal_eval(no.value) for no in ast.parse(app).body if isinstance(no, ast.Assign) and no.targets[0].id == "LARGURA_COLUNA")
     assert 76 + sum(larguras[c] for c in ("Etapas", "Preço", "No dia", "Zona", "Âncora")) <= 440 - 2 * 8
     assert "padding-left:8px; padding-right:8px;" in app.split("@media (max-width:640px)")[1][:150]
+
+
+def test_toque_no_ticker_abre_na_hora_e_nunca_se_perde():
+    """30/12/2026, foto do usuário: ao tocar de novo na mesma ação aparecia uma caixa com "1" na frente, e com a página carregando o toque se perdia."""
+    app, js = APP.read_text(encoding="utf-8"), (APP.parent / "tela" / "abrir_aba.js").read_text(encoding="utf-8")
+    assert '#portal [id^="gdg-overlay"] { display:none !important; }' in app
+    assert "acaoDaLinha(tabela, t.linha)" in js and "esperar(aba ? null : nome)" in js
+    assert 'abrir_aba(data={"espera": [curto(t) for t in tickers]' in app and '"larguraTicker": colunas["Ticker"].get("width")' in app
