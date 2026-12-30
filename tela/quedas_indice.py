@@ -135,7 +135,7 @@ def entrada_e_fundo(d: pd.DataFrame, minimas: dict) -> dict:
     """Entrada e fundo do Quantitativo no Estudo (28/12/2026, pedido do usuário; medido em `tools/teste_do_funil.py`).
     Ação: das 12 mínimas marcadas até a VÉSPERA, em pontos contra o índice no mesmo dia, a média só das mais fundas que a média; a entrada é
     o preço em que a distância de hoje toca essa linha (sempre pior que o índice). Índice: a média das 12 mínimas dele. Fundo: menor
-    fechamento de 3 meses. `d`: um mês a mais que as mínimas, para a véspera ter 12 meses no primeiro pregão do mês."""
+    fechamento de 12 meses, o mesmo período da entrada (30/12/2026, pedido do usuário; era de 3). `d`: um mês a mais que as mínimas, para a véspera ter 12 meses no primeiro pregão do mês."""
     ma, mi = (sum(m[lado]["valor"] for m in minimas["meses"]) / MESES for lado in ("acao", "indice"))
     vespera = [g for _, g in d.iloc[:-1].groupby(d.index[:-1].to_period("M"))][-MESES:]
     if len(vespera) < MESES:                   # ação com 12 meses exatos: as mínimas de hoje
@@ -143,7 +143,7 @@ def entrada_e_fundo(d: pd.DataFrame, minimas: dict) -> dict:
     marcas = d.iloc[[_extremo(g, d.index, "c", "dif", DEGRAUS, False)["i"] for g in vespera]]
     quedas = (marcas["c"] / ma - marcas["ci"] / mi) * 100
     linha = min(quedas[quedas <= quedas.mean()].mean(), 0.0)
-    recente = d[d.index > d.index[-1] - pd.DateOffset(months=3)]
+    recente = d[d.index > d.index[-1] - pd.DateOffset(months=MESES)]
     lado = lambda col, entrada: {"entrada": _n(entrada, 4), "fundo": _n(recente[col].min(), 4), "antes": _n(d[col].iloc[-1 - ATRAS], 4)}      # noqa: E731
     return {"acao": lado("c", ma * (d["ci"].iloc[-1] / mi + linha / 100)), "indice": lado("ci", mi)}
 
@@ -157,7 +157,7 @@ def _entrada_brasil(hist: pd.DataFrame, ind_hist, dia_fechado) -> dict | None:
     if not com or not real:
         return None
     e, d = entrada_e_fundo(longa[0], com), real[0]
-    recente = d["c"][d.index > d.index[-1] - pd.DateOffset(months=3)]
+    recente = d["c"][d.index > d.index[-1] - pd.DateOffset(months=MESES)]
     e["acao"] = {"entrada": _n(e["acao"]["entrada"] * d["c"].iloc[-1] / base[0]["c"].iloc[-1], 4), "fundo": _n(recente.min(), 4), "antes": _n(d["c"].iloc[-1 - ATRAS], 4)}
     return e
 

@@ -135,14 +135,14 @@ def test_nomes_de_entrada_e_fundo_ficam_em_cima_do_risco():
     """28/12/2026, pedido do usuário (prints da CIEN e da NFLX): cada barra tem a sua escala e o número fica centrado no risco dele."""
     p = eua()
     t = html(_montar(p))
-    assert "translateX(calc(" not in t and t.count(">Entrada<b>") == t.count(">Fundo 3 meses<b>") == 2
+    assert "translateX(calc(" not in t and t.count(">Entrada<b>") == t.count(">Fundo 12 meses<b>") == 2
     riscos = lambda texto: [[float(v) for v in re.findall(r"<s style='left:([\d.]+)%", b)] for b in texto.split("class='ev-tr'")[1:3]]      # noqa: E731
     indice = riscos(t)[1]
     p["minimas"]["entrada"]["acao"]["antes"] = 200.0                               # a ação vai longe: a barra do índice não se espreme
     assert riscos(html(_montar(p)))[1] == indice and abs(indice[0] - indice[1]) > 15
     p["minimas"]["entrada"]["acao"]["fundo"] = 70.5                                # fundo acima da entrada: aparece antes
     t = html(_montar(p))
-    assert t.index(">Fundo 3 meses<b>70,50") < t.index(">Entrada<b>70,00") and t.count("<u style='left:min(") == 4
+    assert t.index(">Fundo 12 meses<b>70,50") < t.index(">Entrada<b>70,00") and t.count("<u style='left:min(") == 4
 
 
 def test_quadro_do_brasil():
