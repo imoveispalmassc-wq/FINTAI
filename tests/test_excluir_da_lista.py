@@ -131,3 +131,14 @@ def test_arrastar_na_fila_do_estudo_usa_a_mesma_regra():
     st.session_state["arrastar_fila"] = {"ordem": None}
     mudou()
     assert st.session_state["lista"] == ["AAPL", "PETR4.SA", "MU"]
+
+
+def test_toque_na_logo_volta_ao_inicio_sem_mexer_na_lista_salva():
+    """30/12/2026, pedido do usuário ("Como voltar ao início?")."""
+    st = SimpleNamespace(session_state={"lista": ["PETR4.SA", "MU"], "_abertos": ["PETR4.SA", "MU"], "_pronta": "eua", "tickers": "NVDA"},
+                               query_params={"t": "NVDA", "w": "PETR4,MU"})
+    inicio, fechar = _carregar_funcao("ir_ao_inicio"), _carregar_funcao("fechar_lista")
+    fechar.__globals__.update(st=st)
+    inicio.__globals__.update(st=st, fechar_lista=fechar)
+    inicio()
+    assert st.session_state == {"lista": ["PETR4.SA", "MU"], "_abertos": [], "_pronta": False, "tickers": ""} and st.query_params == {"w": "PETR4,MU"}

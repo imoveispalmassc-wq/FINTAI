@@ -20,7 +20,7 @@ entra aqui de forma curta; relato longo vai na mensagem do commit ou do PR.
     - Um assunto por aba (26/12/2026, pedido do usuário): o que é de uma não se repete na outra. No Conservador, fundamento em queda vira
       uma linha com os nomes; o prejuízo continua inteiro nas 3. Ação sem a aba Crescimento (sem P/L e LPA) mostra o que é dela no Conservador.
     - **Quantitativo** (Simons): faixa de 52 semanas + MM200 + dias de queda.
-- Tela inicial abre VAZIA (nenhum ticker fixo). Comparativo e Estudo mostram o que está aberto, mesmo uma ação só.
+- Tela inicial abre VAZIA (nenhum ticker fixo). Comparativo e Estudo mostram o que está aberto, mesmo uma ação só. Tocar na logo volta a ela, de uma lista ou de uma ação (30/12/2026).
 - A caixa aceita ticker ou nome da empresa (23/12/2026, `utils/busca_nome.py`): "Petrobras" mostra as opções (B3 primeiro) e a
   pessoa escolhe; o app nunca escolhe por ela. Abre sozinho 0,8 s depois da última letra (`live`), sem Enter: por isso letras
   soltas fora das listas conhecidas viram opção para tocar, nunca abrem sozinhas (um pedaço de palavra viraria pedido na fila). Busca do Yahoo só para achar o ticker. Fora do ar: PETR4, MU e demais conhecidos continuam abrindo.
