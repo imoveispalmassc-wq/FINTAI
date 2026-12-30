@@ -2,6 +2,15 @@
  "_sobre": "Resumos do dia para o botão Notícias do app (utils/novidades.py). Só dado lido no documento do link; valor por ação com 4 casas; sem recomendação.",
  "resumos": [
   {
+   "ticker": "CSNA3",
+   "data": "2026-12-23",
+   "categoria": "Fato Relevante",
+   "titulo": "Venda da siderúrgica alemã SWT",
+   "resumo": "A CSN assinou o contrato para vender toda a SWT, na Alemanha, à dona do grupo espanhol Megasa. O negócio avalia a SWT em € 550 milhões, valor ainda sujeito a ajustes. Falta uma aprovação regulatória para concluir.",
+   "link": "https://api.mziq.com/mzfilemanager/v2/d/29633c00-23f7-4765-9594-926012179477/d504e35f-4264-bc43-da9e-955de63b40d5?origin=2",
+   "protocolo": "1604592"
+  },
+  {
    "ticker": "PRIO3",
    "data": "2026-12-23",
    "categoria": "Fato Relevante",
