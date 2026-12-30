@@ -1,4 +1,4 @@
-"""Quadro "O que mudou na sua lista" (30/12/2026, pedido do usuário)."""
+"""Botão "Notícias" da Minha lista (30/12/2026, pedido do usuário)."""
 import datetime as dt
 import io
 import re

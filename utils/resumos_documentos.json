@@ -1,5 +1,5 @@
 {
- "_sobre": "Resumos dos documentos das empresas para o quadro O que mudou na sua lista (utils/novidades.py). Só dado lido no PDF do link; valor por ação com 4 casas; sem recomendação. Entra por PR.",
+ "_sobre": "Resumos dos documentos das empresas para o botão Notícias da Minha lista (utils/novidades.py). Só dado lido no PDF do link; valor por ação com 4 casas; sem recomendação. Entra por PR.",
  "resumos": [
   {
    "ticker": "BBAS3",

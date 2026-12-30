@@ -1,4 +1,4 @@
-"""Quadro "O que mudou na sua lista" (30/12/2026, pedido do usuário). Só fatos, só das ações da lista da pessoa, e some quando não há nada.
+"""Botão "Notícias" da Minha lista (30/12/2026, pedido do usuário). Só fatos, só das ações da lista da pessoa, e some quando não há nada.
 
 - Etapas: o registro diário do Estudo (ramo `dados-estudo`) nos 2 últimos pregões. Só compara dias da MESMA versão das regras (`versao`): de 24 para
   28/12/2026, 23 ações mudaram de etapa porque nós mudamos as regras, não por causa delas. Linha com ressalva ou sem dado não entra.
