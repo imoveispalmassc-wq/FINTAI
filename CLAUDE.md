@@ -643,7 +643,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Valores centralizados em todas as colunas; sem dado, "—".
   "Ticker" guarda a posição pelo Estudo e mostra o ticker: tocar no título (27/12/2026, pedido do usuário) põe primeiro quem passou em mais etapas;
   no empate, sem ressalva, fundamentos fora de alerta, com dado e, por último, o desempate do país (28/12/2026, `tela.estudo.ordenar`, a mesma ordem das Listas FINTAI). Só ordena, e só
-  desse jeito: tocar de novo não inverte nem abre o menu das duas ordens (`tela/abrir_aba.js`). O botão "Minha ordem", ao lado de
+  desse jeito: tocar de novo não inverte nem abre o menu das duas ordens (`tela/abrir_aba.js`). O botão "Desfazer", ao lado de
   "Organizar lista", volta a tabela para a ordem da lista salva (27/12/2026, pedido do usuário). Só na Minha lista: nas FINTAI, tocar em
   "Ticker" já volta à ordem delas, e a regra da lista fica em uma linha embaixo da tabela (29/12/2026, pedido do usuário).
   Tocar no ticker abre a aba da ação sem refazer a página (`tela/abrir_aba.js`).
@@ -745,7 +745,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   põe nem tira ação) e avisa o Python 0,7 s depois da última solta.
   Na fila de tickers do Estudo (27/12/2026, pedido do usuário, `tela/arrastar_fila.js`): segurar o dedo e arrastar faz a mesma troca; toque
   simples abre a ação e deslizar rola a fila, que vai sozinha até a ação aberta só quando ela muda. Depois de soltar, a ação aberta continua a mesma e a fila não sai do lugar.
-  A fila segue a ordem que estiver no Comparativo (melhores, "Fora do pregão", outra coluna ou "Minha ordem"; pedido do usuário) e, quando ela muda, começa pela primeira. Do Comparativo, o Estudo abre sempre na primeira da fila; da tela de uma ação, abre nela. Fora da
+  A fila segue a ordem que estiver no Comparativo (melhores, "Fora do pregão", outra coluna ou "Desfazer"; pedido do usuário) e, quando ela muda, começa pela primeira. Do Comparativo, o Estudo abre sempre na primeira da fila; da tela de uma ação, abre nela. Fora da
   ordem da lista ela não se arrasta, para não gravar aquela ordem por cima da que a pessoa organizou.
 - Limitações: limpar dados do Safari ou remover o ícone apaga a lista; no iPhone, o app aberto
   pelo ícone tem cookies separados do Safari; em domínio compartilhado (`*.streamlit.app`) não
@@ -759,6 +759,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - n8n fora do ar: a pessoa entra só naquela visita (sem cookie), nunca fica do lado de fora.
 - "Compartilhar o FINTAI" (`tela/compartilhar.js`) manda só a entrada do app, nunca o endereço da página, que leva a lista (`?w=`).
   E-mail novo que chegou por um endereço com `?w=` começa com a Minha lista vazia.
+
+### 5.3.2 Notícias da lista (30/12/2026, `utils/novidades.py`)
+- "Desfazer" (antes "Minha ordem", que lembrava ordem de compra): só aparece com a tabela fora da sequência salva, por último na linha.
+- Botão "Notícias (N)", só na "Minha lista": mudança de etapa no Estudo, documentos da CVM e resumos. Só fatos; sem nada, não aparece.
+- Etapa só compara pregões da MESMA versão das regras: mudança de regra nossa nunca vira aviso.
+- Resumo (`utils/resumos_documentos.json`) só com dado lido no PDF do link oficial, valor por ação com 4 casas, até 260 letras, por PR.
 
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por

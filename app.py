@@ -64,10 +64,12 @@ import utils.trava_acoes
 import utils.lista_asia
 import utils.lista_fintai
 import utils.numeros_yahoo
+import utils.novidades
 import utils.lynch
 import utils.outlook_trimestral_eua
 import utils.override
 import utils.percentile
+import utils.registro_estudo
 import utils.risco_pdf_ri
 import utils.sec_eps_trimestre
 import utils.segundo_plano
@@ -79,7 +81,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.lista_asia, utils.segundo_
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -203,6 +205,7 @@ html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
    que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some.
    flex:none: sem ele o Streamlit estica o bloco de volta e sobra um vazio embaixo da tabela (27/12/2026). */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
+html[data-fintai-barra][data-fintai-tela="acao"] .st-key-novidades { display:none; }
 /* na tela da ação, o bloco da lista e este ficam vazios entre os botões e o nome da ação: as folgas dos dois viravam um vão (29/12/2026) */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-manter_aba { margin-top:-32px; }
 /* na tela da lista, o topo enxuto dá lugar a mais ações: o exemplo dentro do campo já diz o que digitar (29/12/2026) */
@@ -222,7 +225,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 /* Tocar numa célula já selecionada abria uma caixa com o valor bruto ("1" no Ticker), que ficava na frente e engolia o toque (30/12/2026) */
 #portal [id^="gdg-overlay"] { display:none !important; }
 .st-key-abas_lista [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
-/* os 3 botões da lista cabem numa linha no celular; "Minha ordem" é da tabela: some no Estudo e na tela da ação */
+/* os 3 botões da lista cabem numa linha no celular; "Desfazer" é da tabela: só aparece com ela fora da sequência salva (tela/abrir_aba.js) e some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
 .st-key-escolher_lista button p { white-space:nowrap; }
@@ -231,7 +234,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-botoes_lista button { padding-left:8px; padding-right:8px; } .st-key-escolher_lista button { padding-left:4px; padding-right:4px; }
 @media (max-width:480px) { .st-key-escolher_lista button p { font-size:14px; } }
 @media (max-width:400px) { .st-key-escolher_lista { gap:5px; } .st-key-escolher_lista button { padding-left:2px; padding-right:2px; } .st-key-escolher_lista button p { font-size:13px; } }
-html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
+html:not([data-fintai-ordenada]) .st-key-minha_ordem, html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
@@ -1702,7 +1705,7 @@ def mostrar_comparativo(linhas: list[dict]):
         mostrar_mercado(faixa)
     tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
     colunas = _colunas_comparativo(tabela)
-    # "Minha ordem" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
+    # "Desfazer" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
 
@@ -1742,6 +1745,25 @@ def avaliar_com_quadros(p: dict) -> dict:
     a = tela.estudo.avaliar(p)
     return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"]), "informa": tela.estudo_visual.informa(p)}
 
+
+def _novidades_do_dia(espera: float = 0) -> dict | None:
+    """Etapas do último pregão e documentos da CVM: iguais para todos, guardados por 3 horas e pedidos assim que o app abre."""
+    hoje = dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
+    return _segundo_plano(VERSAO_CALCULO).ler("novidades", lambda: utils.novidades.buscar(hoje), serve=utils.novidades.completo, espera=espera, validade=3 * 3600)
+
+def mostrar_novidades(lugar, tickers: list[str], espera: float = 0) -> bool:
+    """O que mudou nas ações da lista da pessoa (utils/novidades.py). Sem nada, não aparece; falha nunca derruba a lista.
+    Falso: os documentos da CVM ainda estão chegando, e o fim da página tenta de novo no mesmo lugar."""
+    try:
+        base = _novidades_do_dia(espera)
+        itens = utils.novidades.da_lista(tickers, base, dt.datetime.now(utils.fetch_guidance.BRASILIA).date())
+    except Exception:
+        logging.getLogger("fintai").warning("novidades da lista não vieram", exc_info=True)
+        return True
+    if itens:
+        with lugar.popover(f"Notícias ({len(itens)})"):
+            st.html(utils.novidades.em_html(itens))
+    return bool(base and utils.novidades.completo(base))
 
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
     """Aba Estudo: até que etapa do funil a ação chega (tela/estudo.py), uma por vez; a lista fica só no Comparativo (27/12/2026, pedido do
@@ -1893,6 +1915,7 @@ def adiantar_minha_lista() -> None:
 
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
+_novidades_do_dia()
 adiantar_listas()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
@@ -1985,11 +2008,14 @@ if st.session_state.pop("_lista_vazia", False):
 if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em "Ticker" já volta à ordem delas (29/12/2026, pedido do usuário)
     with st.container(horizontal=True, key="botoes_lista"):
         with st.popover("Organizar lista", icon=":material/swap_vert:"):
-            st.caption("☰ arraste para mudar a ordem  \n✕ toque para excluir da lista")
+            st.caption("☰ arraste para mudar de lugar  \n✕ toque para excluir da lista")
             ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
                           on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
-        if len(_da_lista) > 1:
-            st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
+        with st.container(key="novidades", width="content"):
+            _lugar_novidades = st.empty()
+        _novidades_prontas = mostrar_novidades(_lugar_novidades, st.session_state["lista"])
+        if len(_da_lista) > 1:          # por último: aparece e some sem tirar os outros do lugar
+            st.button("Desfazer", on_click=minha_ordem, key="minha_ordem")
 
 if not tickers:
     adiantar_minha_lista()
@@ -2044,4 +2070,6 @@ menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."
             f"<br><small>Versão: {VERSAO_DEPLOY}</small></div>", unsafe_allow_html=True)
 
+if _aberta == "minha" and not _novidades_prontas:
+    mostrar_novidades(_lugar_novidades, st.session_state["lista"], espera=8)
 terminar_atualizacao(_prontos, _refazendo, _hora, _aviso)

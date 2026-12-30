@@ -84,8 +84,7 @@ estado.aoTocar = (e) => {
   }
   if (e.target.closest && e.target.closest('.st-key-minha_ordem button')) {      // a tabela nova só chega do servidor: a fila não espera por ela
     estado.velha = document.querySelector(TABELA);
-    window.__fintaiOrdem = null;
-    window.dispatchEvent(new Event('fintai-ordem'));
+    guardarOrdem(null);
     return;
   }
   const item = e.target.closest && e.target.closest('[data-testid="stDataFrameColumnMenu"] [role="menuitem"]');
@@ -109,7 +108,7 @@ document.addEventListener('click', estado.aoTocar, true);
 
 /* O título do Ticker só tem uma ordem, melhores primeiro (27/12/2026, pedido do usuário). O Streamlit alternaria melhores, piores e a original,
    e na setinha abriria um menu que desfaz a ordem quando outra coluna já está com "↑". Por isso o toque no título não chega à tabela: se ela
-   ainda não está ordenada pelo Ticker, vai no lugar dele um clique no nome da coluna. Quem volta à ordem da lista é o botão "Minha ordem". */
+   ainda não está ordenada pelo Ticker, vai no lugar dele um clique no nome da coluna. Quem volta à ordem da lista é o botão "Desfazer". */
 const LARGURA_TICKER = 76, TOQUES = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'];
 if (estado.segurar) for (const tipo of TOQUES) window.removeEventListener(tipo, estado.segurar, true);
 estado.segurar = (e) => {
@@ -132,6 +131,11 @@ for (const tipo of TOQUES) window.addEventListener(tipo, estado.segurar, true);
 
 /* A fila do Estudo segue a ordem que está na tabela (27/12/2026, pedido do usuário). A coluna Ticker guarda a posição pelo Estudo (1, 2, 3...);
    `ordem` diz que ação é cada posição e `lista`, a ordem salva. null = a tabela está na ordem da lista. */
+function guardarOrdem(nova) {
+  window.__fintaiOrdem = nova;
+  document.documentElement.toggleAttribute('data-fintai-ordenada', !!nova);       // só fora da sequência salva o botão "Desfazer" aparece
+  window.dispatchEvent(new Event('fintai-ordem'));
+}
 function lerOrdem(data, avisar) {
   const tabela = document.querySelector(TABELA);
   if (!tabela || tabela === estado.velha) return;
@@ -147,8 +151,7 @@ function lerOrdem(data, avisar) {
   }
   const nova = nomes.join() === data.lista.join() ? null : nomes;
   if (String(nova) === String(window.__fintaiOrdem || null)) return;
-  window.__fintaiOrdem = nova;
-  window.dispatchEvent(new Event('fintai-ordem'));
+  guardarOrdem(nova);
 }
 function espelharOrdem(data, avisar) {
   const bloco = document.querySelector('.st-key-lista_bloco');
