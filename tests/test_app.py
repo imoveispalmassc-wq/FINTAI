@@ -249,6 +249,8 @@ def test_tabela_aparece_enquanto_a_lista_carrega():
     g["st"] = type("St", (), {"dataframe": staticmethod(lambda t, **k: telas.append((t, k)))})
     g["_colunas_comparativo"], g["_tabela_comparativo"] = lambda t: {}, _carregar_funcao("_tabela_comparativo")
     import tela.estudo
+    import tela.mercado
+    g["tela"] = tela
     g["_tabela_comparativo"].__globals__.update(tela=tela)
     pronta = {"Ticker": "MU", "_estudo": {}, "_sem_dado": False, "Etapas": 1, "Preço": 712.35, "No dia": -4.54, "Fora do pregão": "After 710,00 (-0,33%)", "_variacao_fora": -.33, "Zona": "Neutro"}
     f(["LRCX", "MU"], {}, {"LRCX": {"preco": 181.22}})

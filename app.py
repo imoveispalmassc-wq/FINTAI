@@ -674,7 +674,7 @@ def get_cotacoes(tickers: list[str]) -> dict[str, dict]:
                           *(tela.mercado.FUTUROS[s][0] for s, _ in _do_mercado(tickers) if s in tela.mercado.FUTUROS)}))
     ultimas = st.session_state.setdefault("_ultimas_cotacoes", {})
     try:
-        ultimas.update({t: _cotacao_lida(q) for t, q in _cotacoes_da_lista(lista).items()} if lista else {})
+        ultimas.update({t: {**_cotacao_lida(q), "lida": time.time()} for t, q in _cotacoes_da_lista(lista).items()} if lista else {})
     except Exception:
         logging.getLogger("fintai").warning("cotações da lista não vieram", exc_info=True)
     return {t: ultimas[t] for t in lista if t in ultimas}
@@ -1507,7 +1507,7 @@ def _ao_vivo(p: dict, cot: dict) -> dict:
     preco = _preco_comparativo(p, cot)
     nova = not cot.get("erro", True) and preco == cot.get("preco")
     after = tela.dados.fora_do_pregao(cot["bruta"], preco, cot["data"]) if nova and not p["ticker"].endswith(".SA") else p.get("after")
-    return {"Preço": preco, "No dia": _no_dia(p, preco, cot.get("data") if nova else None),
+    return {"Preço": preco, "No dia": _no_dia(p, preco, cot.get("data") if nova else None), "Bolsa": tela.mercado.bolsa(cot, pd.Timestamp.now("UTC")) if nova else None,
             "Fora do pregão": _fora_do_pregao_comparativo({"after": after}), "_variacao_fora": (after or {}).get("variacao"), "_after": after,
             "Zona": _zona_comparativo(p, preco), "DY %": p["dividendo"] / preco * 100 if p.get("dividendo") is not None and preco else None}
 
@@ -1536,7 +1536,7 @@ CAMPOS_AO_VIVO = ("preco", "varDia", "data", "after", "dividendo", "conservadorF
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
 # Ticker (76) até Âncora somam 422: cabem no iPhone de 440 pontos com a margem de 8 (29/12/2026, pedido do usuário: "para a âncora aparecer na tela")
-LARGURA_COLUNA = {"Etapas": 56, "Preço": 58, "No dia": 76, "Zona": 94, "Âncora": 62, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
+LARGURA_COLUNA = {"Etapas": 56, "Preço": 58, "No dia": 76, "Bolsa": 76, "Zona": 94, "Âncora": 62, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 
 
@@ -1589,6 +1589,8 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         df["Nº de ações"] = pd.to_numeric(df["Nº de ações"])
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
+    if "Bolsa" in df and df["Bolsa"].isna().all():
+        df = df.drop(columns="Bolsa")
     prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
     sem_dado = list(df.index[df["_sem_dado"].eq(True)]) if "_sem_dado" in df else []
     # P/L sem o ganho extra (29/12/2026, tela.dados.pl_limpo) em coluna própria: embaixo do oficial, dobrava a altura de todas as linhas
@@ -1644,7 +1646,10 @@ def _ticker_tocado(selecao: dict, tickers: list[str]) -> str | None:
     return tickers[linha] if coluna == "Ticker" and linha < len(tickers) else None
 
 
-def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str], hora: str = ""):
+NOTA_BOLSA = "🟢 Bolsa aberta, 🔴 fechada, com a hora do último preço (Brasília)."
+
+
+def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str]):
     """Tabela em que tocar no ticker abre a ação."""
     tickers = list(tabela.data.index)
 
@@ -1660,23 +1665,13 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str], ho
     # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
     st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
-    if nota := " ".join(filter(None, (hora, "P/L real: sem ganhos extras do lucro (valor aproximado)." if "P/L real" in tabela.data else ""))):
+    if nota := " ".join(filter(None, (NOTA_BOLSA if "Bolsa" in tabela.data else "", "P/L real: sem ganhos extras do lucro (valor aproximado)." if "P/L real" in tabela.data else ""))):
         st.caption(nota)
     # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
     ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers],
              "semAfter": [curto(t) for t in sem_after], "foraDesce": st.session_state.get("_fora_desce", False),
              "larguraTicker": colunas["Ticker"].get("width")}
     abrir_aba(data={**st.session_state.get("_aba_tocada", {}), **ordem}, key=f"abrir_aba_{chave}", on_fora_change=fora_virou)
-
-
-def _hora_dos_precos(cotacoes: dict) -> str:
-    """"Preços das 12:31." (ou do último pregão), pela hora do negócio mais novo da lista."""
-    horas = [c["hora"] for c in cotacoes.values() if c.get("hora") is not None]
-    if not horas:
-        return ""
-    ultima = max(horas).tz_convert("America/Sao_Paulo")
-    aberto = pd.Timestamp.now("America/Sao_Paulo") - ultima < pd.Timedelta(minutes=30)      # o Yahoo atrasa até 15 minutos
-    return f"Preços das {ultima:%H:%M}, atualizados a cada minuto." if aberto else f"Preços de {ultima:%d/%m, %H:%M}."
 
 
 def _colunas_comparativo(tabela) -> dict:
@@ -1689,6 +1684,8 @@ def _colunas_comparativo(tabela) -> dict:
         width=max([132, *map(_largura_do_texto, tabela.data.attrs.get("fora", ()))]))      # 132: cabe o título
     colunas["No dia"] = st.column_config.Column("No dia ↕", help="Quanto o preço subiu ou caiu no pregão, sobre o fechamento anterior. Toque no título para ordenar.",
                                                 width=LARGURA_COLUNA["No dia"], alignment="center")
+    colunas["Bolsa"] = st.column_config.Column(help="🟢 aberta, 🔴 fechada. A hora é a do último preço, no horário de Brasília; quando ele é de outro dia, aparece a data.",
+                                               width=LARGURA_COLUNA["Bolsa"], alignment="center")
     for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Traço: falta o balanço oficial da 1ª etapa. Os detalhes ficam na aba Estudo."),
                           ("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
                           ("Média 200d", "Preço médio dos últimos 200 pregões.")):
@@ -1713,9 +1710,9 @@ def _colunas_comparativo(tabela) -> dict:
 def mostrar_carregando(tickers: list[str], linhas: dict[str, dict], cotacoes: dict) -> None:
     """A mesma tabela enquanto as ações chegam (29/12/2026, pedido do usuário: "conforme vai carregando vai subindo a lista"): todas aparecem na
     hora com o preço, que vem numa consulta só, e cada linha se completa quando a ação termina. "…" é o que ainda não chegou; "—", o que não existe."""
-    vazia = dict.fromkeys(("Etapas", "Preço", "No dia", "Zona"))
+    vazia, agora = dict.fromkeys(("Etapas", "Preço", "No dia", "Bolsa", "Zona")), pd.Timestamp.now("UTC")
     tabela = _tabela_comparativo([{k: v for k, v in linhas[t].items() if k != "_estudo"} if t in linhas else
-                                  {"Ticker": t, **vazia, "Preço": (cotacoes.get(t) or {}).get("preco")} for t in tickers])
+                                  {"Ticker": t, **vazia, "Preço": (cotacoes.get(t) or {}).get("preco"), "Bolsa": tela.mercado.bolsa(cotacoes.get(t) or {}, agora)} for t in tickers])
     if "Fora do pregão" in tabela.data:
         tabela = tabela.format(lambda _: "…", subset=pd.IndexSlice[[t for t in tickers if t not in linhas], ["Fora do pregão"]])
     st.dataframe(tabela, width="content", height="content", column_config=_colunas_comparativo(tabela), placeholder="…", hide_index=True)
@@ -1739,7 +1736,7 @@ def mostrar_comparativo(linhas: list[dict]):
     colunas = _colunas_comparativo(tabela)
     # "Desfazer" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
-                     [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
+                     [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))])
 
 
 @st.cache_resource

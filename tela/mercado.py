@@ -27,6 +27,17 @@ def fechou_as(bruta: dict, hora) -> pd.Timestamp | None:
     return ultimo.normalize() + pd.Timedelta(hours=16 if ultimo.hour >= 15 else 13)
 
 
+def bolsa(cot: dict, agora: pd.Timestamp) -> str | None:
+    """Coluna "Bolsa" (30/12/2026, pedido do usuário): 🟢 pregão aberto ou 🔴 fechado, e a hora do último preço em Brasília (de outro dia, a data).
+    O estado vem do Yahoo, na mesma resposta do preço: vale para feriado e meio pregão. Pré-mercado e after são pregão fechado.
+    Leitura com mais de 5 minutos (o Yahoo parou de responder): sem estado, porque a bolsa pode ter aberto ou fechado."""
+    hora, estado = cot.get("hora"), (cot.get("bruta") or {}).get("marketState")
+    if hora is None or not estado or agora.timestamp() - cot.get("lida", 0) > 300:
+        return None
+    hora, agora = hora.tz_convert("America/Sao_Paulo"), agora.tz_convert("America/Sao_Paulo")
+    return f"{'🟢' if estado == 'REGULAR' else '🔴'} {hora:{'%H:%M' if hora.date() == agora.date() else '%d/%m'}}"
+
+
 def futuro_no_fechamento(df: pd.DataFrame | None, fechou: pd.Timestamp) -> float | None:
     """Preço do futuro na hora em que a bolsa fechou (barras de 5 minutos, datadas pelo começo). Sem negócio na última meia hora, None."""
     if df is None or df.empty:

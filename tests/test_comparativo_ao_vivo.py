@@ -6,6 +6,7 @@ import pandas as pd
 import tela
 import tela.dados
 import tela.estudo
+import tela.mercado
 from tests.test_app import _carregar_funcao
 
 
