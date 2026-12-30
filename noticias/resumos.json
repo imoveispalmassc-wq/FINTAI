@@ -2,6 +2,15 @@
  "_sobre": "Resumos do dia para o botão Notícias do app (utils/novidades.py). Só dado lido no documento do link; valor por ação com 4 casas; sem recomendação.",
  "resumos": [
   {
+   "ticker": "BRSR6",
+   "data": "2026-12-22",
+   "categoria": "Fato Relevante",
+   "titulo": "Juros sobre capital próprio",
+   "resumo": "O Banrisul vai pagar R$ 110 milhões, ou R$ 0,2690 por ação antes do imposto, em 11/01/2027. Tem direito quem era acionista em 29/12/2026.",
+   "link": "https://filemanager-cdn.mziq.com/published/fafdeaf3-7820-4ec2-9477-ce501c563c96/3c9998a9-3cb1-4bad-bf35-d3351f2f757e",
+   "protocolo": "1604001"
+  },
+  {
    "ticker": "PETR4",
    "data": "2026-12-22",
    "categoria": "Fato Relevante",
