@@ -284,7 +284,7 @@ compartilhar = st.components.v2.component(
     css=(_PASTA / "compartilhar.css").read_text(encoding="utf-8"), js=(_PASTA / "compartilhar.js").read_text(encoding="utf-8"))
 
 rolar = st.components.v2.component(
-    "fintai_rolar", html="<button type='button' class='rolar' hidden><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 5v14M6 13l6 6 6-6'/></svg><span>Mais notícias</span></button>",
+    "fintai_rolar", html="<button type='button' class='rolar' hidden><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 5v14M6 13l6 6 6-6'/></svg><span>Ver mais</span></button>",
     css=(_PASTA / "rolar.css").read_text(encoding="utf-8"), js=(_PASTA / "rolar.js").read_text(encoding="utf-8"))
 
 def _hoje_brasilia() -> dt.date:
@@ -1756,7 +1756,7 @@ def _novidades_do_dia(espera: float = 0) -> dict | None:
     return _segundo_plano(VERSAO_CALCULO).ler("novidades", lambda: utils.novidades.buscar(hoje), serve=utils.novidades.completo, espera=espera, validade=3 * 3600)
 
 def _noticias_agora(espera: float = 0) -> dict | None:
-    """Documentos do dia, notícias de mercado e resumos novos (coletores do n8n), guardados por 15 minutos para todos."""
+    """Documentos do dia e resumos novos (coletor do n8n), guardados por 15 minutos para todos."""
     url = utils.acesso.endereco_noticias(st.secrets)
     return _segundo_plano(VERSAO_CALCULO).ler("noticias", lambda: utils.novidades.buscar_agora(url), serve=lambda r: bool(r["documentos"] or not url),
                                              espera=espera, validade=900)
@@ -1776,16 +1776,16 @@ def mostrar_novidades(lugar, tickers: list[str], espera: float = 0) -> bool:
             st.html(utils.novidades.em_html(itens))
     return bool(base and utils.novidades.completo(base) and agora is not None)
 
-def mostrar_noticias_do_mercado() -> None:
-    """Tela inicial, por último: notícia variada não é da lista da pessoa (30/12/2026, pedido do usuário). Sem nada, não aparece."""
+def mostrar_fatos_relevantes() -> None:
+    """Tela inicial, por último: os de todas as empresas acompanhadas (30/12/2026, pedido do usuário). Sem nada, não aparece."""
     try:
-        itens = utils.novidades.noticias(_noticias_agora(espera=8), dt.datetime.now(utils.fetch_guidance.BRASILIA))
+        itens = utils.novidades.fatos(_noticias_agora(espera=8), _hoje_brasilia())
     except Exception:
-        logging.getLogger("fintai").warning("notícias do mercado não vieram", exc_info=True)
+        logging.getLogger("fintai").warning("fatos relevantes não vieram", exc_info=True)
         return
     if itens:
-        with st.container(key="noticias_mercado"):
-            st.html(utils.novidades.mercado_em_html(itens))
+        with st.container(key="fatos_relevantes"):
+            st.html(utils.novidades.fatos_em_html(itens))
             rolar(key="rolar")
 
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
@@ -2050,11 +2050,11 @@ if not tickers:
             st.caption(f"{NOME_FINTAI} Beta: liberado até {_acesso['ate']:%d/%m/%Y}")
         if "t" in st.query_params:
             del st.query_params["t"]
-        mostrar_noticias_do_mercado()
+        mostrar_fatos_relevantes()
     st.stop()
 
-# o que era da tela inicial só sai no fim da execução: as notícias ficavam embaixo da lista enquanto ela carregava
-st.html("<style>.st-key-noticias_mercado { display:none; }</style>")
+# o que era da tela inicial só sai no fim da execução: os fatos relevantes ficavam embaixo da lista enquanto ela carregava
+st.html("<style>.st-key-fatos_relevantes { display:none; }</style>")
 if tickers:
     st.query_params["t"] = LISTA_FINTAI if _pronta and _da_lista else ",".join(curto(t) for t in tickers)
 elif "t" in st.query_params:
