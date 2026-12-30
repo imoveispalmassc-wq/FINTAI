@@ -152,8 +152,10 @@ export default function (component) {
 
   faixa.classList.toggle('cheia', data.celulas.length > 4);
   faixa.replaceChildren(...data.celulas.map((c) => {
-    const b = novo('button'); b.type = 'button'; b.setAttribute('aria-label', `Abrir o gráfico: ${c.nome}`);
-    b.append(novo('span', '', `${c.nome} ›`), novo('b', '', `${c.moeda}${num(c.preco, c.casas)}`));
+    const b = novo('button'); b.type = 'button'; b.setAttribute('aria-label', `Abrir o gráfico: ${c.nome}${c.bolsa ? (c.bolsa === '🟢' ? ', aberto' : ', fechado') : ''}`);
+    const nome = novo('span', '', `${c.nome} ›`);
+    if (c.bolsa) nome.prepend(novo('u', c.bolsa === '🟢' ? 'aberta' : ''));
+    b.append(nome, novo('b', '', `${c.moeda}${num(c.preco, c.casas)}`));
     if (c.dia !== null) b.append(novo('i', c.medo ? '' : direcao(c.dia), `${seta(c.dia)}${num(Math.abs(c.dia), 2)}%`));
     if (c.futuro) { const f = novo('em', '', data.celulas.length > 4 ? 'Fut. ' : 'Futuro '); f.append(novo('i', direcao(c.futuro.dia), `${seta(c.futuro.dia)}${num(Math.abs(c.futuro.dia), 2)}%`)); b.append(f); }
     else if (data.celulas.some((o) => o.futuro)) b.append(novo('em', '', '\u00a0'));          // mesma altura das que têm futuro

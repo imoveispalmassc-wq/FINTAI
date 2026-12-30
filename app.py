@@ -638,7 +638,7 @@ def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
         preco, antes = c.get("preco"), (c.get("bruta") or {}).get("regularMarketPreviousClose")
         if preco is not None:
             dolar, casas = simbolo == "BRL=X", 2 if simbolo in ("BRL=X", "^VIX") else 0
-            celulas.append({"simbolo": simbolo, "nome": nome, "titulo": utils.lista_asia.TITULOS.get(simbolo), "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
+            celulas.append({"simbolo": simbolo, "nome": nome, "bolsa": tela.mercado.bolinha(tela.mercado.bolsa(c, pd.Timestamp.now("UTC"))), "titulo": utils.lista_asia.TITULOS.get(simbolo), "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
                             "futuro": _futuro(simbolo, cotacoes),
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
@@ -1507,7 +1507,7 @@ def _ao_vivo(p: dict, cot: dict) -> dict:
     preco = _preco_comparativo(p, cot)
     nova = not cot.get("erro", True) and preco == cot.get("preco")
     after = tela.dados.fora_do_pregao(cot["bruta"], preco, cot["data"]) if nova and not p["ticker"].endswith(".SA") else p.get("after")
-    return {"Preço": preco, "No dia": _no_dia(p, preco, cot.get("data") if nova else None), "Bolsa": tela.mercado.bolsa(cot, pd.Timestamp.now("UTC")) if nova else None,
+    return {"Preço": preco, "No dia": _no_dia(p, preco, cot.get("data") if nova else None), "_bolsa": tela.mercado.bolsa(cot, pd.Timestamp.now("UTC")) if nova else None,
             "Fora do pregão": _fora_do_pregao_comparativo({"after": after}), "_variacao_fora": (after or {}).get("variacao"), "_after": after,
             "Zona": _zona_comparativo(p, preco), "DY %": p["dividendo"] / preco * 100 if p.get("dividendo") is not None and preco else None}
 
@@ -1535,9 +1535,11 @@ def _fora_do_pregao_comparativo(p: dict) -> str | None:
 CAMPOS_AO_VIVO = ("preco", "varDia", "data", "after", "dividendo", "conservadorFaixa", "decisao")
 
 # largura fixa em px (título ou maior valor): a automática do Streamlit sobra no celular (print do usuário, 23/12/2026)
-# Ticker (76) até Âncora somam 422: cabem no iPhone de 440 pontos com a margem de 8 (29/12/2026, pedido do usuário: "para a âncora aparecer na tela")
-LARGURA_COLUNA = {"Etapas": 56, "Preço": 58, "No dia": 76, "Bolsa": 76, "Zona": 94, "Âncora": 62, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
+# Ticker até Âncora somam 424: cabem no iPhone de 440 pontos com a margem de 8 (29/12/2026, pedido do usuário: "para a âncora aparecer na tela")
+LARGURA_COLUNA = {"Ticker": 83, "Etapas": 56, "Preço": 57, "No dia": 74, "Zona": 94, "Âncora": 60, "Média 200d": 84, "P/L": 72, "P/L real": 72, "Lucro a.a. %": 86, "Nº de ações": 88,
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
+
+LARGURA_TICKER_ASIA = 108      # nome da empresa no lugar do código
 
 
 def _largura_do_texto(texto: str) -> int:
@@ -1589,14 +1591,14 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         df["Nº de ações"] = pd.to_numeric(df["Nº de ações"])
         if df["Nº de ações"].isna().all():
             df = df.drop(columns="Nº de ações")
-    if "Bolsa" in df and df["Bolsa"].isna().all():
-        df = df.drop(columns="Bolsa")
+    bolsas = df["_bolsa"].dropna().to_dict() if "_bolsa" in df else {}      # a bolinha vai junto do ticker, e a hora, na nota embaixo da tabela
     prejuizo = list(df.index[df["_prejuizo"].eq(True)]) if "_prejuizo" in df else []
     sem_dado = list(df.index[df["_sem_dado"].eq(True)]) if "_sem_dado" in df else []
     # P/L sem o ganho extra (29/12/2026, tela.dados.pl_limpo) em coluna própria: embaixo do oficial, dobrava a altura de todas as linhas
     extras = df["_pl_extra"].dropna().to_dict() if "_pl_extra" in df else {}
+    df.attrs["bolsas"] = bolsas
     df.attrs["fora"] = list(textos.values())      # a largura da coluna sai do texto mais longo
-    df = df.drop(columns=["_pl_extra", "_variacao_fora", "_after", "_vivo", "_erro", "_prejuizo", "_sem_dado", "_ordem"], errors="ignore").rename_axis(None)
+    df = df.drop(columns=["_pl_extra", "_bolsa", "_variacao_fora", "_after", "_vivo", "_erro", "_prejuizo", "_sem_dado", "_ordem"], errors="ignore").rename_axis(None)
     if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
         df["P/L"] = pd.to_numeric(df["P/L"])
         df.loc[prejuizo, "P/L"] = float("inf")
@@ -1615,7 +1617,7 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
         df = df[[c for c in utils.lista_asia.COLUNAS if c in df]]
     tabela = df.style.format(precision=2, na_rep="—", decimal=",", thousands=".")
     for ticker in df.index:
-        tabela = tabela.format(lambda _, texto=utils.lista_asia.nome(ticker): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
+        tabela = tabela.format(lambda _, texto=tela.mercado.com_bolinha(utils.lista_asia.nome(ticker), bolsas.get(ticker)): texto, subset=pd.IndexSlice[[ticker], ["Ticker"]])
         if asia:
             tabela = tabela.format(lambda v, t=ticker: utils.lista_asia.preco(t, v), subset=pd.IndexSlice[[ticker], ["Preço"]], na_rep="—")
     if "Etapas" in df:          # a contagem do Estudo, com a mesma cor de lá (28/12/2026, pedido do usuário)
@@ -1646,9 +1648,6 @@ def _ticker_tocado(selecao: dict, tickers: list[str]) -> str | None:
     return tickers[linha] if coluna == "Ticker" and linha < len(tickers) else None
 
 
-NOTA_BOLSA = "🟢 Bolsa aberta, 🔴 fechada, com a hora do último preço (Brasília)."
-
-
 def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str]):
     """Tabela em que tocar no ticker abre a ação."""
     tickers = list(tabela.data.index)
@@ -1665,7 +1664,7 @@ def _tabela_que_abre(tabela, colunas: dict, chave: str, sem_after: list[str]):
     # height="content": todas as linhas à vista (até MAX_TICKERS); o padrão do Streamlit corta em 10 (27/12/2026, pedido do usuário)
     st.dataframe(tabela, width="content", height="content", column_config=colunas, placeholder="—", hide_index=True,
                  key=chave, on_select=tocou, selection_mode="single-cell")
-    if nota := " ".join(filter(None, (NOTA_BOLSA if "Bolsa" in tabela.data else "", "P/L real: sem ganhos extras do lucro (valor aproximado)." if "P/L real" in tabela.data else ""))):
+    if nota := " ".join(filter(None, (tela.mercado.nota_bolsa(tabela.data.attrs.get("bolsas") or {}), "P/L real: sem ganhos extras do lucro (valor aproximado)." if "P/L real" in tabela.data else ""))):
         st.caption(nota)
     # posição pelo Estudo -> ação, e a ordem da lista: com isso a fila do Estudo segue a ordem que estiver na tabela
     ordem = {"ordem": [curto(t) for t in tabela.data["Ticker"].sort_values().index], "lista": [curto(t) for t in tickers],
@@ -1678,14 +1677,12 @@ def _colunas_comparativo(tabela) -> dict:
     colunas = {c: st.column_config.Column(alignment="center") for c in tabela.data.columns}
     colunas["Ticker"] = st.column_config.Column(
         "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas atendidas primeiro. Toque num ticker para abrir a ação.",
-        width=76 if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # 76: cabe o título com a seta da ordem
+        width=LARGURA_COLUNA["Ticker"] if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # cabe a bolinha com o ticker
     colunas["Fora do pregão"] = st.column_config.Column(
         "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center",
         width=max([132, *map(_largura_do_texto, tabela.data.attrs.get("fora", ()))]))      # 132: cabe o título
     colunas["No dia"] = st.column_config.Column("No dia ↕", help="Quanto o preço subiu ou caiu no pregão, sobre o fechamento anterior. Toque no título para ordenar.",
                                                 width=LARGURA_COLUNA["No dia"], alignment="center")
-    colunas["Bolsa"] = st.column_config.Column(help="🟢 aberta, 🔴 fechada. A hora é a do último preço, no horário de Brasília; quando ele é de outro dia, aparece a data.",
-                                               width=LARGURA_COLUNA["Bolsa"], alignment="center")
     for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Traço: falta o balanço oficial da 1ª etapa. Os detalhes ficam na aba Estudo."),
                           ("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
                           ("Média 200d", "Preço médio dos últimos 200 pregões.")):
@@ -1702,7 +1699,7 @@ def _colunas_comparativo(tabela) -> dict:
         colunas["P/L real"] = st.column_config.Column(help="P/L sem os ganhos extras do lucro (valor aproximado). \"—\": sem ganho extra marcado.",
                                                       width=LARGURA_COLUNA["P/L real"], alignment="center")
     if "País" in tabela.data:
-        colunas["Ticker"] = st.column_config.Column("Ticker ↕", help="Toque no nome para abrir a ação.", width=88, alignment="center", pinned=True)
+        colunas["Ticker"] = st.column_config.Column("Ticker ↕", help="Toque no nome para abrir a ação.", width=LARGURA_TICKER_ASIA, alignment="center", pinned=True)
         colunas["Preço"] = st.column_config.Column(help="Na moeda da bolsa de cada ação.", width=98, alignment="center")
     return colunas
 
@@ -1710,9 +1707,9 @@ def _colunas_comparativo(tabela) -> dict:
 def mostrar_carregando(tickers: list[str], linhas: dict[str, dict], cotacoes: dict) -> None:
     """A mesma tabela enquanto as ações chegam (29/12/2026, pedido do usuário: "conforme vai carregando vai subindo a lista"): todas aparecem na
     hora com o preço, que vem numa consulta só, e cada linha se completa quando a ação termina. "…" é o que ainda não chegou; "—", o que não existe."""
-    vazia, agora = dict.fromkeys(("Etapas", "Preço", "No dia", "Bolsa", "Zona")), pd.Timestamp.now("UTC")
+    vazia, agora = dict.fromkeys(("Etapas", "Preço", "No dia", "Zona")), pd.Timestamp.now("UTC")
     tabela = _tabela_comparativo([{k: v for k, v in linhas[t].items() if k != "_estudo"} if t in linhas else
-                                  {"Ticker": t, **vazia, "Preço": (cotacoes.get(t) or {}).get("preco"), "Bolsa": tela.mercado.bolsa(cotacoes.get(t) or {}, agora)} for t in tickers])
+                                  {"Ticker": t, **vazia, "Preço": (cotacoes.get(t) or {}).get("preco"), "_bolsa": tela.mercado.bolsa(cotacoes.get(t) or {}, agora)} for t in tickers])
     if "Fora do pregão" in tabela.data:
         tabela = tabela.format(lambda _: "…", subset=pd.IndexSlice[[t for t in tickers if t not in linhas], ["Fora do pregão"]])
     st.dataframe(tabela, width="content", height="content", column_config=_colunas_comparativo(tabela), placeholder="…", hide_index=True)
@@ -1915,7 +1912,7 @@ def resumo(tickers: list[str], prontos: dict, em_ordem: bool = False, nota: str 
     with st.container(key="lista_espera"):
         parcial = st.empty()
         # toque com a lista ainda enchendo: a página guarda o pedido e abre a ação quando a tela dela existir (30/12/2026)
-        abrir_aba(data={"espera": [curto(t) for t in tickers], "larguraTicker": 88 if utils.lista_asia.so_asia(tickers) else 76}, key="abrir_aba_espera")
+        abrir_aba(data={"espera": [curto(t) for t in tickers], "larguraTicker": LARGURA_TICKER_ASIA if utils.lista_asia.so_asia(tickers) else LARGURA_COLUNA["Ticker"]}, key="abrir_aba_espera")
     def mostrar(chegaram: dict) -> None:
         with parcial.container():
             mostrar_carregando(tickers, chegaram, cotacoes)

@@ -5,6 +5,7 @@ import pandas as pd
 
 from calculos import tem_historico
 from tela.series import _n
+import utils.lista_asia
 
 
 def _fechamentos(df, fuso: str | None) -> pd.Series:
@@ -28,7 +29,7 @@ def fechou_as(bruta: dict, hora) -> pd.Timestamp | None:
 
 
 def bolsa(cot: dict, agora: pd.Timestamp) -> str | None:
-    """Coluna "Bolsa" (30/12/2026, pedido do usuário): 🟢 pregão aberto ou 🔴 fechado, e a hora do último preço em Brasília (de outro dia, a data).
+    """Estado da bolsa de uma cotação (30/12/2026, pedido do usuário): 🟢 pregão aberto ou 🔴 fechado, e a hora do último preço em Brasília (de outro dia, a data).
     O estado vem do Yahoo, na mesma resposta do preço: vale para feriado e meio pregão. Pré-mercado e after são pregão fechado.
     Leitura com mais de 5 minutos (o Yahoo parou de responder): sem estado, porque a bolsa pode ter aberto ou fechado."""
     hora, estado = cot.get("hora"), (cot.get("bruta") or {}).get("marketState")
@@ -36,6 +37,27 @@ def bolsa(cot: dict, agora: pd.Timestamp) -> str | None:
         return None
     hora, agora = hora.tz_convert("America/Sao_Paulo"), agora.tz_convert("America/Sao_Paulo")
     return f"{'🟢' if estado == 'REGULAR' else '🔴'} {hora:{'%H:%M' if hora.date() == agora.date() else '%d/%m'}}"
+
+
+def bolinha(estado: str | None) -> str | None:
+    return estado and estado.split(" ")[0]
+
+
+def com_bolinha(ticker: str, estado: str | None) -> str:
+    return f"{bolinha(estado)} {ticker}" if estado else ticker
+
+
+def _mercado(ticker: str) -> str:
+    return "B3" if ticker.endswith(".SA") else "Ásia" if ticker in utils.lista_asia.ACOES else "EUA"
+
+
+def nota_bolsa(estados: dict[str, str]) -> str:
+    """Legenda embaixo da tabela: o que é a bolinha e a hora do último preço, uma vez por mercado (a mais repetida entre as ações dele)."""
+    horas: dict[str, list] = {}
+    for ticker, estado in estados.items():
+        horas.setdefault(_mercado(ticker), []).append(estado.split(" ")[1])
+    textos = [f"{m} {max(hs, key=hs.count)}" for m in ("B3", "EUA", "Ásia") if (hs := horas.get(m))]
+    return f"🟢 Bolsa aberta, 🔴 fechada. Último preço: {', '.join(textos)} (Brasília)." if textos else ""
 
 
 def futuro_no_fechamento(df: pd.DataFrame | None, fechou: pd.Timestamp) -> float | None:

@@ -638,10 +638,12 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   mesma do badge do Conservador; as colunas de limites saíram (pedido do usuário, 23/12/2026).
   "Lucro a.a. %" = o "Crescimento ao ano" do modo Crescimento (`pegRealizado`, LPA anual oficial), nunca recalculado; some se ninguém tem.
   "Nº de ações" = o mesmo de "Ações em circulação" dos Indicadores.
-  "Bolsa" (30/12/2026, pedido do usuário; também na FINTAI Ásia): 🟢 pregão aberto, 🔴 fechado (pré e after também), e a hora do último preço em Brasília;
-  de outro dia, a data (`tela.mercado.bolsa`). O estado vem do Yahoo na resposta do preço, nunca de horário fixo: vale em feriado e meio pregão.
-  Leitura com mais de 5 minutos ou preço que não é o da cotação: "—". A legenda fica embaixo da tabela, no lugar da frase "Preços das HH:MM".
-  "Fora do pregão" (depois de Bolsa) só existe quando algum ticker tem pré-mercado ou after.
+  Bolinha antes do ticker (30/12/2026, pedido do usuário: a coluna "Bolsa" empurrava a Âncora para fora da tela) e nos quadros do índice e do dólar:
+  🟢 pregão aberto, 🔴 fechado (pré e after também), `tela.mercado.bolsa`. O estado vem do Yahoo na resposta do preço, nunca de horário fixo: vale em
+  feriado e meio pregão; o dólar segue o mercado mundial, que abre as 24 horas nos dias úteis. Leitura com mais de 5 minutos ou preço que não é o da
+  cotação: sem bolinha. A hora do último preço fica na nota embaixo da tabela, uma por mercado (`nota_bolsa`).
+  De Ticker até Âncora cabe em 424 pontos, com a bolinha: mudou uma largura, conferir no celular de 440.
+  "Fora do pregão" (depois de No dia) só existe quando algum ticker tem pré-mercado ou after.
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
   Valores centralizados em todas as colunas; sem dado, "—".
   "Ticker" guarda a posição pelo Estudo e mostra o ticker: tocar no título (27/12/2026, pedido do usuário) põe primeiro quem passou em mais etapas;

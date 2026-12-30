@@ -1,7 +1,7 @@
-"""Coluna "Bolsa" da lista (30/12/2026, pedido do usuário): aberta ou fechada e a hora do último preço."""
+"""Bolinha da bolsa (30/12/2026, pedido do usuário): aberta ou fechada, junto do ticker e do índice, e a hora do último preço na nota."""
 import pandas as pd
 
-from tela.mercado import bolsa
+from tela.mercado import bolinha, bolsa, com_bolinha, nota_bolsa
 
 AGORA = pd.Timestamp("2026-12-30 14:10", tz="UTC")
 
@@ -29,3 +29,14 @@ def test_sem_estado_ou_leitura_velha_nao_diz_nada():
     assert bolsa({}, AGORA) is None
     assert bolsa(_cot(None, "2026-12-30 13:55"), AGORA) is None
     assert bolsa(_cot("REGULAR", "2026-12-30 13:55", AGORA - pd.Timedelta(minutes=6)), AGORA) is None
+
+
+def test_bolinha_junto_do_ticker_e_sem_estado_so_o_ticker():
+    assert com_bolinha("PETR4", "🟢 12:28") == "🟢 PETR4" and com_bolinha("PETR4", None) == "PETR4"
+    assert bolinha("🔴 29/12") == "🔴" and bolinha(None) is None
+
+
+def test_nota_com_a_hora_de_cada_mercado():
+    assert nota_bolsa({}) == ""
+    assert nota_bolsa({"PETR4.SA": "🟢 12:28", "VALE3.SA": "🟢 12:28", "AZEV3.SA": "🟢 12:20"}) == "🟢 Bolsa aberta, 🔴 fechada. Último preço: B3 12:28 (Brasília)."
+    assert "B3 12:28, EUA 29/12, Ásia 03:30 (" in nota_bolsa({"MU": "🔴 29/12", "PETR4.SA": "🟢 12:28", "8035.T": "🔴 03:30"})

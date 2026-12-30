@@ -329,8 +329,8 @@ def test_titulo_do_ticker_ordena_pelo_estudo():
     assert "_ordem" not in tabela.data and "MAIS</td>" in tabela.to_html()       # mostra o ticker, nunca a posição
     raiz = Path(__file__).parent.parent / "tela"       # uma ordem só: os dois arquivos procuram este título e esta largura
     app = (raiz.parent / "app.py").read_text(encoding="utf-8")
-    assert '"Ticker ↕"' in app and "width=76 if" in app
-    assert "LARGURA_TICKER = 76" in (raiz / "abrir_aba.js").read_text(encoding="utf-8")
+    assert '"Ticker ↕"' in app and 'width=LARGURA_COLUNA["Ticker"] if' in app
+    assert "LARGURA_TICKER = 83" in (raiz / "abrir_aba.js").read_text(encoding="utf-8")
 
 
 def test_sem_after_fica_no_fim_nas_duas_direcoes():
