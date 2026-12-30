@@ -4,6 +4,7 @@ import datetime as dt
 import pandas as pd
 
 import tela.estudo
+import tela.mercado
 import utils.lista_asia
 from tests.test_app import _carregar_funcao
 from utils import guardados, lista_asia
@@ -25,10 +26,11 @@ def test_tabela_sem_pl_nem_dividendo():
     linha = lambda t, v: {"Ticker": t, "Etapas": 0, "Preço": 2140.0, "No dia": v, "Zona": "Zona neutra", "P/L": 21.9, "DY %": 1.2, "Ret. 1a %": 41.6}      # noqa: E731
     f = _carregar_funcao("_tabela_comparativo")
     f.__globals__.update(pd=pd, tela=tela, curto=_carregar_funcao("curto"), _quantidade=_carregar_funcao("_quantidade"))
-    tab = f([linha("005930.KS", 1.3), linha("2330.TW", 0.9)])
+    tab = f([{**linha("005930.KS", 1.3), "_bolsa": "🔴 03:30"}, linha("2330.TW", 0.9)])
     assert list(tab.data.columns) == ["Ticker", "País", "Preço", "No dia", "Zona", "Ret. 1a %"]
     assert tab.data["Ticker"].to_dict() == {"005930.KS": 2, "2330.TW": 1}          # tocar no título volta à ordem da lista
     html = tab.to_html()
+    assert "🔴 Samsung" in html and "_bolsa" not in tab.data and tab.data.attrs["bolsas"] == {"005930.KS": "🔴 03:30"}
     assert "TSMC" in html and "NT$ 2.140" in html and "₩ 2.140" in html
 
 

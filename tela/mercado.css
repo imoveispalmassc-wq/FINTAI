@@ -2,7 +2,8 @@
 .faixa button { flex:1; border:0; background:none; color:var(--st-text-color); font:12px/1.35 var(--st-font); padding:5px 2px; text-align:center; cursor:pointer; }
 .faixa button + button { border-left:1px solid var(--st-border-color); }
 .faixa button:active { background:var(--st-secondary-background-color); }
-.faixa span { display:block; opacity:.65; }
+.faixa span { display:block; color:color-mix(in srgb, var(--st-text-color) 65%, transparent); }
+.faixa u { display:inline-block; width:8px; height:8px; border-radius:50%; background:#dc2626; margin-right:5px; } .faixa u.aberta { background:#22c55e; }
 .faixa b { font-size:14px; margin-right:5px; white-space:nowrap; }
 .faixa i { font-style:normal; white-space:nowrap; }
 .faixa em { display:block; font-style:normal; font-size:11px; white-space:nowrap; } .futuro { font-size:14px; margin-top:4px; } .futuro small { opacity:.65; margin-left:6px; font-size:12px; }

@@ -324,7 +324,7 @@ def test_ancora_cabe_na_largura_do_celular():
     """29/12/2026, pedido do usuário (iPhone de 440 pontos): da coluna Ticker até a Âncora, sem rolar para o lado."""
     app = APP.read_text(encoding="utf-8")
     larguras = next(ast.literal_eval(no.value) for no in ast.parse(app).body if isinstance(no, ast.Assign) and no.targets[0].id == "LARGURA_COLUNA")
-    assert 76 + sum(larguras[c] for c in ("Etapas", "Preço", "No dia", "Zona", "Âncora")) <= 440 - 2 * 8
+    assert sum(larguras[c] for c in ("Ticker", "Etapas", "Preço", "No dia", "Zona", "Âncora")) <= 440 - 2 * 8
     assert "padding-left:8px; padding-right:8px;" in app.split("@media (max-width:640px)")[1][:150]
 
 
