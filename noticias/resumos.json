@@ -2,6 +2,15 @@
  "_sobre": "Resumos do dia para o botão Notícias do app (utils/novidades.py). Só dado lido no documento do link; valor por ação com 4 casas; sem recomendação.",
  "resumos": [
   {
+   "ticker": "AZEV3",
+   "data": "2026-12-28",
+   "categoria": "Fato Relevante",
+   "titulo": "Venda da Verde Ambiental Alagoas",
+   "resumo": "Uma controlada da Azevedo & Travassos assinou em 23/12/2026 o termo que encerra a venda da sua parte na Verde Ambiental Alagoas. Falta receber o pagamento, de R$ 21 milhões, previsto para 15/01/2027.",
+   "link": "https://www.rad.cvm.gov.br/ENETWeb/frmExibirArquivoIPEExterno.aspx?NumeroProtocoloEntrega=1604664",
+   "protocolo": "1604664"
+  },
+  {
    "ticker": "CSNA3",
    "data": "2026-12-23",
    "categoria": "Fato Relevante",
