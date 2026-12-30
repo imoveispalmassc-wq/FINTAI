@@ -682,7 +682,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   dado nunca vira "Não atendida". Ressalva do lucro, salto e falta de dado: uma linha curta na etapa. Lucro e dividendo em alerta: soma dos 2 últimos trimestres contra a dos 2 anteriores, a mesma conta do alerta. A legenda fica em "Como ler
   o Estudo", fechada.
   Linha da etapa (24/12/2026, `tela.estudo.etapas`): no topo de cada aba da ação, "Etapa N de 3", o resultado da regra daquela aba
-  ("Atendida" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
+  ("Atendida" / "Atendida com ressalva" / "Não atendida" / "Sem dado") e o motivo, sempre pelas mesmas funções do Estudo; se o funil parou antes, a linha diz onde.
   Saiu de prejuízo para lucro (24/12/2026, pedido do usuário, B3 e EUA, `saiuDePrejuizo`): sem porcentagem sobre prejuízo, conta como o mínimo
   do lucro atingido; receita do trimestre +5% e lucro em 12 meses continuam exigidos.
   Ganho pontual (24/12/2026, pedido do usuário, `queda_sem_ganho`): a etapa Crescimento usa sempre o lucro oficial. Quem passa nela, mas cuja

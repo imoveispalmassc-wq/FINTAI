@@ -209,6 +209,11 @@ def crescimento(p: dict) -> tuple[bool | None, str]:
     return passa, motivo
 
 
+def com_ressalva(p: dict, passa: bool | None) -> bool:
+    """Atendeu o Crescimento só com ganho pontual, ou é banco com inadimplência em alta. O mesmo selo no Estudo e na aba da ação (30/12/2026)."""
+    return passa is True and bool(so_com_ganho(p) or inadimplencia(p)[0])
+
+
 def _crescimento(p: dict) -> tuple[bool | None, str]:
     # pelo LPA, nunca pelo P/L: com prejuízo o P/L vem vazio (a HAPV3 passava por isso, 24/12/2026)
     if p.get("lpa") is not None and p["lpa"] <= 0:
@@ -339,7 +344,7 @@ def avaliar(p: dict) -> dict:
         if parou is None and passa is not True:
             parou, resta = modulo, falta(p, modulo, passa)
     quadro = fundamentos(p)
-    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "fora": p.get("ticker") in ACOES_ASIA, "sem_dado": criterios[0]["passa"] is None, "ressalva": criterios[0]["passa"] is True and (bool(so_com_ganho(p)) or inadimplencia(p)[0]), "salto": criterios[0]["passa"] is True and salto(p), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
+    return {"passa": sum(c["passa"] is True for c in criterios), "brasil": brasil(p), "fora": p.get("ticker") in ACOES_ASIA, "sem_dado": criterios[0]["passa"] is None, "ressalva": com_ressalva(p, criterios[0]["passa"]), "salto": criterios[0]["passa"] is True and salto(p), "falta": resta, "criterios": criterios, "alerta": quadro["titulo"], "fundamentos": quadro,
             "forca": forca(p)}
 
 
@@ -368,7 +373,7 @@ def ordenar(acoes: dict[str, dict]) -> list[str]:
 
 def etapas(p: dict) -> dict:
     """Linha no topo de cada aba da ação: a etapa, o resultado da regra DELA (a mesma do Estudo) e, se o funil já tinha parado antes,
-    onde. {modo da tela: {"n", "modulo", "estado": "sim" | "nao" | "sem", "motivo", "parou": texto ou None}}. "n" None: fora do funil, só
+    onde. {modo da tela: {"n", "modulo", "estado": "sim" | "ressalva" | "nao" | "sem", "motivo", "parou": texto ou None}}. "n" None: fora do funil, só
     informa (o Conservador na B3; as abas de preço na Ásia). Os dividendos não têm aba: a etapa deles aparece só no Estudo."""
     saida, parou, asia = {}, None, p.get("ticker") in ACOES_ASIA
     modos, ordem = {"Crescimento": "lynch", "Conservador": "graham", "Quantitativo": "simons"}, modulos(p)
@@ -386,7 +391,7 @@ def etapas(p: dict) -> dict:
             if e := entrada(p):
                 lado = lambda x: "tocou a entrada" if x["tocou"] else f"falta cair {_ate(x['hoje'], x['entrada'])} até a entrada"      # noqa: E731
                 motivo = f"ação: {lado(e['acao'])}; {p.get('indiceGrafico') or 'índice'}: {lado(e['indice'])} (precisa dos dois)"
-        saida[modo] = {"n": n, "modulo": modulo, "estado": {True: "sim", False: "nao", None: "sem"}[passa],
+        saida[modo] = {"n": n, "modulo": modulo, "estado": "ressalva" if modulo == "Crescimento" and com_ressalva(p, passa) else {True: "sim", False: "nao", None: "sem"}[passa],
                        "motivo": motivo[:1].upper() + motivo[1:],
                        "parou": "O Estudo não avalia esta ação: falta o balanço oficial." if asia and modulo != "Crescimento" else f"No Estudo, a ação parou na etapa {parou[0]} ({parou[1]})." if parou and n else None}
         if n and parou is None and passa is not True:

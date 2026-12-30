@@ -155,7 +155,7 @@ function montar(root, d) {
     const E = (d.etapas || {})[modo];
     if (!E) return '';
     const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    const R = { sim: '✓ Atendida', nao: '✕ Não atendida', sem: '? Sem dado' }[E.estado];
+    const R = { sim: '✓ Atendida', ressalva: '✓ Atendida com ressalva', nao: '✕ Não atendida', sem: '? Sem dado' }[E.estado];
     return `<div class="etapa ${E.n ? E.estado : 'sem'}"><div class="etapa-t"><b>${E.n ? `Etapa ${E.n} de 3 · ` : ''}${E.modulo}</b><em>${E.n ? R : 'Só informa'}</em></div>
       <div>${esc(E.motivo)}.</div>${E.parou ? `<small>${esc(E.parou)}</small>` : ''}</div>`;
   };

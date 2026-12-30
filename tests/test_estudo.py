@@ -147,6 +147,8 @@ def test_marca_quem_so_passa_com_ganho_pontual():
     a = avaliar(_p(**com))
     assert a["passa"] == 3 and a["ressalva"] and "14% menor" in a["criterios"][0]["motivo"]
     assert "Atendida com ressalva" in html(a)
+    assert (etapas(_p(**com))["lynch"]["estado"], etapas(_p())["lynch"]["estado"]) == ("ressalva", "sim")       # a aba da ação diz o mesmo (ITUB4, 30/12/2026)
+    assert etapas(_p(**com))["graham"]["estado"] == "sim"
     assert not avaliar(_p())["ressalva"] and "ressalva'" not in html(avaliar(_p()))
     assert not avaliar(_p(avisosLucro=[{"variacaoSemGanho": 5}]))["ressalva"]
     ja_nao_passa = avaliar(_p(lpa=-1.0, **com))
