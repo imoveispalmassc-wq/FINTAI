@@ -225,7 +225,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 /* Tocar numa célula já selecionada abria uma caixa com o valor bruto ("1" no Ticker), que ficava na frente e engolia o toque (30/12/2026) */
 #portal [id^="gdg-overlay"] { display:none !important; }
 .st-key-abas_lista [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
-/* os 3 botões da lista cabem numa linha no celular; "Ordenar" é da tabela: some no Estudo e na tela da ação */
+/* os 3 botões da lista cabem numa linha no celular; "Reordenar" é da tabela: some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
 .st-key-escolher_lista button p { white-space:nowrap; }
@@ -1705,7 +1705,7 @@ def mostrar_comparativo(linhas: list[dict]):
         mostrar_mercado(faixa)
     tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
     colunas = _colunas_comparativo(tabela)
-    # "Ordenar" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
+    # "Reordenar" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
 
@@ -2012,7 +2012,7 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
             ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
                           on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
         if len(_da_lista) > 1:
-            st.button("Ordenar", on_click=minha_ordem, key="minha_ordem")
+            st.button("Reordenar", on_click=minha_ordem, key="minha_ordem")
         with st.container(key="novidades", width="content"):
             _lugar_novidades = st.empty()
         _novidades_prontas = mostrar_novidades(_lugar_novidades, st.session_state["lista"])

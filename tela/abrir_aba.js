@@ -109,7 +109,7 @@ document.addEventListener('click', estado.aoTocar, true);
 
 /* O título do Ticker só tem uma ordem, melhores primeiro (27/12/2026, pedido do usuário). O Streamlit alternaria melhores, piores e a original,
    e na setinha abriria um menu que desfaz a ordem quando outra coluna já está com "↑". Por isso o toque no título não chega à tabela: se ela
-   ainda não está ordenada pelo Ticker, vai no lugar dele um clique no nome da coluna. Quem volta à ordem da lista é o botão "Ordenar". */
+   ainda não está ordenada pelo Ticker, vai no lugar dele um clique no nome da coluna. Quem volta à ordem da lista é o botão "Reordenar". */
 const LARGURA_TICKER = 76, TOQUES = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'];
 if (estado.segurar) for (const tipo of TOQUES) window.removeEventListener(tipo, estado.segurar, true);
 estado.segurar = (e) => {
