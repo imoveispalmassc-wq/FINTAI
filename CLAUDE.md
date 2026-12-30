@@ -783,6 +783,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Robô de resumos (30/12/2026, pedido do usuário; fluxo 22 do n8n, entregue ao app pelo 21): a IA resume só o que está no documento; uma conta sem IA confere se
   todo número e toda data existem nele; uma segunda leitura da IA procura erro de sentido. Reprovou: corrige 1 vez; de novo: fica só o documento, sem
   resumo. Limite de 60 leituras por dia. Para o mesmo documento, vale o resumo do repositório, depois o da conversa, depois o do robô.
+- Empresas dos EUA (30/12/2026): 8-K com item que é notícia e 6-K, da SEC, só com o resumo em português pronto (documento em inglês sem resumo não
+  aparece), só para o ticker exato, na lista e na tela inicial. Mesma conferência do robô do Brasil, lendo os números em inglês. Lucro oficial (GAAP/IFRS).
 
 - Ata que repete o provento de outro documento da mesma empresa (o mesmo valor em R$) vira o link "Ver ata" no cartão dele (`com_atas`, 30/12/2026).
 

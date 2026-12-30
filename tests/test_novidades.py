@@ -55,7 +55,7 @@ def test_lista_junta_etapas_documentos_e_resumos():
     itens = n.da_lista(["MU", "BBDC3.SA", "BBDC4.SA", "PETR4.SA"], base, HOJE, resumos)
     assert [i["ticker"] for i in itens] == ["MU", "PETR4", "BBDC3"]                     # o mesmo documento não aparece 2 vezes
     h = n.em_html(itens)
-    assert "Passou de 1 para 2 etapas atendidas" in h and "R$ 0,3660 &lt;b&gt;" in h and "exemplo.com" not in h
+    assert "Passou de 1 para 2 etapas atendidas" in h and "R$\u00a00,3660 &lt;b&gt;" in h and "exemplo.com" not in h
     assert n.da_lista(["AAPL"], None, HOJE, resumos) == [] and n.da_lista(["BBDC4.SA"], None, dt.date(2027, 2, 1), resumos) == []
 
 
@@ -173,3 +173,13 @@ def test_ata_que_repete_o_provento_vira_link_no_cartao():
 def test_dois_documentos_com_o_mesmo_titulo_no_mesmo_dia_nao_se_apagam():
     a, b = _provento("Aviso aos Acionistas", "1", "Plano A."), _provento("Fato Relevante", "2", "Plano B.")
     assert {d["protocolo"] for d in n.da_lista(["PRIO3.SA"], None, dt.date(2026, 12, 30), [a, b])} == {"1", "2"}
+
+
+def test_documento_dos_eua_so_com_resumo_e_so_do_ticker_exato():
+    link = "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/a2027q1ex991-pressrelease.htm"
+    mu = {"ticker": "MU", "data": "2026-12-28", "categoria": "Balanço", "titulo": "Receita da Micron", "resumo": "A receita passou de US$ 13,64 bilhões para US$ 63,61 bilhões.", "link": link, "protocolo": "0000723125-26-000042"}
+    rent = {**mu, "ticker": "RENT", "protocolo": "2"}
+    assert [d["ticker"] for d in n.da_lista(["MU", "RENT3.SA", "NVDA"], None, HOJE, [mu, rent])] == ["MU"]
+    assert [d["ticker"] for d in n.fatos(None, HOJE, [mu])] == ["MU"]
+    pagina = n.em_html([mu])
+    assert link in pagina and "Documentos: SEC, em inglês." in pagina and "CVM" not in pagina
