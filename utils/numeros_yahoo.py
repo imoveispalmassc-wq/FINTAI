@@ -33,11 +33,14 @@ NUMEROS_DA_FICHA = ("trailingEps", "epsTrailingTwelveMonths", "sharesOutstanding
 FICHA = NUMEROS_DA_FICHA + ("mostRecentQuarter", "currency", "country", "industry", "industryKey", "exchange", "fullExchangeName",
                             "exchangeTimezoneName", "longName", "shortName")
 GRUPOS = {"ficha": FICHA, "datas": ("lpa_tri",), "trimestres": ("lucro_tri", "receita_tri", "divida"),
-          "anos": ("lpa_anual", "receita_anual"), "estimativas": ("est_lucro", "est_receita", "est_cresc")}
-SEMPRE_O_MAIS_NOVO = ("estimativas",)
+          "anos": ("lpa_anual", "receita_anual"), "estimativas": ("est_lucro", "est_receita", "est_cresc"),
+          "agenda": ("earningsTimestampStart", "dividendDate")}      # datas do botão "Agenda" (utils/agenda.py); vêm na ficha
+DA_FICHA = ("ficha", "agenda")
+SEMPRE_O_MAIS_NOVO = ("estimativas", "agenda")
 TOLERANCIA = 0.005
 INSISTIU = 3             # dias com valor diferente do conferido até ele ser aceito mesmo sem duas leituras iguais
 VALIDADE = 45            # dias: salvo há mais tempo que isso não vai para a tela
+DATA_VALE = 10           # dias: o mesmo, para data de balanço e de pagamento
 SIMULTANEOS = 3
 PRAZO = 14 * 60
 RECUSAS = 12             # ações seguidas sem nada: o Yahoo está recusando, a rodada para
@@ -94,7 +97,7 @@ def agrupar(info: dict | None, lentos: dict | None) -> dict:
     """O que o Yahoo respondeu, por grupo, em JSON. Grupo sem nada fica fora."""
     saida = {}
     for grupo, campos in GRUPOS.items():
-        origem = (info if grupo == "ficha" else lentos) or {}
+        origem = (info if grupo in DA_FICHA else lentos) or {}
         valores = {c: x for c in campos if (x := para_json(origem.get(c))) is not None}
         if grupo == "ficha" and not valores.keys() & set(NUMEROS_DA_FICHA):
             continue
@@ -210,6 +213,19 @@ def relatorio(rel: dict) -> str:
 
 
 # ------------------------------------------------------------ leitura (app)
+def datas_salvas(salvo: dict | None, hoje: dt.date, fuso: str = "UTC") -> dict:
+    """{"balanco", "pagamento"} do grupo "agenda", em AAAA-MM-DD. O Yahoo manda o instante: o balanço vai para o dia da bolsa, o pagamento é um dia.
+    Data que o Yahoo não repete há mais de DATA_VALE dias não vai para a tela."""
+    g = ((salvo or {}).get("grupos") or {}).get("agenda")
+    if not g or (hoje - dt.date.fromisoformat(g["visto"])).days > DATA_VALE:
+        return {}
+    v = g["valores"]
+    ficha = (((salvo or {}).get("grupos") or {}).get("ficha") or {}).get("valores") or {}
+    zonas = {"earningsTimestampStart": ficha.get("exchangeTimezoneName") or fuso, "dividendDate": "UTC"}
+    nomes = {"earningsTimestampStart": "balanco", "dividendDate": "pagamento"}
+    return {nomes[c]: f"{pd.Timestamp(v[c], unit='s', tz='UTC').tz_convert(z):%Y-%m-%d}" for c, z in zonas.items() if isinstance(v.get(c), (int, float))}
+
+
 def ler_salvo(ticker: str, *, get=None) -> dict | None:
     """None = ticker fora da biblioteca. Falha de rede levanta exceção, para não ficar guardada como "não existe"."""
     if get is None:
@@ -227,7 +243,7 @@ def grupos_vazios(d: dict) -> list[str]:
     passou a ter prejuízo fica sem crescimento do lucro), e o salvo mostraria um número velho."""
     ficha = d.get("info") or {}
     vazios = ["ficha"] if not any(ficha.get(c) is not None for c in NUMEROS_DA_FICHA) else []
-    return vazios + [g for g, campos in GRUPOS.items() if g != "ficha" and all(_vazio(d.get(c)) for c in campos)]
+    return vazios + [g for g, campos in GRUPOS.items() if g not in DA_FICHA and all(_vazio(d.get(c)) for c in campos)]
 
 
 def completar(d: dict, salvo: dict | None, hoje: dt.date, desdobrou_em: dt.date | None = None) -> dict:
