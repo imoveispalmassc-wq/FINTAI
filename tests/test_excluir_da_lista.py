@@ -131,3 +131,25 @@ def test_arrastar_na_fila_do_estudo_usa_a_mesma_regra():
     st.session_state["arrastar_fila"] = {"ordem": None}
     mudou()
     assert st.session_state["lista"] == ["AAPL", "PETR4.SA", "MU"]
+
+
+def test_toque_na_logo_volta_ao_inicio_sem_mexer_na_lista_salva():
+    """30/12/2026, pedido do usuário ("Como voltar ao início?")."""
+    st = SimpleNamespace(session_state={"lista": ["PETR4.SA", "MU"], "_abertos": ["PETR4.SA", "MU"], "_pronta": "eua", "tickers": "NVDA"},
+                               query_params={"t": "NVDA", "w": "PETR4,MU"})
+    inicio, fechar = _carregar_funcao("ir_ao_inicio"), _carregar_funcao("fechar_lista")
+    fechar.__globals__.update(st=st)
+    inicio.__globals__.update(st=st, fechar_lista=fechar)
+    inicio()
+    assert st.session_state == {"lista": ["PETR4.SA", "MU"], "_abertos": [], "_pronta": False, "tickers": ""} and st.query_params == {"w": "PETR4,MU"}
+
+
+def test_botao_inicio_so_aparece_com_algo_aberto():
+    """O leigo não sabe que a logo é um botão (30/12/2026): escrito "Início" quando há lista ou ação aberta, também pelo link."""
+    aberto = _carregar_funcao("algo_aberto")
+    def ver(sessao, **url):
+        aberto.__globals__.update(st=SimpleNamespace(session_state=sessao, query_params=url), normalizar_ticker=normalizar_ticker,
+                                  texto_ao_abrir=lambda texto, lista: "" if texto == "PETR4,MU" and lista else texto)
+        return aberto()
+    assert ver({"tickers": "MU"}) and ver({"tickers": "", "_pronta": "eua"}) and ver({"tickers": "", "_abertos": ["MU"]}) and ver({}, t="MU")
+    assert not ver({"tickers": " ,", "_abertos": [], "_pronta": False}) and not ver({}) and not ver({}, t="PETR4,MU", w="PETR4,MU")
