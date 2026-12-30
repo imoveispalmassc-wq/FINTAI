@@ -84,8 +84,6 @@ def test_desfazer_so_aparece_com_a_tabela_ordenada():
     assert "Minha ordem" not in APP and APP.index('key="novidades"') < APP.index('key="minha_ordem"')
 
 
-BR = dt.timezone(dt.timedelta(hours=-3))
-MOMENTO = dt.datetime(2026, 12, 30, 9, 0, tzinfo=BR)
 
 
 def _doc(ticker, data, numero, titulo="Assunto", categoria="Comunicado ao Mercado"):
@@ -95,11 +93,11 @@ def _doc(ticker, data, numero, titulo="Assunto", categoria="Comunicado ao Mercad
 def test_coletores_do_dia_entram_sem_limite_e_resposta_torta_nao_derruba():
     docs = [_doc("PETR4", "2026-12-29", i) for i in range(4)]
     corpo = {n.RESUMOS_DO_DIA: {"resumos": [{**docs[0], "resumo": "x", "protocolo": "0"}, {**docs[0], "resumo": "x", "protocolo": "0", "link": "https://exemplo.com"}, {**docs[0], "resumo": "x"}]},
-             "https://n8n/x": {"documentos": [*docs, {"ticker": "PETR4"}, None], "noticias": [{"titulo": "sem link"}]}}
+             "https://n8n/x": {"documentos": [*docs, {"ticker": "PETR4"}, None]}}
     a = n.buscar_agora("https://n8n/x", baixar=lambda url, espera=8: json.dumps(corpo[url]).encode())
-    assert len(a["documentos"]) == 4 and a["noticias"] == [] and len(a["resumos"]) == 1
+    assert len(a["documentos"]) == 4 and len(a["resumos"]) == 1
     assert len(n.da_lista(["PETR4.SA"], {}, HOJE, [], a)) == 4 and n.da_lista(["VALE3.SA"], {}, HOJE, [], a) == []
-    vazio = {"documentos": [], "noticias": [], "resumos": []}
+    vazio = {"documentos": [], "resumos": []}
     assert n.buscar_agora("https://n8n/x", baixar=lambda url, espera=8: b"<html>") == n.buscar_agora(None, baixar=lambda url, espera=8: None) == vazio
 
 
@@ -110,17 +108,16 @@ def test_resumo_substitui_so_o_documento_dele():
     assert [i["titulo"] for i in n.da_lista(["BBDC3.SA"], base, HOJE, [], a)] == ["JCP", "Outro"]         # índice semanal e coletor: uma vez só
 
 
-def test_noticias_de_mercado_so_titulo_fonte_e_link():
-    def x(titulo, em="2026-12-30T10:00:00.000Z", link="https://site.com/a", fonte="Investing Últimas (latest-news)"):
-        return {"titulo": titulo, "em": em, "link": link, "fonte": fonte, "fato": "texto da matéria"}
-    a = {"noticias": [x("Rede D&#8217;or sobe - Investing.com Brasil - Finanças"), x("Quanto renderam R$ 10 mil no Itaú?"), x("As melhores ações para 2027"),
-                      x("FTSE 100 today: Stocks rise"), x("Velha", "2026-12-20T10:00:00.000Z"), x("Sem https", link="javascript:alert(1)"), x("Data torta", "ontem"), x("Dólar cai <b>")]}
-    itens = n.noticias(a, MOMENTO)
-    assert [i["noticia"] for i in itens] == ["Rede D’or sobe", "Dólar cai <b>"] and {i["fonte"] for i in itens} == {"Investing"}
-    h = n.mercado_em_html(itens)
-    assert "Dólar cai &lt;b&gt;" in h and "30/12, 07h00" in h and "texto da matéria" not in h
-    assert n.mercado_em_html(itens * 4).count("<a class='not'") == 8
-    assert n.noticias(None, MOMENTO) == []
+def test_fatos_relevantes_de_todas_as_empresas_na_tela_inicial():
+    fr = "Fato Relevante"
+    a = {"documentos": [{**_doc("PETR4", "2026-12-29", 1, "Preço", fr), "hora": "09:00"}, {**_doc("VALE3", "2026-12-29", 2, "Mina <b>", fr), "hora": "18:00"}, _doc("ITUB4", "2026-12-29", 3),
+                        _doc("BBAS3", "2026-12-28", 4, "Repetido", fr), _doc("RENT3", "2026-12-10", 5, "Velho", fr)],
+         "resumos": [{**_doc("PETR4", "2026-12-29", 1, "Preço do diesel", fr), "resumo": "Resumo", "protocolo": "1"}]}
+    resumos = [{"ticker": "BBAS3", "data": "2026-12-28", "categoria": fr, "titulo": "Novo presidente", "resumo": "R", "link": "https://api.mziq.com/x"}]
+    itens = n.fatos(a, HOJE, resumos)
+    assert [i["titulo"] for i in itens] == ["Mina <b>", "Preço do diesel", "Novo presidente"] and n.fatos(None, HOJE, []) == []
+    h = n.fatos_em_html(itens)
+    assert h.count("Fatos relevantes</div>") == 1 and "Mina &lt;b&gt;" in h and h.count("Ver documento") == 3 and "<span>29/12</span>" in h
 
 
 def test_endereco_das_noticias_sai_do_mesmo_secret():
@@ -128,12 +125,12 @@ def test_endereco_das_noticias_sai_do_mesmo_secret():
     assert acesso.endereco_noticias({"CADASTRO_URL": "https://n8n/abc/"}) == "https://n8n/abc-noticias" and acesso.endereco_noticias({}) is None
 
 
-def test_noticia_variada_fica_na_tela_inicial_e_nao_na_lista():
-    lista, inicial = APP.split("def mostrar_novidades(")[1].split("\ndef ")[0], APP.split("if not tickers:")[1].split("st.stop()")[0]
-    assert "novidades.noticias(" not in lista and "mostrar_noticias_do_mercado()" in inicial
+def test_manchete_de_site_nao_entra_no_app():
+    inicial = APP.split("if not tickers:")[1].split("st.stop()")[0]
+    assert "mostrar_fatos_relevantes()" in inicial and "noticias" not in n.buscar_agora(None, baixar=lambda url, espera=8: None)
 
 
 def test_botao_de_rolar_so_na_tela_inicial():
     js = (Path(__file__).parent.parent / "tela" / "rolar.js").read_text(encoding="utf-8")
-    assert APP.count('rolar(key="rolar")') == 1 and 'rolar(key="rolar")' in APP.split("def mostrar_noticias_do_mercado(")[1].split("\ndef ")[0]
+    assert APP.count('rolar(key="rolar")') == 1 and 'rolar(key="rolar")' in APP.split("def mostrar_fatos_relevantes(")[1].split("\ndef ")[0]
     assert "ResizeObserver(ver)" in js and "Voltar ao topo" in js          # sem isso, ele nascia achando que já estava no fim

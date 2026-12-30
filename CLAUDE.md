@@ -766,9 +766,9 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Etapa só compara pregões da MESMA versão das regras: mudança de regra nossa nunca vira aviso.
 - Do dia (30/12/2026, pedido do usuário: aqui na conversa só as fortes, "para o usuário você envia todos"): `buscar_agora` lê o fluxo 21 do n8n (só
   leitura, endereço do cadastro + "-noticias"; nunca no código nem em log) a cada 15 min. No botão "Notícias" da lista: só os documentos da CVM dos últimos
-  7 dias das ações dela, sem limite por ação. Notícias variadas NÃO entram na lista: ficam na tela inicial, "Notícias do mercado", 3 dias, até 30, com
-  um botão que rola a tela e, no fim, volta ao topo (`tela/rolar.js`); só título, fonte, hora e link, nunca o texto da matéria.
-  Título com recomendação, simulação de renda ou em inglês fica de fora (`FORA`).
+  7 dias das ações dela, sem limite por ação. Tela inicial: "Fatos relevantes" dos últimos 7 dias de todas as
+  empresas acompanhadas, com resumo quando houver e o link do documento, e um botão que rola a tela (`tela/rolar.js`). Manchete de site NÃO entra em
+  lugar nenhum (30/12/2026, decisão do usuário): é de graça em qualquer lugar; o valor é o documento resumido.
 - Resumo (`utils/resumos_documentos.json`) só com dado lido no PDF do link oficial, valor por ação com 4 casas, até 260 letras. Entra por PR ou, no dia, pelo ramo
   `dados-noticias` (`noticias/resumos.json`, com `protocolo` da CVM): o mesmo resumo mandado ao usuário na conversa, sempre com o link do documento.
 
