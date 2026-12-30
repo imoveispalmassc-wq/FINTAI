@@ -1,1 +1,1422 @@
-{}
+{
+ "BBAS3": {
+  "2026": {
+   "anual": "2026-02-11",
+   "1T": "2026-05-13",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1468008",
+   "entregue_em": "2026-01-16",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1468008&numSequencia=992714&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-17",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599080",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599080&numSequencia=1123786&numVersao=1"
+  }
+ },
+ "PETR4": {
+  "2026": {
+   "anual": "2026-03-05",
+   "1T": "2026-05-11",
+   "2T": "2026-08-06",
+   "3T": "2026-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1565316",
+   "entregue_em": "2026-09-04",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1565316&numSequencia=1090022&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-04",
+   "1T": "2027-05-13",
+   "2T": "2027-08-05",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599709",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599709&numSequencia=1124415&numVersao=1"
+  }
+ },
+ "VALE3": {
+  "2026": {
+   "anual": "2026-02-12",
+   "1T": "2026-04-28",
+   "2T": "2026-07-30",
+   "3T": "2026-10-29",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1549921",
+   "entregue_em": "2026-07-30",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549921&numSequencia=1074627&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-18",
+   "1T": "2027-04-28",
+   "2T": "2027-07-29",
+   "3T": "2027-10-28",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599512",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599512&numSequencia=1124218&numVersao=1"
+  }
+ },
+ "ITUB4": {
+  "2026": {
+   "anual": "2026-02-04",
+   "1T": "2026-05-05",
+   "2T": "2026-08-04",
+   "3T": "2026-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1537285",
+   "entregue_em": "2026-06-23",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1537285&numSequencia=1061991&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-03",
+   "1T": "2027-05-05",
+   "2T": "2027-08-03",
+   "3T": "2027-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1562665",
+   "entregue_em": "2026-08-28",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1562665&numSequencia=1087371&numVersao=1"
+  }
+ },
+ "WEGE3": {
+  "2026": {
+   "anual": "2026-02-25",
+   "1T": "2026-04-29",
+   "2T": "2026-07-22",
+   "3T": "2026-10-21",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1481408",
+   "entregue_em": "2026-02-24",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481408&numSequencia=1006114&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-02-17",
+   "1T": "2027-04-22",
+   "2T": "2027-07-21",
+   "3T": "2027-10-20",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599199",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599199&numSequencia=1123905&numVersao=1"
+  }
+ },
+ "B3SA3": {
+  "2026": {
+   "anual": "2026-02-26",
+   "1T": "2026-05-07",
+   "2T": "2026-08-11",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1454850",
+   "entregue_em": "2025-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1454850&numSequencia=979562&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-06",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598751",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598751&numSequencia=1123457&numVersao=1"
+  }
+ },
+ "ABEV3": {
+  "2026": {
+   "anual": "2026-02-12",
+   "1T": "2026-05-05",
+   "2T": "2026-07-30",
+   "3T": "2026-10-29",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1451407",
+   "entregue_em": "2025-12-01",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1451407&numSequencia=976119&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-02-18",
+   "1T": "2027-04-29",
+   "2T": "2027-07-29",
+   "3T": "2027-10-28",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599469",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599469&numSequencia=1124175&numVersao=1"
+  }
+ },
+ "RENT3": {
+  "2026": {
+   "anual": "2026-02-26",
+   "1T": "2026-05-07",
+   "2T": "2026-08-06",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1471688",
+   "entregue_em": "2026-01-30",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1471688&numSequencia=996394&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599497",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599497&numSequencia=1124203&numVersao=1"
+  }
+ },
+ "RDOR3": {
+  "2026": {
+   "anual": "2026-02-25",
+   "1T": "2026-05-06",
+   "2T": "2026-08-12",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1577542",
+   "entregue_em": "2026-10-15",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1577542&numSequencia=1102248&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-24",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598808",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598808&numSequencia=1123514&numVersao=1"
+  }
+ },
+ "HAPV3": {
+  "2026": {
+   "anual": "2026-03-18",
+   "1T": "2026-05-11",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1507000",
+   "entregue_em": "2026-04-22",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1507000&numSequencia=1031706&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-11",
+   "1T": "2027-05-06",
+   "2T": "2027-08-11",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599455",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599455&numSequencia=1124161&numVersao=1"
+  }
+ },
+ "KLBN11": {
+  "2026": {
+   "anual": "2026-02-11",
+   "1T": "2026-05-06",
+   "2T": "2026-08-05",
+   "3T": "2026-10-28",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1593872",
+   "entregue_em": "2026-11-25",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1593872&numSequencia=1118578&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-03-10",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599533",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599533&numSequencia=1124239&numVersao=1"
+  }
+ },
+ "GGBR4": {
+  "2026": {
+   "anual": "2026-02-23",
+   "1T": "2026-04-27",
+   "2T": "2026-08-04",
+   "3T": "2026-10-26",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1590923",
+   "entregue_em": "2026-11-18",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1590923&numSequencia=1115629&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-16",
+   "1T": "2027-05-04",
+   "2T": "2027-08-03",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598768",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598768&numSequencia=1123474&numVersao=1"
+  }
+ },
+ "USIM5": {
+  "2026": {
+   "anual": "2026-02-13",
+   "1T": "2026-04-24",
+   "2T": "2026-07-30",
+   "3T": "2026-10-30",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1547297",
+   "entregue_em": "2026-07-23",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1547297&numSequencia=1072003&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-02-05",
+   "1T": "2027-04-26",
+   "2T": "2027-07-23",
+   "3T": "2027-10-29",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1603919",
+   "entregue_em": "2026-12-22",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1603919&numSequencia=1128625&numVersao=2"
+  }
+ },
+ "CSNA3": {
+  "2026": {
+   "anual": "2026-03-11",
+   "1T": "2026-05-13",
+   "2T": "2026-08-12",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1579059",
+   "entregue_em": "2026-10-21",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579059&numSequencia=1103765&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-10",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599743",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599743&numSequencia=1124449&numVersao=1"
+  }
+ },
+ "EMBJ3": {
+  "2026": {
+   "anual": "2026-03-06",
+   "1T": "2026-05-08",
+   "2T": "2026-08-10",
+   "3T": "2026-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1488311",
+   "entregue_em": "2026-03-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1488311&numSequencia=1013017&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-05",
+   "1T": "2027-05-07",
+   "2T": "2027-08-13",
+   "3T": "2027-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1597362",
+   "entregue_em": "2026-12-07",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1597362&numSequencia=1122068&numVersao=1"
+  }
+ },
+ "AZUL3": {
+  "2026": {
+   "anual": "2026-03-27",
+   "1T": "2026-05-07",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1574791",
+   "entregue_em": "2026-10-06",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1574791&numSequencia=1099497&numVersao=9"
+  },
+  "2027": {
+   "anual": "2027-03-11",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1597698",
+   "entregue_em": "2026-12-07",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1597698&numSequencia=1122404&numVersao=1"
+  }
+ },
+ "VIVA3": {
+  "2026": {
+   "anual": "2026-03-18",
+   "1T": "2026-05-07",
+   "2T": "2026-08-05",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1528904",
+   "entregue_em": "2026-05-29",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1528904&numSequencia=1053610&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-04",
+   "1T": "2027-05-05",
+   "2T": "2027-08-09",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599811",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599811&numSequencia=1124517&numVersao=1"
+  }
+ },
+ "RADL3": {
+  "2026": {
+   "anual": "2026-03-03",
+   "1T": "2026-05-05",
+   "2T": "2026-08-04",
+   "3T": "2026-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1454431",
+   "entregue_em": "2025-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1454431&numSequencia=979143&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-03-02",
+   "1T": "2027-05-04",
+   "2T": "2027-08-03",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599203",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599203&numSequencia=1123909&numVersao=1"
+  }
+ },
+ "ASAI3": {
+  "2026": {
+   "anual": "2026-02-11",
+   "1T": "2026-04-27",
+   "2T": "2026-08-06",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1493976",
+   "entregue_em": "2026-03-23",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1493976&numSequencia=1018682&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-18",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1595998",
+   "entregue_em": "2026-12-02",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1595998&numSequencia=1120704&numVersao=1"
+  }
+ },
+ "PRIO3": {
+  "2026": {
+   "anual": "2026-03-10",
+   "1T": "2026-05-05",
+   "2T": "2026-08-04",
+   "3T": "2026-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1454864",
+   "entregue_em": "2025-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1454864&numSequencia=979576&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-03-09",
+   "1T": "2027-05-04",
+   "2T": "2027-08-03",
+   "3T": "2027-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1592660",
+   "entregue_em": "2026-11-23",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1592660&numSequencia=1117366&numVersao=1"
+  }
+ },
+ "BRAV3": {
+  "2026": {
+   "anual": "2026-03-11",
+   "1T": "2026-05-06",
+   "2T": "2026-08-05",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1575628",
+   "entregue_em": "2026-10-08",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1575628&numSequencia=1100334&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-02-22",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1604010",
+   "entregue_em": "2026-12-22",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1604010&numSequencia=1128716&numVersao=2"
+  }
+ },
+ "AXIA3": {
+  "2026": {
+   "anual": "2026-02-26",
+   "1T": "2026-05-06",
+   "2T": "2026-08-05",
+   "3T": "2026-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1525047",
+   "entregue_em": "2026-05-20",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1525047&numSequencia=1049753&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-05",
+   "2T": "2027-08-11",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598761",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598761&numSequencia=1123467&numVersao=1"
+  }
+ },
+ "EQTL3": {
+  "2026": {
+   "anual": "2026-03-25",
+   "1T": "2026-05-13",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1549580",
+   "entregue_em": "2026-07-30",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549580&numSequencia=1074286&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-24",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599539",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599539&numSequencia=1124245&numVersao=1"
+  }
+ },
+ "CPLE3": {
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-12",
+   "2T": "2027-08-05",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1595804",
+   "entregue_em": "2026-12-02",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1595804&numSequencia=1120510&numVersao=1"
+  }
+ },
+ "CMIG4": {
+  "2026": {
+   "anual": "2026-03-19",
+   "1T": "2026-05-07",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1574244",
+   "entregue_em": "2026-10-05",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1574244&numSequencia=1098950&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-18",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1596981",
+   "entregue_em": "2026-12-04",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1596981&numSequencia=1121687&numVersao=1"
+  }
+ },
+ "SBSP3": {
+  "2026": {
+   "anual": "2026-03-16",
+   "1T": "2026-05-07",
+   "2T": "2026-08-12",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1542085",
+   "entregue_em": "2026-07-06",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1542085&numSequencia=1066791&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-11",
+   "1T": "2027-05-10",
+   "2T": "2027-08-06",
+   "3T": "2027-11-08",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1597946",
+   "entregue_em": "2026-12-08",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1597946&numSequencia=1122652&numVersao=1"
+  }
+ },
+ "TIMS3": {
+  "2026": {
+   "anual": "2026-02-10",
+   "1T": "2026-05-05",
+   "2T": "2026-07-27",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1575843",
+   "entregue_em": "2026-10-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1575843&numSequencia=1100549&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-02-22",
+   "1T": "2027-05-05",
+   "2T": "2027-07-22",
+   "3T": "2027-11-08",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599507",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599507&numSequencia=1124213&numVersao=1"
+  }
+ },
+ "VIVT3": {
+  "2026": {
+   "anual": "2026-02-23",
+   "1T": "2026-05-11",
+   "2T": "2026-07-27",
+   "3T": "2026-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1547952",
+   "entregue_em": "2026-07-24",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1547952&numSequencia=1072658&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-02-15",
+   "1T": "2027-05-06",
+   "2T": "2027-07-27",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599532",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599532&numSequencia=1124238&numVersao=1"
+  }
+ },
+ "ITSA4": {
+  "2026": {
+   "anual": "2026-03-16",
+   "1T": "2026-05-11",
+   "2T": "2026-08-10",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1554477",
+   "entregue_em": "2026-08-07",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1554477&numSequencia=1079183&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-15",
+   "1T": "2027-05-10",
+   "2T": "2027-08-09",
+   "3T": "2027-11-08",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598820",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598820&numSequencia=1123526&numVersao=1"
+  }
+ },
+ "MOTV3": {
+  "2026": {
+   "anual": "2026-02-09",
+   "1T": "2026-04-29",
+   "2T": "2026-07-29",
+   "3T": "2026-10-28",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1555171",
+   "entregue_em": "2026-08-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1555171&numSequencia=1079877&numVersao=5"
+  },
+  "2027": {
+   "anual": "2027-02-24",
+   "1T": "2027-05-11",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599776",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599776&numSequencia=1124482&numVersao=1"
+  }
+ },
+ "BBSE3": {
+  "2026": {
+   "anual": "2026-02-09",
+   "1T": "2026-05-04",
+   "2T": "2026-08-03",
+   "3T": "2026-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1469202",
+   "entregue_em": "2026-01-22",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1469202&numSequencia=993908&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-02-15",
+   "1T": "2027-05-10",
+   "2T": "2027-08-09",
+   "3T": "2027-11-08",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1593555",
+   "entregue_em": "2026-11-25",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1593555&numSequencia=1118261&numVersao=1"
+  }
+ },
+ "CXSE3": {
+  "2026": {
+   "anual": "2026-02-26",
+   "1T": "2026-05-07",
+   "2T": "2026-08-10",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1497020",
+   "entregue_em": "2026-03-27",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1497020&numSequencia=1021726&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-04",
+   "1T": "2027-05-06",
+   "2T": "2027-08-12",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598942",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598942&numSequencia=1123648&numVersao=1"
+  }
+ },
+ "JBSS32": {
+  "2026": {
+   "anual": "2026-03-25",
+   "1T": "2026-05-12",
+   "2T": "2026-08-10",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1528054",
+   "entregue_em": "2026-05-28",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1528054&numSequencia=1052760&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-01",
+   "1T": "2027-05-10",
+   "2T": "2027-08-09",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598594",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598594&numSequencia=1123300&numVersao=1"
+  }
+ },
+ "VBBR3": {
+  "2026": {
+   "anual": "2026-03-11",
+   "1T": "2026-05-06",
+   "2T": "2026-08-14",
+   "3T": "2026-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1489474",
+   "entregue_em": "2026-03-12",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1489474&numSequencia=1014180&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-04",
+   "1T": "2027-04-29",
+   "2T": "2027-08-09",
+   "3T": "2027-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1595899",
+   "entregue_em": "2026-12-02",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1595899&numSequencia=1120605&numVersao=1"
+  }
+ },
+ "UGPA3": {
+  "2026": {
+   "anual": "2026-03-04",
+   "1T": "2026-05-06",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1454402",
+   "entregue_em": "2025-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1454402&numSequencia=979114&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-03-10",
+   "1T": "2027-05-05",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598757",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598757&numSequencia=1123463&numVersao=1"
+  }
+ },
+ "ENEV3": {
+  "2026": {
+   "anual": "2026-03-05",
+   "1T": "2026-05-13",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1485470",
+   "entregue_em": "2026-03-04",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1485470&numSequencia=1010176&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-10",
+   "1T": "2027-05-05",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599490",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599490&numSequencia=1124196&numVersao=1"
+  }
+ },
+ "TOTS3": {
+  "2026": {
+   "anual": "2026-02-11",
+   "1T": "2026-05-06",
+   "2T": "2026-08-05",
+   "3T": "2026-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1451023",
+   "entregue_em": "2025-11-28",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1451023&numSequencia=975735&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-02-17",
+   "1T": "2027-05-05",
+   "2T": "2027-08-04",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1594515",
+   "entregue_em": "2026-11-27",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1594515&numSequencia=1119221&numVersao=1"
+  }
+ },
+ "MBRF3": {
+  "2026": {
+   "anual": "2026-03-18",
+   "1T": "2026-05-14",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1527251",
+   "entregue_em": "2026-05-27",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1527251&numSequencia=1051957&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-18",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599527",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599527&numSequencia=1124233&numVersao=1"
+  }
+ },
+ "FLRY3": {
+  "2026": {
+   "anual": "2026-03-05",
+   "1T": "2026-05-07",
+   "2T": "2026-08-06",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1538975",
+   "entregue_em": "2026-06-26",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1538975&numSequencia=1063681&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-04",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598754",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598754&numSequencia=1123460&numVersao=1"
+  }
+ },
+ "EGIE3": {
+  "2026": {
+   "anual": "2026-02-25",
+   "1T": "2026-05-07",
+   "2T": "2026-08-05",
+   "3T": "2026-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1549778",
+   "entregue_em": "2026-07-30",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1549778&numSequencia=1074484&numVersao=5"
+  },
+  "2027": {
+   "anual": "2027-03-02",
+   "1T": "2027-05-05",
+   "2T": "2027-08-05",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1603239",
+   "entregue_em": "2026-12-21",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1603239&numSequencia=1127945&numVersao=2"
+  }
+ },
+ "SAPR11": {
+  "2026": {
+   "anual": "2026-02-26",
+   "1T": "2026-05-14",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1451889",
+   "entregue_em": "2025-12-02",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1451889&numSequencia=976601&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1590956",
+   "entregue_em": "2026-11-18",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1590956&numSequencia=1115662&numVersao=1"
+  }
+ },
+ "ISAE4": {
+  "2026": {
+   "anual": "2026-02-24",
+   "1T": "2026-05-04",
+   "2T": "2026-08-03",
+   "3T": "2026-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1597394",
+   "entregue_em": "2026-12-07",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1597394&numSequencia=1122100&numVersao=8"
+  },
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-04",
+   "2T": "2027-07-29",
+   "3T": "2027-11-03",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599425",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599425&numSequencia=1124131&numVersao=1"
+  }
+ },
+ "AURE3": {
+  "2026": {
+   "anual": "2026-03-03",
+   "1T": "2026-05-06",
+   "2T": "2026-08-05",
+   "3T": "2026-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1455352",
+   "entregue_em": "2025-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1455352&numSequencia=980064&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-03-02",
+   "1T": "2027-05-04",
+   "2T": "2027-08-03",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599530",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599530&numSequencia=1124236&numVersao=1"
+  }
+ },
+ "MULT3": {
+  "2026": {
+   "anual": "2026-02-05",
+   "1T": "2026-04-29",
+   "2T": "2026-07-30",
+   "3T": "2026-10-29",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1455633",
+   "entregue_em": "2025-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1455633&numSequencia=980345&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-02-04",
+   "1T": "2027-04-29",
+   "2T": "2027-07-29",
+   "3T": "2027-10-28",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598846",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598846&numSequencia=1123552&numVersao=1"
+  }
+ },
+ "SMTO3": {
+  "2026": {
+   "anual": "2026-05-25",
+   "1T": "2026-08-10",
+   "2T": "2026-11-09",
+   "3T": "2027-02-15",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598924",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598924&numSequencia=1123630&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-06-21",
+   "1T": "2027-08-09",
+   "2T": "2027-11-08",
+   "3T": "2028-02-14",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598837",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598837&numSequencia=1123543&numVersao=1"
+  }
+ },
+ "BEEF3": {
+  "2026": {
+   "anual": "2026-03-18",
+   "1T": "2026-05-06",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1579138",
+   "entregue_em": "2026-10-21",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1579138&numSequencia=1103844&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-03-24",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598730",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598730&numSequencia=1123436&numVersao=1"
+  }
+ },
+ "ALOS3": {
+  "2026": {
+   "anual": "2026-03-10",
+   "1T": "2026-05-07",
+   "2T": "2026-08-06",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1479547",
+   "entregue_em": "2026-02-19",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1479547&numSequencia=1004253&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-10",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598598",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598598&numSequencia=1123304&numVersao=1"
+  }
+ },
+ "AMER3": {
+  "2026": {
+   "anual": "2026-03-25",
+   "1T": "2026-05-13",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1455650",
+   "entregue_em": "2025-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1455650&numSequencia=980362&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-02-23",
+   "1T": "2027-05-10",
+   "2T": "2027-08-09",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599444",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599444&numSequencia=1124150&numVersao=1"
+  }
+ },
+ "BBDC3": {
+  "2026": {
+   "anual": "2026-02-05",
+   "1T": "2026-05-06",
+   "2T": "2026-08-05",
+   "3T": "2026-10-22",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1569705",
+   "entregue_em": "2026-09-18",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1569705&numSequencia=1094411&numVersao=6"
+  },
+  "2027": {
+   "anual": "2027-02-04",
+   "1T": "2027-05-04",
+   "2T": "2027-08-10",
+   "3T": "2027-10-28",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599408",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599408&numSequencia=1124114&numVersao=1"
+  }
+ },
+ "BPAC11": {
+  "2026": {
+   "anual": "2026-02-09",
+   "1T": "2026-05-12",
+   "2T": "2026-08-11",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1584935",
+   "entregue_em": "2026-11-05",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1584935&numSequencia=1109641&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-02-01",
+   "1T": "2027-05-10",
+   "2T": "2027-08-10",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1597812",
+   "entregue_em": "2026-12-07",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1597812&numSequencia=1122518&numVersao=1"
+  }
+ },
+ "BRAP4": {
+  "2026": {
+   "anual": "2026-03-27",
+   "1T": "2026-05-14",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1467645",
+   "entregue_em": "2026-01-15",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1467645&numSequencia=992351&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-25",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1602657",
+   "entregue_em": "2026-12-18",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1602657&numSequencia=1127363&numVersao=2"
+  }
+ },
+ "BRSR6": {
+  "2026": {
+   "anual": "2026-02-11",
+   "1T": "2026-05-14",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1467987",
+   "entregue_em": "2026-01-16",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1467987&numSequencia=992693&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-02-19",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599182",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599182&numSequencia=1123888&numVersao=1"
+  }
+ },
+ "CSMG3": {
+  "2026": {
+   "anual": "2026-02-25",
+   "1T": "2026-05-08",
+   "2T": "2026-08-12",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1574599",
+   "entregue_em": "2026-10-06",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1574599&numSequencia=1099305&numVersao=8"
+  },
+  "2027": {
+   "anual": "2027-03-18",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599472",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599472&numSequencia=1124178&numVersao=1"
+  }
+ },
+ "CURY3": {
+  "2026": {
+   "anual": "2026-03-10",
+   "1T": "2026-05-12",
+   "2T": "2026-08-11",
+   "3T": "2026-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1545376",
+   "entregue_em": "2026-07-16",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1545376&numSequencia=1070082&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-09",
+   "1T": "2027-05-11",
+   "2T": "2027-08-10",
+   "3T": "2027-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1596553",
+   "entregue_em": "2026-12-03",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1596553&numSequencia=1121259&numVersao=1"
+  }
+ },
+ "CYRE3": {
+  "2026": {
+   "anual": "2026-03-19",
+   "1T": "2026-05-14",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1526586",
+   "entregue_em": "2026-05-25",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1526586&numSequencia=1051292&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-18",
+   "1T": "2027-05-13",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1596459",
+   "entregue_em": "2026-12-03",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1596459&numSequencia=1121165&numVersao=1"
+  }
+ },
+ "DIRR3": {
+  "2026": {
+   "anual": "2026-03-09",
+   "1T": "2026-05-11",
+   "2T": "2026-08-11",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1537298",
+   "entregue_em": "2026-06-23",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1537298&numSequencia=1062004&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-08",
+   "1T": "2027-05-10",
+   "2T": "2027-08-09",
+   "3T": "2027-11-08",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599105",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599105&numSequencia=1123811&numVersao=1"
+  }
+ },
+ "FIQE3": {
+  "2026": {
+   "anual": "2026-03-18",
+   "1T": "2026-05-13",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1452217",
+   "entregue_em": "2025-12-03",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1452217&numSequencia=976929&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-03-17",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598430",
+   "entregue_em": "2026-12-09",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598430&numSequencia=1123136&numVersao=1"
+  }
+ },
+ "JHSF3": {
+  "2026": {
+   "anual": "2026-03-31",
+   "1T": "2026-05-08",
+   "2T": "2026-08-13",
+   "3T": "2026-11-12",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1515163",
+   "entregue_em": "2026-05-04",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1515163&numSequencia=1039869&numVersao=3"
+  },
+  "2027": {
+   "anual": "2027-03-03",
+   "1T": "2027-05-06",
+   "2T": "2027-08-12",
+   "3T": "2027-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599313",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599313&numSequencia=1124019&numVersao=1"
+  }
+ },
+ "LEVE3": {
+  "2026": {
+   "anual": "2026-03-16",
+   "1T": "2026-05-06",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1449620",
+   "entregue_em": "2025-11-26",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1449620&numSequencia=974332&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-03-15",
+   "1T": "2027-05-12",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1595763",
+   "entregue_em": "2026-12-02",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1595763&numSequencia=1120469&numVersao=1"
+  }
+ },
+ "LREN3": {
+  "2026": {
+   "anual": "2026-03-05",
+   "1T": "2026-05-07",
+   "2T": "2026-08-06",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1483767",
+   "entregue_em": "2026-03-02",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1483767&numSequencia=1008473&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-02-25",
+   "1T": "2027-05-06",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1596445",
+   "entregue_em": "2026-12-03",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1596445&numSequencia=1121151&numVersao=1"
+  }
+ },
+ "MGLU3": {
+  "2026": {
+   "anual": "2026-03-12",
+   "1T": "2026-05-07",
+   "2T": "2026-08-06",
+   "3T": "2026-11-09",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1575254",
+   "entregue_em": "2026-10-07",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1575254&numSequencia=1099960&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-03-09",
+   "1T": "2027-05-13",
+   "2T": "2027-08-05",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599710",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599710&numSequencia=1124416&numVersao=1"
+  }
+ },
+ "MRVE3": {
+  "2026": {
+   "anual": "2026-03-09",
+   "1T": "2026-05-11",
+   "2T": "2026-08-12",
+   "3T": "2026-11-11",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1465015",
+   "entregue_em": "2026-01-08",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1465015&numSequencia=989721&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-03",
+   "1T": "2027-05-10",
+   "2T": "2027-08-11",
+   "3T": "2027-11-10",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1601825",
+   "entregue_em": "2026-12-17",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1601825&numSequencia=1126531&numVersao=2"
+  }
+ },
+ "PSSA3": {
+  "2026": {
+   "anual": "2026-02-05",
+   "1T": "2026-05-07",
+   "2T": "2026-08-07",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1453523",
+   "entregue_em": "2025-12-05",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1453523&numSequencia=978235&numVersao=1"
+  },
+  "2027": {
+   "anual": "2027-02-04",
+   "1T": "2027-05-07",
+   "2T": "2027-08-06",
+   "3T": "2027-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1598059",
+   "entregue_em": "2026-12-08",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1598059&numSequencia=1122765&numVersao=1"
+  }
+ },
+ "RAIZ55": {
+  "2026": {
+   "anual": "2026-06-29",
+   "1T": "2026-08-13",
+   "2T": "2026-11-11",
+   "3T": "2027-02-15",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1577604",
+   "entregue_em": "2026-10-15",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1577604&numSequencia=1102310&numVersao=4"
+  },
+  "2027": {
+   "anual": "2027-06-30",
+   "1T": "2027-08-16",
+   "2T": "2027-11-11",
+   "3T": "2028-02-14",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1599496",
+   "entregue_em": "2026-12-10",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599496&numSequencia=1124202&numVersao=1"
+  }
+ },
+ "SUZB3": {
+  "2026": {
+   "anual": "2026-02-10",
+   "1T": "2026-04-29",
+   "2T": "2026-08-12",
+   "3T": "2026-11-05",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1481220",
+   "entregue_em": "2026-02-24",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1481220&numSequencia=1005926&numVersao=2"
+  },
+  "2027": {
+   "anual": "2027-03-03",
+   "1T": "2027-05-06",
+   "2T": "2027-08-11",
+   "3T": "2027-11-04",
+   "fonte": "CVM, Calendário de Eventos Corporativos",
+   "protocolo": "1596589",
+   "entregue_em": "2026-12-03",
+   "link": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1596589&numSequencia=1121295&numVersao=1"
+  }
+ }
+}
