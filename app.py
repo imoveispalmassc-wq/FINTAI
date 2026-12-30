@@ -198,6 +198,7 @@ html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none;
 .st-key-entrada [data-testid="stHeaderActionElements"] { display:none; }
 .st-key-marca { gap:.7rem; margin-bottom:-1.1rem; } .marca { color:#8c99b0; font:400 .95rem "Source Sans", sans-serif; position:relative; top:-4px; }
 .st-key-inicio button { width:2.8rem; height:2.8rem; min-height:0; padding:0; border:0; border-radius:22%; background:none center/cover no-repeat; } .st-key-inicio button:active { opacity:.6; } .st-key-marca:has(.st-key-inicio_escrito) { position:relative; min-height:3.6rem; margin-bottom:-.4rem; } .st-key-marca:has(.st-key-inicio_escrito) .st-key-inicio { position:absolute; left:calc(50% - 1.8rem); top:0; width:3.6rem; } .st-key-marca:has(.st-key-inicio_escrito) .st-key-inicio button { width:3.6rem; height:3.6rem; }      /* aberto: voltar à esquerda, logo maior no centro */
+[data-testid="stMain"]:has(.st-key-entrada) .st-key-inicio_escrito { visibility:hidden; } [data-testid="stMain"]:has(.st-key-entrada) .st-key-inicio { pointer-events:none; }      /* no cadastro não há para onde voltar: o toque apagava a ação do link */
 .st-key-inicio button * { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }      /* o nome fica só para o leitor de tela */
 .rodape { color:#8c99b0; font-size:.76rem; margin-top:1.5rem; text-align:center; }
 /* abas Comparativo/Estudo: quem troca é a barra de baixo (tela/detalhe.js); só aparecem aqui quando não há barra na tela */
@@ -1539,6 +1540,17 @@ LARGURA_COLUNA = {"Etapas": 56, "Preço": 58, "No dia": 76, "Zona": 94, "Âncora
                   "DY %": 50, "Ret. 1a %": 72, "Ret. 3a %": 72, "Ret. 5a %": 72}
 
 
+def _largura_do_texto(texto: str) -> int:
+    """Pontos que o texto ocupa numa célula, com a margem dela (30/12/2026: o preço em wons e o fim do "After" saíam cortados)."""
+    return round(sum(3.8 if c in ".,() " else 7.6 for c in texto)) + 18
+
+
+def _largura_do_numero(coluna: str, valores) -> int:
+    """A da tabela; cresce só quando a lista tem um número que não cabe nela, a partir de 10.000."""
+    maior = max((abs(v) for v in valores if v is not None and v == v and abs(v) != float("inf")), default=0)
+    return max(LARGURA_COLUNA[coluna], _largura_do_texto(f"{maior:,.2f}")) if maior >= 10_000 else LARGURA_COLUNA[coluna]
+
+
 def _crescimento_comparativo(p: dict) -> float | None:
     """O mesmo "Crescimento ao ano" do lucro por ação do modo Crescimento (LPA anual oficial), nunca recalculado."""
     return ((p.get("lynch") or {}).get("pegRealizado") or {}).get("crescimento")
@@ -1581,6 +1593,7 @@ def _tabela_comparativo(linhas: list[dict], sem_after: float = float("inf")):
     sem_dado = list(df.index[df["_sem_dado"].eq(True)]) if "_sem_dado" in df else []
     # P/L sem o ganho extra (29/12/2026, tela.dados.pl_limpo) em coluna própria: embaixo do oficial, dobrava a altura de todas as linhas
     extras = df["_pl_extra"].dropna().to_dict() if "_pl_extra" in df else {}
+    df.attrs["fora"] = list(textos.values())      # a largura da coluna sai do texto mais longo
     df = df.drop(columns=["_pl_extra", "_variacao_fora", "_after", "_vivo", "_erro", "_prejuizo", "_sem_dado", "_ordem"], errors="ignore").rename_axis(None)
     if prejuizo:       # sem P/L; o infinito só segura a célula (vazia, o Streamlit ignora o texto) e fica depois do maior P/L ao ordenar
         df["P/L"] = pd.to_numeric(df["P/L"])
@@ -1672,20 +1685,22 @@ def _colunas_comparativo(tabela) -> dict:
         "Ticker ↕", help="Toque no título para ordenar pelo Estudo: mais etapas atendidas primeiro. Toque num ticker para abrir a ação.",
         width=76 if all(len(curto(t)) <= 7 for t in tabela.data.index) else None, alignment="center", pinned=True)      # 76: cabe o título com a seta da ordem
     colunas["Fora do pregão"] = st.column_config.Column(
-        "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center")
+        "Fora do pregão ↕", help="Toque no título para ordenar pela alta ou queda.", alignment="center",
+        width=max([132, *map(_largura_do_texto, tabela.data.attrs.get("fora", ()))]))      # 132: cabe o título
     colunas["No dia"] = st.column_config.Column("No dia ↕", help="Quanto o preço subiu ou caiu no pregão, sobre o fechamento anterior. Toque no título para ordenar.",
                                                 width=LARGURA_COLUNA["No dia"], alignment="center")
     for coluna, ajuda in (("Etapas", "Quantas das 3 etapas do Estudo a ação passou. Traço: falta o balanço oficial da 1ª etapa. Os detalhes ficam na aba Estudo."),
                           ("Âncora", "Preço médio de 1 ano: a base da Faixa de preço."),
                           ("Média 200d", "Preço médio dos últimos 200 pregões.")):
-        colunas[coluna] = st.column_config.Column(help=ajuda, width=LARGURA_COLUNA[coluna], alignment="center")
+        colunas[coluna] = st.column_config.Column(help=ajuda, width=_largura_do_numero(coluna, tabela.data.get(coluna, ())), alignment="center")
     colunas["Lucro a.a. %"] = st.column_config.Column(
         help="Crescimento ao ano do lucro por ação, nos anos fiscais oficiais (SEC ou CVM): o mesmo do modo Crescimento. "
              "Período e avisos ficam lá.", width=LARGURA_COLUNA["Lucro a.a. %"], alignment="center")
     colunas["Nº de ações"] = st.column_config.Column(
         help="Ações em circulação da empresa: o mesmo número dos Indicadores.", width=LARGURA_COLUNA["Nº de ações"], alignment="center")
     for coluna in ("Preço", "Zona", "P/L", "DY %", "Ret. 1a %", "Ret. 3a %", "Ret. 5a %"):
-        colunas[coluna] = st.column_config.Column(width=LARGURA_COLUNA[coluna], alignment="center")
+        largura = _largura_do_numero(coluna, tabela.data.get(coluna, ())) if coluna == "Preço" else LARGURA_COLUNA[coluna]
+        colunas[coluna] = st.column_config.Column(width=largura, alignment="center")
     if "P/L real" in colunas:
         colunas["P/L real"] = st.column_config.Column(help="P/L sem os ganhos extras do lucro (valor aproximado). \"—\": sem ganho extra marcado.",
                                                       width=LARGURA_COLUNA["P/L real"], alignment="center")

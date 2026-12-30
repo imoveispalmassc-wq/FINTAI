@@ -776,6 +776,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   todo número e toda data existem nele; uma segunda leitura da IA procura erro de sentido. Reprovou: corrige 1 vez; de novo: fica só o documento, sem
   resumo. Limite de 60 leituras por dia. Para o mesmo documento, vale o resumo do repositório, depois o da conversa, depois o do robô.
 
+- Ata que repete o provento de outro documento da mesma empresa (o mesmo valor em R$) vira o link "Ver ata" no cartão dele (`com_atas`, 30/12/2026).
+
 ### 5.3.3 Agenda da lista (30/12/2026, pedido do usuário, `utils/agenda.py`)
 
 - Botão "Agenda", só na "Minha lista": o que vem nos próximos 60 dias. Só data que existe; sem data, a linha some. Aparece quando todas as datas chegaram.
