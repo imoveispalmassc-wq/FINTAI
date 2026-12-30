@@ -225,7 +225,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 /* Tocar numa célula já selecionada abria uma caixa com o valor bruto ("1" no Ticker), que ficava na frente e engolia o toque (30/12/2026) */
 #portal [id^="gdg-overlay"] { display:none !important; }
 .st-key-abas_lista [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
-/* os 3 botões da lista cabem numa linha no celular; "Reordenar" é da tabela: some no Estudo e na tela da ação */
+/* os 3 botões da lista cabem numa linha no celular; "Desfazer" é da tabela: só aparece com ela fora da sequência salva (tela/abrir_aba.js) e some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
 .st-key-escolher_lista button p { white-space:nowrap; }
@@ -234,7 +234,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 .st-key-botoes_lista button { padding-left:8px; padding-right:8px; } .st-key-escolher_lista button { padding-left:4px; padding-right:4px; }
 @media (max-width:480px) { .st-key-escolher_lista button p { font-size:14px; } }
 @media (max-width:400px) { .st-key-escolher_lista { gap:5px; } .st-key-escolher_lista button { padding-left:2px; padding-right:2px; } .st-key-escolher_lista button p { font-size:13px; } }
-html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
+html:not([data-fintai-ordenada]) .st-key-minha_ordem, html[data-fintai-tela="acao"] .st-key-minha_ordem, .stApp:has(.st-key-abas_lista [role="tab"]:last-of-type[aria-selected="true"]) .st-key-minha_ordem { display:none; }
 /* menu da coluna do Comparativo: só o nome e as 2 ordenações (o resto do menu do Streamlit fica escondido) */
 [data-testid="stDataFrameColumnMenu"] [role="menu"] > :nth-child(n+4) { display:none; }
 </style>
@@ -1705,7 +1705,7 @@ def mostrar_comparativo(linhas: list[dict]):
         mostrar_mercado(faixa)
     tabela = _tabela_comparativo(linhas, float("-inf" if st.session_state.get("_fora_desce") else "inf"))
     colunas = _colunas_comparativo(tabela)
-    # "Reordenar" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
+    # "Desfazer" muda a chave: a tabela nasce de novo, sem ordenação nenhuma, na ordem da lista
     _tabela_que_abre(tabela, colunas, f"comparativo_{st.session_state.get('_vez_da_tabela', 0)}",
                      [linha["Ticker"] for linha in linhas if pd.isna(linha.get("_variacao_fora"))], _hora_dos_precos({t: c for t, c in cotacoes.items() if t in {linha["Ticker"] for linha in linhas}}))      # o dólar negocia fora do pregão
 
@@ -2011,11 +2011,11 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
             st.caption("☰ arraste para mudar de lugar  \n✕ toque para excluir da lista")
             ordenar_lista(data={"tickers": [curto(t) for t in st.session_state["lista"]]}, key="ordenar_lista",
                           on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
-        if len(_da_lista) > 1:
-            st.button("Reordenar", on_click=minha_ordem, key="minha_ordem")
         with st.container(key="novidades", width="content"):
             _lugar_novidades = st.empty()
         _novidades_prontas = mostrar_novidades(_lugar_novidades, st.session_state["lista"])
+        if len(_da_lista) > 1:          # por último: aparece e some sem tirar os outros do lugar
+            st.button("Desfazer", on_click=minha_ordem, key="minha_ordem")
 
 if not tickers:
     adiantar_minha_lista()

@@ -74,3 +74,10 @@ def test_so_na_lista_da_pessoa():
     chamada = 'mostrar_novidades(_lugar_novidades, st.session_state["lista"]'
     assert APP.count(chamada) == 2 and chamada in APP.split('if _aberta == "minha":')[1].split("if not tickers:")[0]
     assert 'if _aberta == "minha" and not _novidades_prontas:' in APP          # a 2ª tentativa, no fim da página
+
+
+def test_desfazer_so_aparece_com_a_tabela_ordenada():
+    js = (Path(__file__).parent.parent / "tela" / "abrir_aba.js").read_text(encoding="utf-8")
+    assert "html:not([data-fintai-ordenada]) .st-key-minha_ordem" in APP and "toggleAttribute('data-fintai-ordenada', !!nova)" in js
+    assert js.count("window.__fintaiOrdem = ") == 1           # sempre junto do aviso do botão
+    assert "Minha ordem" not in APP and APP.index('key="novidades"') < APP.index('key="minha_ordem"')
