@@ -216,6 +216,13 @@ def test_entrada_e_fundo_nos_eua():
     assert e["acao"]["entrada"] == pytest.approx(94.0)            # só uma queda mais funda que a média: a linha é ela
 
 
+def test_fundo_olha_os_12_meses_da_entrada():
+    """30/12/2026, pedido do usuário (SK Hynix): com 3 meses, o preço batia no fundo e a entrada ainda estava longe."""
+    h, i = _par(quedas=[(650, -30.0)])                             # queda de mais de 3 meses atrás, já recuperada
+    h.iloc[660:, h.columns.get_loc("Close")] = 100.0
+    assert blocos_do_indice(h, i, FECHADO)["minimas"]["entrada"]["acao"]["fundo"] == h["Close"].iloc[-245:].min() < h["Close"].iloc[-60:].min()
+
+
 def test_entrada_no_primeiro_pregao_do_mes_e_com_12_meses_exatos():
     h, i = _par(fim="2026-12-01", quedas=[(700, -6.0)])
     assert blocos_do_indice(h, i, FECHADO)["minimas"]["entrada"]["acao"]["entrada"] > 0

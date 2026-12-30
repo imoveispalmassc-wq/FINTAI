@@ -97,7 +97,7 @@ def _barra(nome: str, x: dict, cor: str, casas: int) -> str:
     topo, base = max(longe) + folga, min(longe) - folga
     pos = lambda v: (topo - (v / x["entrada"] - 1) * 100) / (topo - base) * 100      # noqa: E731
     texto = lambda v, m: f"left:clamp({m}px,{pos(v):.1f}%,calc(100% - {m}px))"      # noqa: E731
-    lados = sorted((("Entrada", x["entrada"], 45), ("Fundo 3 meses", x["fundo"], 88)), key=lambda r: pos(r[1]))
+    lados = sorted((("Entrada", x["entrada"], 45), ("Fundo 12 meses", x["fundo"], 92)), key=lambda r: pos(r[1]))
     largura = [max(n, 7.7 * len(_f(v, casas))) for _, v, n in lados]
     a, b = pos(lados[0][1]), pos(lados[1][1])
     vao, sobra = f"{sum(largura) / 2 + 7:.0f}px", 13                              # `sobra`: o nome pode passar da ponta da barra, até a borda do bloco
