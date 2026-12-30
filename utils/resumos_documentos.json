@@ -1,0 +1,61 @@
+{
+ "_sobre": "Resumos dos documentos das empresas para o quadro O que mudou na sua lista (utils/novidades.py). Só dado lido no PDF do link; valor por ação com 4 casas; sem recomendação. Entra por PR.",
+ "resumos": [
+  {
+   "ticker": "BBAS3",
+   "data": "2026-12-29",
+   "categoria": "Fato Relevante",
+   "titulo": "Indicação de novo presidente",
+   "resumo": "O governo indicou Rossano Maranhão para presidente do Banco do Brasil. A indicação ainda passa pela aprovação interna do banco. Até ele assumir, Tarciana Medeiros continua no cargo.",
+   "link": "https://filemanager-cdn.mziq.com/published/5760dff3-15e1-4962-9e81-322a0b3d0bbd/a3299fdb-2ff5-4460-afe5-714798637115"
+  },
+  {
+   "ticker": "AXIA3",
+   "data": "2026-12-28",
+   "categoria": "Fato Relevante",
+   "titulo": "Investimento previsto para 2027",
+   "resumo": "A empresa aumentou a previsão de investimento em 2027: de R$ 12 a 14 bilhões para R$ 13 a 15 bilhões. Entram novos projetos de transmissão e mais uma unidade geradora na usina Luiz Gonzaga.",
+   "link": "https://filemanager-cdn.mziq.com/published/abb77a17-3348-4bc7-849a-154998e06ca3/3e5919db-ac76-4945-a391-a06afab891dc"
+  },
+  {
+   "ticker": "SIMH3",
+   "data": "2026-12-28",
+   "categoria": "Fato Relevante",
+   "titulo": "Venda do CS Porto Aratu",
+   "resumo": "A venda foi mantida em R$ 1,8 bilhão, somando R$ 1,2 bilhão de dívida do porto. A parte dos acionistas é de R$ 650 milhões, e R$ 289 milhões dela dependem de condições em até 18 meses após o fechamento.",
+   "link": "https://filemanager-cdn.mziq.com/published/0f7b667d-72c4-4013-ad2f-58abeff9b857/1454f8a7-0b93-46b3-9522-6ae33b5339ec"
+  },
+  {
+   "ticker": "TEND3",
+   "data": "2026-12-28",
+   "categoria": "Fato Relevante",
+   "titulo": "Venda de carteira concluída",
+   "resumo": "A Tenda recebeu R$ 349,4 milhões, já sem as despesas, pela venda de valores que clientes ainda vão pagar. O dinheiro está em conta vinculada e só é liberado com aprovação dos investidores da operação.",
+   "link": "https://api.mziq.com/mzfilemanager/v2/d/8823b6f5-2efa-4e12-bc32-5d0b4972cdbf/d7f36370-98e1-81ed-340a-b69540d49896?origin=2"
+  },
+  {
+   "ticker": "RENT3",
+   "data": "2026-12-21",
+   "categoria": "Fato Relevante",
+   "titulo": "Juros sobre capital próprio",
+   "resumo": "R$ 0,5810 por ação, antes do imposto, para quem tinha a ação em 28/12/2026. Pagamento em 17/02/2027. O total é de R$ 632,7 milhões, e o valor por ação ainda pode mudar um pouco.",
+   "link": "https://filemanager-cdn.mziq.com/published/08f327aa-e610-4d9d-b683-8ff0f7caae07/9d8d884e-88c7-461f-adbc-853df21faa2b"
+  },
+  {
+   "ticker": "SAPR11",
+   "data": "2026-12-17",
+   "categoria": "Aviso aos Acionistas",
+   "titulo": "Juros sobre capital próprio",
+   "resumo": "R$ 0,4376 por SAPR11, antes do imposto (R$ 0,0891 por SAPR4 e R$ 0,0810 por SAPR3), para quem tiver a ação em 30/12/2026. A data do pagamento será definida na assembleia prevista para 29/04/2027.",
+   "link": "https://api.mziq.com/mzfilemanager/v2/d/5c749c91-d3a7-4903-b609-7ead65f1d1e8/0ec393cd-8b3a-cd61-6265-184f54ceb615?origin=2"
+  },
+  {
+   "ticker": "BBDC4",
+   "data": "2026-12-16",
+   "categoria": "Fato Relevante",
+   "titulo": "Juros sobre capital próprio",
+   "resumo": "R$ 0,3660 por BBDC4 e R$ 0,3327 por BBDC3, antes do imposto de 17,5%, para quem tinha a ação em 28/12/2026. Pagamento até 30/07/2027. O total é de R$ 3,9 bilhões.",
+   "link": "https://filemanager-cdn.mziq.com/published/80f2e993-0a30-421a-9470-a4d5c8ad5e9f/6a117e6c-4015-491b-b870-9ae8e410bfd9"
+  }
+ ]
+}

@@ -64,10 +64,12 @@ import utils.trava_acoes
 import utils.lista_asia
 import utils.lista_fintai
 import utils.numeros_yahoo
+import utils.novidades
 import utils.lynch
 import utils.outlook_trimestral_eua
 import utils.override
 import utils.percentile
+import utils.registro_estudo
 import utils.risco_pdf_ri
 import utils.sec_eps_trimestre
 import utils.segundo_plano
@@ -79,7 +81,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.lista_asia, utils.segundo_
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -203,6 +205,7 @@ html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
    que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some.
    flex:none: sem ele o Streamlit estica o bloco de volta e sobra um vazio embaixo da tabela (27/12/2026). */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
+html[data-fintai-barra][data-fintai-tela="acao"] .st-key-novidades { display:none; }
 /* na tela da ação, o bloco da lista e este ficam vazios entre os botões e o nome da ação: as folgas dos dois viravam um vão (29/12/2026) */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-manter_aba { margin-top:-32px; }
 /* na tela da lista, o topo enxuto dá lugar a mais ações: o exemplo dentro do campo já diz o que digitar (29/12/2026) */
@@ -1743,6 +1746,22 @@ def avaliar_com_quadros(p: dict) -> dict:
     return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"]), "informa": tela.estudo_visual.informa(p)}
 
 
+def _novidades_do_dia(espera: float = 2.5) -> dict | None:
+    """Etapas do último pregão e documentos da CVM: iguais para todos, guardados por 3 horas e pedidos assim que o app abre."""
+    hoje = dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
+    return _segundo_plano(VERSAO_CALCULO).ler("novidades", lambda: utils.novidades.buscar(hoje), serve=utils.novidades.completo, espera=espera, validade=3 * 3600)
+
+def mostrar_novidades(tickers: list[str]):
+    """O que mudou nas ações da lista da pessoa (utils/novidades.py). Sem nada, não aparece; falha nunca derruba a lista."""
+    try:
+        itens = utils.novidades.da_lista(tickers, _novidades_do_dia(), dt.datetime.now(utils.fetch_guidance.BRASILIA).date())
+    except Exception:
+        logging.getLogger("fintai").warning("novidades da lista não vieram", exc_info=True)
+        return
+    if itens:
+        with st.container(key="novidades"), st.expander(f"O que mudou na sua lista ({len(itens)})", icon=":material/notifications:"):
+            st.html(utils.novidades.em_html(itens))
+
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
     """Aba Estudo: até que etapa do funil a ação chega (tela/estudo.py), uma por vez; a lista fica só no Comparativo (27/12/2026, pedido do
     usuário). Todas vêm prontas e a da ação aberta aparece (html[data-fintai-estudo]). Só fatos; nunca sinal."""
@@ -1893,6 +1912,7 @@ def adiantar_minha_lista() -> None:
 
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
+_novidades_do_dia(espera=0)
 adiantar_listas()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
@@ -1990,6 +2010,7 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
                           on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
         if len(_da_lista) > 1:
             st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
+    mostrar_novidades(st.session_state["lista"])
 
 if not tickers:
     adiantar_minha_lista()
