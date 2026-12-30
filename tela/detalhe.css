@@ -159,6 +159,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .selo-fund b { font-size: 12.5px; }
 .selo-fund span { font-size: 11.5px; opacity: .9; }
 .selo-fund-motivo { font-size: 11.5px; opacity: .95; }
+.selo-fund-motivo.fora { color: var(--texto); }
 
 /* "Por que está em alerta?" (item 11, follow-up 28/11/2026): prova visual de cada motivo do selo,
    embaixo dele. Barra só absoluta DENTRO de uma caixa de altura fixa (.pf-barra-wrap) - rótulo e
@@ -172,6 +173,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .pf-barra-wrap { position: relative; width: 100%; height: 40px; }
 .pf-barra { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 60%;
   max-width: 22px; background: var(--vermelho); border-radius: 3px 3px 0 0; }
+.pf-fora .pf-barra { background: var(--ardosia); } .pf-alerta + .pf-fora { margin-top: 14px; padding-top: 4px; border-top: 1px solid var(--borda); }
 .pf-rot { font-size: 9.5px; color: var(--suave); margin-top: 4px; text-align: center; }
 .pf-val { font-size: 9.5px; font-weight: 600; margin-top: 1px; text-align: center; white-space: nowrap; }
 .pf-soma, .pf-atual { font-size: 12px; color: var(--suave); margin-top: 6px; }

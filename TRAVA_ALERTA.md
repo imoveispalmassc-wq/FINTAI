@@ -36,6 +36,9 @@ inadimplência ainda não tem 4 trimestres para comparar."`
 - Valor e tendência são sempre do PRÓPRIO banco (nunca copia de outro ticker).
 - A aba Estudo NÃO conta a inadimplência (CLAUDE.md 3.10): usa `fundamentosEmAlerta` (só Lucro, ROE e Dividendo).
 
+- Na tela (30/12/2026, pedido do usuário, só visual): fora de alta ela leva "✓" ("•" sem 4 trimestres), nunca "⚠", e as barras dela ficam em
+  cinza num grupo próprio, "Sem alerta" ("Só informa" sem comparação), depois de "Por que está em alerta?". O item que já está no título não se repete embaixo.
+
 ## Exemplos (dados do 3T26, 25/12/2026)
 
 | Ticker | Inadimplência | Em alerta | Resultado |

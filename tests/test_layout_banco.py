@@ -137,3 +137,11 @@ def test_subtexto_do_card_resumido_usa_a_mesma_cor_do_card_travado_pelo_usuario(
     m = re.search(r"\.selo-fund-topo \.sub\s*\{([^}]*)\}", DETALHE_CSS)
     assert m is not None, '".selo-fund-topo .sub" não encontrado em detalhe.css'
     assert "color: inherit" in m.group(1), '".selo-fund-topo .sub" tem que herdar a cor do card (não ficar cinza-azulado)'
+
+
+def test_inadimplencia_fora_de_alta_fica_separada_do_alerta():
+    """ITUB4, 30/12/2026: a inadimplência estável dividia o quadro com o ROE em queda e parecia um 2º alerta."""
+    assert "const foraDoAlerta = m => m.chave === 'inadimplencia' && !m.emAlerta;" in DETALHE_JS
+    assert "grupo('Por que está em alerta?', A.motivos.filter(m => !foraDoAlerta(m)), 'pf-alerta')" in DETALHE_JS
+    css = (Path(__file__).parent.parent / "tela" / "detalhe.css").read_text(encoding="utf-8")
+    assert ".pf-fora .pf-barra { background: var(--ardosia); }" in css

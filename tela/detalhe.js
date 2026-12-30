@@ -125,6 +125,9 @@ function montar(root, d) {
   let entendaAberto = false;
   // banco com boa parte do lucro vinda de imposto a favor (d.impostoBanco): uma linha com valor e %, e a explicação em "Entenda"
   const impostoBancoHtml = () => !d.impostoBanco ? '' : `<div class="saude-item atencao"><i>⚠</i><span>${d.impostoBanco.nome}</span><em>${d.impostoBanco.texto}</em></div>`;
+  // Inadimplência que não está em alta aparece, mas fora do alerta (30/12/2026, pedido do usuário: no ITUB4 pareciam 2 alertas).
+  // Título e bolinha diziam a mesma coisa: o item do título não se repete embaixo
+  const foraDoAlerta = m => m.chave === 'inadimplencia' && !m.emAlerta;
   const resumoAlertaBancoHtml = A => {
     const I = d.impostoBanco;
     if (!A.titulo && !I) return '';   // sem fundamento em alerta E sem Inadimplência real: nada a mostrar
@@ -133,10 +136,12 @@ function montar(root, d) {
     // fundamento em alerta: card neutro, sem classe de escada (mesmo tratamento do card "sem dado"
     // do bloco detalhado - nunca inventa uma cor que a escada não prevê pra 0 de 3).
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const bullets = (A.motivos || []).filter(m => m.resumoLinha).map(m => `<div class="selo-fund-motivo">• ${esc(m.resumoLinha)}</div>`).join('');
+    const icone = m => foraDoAlerta(m) ? (m.comparavel ? '✓' : '•') : '⚠';
+    const bullets = (A.motivos || []).filter(m => m.resumoLinha && !(A.titulo || '').endsWith(m.resumoLinha)).map(m => `<div class="selo-fund-motivo${foraDoAlerta(m) ? ' fora' : ''}">${icone(m)} ${esc(m.resumoLinha)}</div>`).join('');
+    const calmo = A.titulo && !A.nivel && (A.motivos || [])[0];
     const subHtml = A.subtexto ? `<span class="sub">${esc(A.subtexto)}</span>` : '';
     const entenda = !I ? '' : `<details class="entenda"${entendaAberto ? ' open' : ''}><summary>Entenda</summary><div class="aviso aviso-lucro">${I.explica} <a href="${I.url}" target="_blank" rel="noopener">${I.fonte}</a></div>${I.origem ? `<div class="aviso aviso-lucro">${I.origem.texto} <a href="${I.origem.link}" target="_blank" rel="noopener">${I.origem.fonte}, página ${I.origem.pagina}</a></div>` : ''}<span class="sub">${I.nota}</span></details>`;
-    return `<div class="selo-fund-topo${CLASSE}"><b>⚠ ${esc(A.titulo || 'Atenção: parte do lucro é imposto a favor')}</b>${bullets}${subHtml}${impostoBancoHtml()}${entenda}</div>`;
+    return `<div class="selo-fund-topo${CLASSE}"><b>${calmo ? icone(calmo) : '⚠'} ${esc(A.titulo || 'Atenção: parte do lucro é imposto a favor')}</b>${bullets}${subHtml}${impostoBancoHtml()}${entenda}</div>`;
   };
   const ICONE_SAUDE = { ok: '✓', queda: '↓', info: '•', neutro: '–', sem: '?', atencao: '⚠' };
   // ganho que não se repete dentro do lucro (utils/avisos_lucro.json): explicação e fonte de cada linha "⚠" do quadro
@@ -258,16 +263,21 @@ function montar(root, d) {
   const provaFundamentosHtml = () => {
     const A = d.alertaBancario;
     if (!A || !A.motivos || !A.motivos.length) return '';
-    const partes = A.motivos.map(provaMotivoHtml).filter(Boolean);
-    if (!partes.length) return '';
+    const grupo = (titulo, motivos, classe) => {
+      const partes = motivos.map(provaMotivoHtml).filter(Boolean);
+      return partes.length ? `<div class="${classe}"><div class="destaque">${titulo}</div>${partes.join('')}</div>` : '';
+    };
+    const fora = A.motivos.filter(foraDoAlerta);
+    const grupos = grupo('Por que está em alerta?', A.motivos.filter(m => !foraDoAlerta(m)), 'pf-alerta')
+      + grupo(fora.length && fora[0].comparavel ? 'Sem alerta' : 'Só informa', fora, 'pf-fora');
+    if (!grupos) return '';
     // lucroPorAcao: card "lucro" com unidadePontos "pct1" quando vem do Selo de uma empresa dos
     // EUA (LPA por ação, nunca bi/mi) - a frase de fonte embaixo das barras segue a MESMA regra.
     const lucroEua = A.motivos.some(m => m.chave === 'lucro' && m.unidadePontos === 'lpa');
     const fonte = lucroEua ? `Fonte: SEC EDGAR / ${d.ticker}. Lucro Contábil.`
                           : `Fonte: CVM / Análise do Desempenho ${d.ticker}. Lucro Contábil.`;
     return `<div class="card pf-card" style="margin-top:10px">
-      <div class="destaque">Por que está em alerta?</div>
-      ${partes.join('')}
+      ${grupos}
       <div class="pf-fonte">${fonte}</div>
     </div>`;
   };
