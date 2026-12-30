@@ -117,11 +117,23 @@ def test_noticias_de_mercado_so_titulo_fonte_e_link():
                       x("FTSE 100 today: Stocks rise"), x("Velha", "2026-12-20T10:00:00.000Z"), x("Sem https", link="javascript:alert(1)"), x("Data torta", "ontem"), x("Dólar cai <b>")]}
     itens = n.noticias(a, MOMENTO)
     assert [i["noticia"] for i in itens] == ["Rede D’or sobe", "Dólar cai <b>"] and {i["fonte"] for i in itens} == {"Investing"}
-    h = n.em_html([], itens)
-    assert "Dólar cai &lt;b&gt;" in h and "30/12, 07h00" in h and "texto da matéria" not in h and "<h4>Suas ações" not in h
+    h = n.mercado_em_html(itens)
+    assert "Dólar cai &lt;b&gt;" in h and "30/12, 07h00" in h and "texto da matéria" not in h
+    assert n.mercado_em_html(itens * 4).count("<a class='not'") == 8
     assert n.noticias(None, MOMENTO) == []
 
 
 def test_endereco_das_noticias_sai_do_mesmo_secret():
     from utils import acesso
     assert acesso.endereco_noticias({"CADASTRO_URL": "https://n8n/abc/"}) == "https://n8n/abc-noticias" and acesso.endereco_noticias({}) is None
+
+
+def test_noticia_variada_fica_na_tela_inicial_e_nao_na_lista():
+    lista, inicial = APP.split("def mostrar_novidades(")[1].split("\ndef ")[0], APP.split("if not tickers:")[1].split("st.stop()")[0]
+    assert "novidades.noticias(" not in lista and "mostrar_noticias_do_mercado()" in inicial
+
+
+def test_botao_de_rolar_so_na_tela_inicial():
+    js = (Path(__file__).parent.parent / "tela" / "rolar.js").read_text(encoding="utf-8")
+    assert APP.count('rolar(key="rolar")') == 1 and 'rolar(key="rolar")' in APP.split("def mostrar_noticias_do_mercado(")[1].split("\ndef ")[0]
+    assert "ResizeObserver(ver)" in js and "Voltar ao topo" in js          # sem isso, ele nascia achando que já estava no fim

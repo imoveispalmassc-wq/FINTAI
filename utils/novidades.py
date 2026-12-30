@@ -6,7 +6,7 @@
 - Resumos: `resumos_documentos.json`, escritos a partir do PDF da empresa e revisados antes de entrar (PR). Cobrem também os dias em que o índice
   da CVM ainda não foi atualizado. Sem resumo, aparece só o assunto que a própria empresa informou.
 - Do dia (30/12/2026, pedido do usuário: "para o usuário você envia todos"): os coletores do n8n, por um endereço só de leitura, trazem os
-  documentos dos últimos 7 dias, sem limite por ação, e as notícias de mercado (só título, fonte e link). Os resumos novos vêm do ramo `dados-noticias`.
+  documentos dos últimos 7 dias, sem limite por ação, e as notícias de mercado (só título, fonte e link; na tela inicial, nunca na lista). Os resumos novos vêm do ramo `dados-noticias`.
 Ações de fora da B3 só têm a parte das etapas."""
 from __future__ import annotations
 
@@ -174,8 +174,9 @@ def da_lista(tickers: list[str], base: dict | None, hoje: dt.date, resumos: list
 CSS = """<style>
 .nov { display:grid; gap:8px; } .nov > div { background:#161e31; border-left:3px solid #475569; border-radius:10px; padding:10px 12px; }
 .nov .topo { display:flex; justify-content:space-between; font-size:13px; color:#94a3b8; } .nov b { color:#f1f5f9; font-size:15px; }
-.nov h4 { margin:6px 0 0; font-size:16px; color:#f1f5f9; } .nov p { margin:3px 0 0; font-size:15px; line-height:1.4; color:#e2e8f0; } .nov p.res { color:#b6c2d4; font-size:14px; }
+.nov p { margin:3px 0 0; font-size:15px; line-height:1.4; color:#e2e8f0; } .nov p.res { color:#b6c2d4; font-size:14px; }
 .nov a { display:inline-block; margin-top:4px; font-size:14px; color:#7dd3fc; text-decoration:none; } .nov-fonte { font-size:12px; color:#94a3b8; margin:8px 0 0; }
+.nov-titulo { font-size:17px; font-weight:600; color:#f1f5f9; margin:4px 0 0; } .nov-titulo + .nov-fonte { margin:2px 0 10px; } .nov a.not { display:block; margin:0; background:#161e31; border-radius:10px; padding:10px 12px; }
 </style>"""
 
 
@@ -183,8 +184,8 @@ def _link_oficial(link: str) -> bool:
     return link.startswith(("https://www.rad.cvm.gov.br/", "https://filemanager-cdn.mziq.com/", "https://api.mziq.com/"))
 
 
-def em_html(itens: list[dict], mercado: list[dict] | None = None) -> str:
-    esc, partes = html.escape, ["<h4>Suas ações</h4>"] if itens and mercado else []
+def em_html(itens: list[dict]) -> str:
+    esc, partes = html.escape, []
     for i in itens:
         if m := i.get("etapas"):
             partes.append(f"<div><div class='topo'><b>{esc(i['ticker'])}</b><span>{m['dia']:%d/%m}</span></div>"
@@ -195,10 +196,13 @@ def em_html(itens: list[dict], mercado: list[dict] | None = None) -> str:
         link = f"<a href='{esc(i['link'], quote=True)}' target='_blank' rel='noopener'>Ver documento ›</a>" if _link_oficial(i["link"]) else ""
         partes.append(f"<div><div class='topo'><b>{esc(i['ticker'])}</b><span>{esc(i['categoria'])}, {dia:%d/%m}</span></div>"
                       f"<p>{esc(i['titulo'])}</p>{resumo}{link}</div>")
-    if mercado:
-        partes.append("<h4>Mercado</h4>")
-        partes += [f"<div><div class='topo'><span>{esc(i['fonte'])}</span><span>{i['quando']:%d/%m, %Hh%M}</span></div>"
-                   f"<p>{esc(i['noticia'])}</p><a href='{esc(i['link'], quote=True)}' target='_blank' rel='noopener'>Ler no site ›</a></div>" for i in mercado]
-    fonte = "Documentos: CVM e site de investidores da empresa. Resumos do FINTAI." if any("titulo" in i for i in itens) else "Etapas: conta do app no fechamento." if itens else ""
-    fonte += " Notícias: título e link do próprio site." if mercado else ""
+    fonte = "Documentos: CVM e site de investidores da empresa. Resumos do FINTAI." if any("titulo" in i for i in itens) else "Etapas: conta do app no fechamento."
     return f"{CSS}<div class='nov'>{''.join(partes)}</div><p class='nov-fonte'>{fonte}</p>"
+
+
+def mercado_em_html(itens: list[dict]) -> str:
+    """Tela inicial, para todos: não é da lista de ninguém. O botão de rolar é tela/rolar.js; tocar na notícia abre a matéria no site dela."""
+    esc = html.escape
+    linhas = [f"<a class='not' href='{esc(i['link'], quote=True)}' target='_blank' rel='noopener'><div class='topo'><span>{esc(i['fonte'])}</span>"
+              f"<span>{i['quando']:%d/%m, %Hh%M}</span></div><p>{esc(i['noticia'])}</p></a>" for i in itens]
+    return f"{CSS}<div class='nov-titulo'>Notícias do mercado</div><p class='nov-fonte'>Toque para ler no site de origem.</p><div class='nov'>{''.join(linhas)}</div>"

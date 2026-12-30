@@ -283,6 +283,10 @@ compartilhar = st.components.v2.component(
          "</svg>Compartilhar o FINTAI</button><small role='status'></small></div>",
     css=(_PASTA / "compartilhar.css").read_text(encoding="utf-8"), js=(_PASTA / "compartilhar.js").read_text(encoding="utf-8"))
 
+rolar = st.components.v2.component(
+    "fintai_rolar", html="<button type='button' class='rolar' hidden><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 5v14M6 13l6 6 6-6'/></svg><span>Mais notícias</span></button>",
+    css=(_PASTA / "rolar.css").read_text(encoding="utf-8"), js=(_PASTA / "rolar.js").read_text(encoding="utf-8"))
+
 def _hoje_brasilia() -> dt.date:
     return dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
 
@@ -1763,14 +1767,26 @@ def mostrar_novidades(lugar, tickers: list[str], espera: float = 0) -> bool:
     try:
         momento = dt.datetime.now(utils.fetch_guidance.BRASILIA)
         base, agora = _novidades_do_dia(espera), _noticias_agora(espera)
-        itens, mercado = utils.novidades.da_lista(tickers, base, momento.date(), agora=agora), utils.novidades.noticias(agora, momento)
+        itens = utils.novidades.da_lista(tickers, base, momento.date(), agora=agora)
     except Exception:
         logging.getLogger("fintai").warning("novidades da lista não vieram", exc_info=True)
         return True
-    if itens or mercado:
-        with lugar.popover(f"Notícias ({len(itens) + len(mercado)})"):
-            st.html(utils.novidades.em_html(itens, mercado))
+    if itens:
+        with lugar.popover(f"Notícias ({len(itens)})"):
+            st.html(utils.novidades.em_html(itens))
     return bool(base and utils.novidades.completo(base) and agora is not None)
+
+def mostrar_noticias_do_mercado() -> None:
+    """Tela inicial, por último: notícia variada não é da lista da pessoa (30/12/2026, pedido do usuário). Sem nada, não aparece."""
+    try:
+        itens = utils.novidades.noticias(_noticias_agora(espera=8), dt.datetime.now(utils.fetch_guidance.BRASILIA))
+    except Exception:
+        logging.getLogger("fintai").warning("notícias do mercado não vieram", exc_info=True)
+        return
+    if itens:
+        with st.container(key="noticias_mercado"):
+            st.html(utils.novidades.mercado_em_html(itens))
+            rolar(key="rolar")
 
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
     """Aba Estudo: até que etapa do funil a ação chega (tela/estudo.py), uma por vez; a lista fica só no Comparativo (27/12/2026, pedido do
@@ -2034,8 +2050,11 @@ if not tickers:
             st.caption(f"{NOME_FINTAI} Beta: liberado até {_acesso['ate']:%d/%m/%Y}")
         if "t" in st.query_params:
             del st.query_params["t"]
+        mostrar_noticias_do_mercado()
     st.stop()
 
+# o que era da tela inicial só sai no fim da execução: as notícias ficavam embaixo da lista enquanto ela carregava
+st.html("<style>.st-key-noticias_mercado { display:none; }</style>")
 if tickers:
     st.query_params["t"] = LISTA_FINTAI if _pronta and _da_lista else ",".join(curto(t) for t in tickers)
 elif "t" in st.query_params:

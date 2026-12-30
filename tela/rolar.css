@@ -1,0 +1,6 @@
+.rolar { position: fixed; left: 50%; bottom: 56px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px;
+  border: 1px solid rgba(250, 250, 250, .25); border-radius: 22px; background: #26324b; color: #f1f5f9; font: inherit; font-size: 15px; cursor: pointer; box-shadow: 0 4px 14px rgba(0, 0, 0, .45); }
+.rolar:active { border-color: #7dd3fc; color: #7dd3fc; }
+.rolar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rolar.fim svg { transform: rotate(180deg); }
+.rolar[hidden] { display: none; }
