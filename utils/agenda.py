@@ -2,7 +2,8 @@
 
 - Juros e inflação: `agenda_copom.json` (Banco Central) e `agenda_eua.json` (Fed e governo dos EUA), oficiais. Copom para quem tem ação da B3;
   Fed e inflação dos EUA para quem tem ação de fora.
-- Balanço: `proximo_resultado.json` primeiro; sem entrada ali, a data que o robô da noite salvou do Yahoo. Data que não veio da empresa leva "prevista".
+- Balanço: data oficial primeiro (`proximo_resultado.json` e, na B3, o calendário que a empresa entregou à CVM, `calendario_br.json`); sem ela, a
+  estimada gravada e, por último, a que o robô da noite salvou do Yahoo. Data que não veio da empresa leva "prevista".
 - Pagamento de dividendo ou JCP: ações da B3, a data escrita no resumo do documento da CVM. Ações de fora, a data salva do Yahoo, como "prevista"."""
 from __future__ import annotations
 
@@ -54,8 +55,16 @@ def _gerais(tickers: list[str]) -> list[dict]:
     return [{**x, "dia": _data(x["dia"]), "geral": True, "prevista": False} for x in saida]
 
 
-def _balanco(ticker: str, gravadas: dict, salvo: dict, hoje: dt.date) -> dict | None:
+def _do_calendario(ticker: str, calendario: dict, hoje: dt.date) -> list[tuple[dt.date, bool]]:
+    """Datas que a empresa entregou à CVM. Uma entrada por empresa: BBDC3 usa a de BBDC4."""
+    anos = next((v for t, v in calendario.items() if ticker.endswith(".SA") and t[:4] == ticker[:4]), {})
+    return [(d, False) for a in anos.values() for c in ("anual", "1T", "2T", "3T") if (d := _data(a.get(c))) and d >= hoje]
+
+
+def _balanco(ticker: str, gravadas: dict, salvo: dict, calendario: dict, hoje: dt.date) -> dict | None:
     datas = [(d, not x.get("oficial")) for x in (gravadas.get(ticker) or {}).values() if (d := _data(x.get("data"))) and d >= hoje]
+    if all(prevista for _, prevista in datas):
+        datas = _do_calendario(ticker, calendario, hoje) or datas
     if not datas and (d := _data(salvo.get("balanco"))) and d >= hoje:
         datas = [(d, True)]
     if not datas:
@@ -64,13 +73,15 @@ def _balanco(ticker: str, gravadas: dict, salvo: dict, hoje: dt.date) -> dict | 
     return {"dia": dia, "titulo": ticker.removesuffix(".SA"), "texto": "balanço do trimestre", "prevista": prevista}
 
 
-def da_lista(tickers: list[str], hoje: dt.date, resumos: list[dict] = (), salvos: dict | None = None, gravadas: dict | None = None) -> list[dict]:
+def da_lista(tickers: list[str], hoje: dt.date, resumos: list[dict] = (), salvos: dict | None = None, gravadas: dict | None = None,
+             calendario: dict | None = None) -> list[dict]:
     """O que vem nos próximos `JANELA` dias, do mais perto para o mais longe. `salvos`: {ticker: {"balanco", "pagamento"}} do robô da noite."""
     salvos, gravadas = salvos or {}, _ler("proximo_resultado.json") if gravadas is None else gravadas
+    calendario = _ler("calendario_br.json") if calendario is None else calendario
     itens, vistas = _gerais(tickers), set()
     for t in tickers:
         nome, salvo = t.removesuffix(".SA"), salvos.get(t) or {}
-        if x := _balanco(t, gravadas, salvo, hoje):
+        if x := _balanco(t, gravadas, salvo, calendario, hoje):
             itens.append(x)
         if not t.endswith(".SA"):
             if d := _data(salvo.get("pagamento")):

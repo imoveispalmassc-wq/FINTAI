@@ -780,9 +780,13 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 
 - Botão "Agenda", só na "Minha lista": o que vem nos próximos 60 dias. Só data que existe; sem data, a linha some. Aparece quando todas as datas chegaram.
 - Copom (quem tem ação da B3), Fed e inflação dos EUA (quem tem ação de fora): `agenda_copom.json` e `agenda_eua.json`, oficiais.
-- Balanço: `proximo_resultado.json` primeiro; sem entrada, a data do Yahoo que o robô da noite salva (grupo "agenda" de `utils/numeros_yahoo.py`).
+- Balanço, nesta ordem: data oficial de `proximo_resultado.json`; na B3, o calendário que a empresa entregou à CVM (`calendario_br.json`); a estimada
+  de `proximo_resultado.json`; a data do Yahoo que o robô da noite salva (grupo "agenda" de `utils/numeros_yahoo.py`).
 - Pagamento de dividendo ou JCP: B3, a data escrita no resumo do documento da CVM; duas datas diferentes no mesmo resumo, nenhuma entra. De fora, Yahoo.
 - Toda data que não veio da empresa leva "prevista". Data que o Yahoo não repete há mais de 10 dias não aparece.
+
+- `utils/calendario_cvm.py` (30/12/2026, pedido do usuário; semanal, em `fixos-cvm.yml`, sempre por PR): lê o formulário por regra fixa, sem IA. Só entra o
+  calendário lido por inteiro (balanço anual e 3 trimestres, em ordem e no ano certo); dúvida: nada entra e vai ao relatório. Falha nunca apaga o gravado.
 
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
