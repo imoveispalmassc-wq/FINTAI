@@ -1746,21 +1746,24 @@ def avaliar_com_quadros(p: dict) -> dict:
     return {**a, "quadros": tela.estudo_visual.quadros(p, a["criterios"]), "notas": tela.estudo_visual.notas(p, a["criterios"]), "informa": tela.estudo_visual.informa(p)}
 
 
-def _novidades_do_dia(espera: float = 2.5) -> dict | None:
+def _novidades_do_dia(espera: float = 0) -> dict | None:
     """Etapas do último pregão e documentos da CVM: iguais para todos, guardados por 3 horas e pedidos assim que o app abre."""
     hoje = dt.datetime.now(utils.fetch_guidance.BRASILIA).date()
     return _segundo_plano(VERSAO_CALCULO).ler("novidades", lambda: utils.novidades.buscar(hoje), serve=utils.novidades.completo, espera=espera, validade=3 * 3600)
 
-def mostrar_novidades(tickers: list[str]):
-    """O que mudou nas ações da lista da pessoa (utils/novidades.py). Sem nada, não aparece; falha nunca derruba a lista."""
+def mostrar_novidades(lugar, tickers: list[str], espera: float = 0) -> bool:
+    """O que mudou nas ações da lista da pessoa (utils/novidades.py). Sem nada, não aparece; falha nunca derruba a lista.
+    Falso: os documentos da CVM ainda estão chegando, e o fim da página tenta de novo no mesmo lugar."""
     try:
-        itens = utils.novidades.da_lista(tickers, _novidades_do_dia(), dt.datetime.now(utils.fetch_guidance.BRASILIA).date())
+        base = _novidades_do_dia(espera)
+        itens = utils.novidades.da_lista(tickers, base, dt.datetime.now(utils.fetch_guidance.BRASILIA).date())
     except Exception:
         logging.getLogger("fintai").warning("novidades da lista não vieram", exc_info=True)
-        return
+        return True
     if itens:
-        with st.container(key="novidades"), st.expander(f"O que mudou na sua lista ({len(itens)})", icon=":material/notifications:"):
+        with lugar.popover(f"O que mudou ({len(itens)})"):
             st.html(utils.novidades.em_html(itens))
+    return bool(base and utils.novidades.completo(base))
 
 def mostrar_estudo(estudos: list[tuple[str, dict]]):
     """Aba Estudo: até que etapa do funil a ação chega (tela/estudo.py), uma por vez; a lista fica só no Comparativo (27/12/2026, pedido do
@@ -1912,7 +1915,7 @@ def adiantar_minha_lista() -> None:
 
 st.markdown(CSS, unsafe_allow_html=True)
 adiantar_brasil()
-_novidades_do_dia(espera=0)
+_novidades_do_dia()
 adiantar_listas()
 _logo_b64 = base64.b64encode(LOGO.read_bytes()).decode() if LOGO.exists() else ""
 st.markdown(
@@ -2010,7 +2013,9 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
                           on_ordem_change=ordem_mudou, on_excluir_change=excluir_tocado)
         if len(_da_lista) > 1:
             st.button("Minha ordem", on_click=minha_ordem, key="minha_ordem")
-    mostrar_novidades(st.session_state["lista"])
+        with st.container(key="novidades", width="content"):
+            _lugar_novidades = st.empty()
+        _novidades_prontas = mostrar_novidades(_lugar_novidades, st.session_state["lista"])
 
 if not tickers:
     adiantar_minha_lista()
@@ -2065,4 +2070,6 @@ menu_portugues(key="menu_portugues")
 st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação de investimento."
             f"<br><small>Versão: {VERSAO_DEPLOY}</small></div>", unsafe_allow_html=True)
 
+if _aberta == "minha" and not _novidades_prontas:
+    mostrar_novidades(_lugar_novidades, st.session_state["lista"], espera=8)
 terminar_atualizacao(_prontos, _refazendo, _hora, _aviso)

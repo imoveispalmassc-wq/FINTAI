@@ -761,7 +761,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   E-mail novo que chegou por um endereço com `?w=` começa com a Minha lista vazia.
 
 ### 5.3.2 O que mudou na sua lista (30/12/2026, `utils/novidades.py`)
-- Quadro recolhido na "Minha lista": mudança de etapa no Estudo, documentos da CVM e resumos. Só fatos; sem nada, não aparece.
+- Botão "O que mudou (N)" ao lado de "Minha ordem", só na "Minha lista": mudança de etapa no Estudo, documentos da CVM e resumos. Só fatos; sem nada, não aparece.
 - Etapa só compara pregões da MESMA versão das regras: mudança de regra nossa nunca vira aviso.
 - Resumo (`utils/resumos_documentos.json`) só com dado lido no PDF do link oficial, valor por ação com 4 casas, até 260 letras, por PR.
 

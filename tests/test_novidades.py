@@ -71,4 +71,6 @@ def test_resumos_gravados_tem_fonte_oficial_e_linguagem_neutra():
 
 
 def test_so_na_lista_da_pessoa():
-    assert 'mostrar_novidades(st.session_state["lista"])' in APP.split('if _aberta == "minha":')[1].split("if not tickers:")[0]
+    chamada = 'mostrar_novidades(_lugar_novidades, st.session_state["lista"]'
+    assert APP.count(chamada) == 2 and chamada in APP.split('if _aberta == "minha":')[1].split("if not tickers:")[0]
+    assert 'if _aberta == "minha" and not _novidades_prontas:' in APP          # a 2ª tentativa, no fim da página
