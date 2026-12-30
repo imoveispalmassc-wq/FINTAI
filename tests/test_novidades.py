@@ -151,3 +151,25 @@ def test_resumo_do_robo_entra_uma_vez_por_documento():
              n.RESUMOS_DO_DIA: {"resumos": [r(7, "conversa")]}}
     a = n.buscar_agora("https://n8n/x", baixar=lambda url, espera=8: json.dumps(corpo[url]).encode())
     assert [x["titulo"] for x in a["resumos"]] == ["conversa", "só do robô"]
+
+
+def _provento(categoria, protocolo, resumo, titulo="Dividendos", data="2026-12-23"):
+    return {"ticker": "PRIO3", "categoria": categoria, "titulo": titulo, "data": data, "protocolo": protocolo, "resumo": resumo,
+            "link": f"https://www.rad.cvm.gov.br/x?numProtocolo={protocolo}"}
+
+
+def test_ata_que_repete_o_provento_vira_link_no_cartao():
+    fato = _provento("Fato Relevante", "1", "Vai pagar R$ 1,15 bilhão em dividendos em 21/01/2027.")
+    ata = _provento(n.ATA, "2", "Aprovou R$ 1,15 bilhão em dividendos.")
+    outra = _provento(n.ATA, "3", "Aprovou recompra de R$ 200 milhões.", "Recompra")
+    outro_valor = _provento(n.ATA, "4", "Aprovou R$ 1,1 bilhão em dividendos.")
+    r = n.com_atas([ata, fato, outra, outro_valor])
+    assert [d["protocolo"] for d in r] == ["1", "3", "4"] and r[0]["atas"] == [ata["link"]] and "atas" not in fato
+    tela = n.em_html(r)
+    assert tela.count("Ver ata ›") == 1 and ata["link"] in tela
+    assert n.com_atas([ata]) == [ata]          # sozinha, ela é o cartão
+
+
+def test_dois_documentos_com_o_mesmo_titulo_no_mesmo_dia_nao_se_apagam():
+    a, b = _provento("Aviso aos Acionistas", "1", "Plano A."), _provento("Fato Relevante", "2", "Plano B.")
+    assert {d["protocolo"] for d in n.da_lista(["PRIO3.SA"], None, dt.date(2026, 12, 30), [a, b])} == {"1", "2"}

@@ -26,6 +26,7 @@ from utils.registro_estudo import ressalva
 
 REGISTRO = "https://raw.githubusercontent.com/imoveispalmassc-wq/fintai/dados-estudo/estudo/{mes}.csv"
 CATEGORIAS = ("Fato Relevante", "Aviso aos Acionistas")
+ATA = "Reunião da Administração"
 JANELA = 15          # dias
 POR_ACAO = 2         # só nos documentos com mais de DO_DIA dias
 DO_DIA = 7
@@ -134,11 +135,29 @@ def _protocolo(link: str) -> str | None:
 def fatos(agora: dict | None, hoje: dt.date, resumos: list[dict] | None = None) -> list[dict]:
     """Fatos relevantes dos últimos dias de todas as empresas acompanhadas, do mais novo para o mais antigo; o resumo toma o lugar do documento dele."""
     agora, desde, fato = agora or {}, f"{hoje - dt.timedelta(days=DO_DIA)}", CATEGORIAS[0]
-    prontos = {(r["ticker"], r["data"], r["titulo"]): r for r in [*(_resumos() if resumos is None else resumos), *(agora.get("resumos") or [])]}.values()
+    prontos = {r.get("protocolo") or (r["ticker"], r["data"], r["titulo"]): r for r in [*(_resumos() if resumos is None else resumos), *(agora.get("resumos") or [])]}.values()
     meus = [r for r in prontos if r["categoria"] == fato and desde <= r["data"] <= f"{hoje}"]
     ja, com_resumo = {str(r.get("protocolo")) for r in meus}, {(r["ticker"][:4], r["data"]) for r in meus if not r.get("protocolo")}
     outros = [d for d in agora.get("documentos") or [] if d["categoria"] == fato and d["data"] >= desde and (d["ticker"][:4], d["data"]) not in com_resumo and _protocolo(d["link"]) not in ja]
     return sorted([*meus, *outros], key=lambda d: (d["data"], d.get("hora") or ""), reverse=True)
+
+
+_PROVENTO = re.compile(r"dividendo|juros sobre (o )?capital próprio|\bJCP\b", re.I)
+_VALOR = re.compile(r"R\$ ?\d[\d.]*(?:,\d+)?(?: (?:mil|milhão|milhões|bilhão|bilhões)\b)?")
+
+
+def com_atas(docs: list[dict]) -> list[dict]:
+    """A ata da reunião que repete o provento de outro documento da empresa (o mesmo valor em R$) vira um segundo link no cartão dele
+    (30/12/2026: PRIO3 aparecia 3 vezes). Nenhum documento se perde; ata com assunto ou valor próprio continua sozinha."""
+    def valores(d):
+        return set(_VALOR.findall(d["resumo"])) if d.get("resumo") and _PROVENTO.search(f"{d['titulo']} {d['resumo']}") else set()
+    donos, saida = [d for d in docs if d["categoria"] != ATA and valores(d)], []
+    atas = {id(d): next((n for n, o in enumerate(donos) if valores(o) & valores(d)), None) for d in docs if d["categoria"] == ATA}
+    for d in docs:
+        if atas.get(id(d)) is None:
+            links = [a["link"] for a in docs if d in donos and atas.get(id(a)) == donos.index(d)]
+            saida.append({**d, "atas": links} if links else d)
+    return saida
 
 
 def _resumos() -> list[dict]:
@@ -149,7 +168,7 @@ def da_lista(tickers: list[str], base: dict | None, hoje: dt.date, resumos: list
     """O que mudou nas ações da lista: primeiro as etapas, depois os documentos, do mais novo para o mais antigo."""
     base, agora, desde = base or {}, agora or {}, f"{hoje - dt.timedelta(days=JANELA)}"
     do_dia = f"{hoje - dt.timedelta(days=DO_DIA)}"
-    prontos = {(r["ticker"], r["data"], r["titulo"]): r for r in [*(_resumos() if resumos is None else resumos), *(agora.get("resumos") or [])]}.values()
+    prontos = {r.get("protocolo") or (r["ticker"], r["data"], r["titulo"]): r for r in [*(_resumos() if resumos is None else resumos), *(agora.get("resumos") or [])]}.values()
     etapas, papeis, vistas = [], [], set()
     for t in tickers:
         nome = t.removesuffix(".SA")
@@ -168,7 +187,7 @@ def da_lista(tickers: list[str], base: dict | None, hoje: dt.date, resumos: list
             if desde <= d["data"] and (d["data"], d["categoria"]) not in com_resumo and not (numero and numero in ja):
                 outros.append({**d, "ticker": nome})
                 ja.add(numero)
-        todos = sorted(meus + outros, key=lambda d: (d["data"], "resumo" in d), reverse=True)
+        todos = sorted(com_atas(meus) + outros, key=lambda d: (d["data"], "resumo" in d), reverse=True)
         papeis += [d for n, d in enumerate(todos) if d["data"] >= do_dia or n < POR_ACAO]
     return etapas + sorted(papeis, key=lambda d: d["data"], reverse=True)
 
@@ -177,7 +196,7 @@ CSS = """<style>
 .nov { display:grid; gap:8px; } .nov > div { background:#161e31; border-left:3px solid #475569; border-radius:10px; padding:10px 12px; }
 .nov .topo { display:flex; justify-content:space-between; font-size:13px; color:#94a3b8; } .nov b { color:#f1f5f9; font-size:15px; }
 .nov p { margin:3px 0 0; font-size:15px; line-height:1.4; color:#e2e8f0; } .nov p.res { color:#b6c2d4; font-size:14px; }
-.nov a { display:inline-block; margin-top:4px; font-size:14px; color:#7dd3fc; text-decoration:none; } .nov-fonte { font-size:12px; color:#94a3b8; margin:8px 0 0; }
+.nov a { display:inline-block; margin-top:4px; font-size:14px; color:#7dd3fc; text-decoration:none; } .nov a.ata { margin-left:18px; } .nov-fonte { font-size:12px; color:#94a3b8; margin:8px 0 0; }
 .nov-titulo { font-size:19px; font-weight:600; color:#f1f5f9; margin:14px 0 0; text-align:center; } .nov-titulo b { font-weight:800; color:#fff; letter-spacing:.02em; } .nov-titulo i { font-style:normal; color:#22f07a; }
 .nov-titulo + .nov { gap:18px; margin-top:16px; } .nov-titulo + .nov > div { padding:15px 16px; }
 .nov-titulo + .nov p { margin-top:8px; } .nov-titulo + .nov p.res { line-height:1.5; } .nov-titulo + .nov a { margin-top:12px; }
@@ -198,6 +217,8 @@ def em_html(itens: list[dict]) -> str:
         dia = dt.date.fromisoformat(i["data"])
         resumo = f"<p class='res'>{esc(i['resumo'])}</p>" if i.get("resumo") else ""
         link = f"<a href='{esc(i['link'], quote=True)}' target='_blank' rel='noopener'>Ver documento ›</a>" if _link_oficial(i["link"]) else ""
+        atas = [x for x in i.get("atas", ()) if _link_oficial(x)]
+        link += "".join(f"<a class='ata' href='{esc(x, quote=True)}' target='_blank' rel='noopener'>Ver ata{f' {n}' if len(atas) > 1 else ''} ›</a>" for n, x in enumerate(atas, 1))
         partes.append(f"<div><div class='topo'><b>{esc(i['ticker'])}</b><span>{esc(i['categoria'])}, {dia:%d/%m}</span></div>"
                       f"<p>{esc(i['titulo'])}</p>{resumo}{link}</div>")
     fonte = "Documentos: CVM e site de investidores da empresa. Resumos do FINTAI." if any("titulo" in i for i in itens) else "Etapas: conta do app no fechamento."
