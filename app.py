@@ -65,6 +65,7 @@ import utils.lista_asia
 import utils.lista_fintai
 import utils.numeros_yahoo
 import utils.novidades
+import utils.agenda
 import utils.lynch
 import utils.outlook_trimestral_eua
 import utils.override
@@ -81,7 +82,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.lista_asia, utils.segundo_
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.numeros_yahoo, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.numeros_yahoo, utils.agenda, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -205,7 +206,7 @@ html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
    que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some.
    flex:none: sem ele o Streamlit estica o bloco de volta e sobra um vazio embaixo da tabela (27/12/2026). */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
-html[data-fintai-barra][data-fintai-tela="acao"] .st-key-novidades { display:none; }
+html[data-fintai-barra][data-fintai-tela="acao"] :is(.st-key-novidades, .st-key-agenda) { display:none; }
 /* na tela da ação, o bloco da lista e este ficam vazios entre os botões e o nome da ação: as folgas dos dois viravam um vão (29/12/2026) */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-manter_aba { margin-top:-32px; }
 /* na tela da lista, o topo enxuto dá lugar a mais ações: o exemplo dentro do campo já diz o que digitar (29/12/2026) */
@@ -1788,6 +1789,33 @@ def mostrar_novidades(lugar, tickers: list[str], espera: float = 0) -> bool:
             st.html(utils.novidades.em_html(itens))
     return bool(base and utils.novidades.completo(base) and agora is not None)
 
+def _datas_da_lista(tickers: tuple[str, ...], espera: float = 0) -> dict | None:
+    """Balanço e pagamento que o robô da noite salvou, por ação. Guardado por 3 horas; ação que falhou fica sem data."""
+    def uma(t: str) -> dict:
+        try:
+            return utils.numeros_yahoo.datas_salvas(numeros_salvos(t), _hoje_brasilia())
+        except Exception:  # noqa: BLE001
+            return {}
+    def todas() -> dict:
+        with cf.ThreadPoolExecutor(6) as ex:
+            return dict(zip(tickers, ex.map(uma, tickers)))
+    return _segundo_plano(VERSAO_CALCULO).ler(f"agenda {','.join(tickers)}", todas, serve=lambda r: any(r.values()), espera=espera, validade=3 * 3600)
+
+def mostrar_agenda(lugar, tickers: list[str], espera: float = 0) -> bool:
+    """O que vem por aí nas ações da lista da pessoa (utils/agenda.py). Falso: as datas salvas ainda estão chegando."""
+    try:
+        salvos, agora = _datas_da_lista(tuple(tickers), espera), _noticias_agora(espera)
+        resumos = [*utils.novidades._resumos(), *((agora or {}).get("resumos") or [])]
+        itens = utils.agenda.da_lista(tickers, _hoje_brasilia(), resumos, salvos)
+    except Exception:
+        logging.getLogger("fintai").warning("agenda da lista não veio", exc_info=True)
+        return True
+    pronta = salvos is not None and agora is not None
+    if itens and (pronta or espera):      # pela metade, não: a pessoa abriria sem as datas das ações dela
+        with lugar.popover("Agenda"):
+            st.html(utils.agenda.em_html(itens))
+    return pronta
+
 def mostrar_fatos_relevantes() -> None:
     """Tela inicial, por último: os de todas as empresas acompanhadas (30/12/2026, pedido do usuário). Sem nada, não aparece."""
     try:
@@ -2055,6 +2083,9 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
         with st.container(key="novidades", width="content"):
             _lugar_novidades = st.empty()
         _novidades_prontas = mostrar_novidades(_lugar_novidades, st.session_state["lista"])
+        with st.container(key="agenda", width="content"):
+            _lugar_agenda = st.empty()
+        _agenda_pronta = mostrar_agenda(_lugar_agenda, st.session_state["lista"])
         if len(_da_lista) > 1:          # por último: aparece e some sem tirar os outros do lugar
             st.button("Desfazer", on_click=minha_ordem, key="minha_ordem")
 
@@ -2116,4 +2147,6 @@ st.markdown(f"<div class='rodape'>Ferramenta de estudo, não é recomendação d
 
 if _aberta == "minha" and not _novidades_prontas:
     mostrar_novidades(_lugar_novidades, st.session_state["lista"], espera=8)
+if _aberta == "minha" and not _agenda_pronta:
+    mostrar_agenda(_lugar_agenda, st.session_state["lista"], espera=8)
 terminar_atualizacao(_prontos, _refazendo, _hora, _aviso)

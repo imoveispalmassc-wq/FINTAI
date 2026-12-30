@@ -776,6 +776,14 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   todo número e toda data existem nele; uma segunda leitura da IA procura erro de sentido. Reprovou: corrige 1 vez; de novo: fica só o documento, sem
   resumo. Limite de 60 leituras por dia. Para o mesmo documento, vale o resumo do repositório, depois o da conversa, depois o do robô.
 
+### 5.3.3 Agenda da lista (30/12/2026, pedido do usuário, `utils/agenda.py`)
+
+- Botão "Agenda", só na "Minha lista": o que vem nos próximos 60 dias. Só data que existe; sem data, a linha some. Aparece quando todas as datas chegaram.
+- Copom (quem tem ação da B3), Fed e inflação dos EUA (quem tem ação de fora): `agenda_copom.json` e `agenda_eua.json`, oficiais.
+- Balanço: `proximo_resultado.json` primeiro; sem entrada, a data do Yahoo que o robô da noite salva (grupo "agenda" de `utils/numeros_yahoo.py`).
+- Pagamento de dividendo ou JCP: B3, a data escrita no resumo do documento da CVM; duas datas diferentes no mesmo resumo, nenhuma entra. De fora, Yahoo.
+- Toda data que não veio da empresa leva "prevista". Data que o Yahoo não repete há mais de 10 dias não aparece.
+
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
   lista de tickers. Não banco (ex.: PETR4, B3SA3): `d.banco = None`, nada aparece.
