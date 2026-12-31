@@ -27,6 +27,20 @@
     "trecho": "net earnings 1 of $858 million • EPS 2 of $1.70, with adjusted EPS 1,2 of $1.77 2026 Outlook 3 : • ADM now expects 2026 adjusted EPS 1,2 of approximately $5.50 to $5.80, up from the prior adjusted EPS guidanc",
     "escolha": "faixa nova escolhida; ignorada(s): 5.15 a 5.60"
   },
+  "B3SA3": {
+    "lucro_min": 90000000.0,
+    "lucro_max": 110000000.0,
+    "acoes": 4973779255.0,
+    "payout": null,
+    "fonte": "B3 S.A. - BRASIL, BOLSA, BALCÃO, Fato Relevante de 11/12/2026 (CVM)",
+    "data": "11/12/2026",
+    "url": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599861&numSequencia=1124567&numVersao=1",
+    "documento": "https://www.rad.cvm.gov.br/ENET/frmDownloadDocumento.aspx?Tela=ext&descTipo=IPE&CodigoInstituicao=1&numProtocolo=1599861&numSequencia=1124567&numVersao=1",
+    "ano": 2026,
+    "metodo": "padrões de texto",
+    "trecho": "Lucro Líquido2 90 – 110",
+    "acoes_fonte": "Yahoo Finance"
+  },
   "HSIC": {
     "lpa_min": 5.42,
     "lpa_max": 5.48,
@@ -39,6 +53,19 @@
     "ano": 2026,
     "metodo": "padrões de texto (SEC)",
     "trecho": "is change better reflects underlying operating performance and improves comparability across reporting periods ● FY2026 non-GAAP diluted EPS guidance updated to $5.42 to $5.48 solely to reflect the change MELVILLE,"
+  },
+  "NKE": {
+    "lpa_min": 1.15,
+    "lpa_max": 1.35,
+    "periodo": "2027",
+    "lucro_tipo": "LPA ajustado",
+    "fonte": "NIKE, Inc., Form 8-K Exhibit 99.1 de 17/12/2026 (SEC)",
+    "data": "17/12/2026",
+    "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
+    "documento": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
+    "ano": 2027,
+    "metodo": "padrões de texto (SEC)",
+    "trecho": "t. • Effective tax rate to be in the mid-20 percent range, subject to changes in earnings mix and discrete tax items. • Adjusted diluted earnings per share* to be in the range of $1.15 to $1.35, which excludes approximately $0.15 of"
   },
   "TGT": {
     "lpa_min": 10.65,
