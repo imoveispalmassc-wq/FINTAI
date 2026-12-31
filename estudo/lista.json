@@ -1,9 +1,11 @@
 {
  "eua": {
-  "pregao": "2026-12-29",
+  "pregao": "2026-12-30",
   "tickers": [
    "SNDK",
    "LRCX",
+   "AMAT",
+   "CIEN",
    "MU",
    "SMCI",
    "ALAB",
@@ -17,7 +19,6 @@
    "ANET",
    "APP",
    "WDC",
-   "AMAT",
    "HPE",
    "COHR",
    "ASML",
@@ -30,24 +31,23 @@
    "LLY",
    "REGN",
    "CVX",
-   "DDOG",
-   "CIEN"
+   "DDOG"
   ]
  },
  "brasil": {
-  "pregao": "2026-12-29",
+  "pregao": "2026-12-30",
   "tickers": [
    "RENT3.SA",
    "BBDC4.SA",
    "PETR4.SA",
    "CURY3.SA",
    "MULT3.SA",
-   "AURA33.SA",
    "UGPA3.SA",
    "ALOS3.SA",
+   "AURA33.SA",
    "PRIO3.SA",
-   "VBBR3.SA",
    "CMIG4.SA",
+   "VBBR3.SA",
    "B3SA3.SA",
    "ITSA4.SA",
    "VIVT3.SA",
