@@ -1114,6 +1114,15 @@
       "valor": 0.6
     }
   },
+  "RGTI": {
+    "lpa_atual": {
+      "data_hora": "31/12/2026 13:29",
+      "fonte": "Perplexity, confirmado pela API do Claude (SEC EDGAR, Form 10-Q 3T26 (período encerrado em 30/09/2026))",
+      "link": "https://www.sec.gov/Archives/edgar/data/1838359/000110465926125161/rgti-20260930x10q.htm",
+      "pagina": "10-Q p. 5",
+      "valor": -0.08
+    }
+  },
   "ROXO34": {
     "banco_cobertura": {
       "data_hora": "05/12/2026 18:07",
