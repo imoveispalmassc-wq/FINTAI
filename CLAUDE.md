@@ -705,6 +705,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   A lista salva da pessoa é preparada enquanto ela está na tela inicial (`adiantar_minha_lista`, 29/12/2026) e passa na frente das FINTAI.
 - Acima da tabela, uma faixa com o índice do país da lista (EUA: S&P 500, Nasdaq e VIX; Brasil: Ibovespa) e o dólar em R$, na mesma consulta
   ao Yahoo e no mesmo minuto dos preços (29/12/2026, pedido do usuário). Sem cotação, a célula some.
+  Variação do dia (31/12/2026): preço menos `regularMarketChange` (`tela.mercado.fechamento_anterior`); `regularMarketPreviousClose` fica um pregão atrás na Ásia.
   Tocar na célula abre uma tela só com o gráfico (`tela/mercado.py`, `tela/mercado.js`): Hoje, 1S, 1M, 1A, 5A e Máx. "Hoje" usa o fechamento anterior
   da faixa (o fechamento diário do dólar no Yahoo é o do começo do dia em Londres); os outros, o primeiro ponto do período, com a data.
   Dólar por hora: das 9:00 às 18:00 de Brasília ("Hoje" segue até agora). Régua deitada
@@ -794,7 +795,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Copom (quem tem ação da B3), Fed e inflação dos EUA (quem tem ação de fora): `agenda_copom.json` e `agenda_eua.json`, oficiais.
 - Balanço, nesta ordem: data oficial de `proximo_resultado.json`; na B3, o calendário que a empresa entregou à CVM (`calendario_br.json`); a estimada
   de `proximo_resultado.json`; a data do Yahoo que o robô da noite salva (grupo "agenda" de `utils/numeros_yahoo.py`).
-- Pagamento de dividendo ou JCP: B3, a data escrita no resumo do documento da CVM; duas datas diferentes no mesmo resumo, nenhuma entra. De fora, Yahoo.
+- Pagamento de dividendo ou JCP: B3, a data escrita no resumo do documento da CVM (dividendo/JCP pode estar só no título); duas datas diferentes no mesmo resumo, nenhuma entra. De fora, Yahoo.
 - Toda data que não veio da empresa leva "prevista". Data que o Yahoo não repete há mais de 10 dias não aparece.
 
 - `utils/calendario_cvm.py` (30/12/2026, pedido do usuário; semanal, em `fixos-cvm.yml`, sempre por PR): lê o formulário por regra fixa, sem IA. Só entra o

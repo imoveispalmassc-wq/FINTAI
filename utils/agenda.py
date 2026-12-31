@@ -37,9 +37,9 @@ def _data(texto) -> dt.date | None:
     return None
 
 
-def pagamento(resumo: str) -> tuple[dt.date, bool] | None:
-    """(data, é "até") do provento, só quando o resumo traz uma única data de pagamento."""
-    if not _PROVENTO.search(resumo):
+def pagamento(resumo: str, titulo: str = "") -> tuple[dt.date, bool] | None:
+    """(data, é "até") do provento, só quando o resumo traz uma única data de pagamento. "Juros sobre capital próprio" pode estar só no título."""
+    if not _PROVENTO.search(f"{titulo} {resumo}"):
         return None
     achados = {(_data(d), modo.lower() == "até") for modo, d in _PAGA.findall(resumo)}
     return achados.pop() if len(achados) == 1 else None
@@ -92,7 +92,7 @@ def da_lista(tickers: list[str], hoje: dt.date, resumos: list[dict] = (), salvos
         vistas.add(nome[:4])
         pagos = {}
         for r in resumos:
-            if r["ticker"][:4] == nome[:4] and (p := pagamento(r["resumo"])):
+            if r["ticker"][:4] == nome[:4] and (p := pagamento(r["resumo"], r.get("titulo") or "")):
                 pagos.setdefault(p, {"dia": p[0], "titulo": nome, "texto": "prazo final para pagar dividendo ou JCP" if p[1] else "paga dividendo ou JCP", "prevista": False})
         itens += pagos.values()
     ate = hoje + dt.timedelta(days=JANELA)

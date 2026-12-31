@@ -28,6 +28,14 @@ def fechou_as(bruta: dict, hora) -> pd.Timestamp | None:
     return ultimo.normalize() + pd.Timedelta(hours=16 if ultimo.hour >= 15 else 13)
 
 
+def fechamento_anterior(bruta: dict | None) -> float | None:
+    """Fechamento anterior de um índice: preço menos a variação do dia, as duas da mesma resposta do Yahoo. O campo `regularMarketPreviousClose` fica
+    um pregão atrás depois que Taiwan, China e Hong Kong fecham (31/12/2026: Taiwan +0,16% na tela, -0,62% de verdade); só serve sem a variação."""
+    bruta = bruta or {}
+    preco, variou = bruta.get("regularMarketPrice"), bruta.get("regularMarketChange")
+    return preco - variou if preco and variou is not None else bruta.get("regularMarketPreviousClose")
+
+
 def bolsa(cot: dict, agora: pd.Timestamp) -> str | None:
     """Estado da bolsa de uma cotação (30/12/2026, pedido do usuário): 🟢 pregão aberto ou 🔴 fechado, e a hora do último preço em Brasília (de outro dia, a data).
     O estado vem do Yahoo, na mesma resposta do preço: vale para feriado e meio pregão. Pré-mercado e after são pregão fechado.

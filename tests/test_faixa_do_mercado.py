@@ -29,6 +29,15 @@ def test_valor_e_variacao():
     assert (dolar["nome"], dolar["moeda"], dolar["casas"], round(dolar["dia"], 2)) == ("Dólar", "R$ ", 2, 0.89)
 
 
+def test_fechamento_anterior_atrasado_do_yahoo_nao_muda_a_variacao():
+    """31/12/2026: com a bolsa de Taiwan fechada, o Yahoo mandou o fechamento de 29/12 como "anterior" e a faixa mostrava alta num dia de queda."""
+    bruta = {"regularMarketPrice": 38835.27, "regularMarketChange": -240.64, "regularMarketPreviousClose": 38774.44}
+    taiwan = next(c for c in _funcoes()["_faixa_do_mercado"](["2330.TW"], {"^TWII": {"preco": 38835.27, "bruta": bruta}}) if c["simbolo"] == "^TWII")
+    assert round(taiwan["dia"], 2) == -0.62 and round(taiwan["anterior"], 2) == 39075.91
+    assert mercado.fechamento_anterior({"regularMarketPrice": 10.0, "regularMarketChange": 0.0, "regularMarketPreviousClose": 9.0}) == 10.0
+    assert mercado.fechamento_anterior({"regularMarketPreviousClose": 9.0}) == 9.0 and mercado.fechamento_anterior(None) is None
+
+
 def test_vix_com_duas_casas_e_sem_cor_de_alta_ou_queda():
     vix, dolar = _funcoes()["_faixa_do_mercado"](["MU"], {"^VIX": _cot(15.66, 15.43), "BRL=X": _cot(5.65, 5.60)})
     assert (vix["nome"], vix["casas"], vix["casasNaTela"], vix["medo"], round(vix["dia"], 2)) == ("VIX", 2, 2, True, 1.49) and not dolar["medo"]
