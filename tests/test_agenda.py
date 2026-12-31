@@ -27,6 +27,13 @@ def test_data_de_pagamento_so_quando_o_resumo_diz(texto, esperado):
     assert (r and (f"{r[0]}", r[1])) == esperado
 
 
+def test_provento_escrito_so_no_titulo_tambem_entra():
+    banrisul = {"ticker": "BRSR6", "titulo": "Juros sobre capital próprio", "resumo": "O Banrisul vai pagar R$ 110 milhões, ou R$ 0,2690 por ação antes do imposto, em 11/01/2027. Tem direito quem era acionista em 29/12/2026."}
+    santander = {"ticker": "SANB11", "titulo": "Santander aprova juros sobre capital próprio", "resumo": "Por Unit, R$ 0,3342. O pagamento começa em 20/01/2027 para quem tiver ações no fim de 11/01/2027."}
+    divida = {"ticker": "PRIO3", "titulo": "PRIO quita dívida", "resumo": "Vai pagar a dívida em 10/01/2027."}
+    assert _da(["BRSR6.SA", "SANB11.SA", "PRIO3.SA"], resumos=[banrisul, santander, divida]) == [("2027-01-11", "BRSR6", False), ("2027-01-20", "SANB11", False)]
+
+
 def test_juros_e_inflacao_conforme_o_pais_das_acoes():
     def gerais(ts):
         return {x["titulo"] for x in agenda.da_lista(ts, HOJE, gravadas={}, calendario={}) if x.get("geral")}
