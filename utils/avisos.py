@@ -6,13 +6,23 @@ endereço do cadastro com "-avisos" no fim). O aparelho guarda um código sortea
 """
 from __future__ import annotations
 
+import functools
 import hashlib
+import json
 import re
+from pathlib import Path
 
 import utils.acesso
 
 COOKIE = "fintai_avisos"
 _CODIGO = re.compile(r"[0-9a-f]{32}")
+# Dos EUA, o robô 23 do n8n resume as empresas de empresas_codigos.json e estas, que já estavam no código dele
+_MAIS_DO_ROBO = ("AAPL", "ACM", "ADM", "AMZN", "FROG", "GOOGL", "HSIC", "META", "MSFT", "NVDA", "PANW", "TGT", "TSLA", "XP")
+
+
+@functools.lru_cache(maxsize=1)
+def _com_documentos() -> frozenset:
+    return frozenset([*json.loads(Path(__file__).with_name("empresas_codigos.json").read_text(encoding="utf-8"))["sec"], *_MAIS_DO_ROBO])
 
 
 def endereco(secrets) -> str | None:
@@ -42,7 +52,9 @@ def mudou(valor: str | None, lista: list[str]) -> bool:
 def so_datas(lista: list[str]) -> str | None:
     """O que os avisos ainda não trazem das ações de fora. None: a lista só tem ações da B3."""
     fora = [t for t in lista if not t.endswith(".SA")]
-    partes = (["Dos EUA: documentos das empresas da FINTAI EUA. Das outras, só as próximas datas."] if any("." not in t for t in fora) else [])
+    sem = [t for t in fora if "." not in t and t not in _com_documentos()]
+    resto = f" e mais {len(sem) - 3}" if len(sem) > 3 else ""
+    partes = [f"Ainda sem documentos, só com as próximas datas: {', '.join(sem[:3])}{resto}."] if sem else []
     partes += ["As da Ásia ainda não têm avisos."] if any("." in t for t in fora) else []
     return " ".join(partes) or None
 

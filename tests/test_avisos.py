@@ -33,7 +33,9 @@ def test_pede_e_mail_aceite_e_lista():
 
 def test_diz_o_que_ainda_falta_das_acoes_de_fora():
     assert avisos.so_datas(["PETR4.SA"]) is None and avisos.so_datas([]) is None
-    assert "FINTAI EUA" in avisos.so_datas(LISTA) and "Ásia" not in avisos.so_datas(LISTA)
+    assert avisos.so_datas(["PETR4.SA", "MU", "NKE", "AAPL"]) is None      # o robô já resume
+    assert avisos.so_datas(["MU", "XYZW"]) == "Ainda sem documentos, só com as próximas datas: XYZW."
+    assert avisos.so_datas(["XA", "XB", "XC", "XD", "XE"]).endswith("XA, XB, XC e mais 2.")
     assert avisos.so_datas(["PETR4.SA", "2330.TW"]) == "As da Ásia ainda não têm avisos."
 
 
