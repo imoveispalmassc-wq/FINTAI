@@ -1,4 +1,4 @@
-"""Tela do índice e do dólar (29/12/2026, pedido do usuário): tocar na faixa do Comparativo abre o gráfico com Hoje, 1S, 1M, 1A, 5A e Máx."""
+"""Tela do índice, do Brent e do dólar (29/12/2026, pedido do usuário): tocar na faixa do Comparativo abre o gráfico com Hoje, 1S, 1M, 1A, 5A e Máx."""
 from __future__ import annotations
 
 import pandas as pd
@@ -18,6 +18,12 @@ def _fechamentos(df, fuso: str | None) -> pd.Series:
 
 
 FUTUROS = {"^GSPC": ("ES=F", "S&P 500"), "^IXIC": ("NQ=F", "Nasdaq 100")}      # Ibovespa: o Yahoo não tem
+BRENT, DOLAR = "BZ=F", "BRL=X"
+SEM_HORA_CERTA = ("^VIX", BRENT, DOLAR)      # o "aberto" do Yahoo não vale em feriado: confere a hora do último preço
+MOEDA = {BRENT: "US$ ", DOLAR: "R$ "}
+TITULOS = {BRENT: "Petróleo Brent (barril, em dólares)", DOLAR: "Dólar (US$ 1 em reais)"}
+NOTAS = {BRENT: "Brent: o petróleo usado como referência de preço no mundo. É o contrato futuro mais próximo; todo mês ele é trocado pelo "
+                "seguinte, e a troca pode criar um pequeno degrau no gráfico."}
 
 
 def fechou_as(bruta: dict, hora) -> pd.Timestamp | None:
@@ -143,13 +149,13 @@ def _pregao_do_dolar(hoje: pd.Series, *longos: pd.Series) -> list[pd.Series]:
     return [desde if len(desde) >= 2 else hoje, *dentro]
 
 
-def series(diario, intraday: dict, preco: float, anterior: float | None, fuso: str | None = None) -> dict:
-    """`anterior`: fechamento anterior da faixa, para "Hoje" dar a mesma variação dela. `fuso`: só no dólar, que o Yahoo data em Londres e traz
-    as 24 horas. Período sem dado não entra, e o botão dele não aparece."""
+def series(diario, intraday: dict, preco: float, anterior: float | None, fuso: str | None = None, dia_todo: bool = False) -> dict:
+    """`anterior`: fechamento anterior da faixa, para "Hoje" dar a mesma variação dela. `fuso`: no dólar, que o Yahoo data em Londres e traz
+    as 24 horas, e no Brent, datado em Nova York. `dia_todo`: o Brent negocia quase 24 horas, e o gráfico mostra todas. Período sem dado não entra, e o botão dele não aparece."""
     hoje, semana, mes = (_fechamentos(intraday.get(k), fuso) for k in ("hoje", "1s", "1m"))
     if len(hoje):
         hoje = hoje[hoje.index.date == hoje.index[-1].date()]
-    if fuso:
+    if fuso and not dia_todo:
         hoje, semana, mes = _pregao_do_dolar(hoje, semana, mes)
     dia = _fechamentos(diario, None)
     desde = lambda s: f"desde {s.index[0]:%d/%m/%Y}" if len(s) else ""

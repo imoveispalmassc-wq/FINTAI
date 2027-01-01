@@ -19,14 +19,30 @@ def _cot(preco, antes):
 
 def test_cada_lista_com_os_indices_dela():
     nomes = lambda t: [n for _, n in _funcoes()["_do_mercado"](t)]      # noqa: E731
-    assert nomes(["MU", "HPE"]) == ["S&P 500", "Nasdaq", "VIX", "Dólar"] and nomes(["PETR4.SA"]) == ["Ibovespa", "Dólar"]
-    assert nomes(["MU", "PETR4.SA"]) == ["Ibovespa", "S&P 500", "Nasdaq", "VIX", "Dólar"] and nomes([]) == []
+    assert nomes(["MU", "HPE"]) == ["S&P 500", "Nasdaq", "VIX", "Brent", "Dólar"] and nomes(["PETR4.SA"]) == ["Ibovespa", "Brent", "Dólar"]
+    assert nomes(["MU", "PETR4.SA"]) == ["Ibovespa", "S&P 500", "Nasdaq", "VIX", "Brent", "Dólar"] and nomes([]) == []
 
 
 def test_valor_e_variacao():
     ibov, dolar = _funcoes()["_faixa_do_mercado"](["PETR4.SA"], {"^BVSP": _cot(166830.0, 167000.0), "BRL=X": _cot(5.65, 5.60)})
     assert (ibov["nome"], ibov["moeda"], ibov["casas"], round(ibov["dia"], 2)) == ("Ibovespa", "", 0, -0.10)
     assert (dolar["nome"], dolar["moeda"], dolar["casas"], round(dolar["dia"], 2)) == ("Dólar", "R$ ", 2, 0.89)
+
+
+def test_brent_em_dolar_na_troca_de_contrato():
+    """31/12/2026: o histórico diário do Yahoo trazia 87,03 na véspera (contrato que venceu); o contrato de agora tinha fechado em 84,32."""
+    brent = _funcoes()["_faixa_do_mercado"](["PETR4.SA"], {"BZ=F": {"preco": 90.26, "bruta": {"regularMarketPrice": 90.26, "regularMarketChange": 5.94}}})[0]
+    assert (brent["nome"], brent["moeda"], brent["casas"], brent["casasNaTela"], round(brent["dia"], 2)) == ("Brent", "US$ ", 2, 2, 7.04)
+    assert "barril" in brent["titulo"] and "contrato futuro" in brent["nota"]
+    assert "Brent" not in [n for _, n in _funcoes()["_do_mercado"](["2330.TW"])]
+
+
+def test_brent_mostra_o_dia_todo_em_brasilia():
+    ny = _hora("2026-12-30 18:00", 23, "60min", "America/New_York")      # 20:00 daqui até as 18:00 do dia seguinte
+    s = mercado.series(None, {"hoje": ny, "1s": ny}, 90.26, 84.32, "America/Sao_Paulo", dia_todo=True)
+    hora = lambda p, i: pd.Timestamp(s[p]["t"][i], unit="ms")      # noqa: E731
+    assert hora("hoje", 0) == pd.Timestamp("2026-12-31 00:00") and hora("hoje", -1) == pd.Timestamp("2026-12-31 18:00")
+    assert len(s["1s"]["t"]) == 23
 
 
 def test_fechamento_anterior_atrasado_do_yahoo_nao_muda_a_variacao():

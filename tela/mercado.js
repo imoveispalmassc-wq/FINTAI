@@ -1,4 +1,4 @@
-/* Faixa do índice e do dólar no Comparativo. Tocar abre uma tela só com o gráfico; o Python busca as séries e, com a tela aberta, ela se renova
+/* Faixa do índice, do Brent e do dólar no Comparativo. Tocar abre uma tela só com o gráfico; o Python busca as séries e, com a tela aberta, ela se renova
    junto com os preços, a cada minuto. <dialog>: fica por cima de tudo, e a tecla Esc ou o voltar do Android fecham. */
 const PERIODOS = [['hoje', 'Hoje'], ['1s', '1S'], ['1m', '1M'], ['1a', '1A'], ['5a', '5A'], ['max', 'Máx.']];
 const num = (v, casas) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
@@ -109,7 +109,7 @@ export default function (component) {
     const k = tem.some(([p]) => p === eu.periodo) ? eu.periodo : (tem[0] || [])[0], s = k && series[k];
     const dentro = novo('div', 'dentro'), voltar = novo('button', 'voltar', '‹ Voltar'), preco = novo('div', 'valor', valor(c.preco)), mudou = novo('div', 'mudou'), caixa = novo('div', 'grafico'), marcado = novo('div', 'regua');
     voltar.type = 'button'; voltar.onclick = () => tela.close();
-    dentro.append(voltar, novo('div', 'nome', (c.titulo || c.nome) + (c.moeda ? ' (US$ 1 em reais)' : '')), preco, mudou);
+    dentro.append(voltar, novo('div', 'nome', c.titulo || c.nome), preco, mudou);
     if (c.futuro) {
       const f = novo('div', 'futuro', `Futuro do ${c.futuro.nome}: ${num(c.futuro.preco, 0)} `);
       f.append(novo('b', direcao(c.futuro.dia), `${seta(c.futuro.dia)}${num(Math.abs(c.futuro.dia), 2)}%`), novo('small', '', `desde o fechamento · ${c.futuro.hora}`)); dentro.append(f);
@@ -123,6 +123,7 @@ export default function (component) {
       dentro.append(barra, marcado, caixa, pontas);
     } else dentro.append(novo('div', 'espera', series ? 'Dados indisponíveis' : 'Carregando…'));
     dentro.append(novo('div', 'fonte', `Fonte: Yahoo Finance${c.hora ? ` · ${c.hora}` : ''} · atualiza a cada minuto`));
+    if (c.nota) dentro.append(novo('div', 'fonte', c.nota));
     if (c.medo) dentro.append(novo('div', 'fonte', 'VIX, o "índice do medo": quanto o mercado espera que o S&P 500 balance nos próximos 30 dias. Quanto mais alto, mais medo. Referência comum: abaixo de 20, calma; acima de 30, medo alto.'));
     if (s && s.niveis && Object.keys(s.niveis).length) dentro.append(novo('div', 'fonte', 'Suporte: onde o preço parou de cair e voltou a subir mais vezes no período. Resistência: o contrário. Conta do app, só informa.'));
     tela.replaceChildren(dentro);

@@ -645,7 +645,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   🟢 pregão aberto, 🔴 fechado (pré e after também), `tela.mercado.bolsa`. O estado vem do Yahoo na resposta do preço, nunca de horário fixo: vale em
   feriado e meio pregão; o dólar segue o mercado mundial, que abre as 24 horas nos dias úteis. Leitura com mais de 5 minutos ou preço que não é o da
   cotação: sem bolinha. A hora do último preço fica na nota embaixo da tabela, uma por mercado (`nota_bolsa`).
-  VIX e dólar: o Yahoo diz "aberto" também em feriado (01/01/2027); sem preço novo há mais de 1 hora, a bolinha é 🔴.
+  VIX, Brent e dólar: o Yahoo diz "aberto" também em feriado (01/01/2027); sem preço novo há mais de 1 hora, a bolinha é 🔴.
   De Ticker até Âncora cabe em 424 pontos, com a bolinha: mudou uma largura, conferir no celular de 440.
   "Fora do pregão" (depois de No dia) só existe quando algum ticker tem pré-mercado ou after.
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.
@@ -704,7 +704,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - Enquanto a lista abre, uma barra diz quantas ações já ficaram prontas (`com_progresso`, 4 por vez); lista já guardada abre sem ela.
 - As listas FINTAI são preparadas em segundo plano na primeira visita de cada pregão (`adiantar_listas`, uma ação por vez).
   A lista salva da pessoa é preparada enquanto ela está na tela inicial (`adiantar_minha_lista`, 29/12/2026) e passa na frente das FINTAI.
-- Acima da tabela, uma faixa com o índice do país da lista (EUA: S&P 500, Nasdaq e VIX; Brasil: Ibovespa) e o dólar em R$, na mesma consulta
+- Acima da tabela, uma faixa com o índice do país da lista (EUA: S&P 500, Nasdaq e VIX; Brasil: Ibovespa), o Brent em US$ e o dólar em R$, na mesma consulta
   ao Yahoo e no mesmo minuto dos preços (29/12/2026, pedido do usuário). Sem cotação, a célula some.
   Variação do dia (31/12/2026): preço menos `regularMarketChange` (`tela.mercado.fechamento_anterior`); `regularMarketPreviousClose` fica um pregão atrás na Ásia.
   Tocar na célula abre uma tela só com o gráfico (`tela/mercado.py`, `tela/mercado.js`): Hoje, 1S, 1M, 1A, 5A e Máx. "Hoje" usa o fechamento anterior
@@ -712,6 +712,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   Dólar por hora: das 9:00 às 18:00 de Brasília ("Hoje" segue até agora). Régua deitada
   e livre, que nasce no meio do gráfico com "Arraste a régua" (some no toque; nada fica sobre o desenho além da linha): a pessoa arrasta ou digita qualquer preço, a escala se abre até ele e a tela diz a distância em % até agora. Suporte e resistência
   (`tela.mercado.niveis`): o fundo abaixo e o topo acima do preço onde ele mais parou no período (2 toques ou mais); só informa.
+  Brent (01/01/2027, pedido do usuário): `BZ=F`, contrato futuro mais próximo, horário de Brasília, 24 horas no gráfico; fora da lista da Ásia. Na virada
+  do mês o histórico diário do Yahoo junta dois contratos: a variação do dia vem só da cotação (mesmo contrato), e a tela avisa da troca.
   VIX sem verde nem vermelho: subir é mais medo, não ganho.
   Futuro (S&P 500 e Nasdaq 100) só com a bolsa dos EUA fechada, medido desde o preço do futuro na hora do fechamento; Ibovespa sem fonte.
 
