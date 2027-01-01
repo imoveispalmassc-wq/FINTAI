@@ -64,5 +64,38 @@
     ],
     "duvidas": [],
     "motivo": "TRAVADO - Número em 2 lugares: a faixa aparece 0 vez(es) no documento; precisa de 2 (texto + tabela); Variação até 20%: sem guidance anterior no app para comparar; P/L plausível: P/L 744.1 fora de 0 a 100"
+  },
+  {
+    "data": "2026-12-31",
+    "ticker": "NKE",
+    "decisao": "travado",
+    "faixa": "LPA 1.15 a 1.35 (2027)",
+    "fonte": "NIKE, Inc., Form 8-K Exhibit 99.1 de 17/12/2026 (SEC)",
+    "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
+    "documento": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
+    "travas": [
+      {
+        "nome": "Fonte oficial",
+        "ok": true,
+        "detalhe": "comunicado da empresa em www.sec.gov"
+      },
+      {
+        "nome": "Número em 2 lugares",
+        "ok": false,
+        "detalhe": "a faixa aparece 1 vez(es) no documento; precisa de 2 (texto + tabela)"
+      },
+      {
+        "nome": "Variação até 20%",
+        "ok": false,
+        "detalhe": "sem guidance anterior no app para comparar"
+      },
+      {
+        "nome": "P/L plausível",
+        "ok": true,
+        "detalhe": "P/L 26.0 (cotação 32.47 ÷ LPA 1.25) contra 18.2 de 12 meses"
+      }
+    ],
+    "duvidas": [],
+    "motivo": "TRAVADO - Número em 2 lugares: a faixa aparece 1 vez(es) no documento; precisa de 2 (texto + tabela); Variação até 20%: sem guidance anterior no app para comparar"
   }
 ]

@@ -130,6 +130,11 @@
       "status": "sem projeção inicial encontrada"
     }
   },
+  "NKE": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
   "NVDA": {
     "2026": {
       "status": "sem projeção inicial encontrada"
@@ -146,6 +151,16 @@
     }
   },
   "PETR4": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "RGTI": {
+    "2026": {
+      "status": "sem projeção inicial encontrada"
+    }
+  },
+  "SHEL": {
     "2026": {
       "status": "sem projeção inicial encontrada"
     }
