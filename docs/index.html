@@ -87,6 +87,10 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .badge { display: inline-block; margin-top: 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: #d7dbe4; color: var(--tinta); }
 .badge.COMPRAR { background: #bfecd9; } .badge.CARO { background: #f6d99a; } .badge.VENDER { background: #f6c1c1; }
 .decisao .ponto { margin-top: 10px; font-size: 14px; }
+.decisao .sobre { margin-top: 10px; }
+.decisao .sobre p { margin: 0 0 6px; font-size: 14px; line-height: 1.4; }
+.decisao .sobre b { color: var(--texto); font-size: 15px; }
+.decisao .sobre small { margin-left: 8px; font-size: 12px; }
 
 .visao-t { font-family: var(--display); font-size: 18px; font-weight: 600; margin: 22px 0 0; }
 
@@ -1104,6 +1108,7 @@ function montar(root, d) {
         ${tem(d.varDia) ? `<span class="var num" style="color:${cor(d.varDia)}">${seta(d.varDia)} ${sinal(d.varDia)} no dia</span>` : ''}</div>
       ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">${d.after.rotulo}: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora} (Brasília)` : ''}</div>` : ''}
       ${modo === 'lynch' ? '' : '<div><span class="badge" id="d-rotulo"></span></div><div class="ponto" id="d-texto"></div>'}
+      ${modo !== 'simons' && d.sobre ? `<div class="sobre" id="sobre">${d.sobre.frase ? `<p>${d.sobre.frase}</p>` : ''}${d.sobre.valor ? `<div class="nota">Valor de mercado <b>${d.sobre.valor}</b><small>ações (${d.sobre.fonte}) x preço</small></div>` : ''}</div>` : ''}
       ${resumoTopo(modo === 'lynch')}
       ${extra}
     </div>`;

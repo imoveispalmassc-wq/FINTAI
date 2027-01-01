@@ -528,6 +528,7 @@ function montar(root, d) {
         ${tem(d.varDia) ? `<span class="var num" style="color:${cor(d.varDia)}">${seta(d.varDia)} ${sinal(d.varDia)} no dia</span>` : ''}</div>
       ${d.after ? `<div class="after num" style="color:${cor(d.after.variacao)}">${d.after.rotulo}: ${din(d.after.preco)} ${seta(d.after.variacao)} ${sinal(d.after.variacao)}${d.after.hora ? ` | ${d.after.hora} (Brasília)` : ''}</div>` : ''}
       ${modo === 'lynch' ? '' : '<div><span class="badge" id="d-rotulo"></span></div><div class="ponto" id="d-texto"></div>'}
+      ${modo !== 'simons' && d.sobre ? `<div class="sobre" id="sobre">${d.sobre.frase ? `<p>${d.sobre.frase}</p>` : ''}${d.sobre.valor ? `<div class="nota">Valor de mercado <b>${d.sobre.valor}</b><small>ações (${d.sobre.fonte}) x preço</small></div>` : ''}</div>` : ''}
       ${resumoTopo(modo === 'lynch')}
       ${extra}
     </div>`;
