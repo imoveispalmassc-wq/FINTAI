@@ -809,7 +809,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "Cancelar os avisos", e abrir o link não cancela: só o toque no botão. Quem cancelou só volta pela janela, nunca por um cadastro novo.
   Quem se cadastrou antes dessa data não é ligado sozinho: a janela oferece.
 - E-mail e lista ficam só na tabela privada do n8n. O cookie `fintai_avisos` leva um código sorteado e a marca da lista, nunca o e-mail. Cancelar apaga e-mail e lista no n8n; fica só uma marca (sha256) para não religar.
-- EUA (01/01/2027): documentos da SEC já resumidos pelo robô 23 (empresas da FINTAI EUA), só para o ticker exato; das outras, só as próximas datas.
+- EUA (01/01/2027): documentos da SEC já resumidos pelo robô 23 (FINTAI EUA e as ações
+  das listas de quem ligou os avisos, se o código da SEC é conhecido: `empresas_codigos.json`), só para o ticker exato; das outras, só as próximas datas.
   Ásia: ainda sem avisos. A janela diz isso.
 - O cookie é gravado depois do rerun (`gravar_avisos_pendentes`), pela mesma regra da lista (5.3).
 
