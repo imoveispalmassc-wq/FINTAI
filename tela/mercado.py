@@ -36,15 +36,20 @@ def fechamento_anterior(bruta: dict | None) -> float | None:
     return preco - variou if preco and variou is not None else bruta.get("regularMarketPreviousClose")
 
 
-def bolsa(cot: dict, agora: pd.Timestamp) -> str | None:
+PARADO = pd.Timedelta(hours=1)
+
+
+def bolsa(cot: dict, agora: pd.Timestamp, confere_hora: bool = False) -> str | None:
     """Estado da bolsa de uma cotação (30/12/2026, pedido do usuário): 🟢 pregão aberto ou 🔴 fechado, e a hora do último preço em Brasília (de outro dia, a data).
     O estado vem do Yahoo, na mesma resposta do preço: vale para feriado e meio pregão. Pré-mercado e after são pregão fechado.
-    Leitura com mais de 5 minutos (o Yahoo parou de responder): sem estado, porque a bolsa pode ter aberto ou fechado."""
+    Leitura com mais de 5 minutos (o Yahoo parou de responder): sem estado, porque a bolsa pode ter aberto ou fechado.
+    confere_hora: no VIX e no dólar o Yahoo diz "aberto" também em feriado (visto em 01/01/2027); sem preço novo há mais de 1 hora, é fechado."""
     hora, estado = cot.get("hora"), (cot.get("bruta") or {}).get("marketState")
     if hora is None or not estado or agora.timestamp() - cot.get("lida", 0) > 300:
         return None
+    aberta = estado == "REGULAR" and not (confere_hora and agora - hora > PARADO)
     hora, agora = hora.tz_convert("America/Sao_Paulo"), agora.tz_convert("America/Sao_Paulo")
-    return f"{'🟢' if estado == 'REGULAR' else '🔴'} {hora:{'%H:%M' if hora.date() == agora.date() else '%d/%m'}}"
+    return f"{'🟢' if aberta else '🔴'} {hora:{'%H:%M' if hora.date() == agora.date() else '%d/%m'}}"
 
 
 def bolinha(estado: str | None) -> str | None:

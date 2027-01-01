@@ -645,6 +645,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   🟢 pregão aberto, 🔴 fechado (pré e after também), `tela.mercado.bolsa`. O estado vem do Yahoo na resposta do preço, nunca de horário fixo: vale em
   feriado e meio pregão; o dólar segue o mercado mundial, que abre as 24 horas nos dias úteis. Leitura com mais de 5 minutos ou preço que não é o da
   cotação: sem bolinha. A hora do último preço fica na nota embaixo da tabela, uma por mercado (`nota_bolsa`).
+  VIX e dólar: o Yahoo diz "aberto" também em feriado (01/01/2027); sem preço novo há mais de 1 hora, a bolinha é 🔴.
   De Ticker até Âncora cabe em 424 pontos, com a bolinha: mudou uma largura, conferir no celular de 440.
   "Fora do pregão" (depois de No dia) só existe quando algum ticker tem pré-mercado ou after.
   Ela guarda a variação em % e mostra o texto: tocar no título ordena pela alta/queda.

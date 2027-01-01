@@ -40,3 +40,12 @@ def test_nota_com_a_hora_de_cada_mercado():
     assert nota_bolsa({}) == ""
     assert nota_bolsa({"PETR4.SA": "🟢 12:28", "VALE3.SA": "🟢 12:28", "AZEV3.SA": "🟢 12:20"}) == "🟢 Bolsa aberta, 🔴 fechada. Último preço: B3 12:28 (Brasília)."
     assert "B3 12:28, EUA 29/12, Ásia 03:30 (" in nota_bolsa({"MU": "🔴 29/12", "PETR4.SA": "🟢 12:28", "8035.T": "🔴 03:30"})
+
+
+def test_vix_e_dolar_no_feriado_ficam_fechados():
+    agora = pd.Timestamp("2027-01-01 15:28", tz="UTC")
+    def cot(hora):
+        return {"hora": pd.Timestamp(hora, tz="UTC"), "lida": agora.timestamp(), "bruta": {"marketState": "REGULAR"}}
+    assert bolinha(bolsa(cot("2026-12-31 21:15"), agora, True)) == "🔴"
+    assert bolinha(bolsa(cot("2027-01-01 15:20"), agora, True)) == "🟢"
+    assert bolinha(bolsa(cot("2027-01-01 12:00"), agora)) == "🟢"      # ação de pouco negócio continua valendo o estado do Yahoo
