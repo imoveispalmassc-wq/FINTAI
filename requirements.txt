@@ -6,7 +6,7 @@
 # aqui de propósito (nunca deixar solto de novo). lxml/requests continuam soltos: não influenciam
 # o cálculo de preço (parsing de HTML/PDF e chamadas HTTP da fila, respectivamente).
 streamlit==1.69.0
-yfinance==1.8.0
+yfinance==1.9.0
 pandas==3.1.2
 numpy==2.5.3
 lxml>=6.2.1
