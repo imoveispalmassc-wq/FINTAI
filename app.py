@@ -79,6 +79,7 @@ import utils.sec_eps_trimestre
 import utils.segundo_plano
 import utils.setores
 import utils.preco_setor
+import utils.sobre
 import utils.seo
 import utils.signals
 import utils.simons
@@ -87,7 +88,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.avisos, utils.lista_asia, 
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.setores, utils.preco_setor, components.preco_chart, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.setores, utils.preco_setor, utils.sobre, components.preco_chart, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -904,10 +905,23 @@ def _dados_fixos_fonte(ticker: str) -> dict:
         raise utils.falha_passageira.FalhaPassageira(r)
     return r
 
+def _sobre_a_empresa(ticker: str, d: dict, dados: dict, fixos: dict | None, irma) -> dict | None:
+    """Frase e valor de mercado do cartão do preço (utils/sobre.py). Sem o preço da outra classe, fica só a frase."""
+    try:
+        outra = float(irma.result(timeout=5)["Close"].dropna().iloc[-1]) if irma else None
+    except Exception:  # noqa: BLE001 - o cartão nunca cai por causa do valor de mercado
+        outra = None
+    try:
+        return utils.sobre.montar(ticker, dados["moeda"], dados["preco"], d["info"], fixos, outra, d["hist"].get("Stock Splits"))
+    except Exception:  # noqa: BLE001
+        logging.getLogger("fintai").warning("sobre %s não montou", ticker, exc_info=True)
+        return None
+
 @st.cache_data(ttl=30, show_spinner=False)
 def pacote(ticker: str, versao: str = "") -> dict:
     # a SEC (lucro anual e dados fixos) é lida enquanto o Yahoo responde
     anual_sec, fixos_sec = em_paralelo(lpa_anual_eua, ticker), em_paralelo(dados_fixos_fonte, codigo_dos_dados(ticker))
+    irma = em_paralelo(_um_ano_de_preco, outra) if (outra := utils.sobre.outra_classe(ticker)) else None      # ON e PN têm preços diferentes
     d = baixar(ticker)
     sec_anual, sec_motivo = anual_sec.result()
     if sec_anual:
@@ -985,6 +999,7 @@ def pacote(ticker: str, versao: str = "") -> dict:
     # Contexto do PDF do RI (Backlog/Distratos/Estoque parado, utils/risco_pdf_ri.py): NUNCA
     # dispara o alerta acima - só mostra embaixo dele, com fonte+trecho citado, depois de aprovado
     # manualmente no fluxo "entrada única" (utils/pendente.py). Sem registro aprovado: None.
+    dados = {**dados, "sobre": _sobre_a_empresa(ticker, d, dados, fixos, irma)}
     dados = {**dados, "contextoPdfRi": utils.risco_pdf_ri.contexto_pdf_ri(curto(codigo_dos_dados(ticker)))}
     return {**dados, "etapas": tela.estudo.etapas(dados)}
 
