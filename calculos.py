@@ -355,6 +355,21 @@ def dividendos_por_ano(hist: pd.DataFrame, anos: int = 5) -> list[dict]:
     return pontos if len(pontos) > 1 and any(p["valor"] > 0 for p in pontos) else []
 
 
+def ultimos_dividendos(hist: pd.DataFrame, quantos: int = 4) -> list[dict]:
+    """Os últimos pagamentos anunciados, do mais novo para o mais velho: {"dia", "valor"}. `dia` é o último pregão com direito: o anterior à
+    data ex do Yahoo. Buraco no histórico antes da data ex: o dia não é certo, e a lista para ali."""
+    if hist is None or not len(hist) or "Dividends" not in hist:
+        return []
+    valores, saida = hist["Dividends"].fillna(0), []
+    for i in reversed(range(1, len(hist))):
+        if valores.iloc[i] <= 0:
+            continue
+        if len(saida) == quantos or (hist.index[i] - hist.index[i - 1]).days > 7:
+            break
+        saida.append({"dia": hist.index[i - 1].strftime("%d/%m/%Y"), "valor": round(float(valores.iloc[i]), 4)})
+    return saida
+
+
 def preco_teto_bazin(dividendos: pd.Series | None, inicio_hist: pd.Timestamp,
                      fim: pd.Timestamp, taxa: float = 0.06, anos: int = 5
                      ) -> tuple[float | None, float | None]:
