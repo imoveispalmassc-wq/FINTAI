@@ -355,6 +355,10 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   setor inteiro é classificado e a aberta aparece sempre. P/L é o real; lucro é o limpo (o que decide a etapa), na falta o oficial, com o nome na nota;
   receita só fora de banco e seguradora. Acima de 300%, "+ de 300%". Grupos montados à mão (o Yahoo separa CYRE3 de CURY3), uma ação por empresa; sem
   par, sem quadro. Números das outras: resumo do robô da noite (`estudo/setores.json` no ramo `dados-estudo`), com o dia escrito; mais de 7 dias, somem.
+- Últimos 12 meses (01/01/2027, pedido do usuário, `utils/preco_setor.py`): no Crescimento, a variação em % da ação aberta, desde o mesmo dia; a pessoa toca nas
+  empresas do setor (`setores.json`) e vai adicionando, até 4. Petroleira já abre com o Brent (em dólar, sem conversão). Botão "Com dividendos": ligado de início
+  na B3, desligado nos EUA; é a mesma conta do Retorno (reinvestidos, antes do imposto), com o "só o preço" junto.
+  Linhas nativas (Altair), sem afirmar que um puxa o outro. Sem preço desde o começo, a empresa não vira linha: a tela diz qual. Sem par, sem quadro.
 - Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
   diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
 - PN que recebe 10% a mais que a ON (BRAP4, USIM5, BBDC4; na BBDC3 a ON recebe menos): LPA e P/L são os do papel, pela proporção do próprio

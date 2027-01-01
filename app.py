@@ -24,6 +24,7 @@ from extra_streamlit_components import CookieManager
 
 import calculos
 import components.lpa_chart
+import components.preco_chart
 import components.retorno_chart
 import tela.series
 import tela.mercado
@@ -77,6 +78,7 @@ import utils.risco_pdf_ri
 import utils.sec_eps_trimestre
 import utils.segundo_plano
 import utils.setores
+import utils.preco_setor
 import utils.seo
 import utils.signals
 import utils.simons
@@ -85,7 +87,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.avisos, utils.lista_asia, 
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.setores, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.setores, utils.preco_setor, components.preco_chart, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -198,21 +200,23 @@ CSS = """
 html[data-fintai-modo="simons"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-trimestres_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-setor_bloco_"],
+html[data-fintai-modo="simons"] [class*="st-key-precos_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-dividendos_bloco_"],
 /* lucro só no Crescimento, retorno só no Conservador (26/12/2026, pedido do usuário) */
 html[data-fintai-modo="graham"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-trimestres_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-setor_bloco_"],
+html[data-fintai-modo="graham"] [class*="st-key-precos_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-dividendos_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none; }
 /* títulos dos gráficos nativos do mesmo tamanho dos títulos das outras seções (.sec > h2 de tela/detalhe.css) */
 /* os gráficos do Crescimento sem folga entre eles, para caberem num print */
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) { gap: 18px; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 { padding-bottom: 2px !important; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-precos_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) { gap: 18px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-precos_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 { padding-bottom: 2px !important; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-precos_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-precos_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-precos_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
   font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
@@ -1332,6 +1336,52 @@ def _mesmo_setor(ticker: str, dados: dict) -> dict | None:
         logging.getLogger("fintai").warning("mesmo setor de %s não veio", ticker, exc_info=True)
         return None
 
+@st.cache_data(ttl=900, max_entries=200, show_spinner=False)
+def _um_ano_de_preco(ticker: str) -> pd.DataFrame:
+    """Fechamentos de pouco mais de 1 ano; Yahoo fora: os salvos na biblioteca."""
+    try:
+        h = yf.Ticker(ticker).history(start=(pd.Timestamp.now() - pd.Timedelta(days=380)).date(), interval="1d", auto_adjust=False)
+        if h is not None and not h.empty:
+            return h[["Close", "Adj Close"]]
+    except Exception:
+        logging.getLogger("fintai").warning("preço de %s não veio", ticker, exc_info=True)
+    salvos = utils.fechamentos.para_df(fechamentos_salvos(ticker))
+    if salvos is None or salvos.empty:
+        raise ValueError(f"sem preço de {ticker}")      # vazio não fica guardado
+    return salvos[[c for c in ("Close", "Adj Close") if c in salvos]]
+
+
+@st.fragment
+def preco_com_o_setor(ticker: str, serie: dict, moeda: str, opcoes: list[str]) -> None:
+    """Tocar numa empresa do setor põe ou tira a linha dela (utils/preco_setor.py). Só este quadro é refeito, e o preço das outras só é pedido
+    depois do toque. Com dividendos: ligado de início na B3, desligado nos EUA (01/01/2027, pedido do usuário)."""
+    ps, grafico = utils.preco_setor, components.preco_chart
+    _titulo_grafico("Últimos 12 meses", "toque para comparar no setor")
+    escolhidas = st.pills("Comparar com", opcoes, selection_mode="multi", default=[o for o in opcoes if o == ps.BRENT], key=f"precos_{ticker}",
+                          format_func=lambda o: "Brent" if o == ps.BRENT else curto(o), label_visibility="collapsed") or []
+    dividendos = st.toggle("Com dividendos", value=ticker.endswith(".SA"), key=f"precos_div_{ticker}")
+    def buscar(o):
+        try:
+            return _indice_diario(tela.mercado.BRENT) if o == ps.BRENT else _um_ano_de_preco(o)
+        except Exception:
+            return None
+    entram = escolhidas[:ps.MAIS]
+    propria = em_paralelo(buscar, ticker) if dividendos and not serie.get("acao") else None
+    outras = {o if o == ps.BRENT else curto(o): p.result() for o, p in [(o, em_paralelo(buscar, o)) for o in entram]}
+    c = ps.comparar(serie, curto(ticker), moeda, outras, dividendos, propria.result() if propria else None)
+    if not c:      # sem os dividendos da ação aberta: volta para o preço, e a nota diz
+        st.caption("Os dividendos não vieram agora. Mostrando só o preço.")
+        c = ps.comparar(serie, curto(ticker), moeda, outras)
+    cor = grafico.cores(curto(ticker), [o if o == ps.BRENT else curto(o) for o in opcoes], ps.BRENT)
+    st.html(ps.quadros_em_html(c, cor))
+    grafico.render_preco_chart(c, cor)
+    if len(escolhidas) > ps.MAIS:
+        st.caption(f"Até {ps.MAIS} de cada vez. Tire uma para entrar outra.")
+    if c["sem"]:
+        st.caption(f"Sem dados dos 12 meses: {', '.join(c['sem'])}.")
+    st.caption(ps.nota(c).replace("$", r"\$"))
+
+
 def _proximo_pagamento(ticker: str) -> dict | None:
     """Próximo dividendo da ação aberta. Falha ou data que ainda não chegou: a linha não aparece."""
     try:
@@ -1534,6 +1584,10 @@ def painel(ticker: str):
         with st.container(key=f"setor_bloco_{curto(ticker)}"):
             _titulo_grafico("Mesmo setor", setor["setor"])
             st.html(utils.setores.em_html(setor))
+    serie = (dados.get("series") or {}).get("1a")
+    if (pares := utils.preco_setor.opcoes(ticker)) and utils.preco_setor.comparar(serie, ticker, "", {}):
+        with st.container(key=f"precos_bloco_{curto(ticker)}"):
+            preco_com_o_setor(ticker, serie, dados["moeda"], pares)
     por_ano = dados.get("dividendosAno") or []
     if por_ano:
         with st.container(key=f"dividendos_bloco_{curto(ticker)}"):
