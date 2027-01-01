@@ -58,16 +58,20 @@ def ler_passe(valor: str | None, chave: str, hoje: dt.date) -> dict | None:
     return {"plano": partes[0], "ate": ate, "vencido": hoje > ate}
 
 
+def email_valido(email: str) -> bool:
+    return bool(_EMAIL.fullmatch(email.strip())) and len(email.strip()) <= 120
+
+
 def conferir_cadastro(nome: str, email: str, aceite: bool) -> str | None:
     """O que falta preencher, ou None."""
     if len(nome.strip()) < 2:
         return "Escreva o seu nome."
-    if not _EMAIL.fullmatch(email.strip()) or len(email.strip()) > 120:
+    if not email_valido(email):
         return "Confira o e-mail."
     return None if aceite else "Marque a caixa para continuar."
 
 
-def _pedir(url: str, corpo: dict) -> dict | None:
+def pedir(url: str, corpo: dict) -> dict | None:
     """Resposta do n8n, ou None se ele não respondeu direito. O erro nunca leva dado da pessoa nem o endereço."""
     try:
         r = requests.post(url, json=corpo, timeout=15)
@@ -79,7 +83,7 @@ def _pedir(url: str, corpo: dict) -> dict | None:
 
 def cadastrar(url: str, nome: str, email: str, hoje: dt.date) -> dict:
     """{"estado": "ok" | "vencido" | "fora", "ate", "novo"}. O prazo é o da tabela: o mesmo e-mail não ganha outros 30 dias."""
-    r = _pedir(url, {"acao": "beta", "nome": nome.strip()[:80], "email": email.strip().lower(), "aceite": True})
+    r = pedir(url, {"acao": "beta", "nome": nome.strip()[:80], "email": email.strip().lower(), "aceite": True})
     try:
         ate = dt.date.fromisoformat(str(r["ate"])[:10])
     except (TypeError, KeyError, ValueError):

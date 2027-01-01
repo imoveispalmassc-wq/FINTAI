@@ -1,0 +1,74 @@
+"""Avisos por e-mail da Minha lista (30/12/2026, pedido do usuário): um resumo por dia útil, só com documento novo das ações da pessoa.
+
+Nascem ligados no cadastro do Beta, que diz isso antes do aceite (01/01/2027, pedido do usuário); todo e-mail traz "Cancelar os avisos".
+Quem cancelou não é religado por um cadastro novo, só pela janela "Avisos". E-mail e lista ficam só na tabela privada do n8n (fluxo do
+endereço do cadastro com "-avisos" no fim). O aparelho guarda um código sorteado, nunca o e-mail.
+"""
+from __future__ import annotations
+
+import hashlib
+import re
+
+import utils.acesso
+
+COOKIE = "fintai_avisos"
+_CODIGO = re.compile(r"[0-9a-f]{32}")
+
+
+def endereco(secrets) -> str | None:
+    url = utils.acesso.endereco(secrets)
+    return url and url.rstrip("/") + "-avisos"
+
+
+def _marca(lista: list[str]) -> str:
+    return hashlib.md5(",".join(sorted(lista)).encode()).hexdigest()[:8]      # noqa: S324 - só diz se a lista mudou
+
+
+def cartao(codigo: str, lista: list[str]) -> str:
+    """O que fica no aparelho: o código e a marca da última lista enviada."""
+    return f"{codigo}|{_marca(lista)}"
+
+
+def ler_cartao(valor: str | None) -> tuple[str, str] | None:
+    codigo, _, marca = str(valor or "").partition("|")
+    return (codigo, marca) if _CODIGO.fullmatch(codigo) else None
+
+
+def mudou(valor: str | None, lista: list[str]) -> bool:
+    lido = ler_cartao(valor)
+    return bool(lido and lista and lido[1] != _marca(lista))
+
+
+def so_datas(lista: list[str]) -> str | None:
+    """Ações de fora: ainda sem os documentos, só as datas. None: a lista só tem ações da B3."""
+    fora = [t for t in lista if not t.endswith(".SA")]
+    if not fora:
+        return None
+    if len(fora) == len(lista):
+        return "Por enquanto, os avisos são só de ações da B3. Sua lista ainda não tem nenhuma."
+    return "Documentos: só das ações da B3, por enquanto. As de fora entram nas próximas datas."
+
+
+def conferir(email: str, aceite: bool, lista: list[str]) -> str | None:
+    """O que falta, ou None."""
+    if not lista:
+        return "Sua lista está vazia. Salve uma ação antes."
+    if not utils.acesso.email_valido(email):
+        return "Confira o e-mail."
+    return None if aceite else "Marque a caixa para continuar."
+
+
+def ligar(url: str, email: str, lista: list[str], app: str, cadastro: bool = False) -> str | None:
+    """Devolve o código deste aparelho; None: o n8n não respondeu ou, no cadastro, a pessoa já tinha cancelado os avisos."""
+    r = utils.acesso.pedir(url, {"acao": "ligar", "email": email.strip().lower(), "lista": lista, "app": app, "aceite": True, "cadastro": cadastro})
+    codigo = str((r or {}).get("codigo") or "")
+    return codigo if r and r["ok"] and _CODIGO.fullmatch(codigo) else None
+
+
+def trocar_lista(url: str, codigo: str, lista: list[str]) -> bool:
+    return bool((utils.acesso.pedir(url, {"acao": "lista", "codigo": codigo, "lista": lista}) or {}).get("ok"))
+
+
+def desligar(url: str, codigo: str) -> bool:
+    """O n8n apaga o e-mail e a lista."""
+    return bool((utils.acesso.pedir(url, {"acao": "desligar", "codigo": codigo}) or {}).get("ok"))
