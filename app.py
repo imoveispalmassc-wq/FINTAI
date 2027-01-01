@@ -665,7 +665,7 @@ def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
         preco, antes = c.get("preco"), tela.mercado.fechamento_anterior(c.get("bruta"))
         if preco is not None:
             dolar, casas = simbolo == "BRL=X", 2 if simbolo in ("BRL=X", "^VIX") else 0
-            celulas.append({"simbolo": simbolo, "nome": nome, "bolsa": tela.mercado.bolinha(tela.mercado.bolsa(c, pd.Timestamp.now("UTC"))), "titulo": utils.lista_asia.TITULOS.get(simbolo), "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
+            celulas.append({"simbolo": simbolo, "nome": nome, "bolsa": tela.mercado.bolinha(tela.mercado.bolsa(c, pd.Timestamp.now("UTC"), simbolo in ("^VIX", "BRL=X"))), "titulo": utils.lista_asia.TITULOS.get(simbolo), "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
                             "futuro": _futuro(simbolo, cotacoes),
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
