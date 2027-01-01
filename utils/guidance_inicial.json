@@ -2,6 +2,9 @@
   "AAPL": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "ACM": {
@@ -37,6 +40,9 @@
   "AMZN": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "APP": {
@@ -52,6 +58,9 @@
   "B3SA3": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "BBAS3": {
@@ -65,6 +74,9 @@
       "metodo": "robô (primeiro documento do ano)",
       "trecho": "Lucro Líquido Ajustado R$ bilhões 22 a 26",
       "travado": true
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "CEG": {
@@ -79,6 +91,9 @@
   },
   "GOOGL": {
     "2026": {
+      "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
       "status": "sem projeção inicial encontrada"
     }
   },
@@ -98,6 +113,9 @@
   "ITUB4": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "JPM": {
@@ -108,15 +126,24 @@
   "META": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "MSFT": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "MSTR": {
     "2026": {
+      "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
       "status": "sem projeção inicial encontrada"
     }
   },
@@ -133,10 +160,16 @@
   "NKE": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "NVDA": {
     "2026": {
+      "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
       "status": "sem projeção inicial encontrada"
     }
   },
@@ -148,20 +181,32 @@
   "PANW": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "PETR4": {
     "2026": {
+      "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
       "status": "sem projeção inicial encontrada"
     }
   },
   "RGTI": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "SHEL": {
     "2026": {
+      "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
       "status": "sem projeção inicial encontrada"
     }
   },
@@ -181,6 +226,9 @@
   "TSLA": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "TSM": {
@@ -196,15 +244,24 @@
   "VALE3": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "WEGE3": {
     "2026": {
       "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
+      "status": "sem projeção inicial encontrada"
     }
   },
   "XP": {
     "2026": {
+      "status": "sem projeção inicial encontrada"
+    },
+    "2027": {
       "status": "sem projeção inicial encontrada"
     }
   }
