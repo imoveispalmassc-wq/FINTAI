@@ -583,6 +583,12 @@ def _indice_intraday(simbolo: str, periodo: str, intervalo: str) -> pd.DataFrame
 def _indice_hoje(simbolo: str) -> pd.DataFrame:
     return yf.Ticker(simbolo).history(period="1d", interval="5m", auto_adjust=False)[["Close"]]
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _brent_na_semana(intervalo: str) -> pd.DataFrame:
+    """Pedido pela data: no feriado de 01/01/2027, por período ("1d", "5d"), o Yahoo devolveu vazio para os contratos futuros."""
+    desde = (pd.Timestamp.now("America/New_York") - pd.Timedelta(days=7)).normalize()
+    return yf.Ticker(tela.mercado.BRENT).history(start=desde, interval=intervalo, auto_adjust=False)[["Close"]]
+
 def com_indice_no_grafico(ticker: str, d: dict, dados: dict) -> dict:
     """Linha do índice da bolsa do ticker no gráfico do Quantitativo (pedido do usuário, 23/12/2026). O mesmo índice serve
     a todos os tickers daquela bolsa, então são poucas consultas a mais. Sem o índice, a linha some; o resto segue igual."""
@@ -627,13 +633,13 @@ def _cotacao_lida(q: dict) -> dict:
     return {"preco": float(preco), "data": hora.tz_convert(q.get("exchangeTimezoneName") or "America/New_York").date(), "hora": hora, "erro": False, "bruta": q}
 
 def _do_mercado(tickers: list[str]) -> list[tuple[str, str]]:
-    """Índices do país das ações da lista (nos EUA, também o VIX) e o dólar (29/12/2026, pedido do usuário): vão na mesma consulta dos preços."""
+    """Índices do país das ações da lista (nos EUA, também o VIX), o Brent (01/01/2027) e o dólar (29/12/2026, pedidos do usuário): vão na mesma consulta dos preços."""
     if not tickers:
         return []
     if utils.lista_asia.so_asia(tickers):
         return [(s, nome) for s, nome, _ in utils.lista_asia.INDICES]
     br = [t.endswith(".SA") for t in tickers if t not in utils.lista_asia.ACOES]
-    return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^VIX", "VIX")] if not all(br) else []) + [("BRL=X", "Dólar")]
+    return ([("^BVSP", "Ibovespa")] if any(br) else []) + ([("^GSPC", "S&P 500"), ("^IXIC", "Nasdaq"), ("^VIX", "VIX")] if not all(br) else []) + [(tela.mercado.BRENT, "Brent"), (tela.mercado.DOLAR, "Dólar")]
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _futuro_no_fechamento(simbolo: str, fechou: pd.Timestamp) -> float:
@@ -658,34 +664,36 @@ def _futuro(simbolo: str, cotacoes: dict) -> dict | None:
     return {"nome": nome, "preco": futuro["preco"], "dia": (futuro["preco"] / base - 1) * 100, "hora": f"{futuro['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}"}
 
 def _faixa_do_mercado(tickers: list[str], cotacoes: dict) -> list[dict]:
-    """Uma célula por índice, e o dólar no fim: valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
+    """Uma célula por índice, e o Brent e o dólar no fim: valor e variação sobre o fechamento anterior. Sem cotação, a célula não aparece."""
     celulas = []
     for simbolo, nome in _do_mercado(tickers):
         c = cotacoes.get(simbolo) or {}
         preco, antes = c.get("preco"), tela.mercado.fechamento_anterior(c.get("bruta"))
         if preco is not None:
-            dolar, casas = simbolo == "BRL=X", 2 if simbolo in ("BRL=X", "^VIX") else 0
-            celulas.append({"simbolo": simbolo, "nome": nome, "bolsa": tela.mercado.bolinha(tela.mercado.bolsa(c, pd.Timestamp.now("UTC"), simbolo in ("^VIX", "BRL=X"))), "titulo": utils.lista_asia.TITULOS.get(simbolo), "preco": preco, "moeda": "R$ " if dolar else "", "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
+            dolar, casas = simbolo == tela.mercado.DOLAR, 2 if simbolo in tela.mercado.SEM_HORA_CERTA else 0
+            celulas.append({"simbolo": simbolo, "nome": nome, "bolsa": tela.mercado.bolinha(tela.mercado.bolsa(c, pd.Timestamp.now("UTC"), simbolo in tela.mercado.SEM_HORA_CERTA)), "titulo": utils.lista_asia.TITULOS.get(simbolo) or tela.mercado.TITULOS.get(simbolo), "nota": tela.mercado.NOTAS.get(simbolo), "preco": preco, "moeda": tela.mercado.MOEDA.get(simbolo, ""), "casas": casas, "casasNaTela": 4 if dolar else casas, "medo": simbolo == "^VIX", "anterior": antes,
                             "dia": (preco / antes - 1) * 100 if antes else None,
                             "futuro": _futuro(simbolo, cotacoes),
                             "hora": f"{c['hora'].tz_convert('America/Sao_Paulo'):%d/%m, %H:%M}" if c.get("hora") is not None else None})
     return celulas
 
 def _series_do_mercado(celula: dict) -> dict:
-    """Gráfico do índice ou do dólar que está aberto (tela/mercado.py), com as mesmas leituras guardadas do índice do Quantitativo."""
+    """Gráfico do índice, do Brent ou do dólar que está aberto (tela/mercado.py), com as mesmas leituras guardadas do índice do Quantitativo."""
     def tentar(funcao, *args):
         try:
             return funcao(*args)
         except Exception:
             return None
     simbolo = celula["simbolo"]
-    pedidos = {"hoje": em_paralelo(tentar, _indice_hoje, simbolo), "1s": em_paralelo(tentar, _indice_intraday, simbolo, "5d", "30m"),
+    brent = simbolo == tela.mercado.BRENT
+    pedidos = {"hoje": em_paralelo(tentar, _brent_na_semana, "5m") if brent else em_paralelo(tentar, _indice_hoje, simbolo),
+               "1s": em_paralelo(tentar, _brent_na_semana, "30m") if brent else em_paralelo(tentar, _indice_intraday, simbolo, "5d", "30m"),
                "1m": em_paralelo(tentar, _indice_intraday, simbolo, "1mo", "60m")}
     diario, horas = tentar(_indice_diario, simbolo), {k: p.result() for k, p in pedidos.items()}
     if simbolo == "^VIX":          # o Yahoo data o VIX em Chicago; os outros índices dos EUA, em Nova York
         horas = {k: h.tz_convert("America/New_York") if h is not None and len(h) else h for k, h in horas.items()}
     return tela.mercado.series(diario, horas, celula["preco"], celula["anterior"],
-                               "America/Sao_Paulo" if simbolo == "BRL=X" else None)
+                               "America/Sao_Paulo" if simbolo in tela.mercado.MOEDA else None, dia_todo=brent)
 
 def mostrar_mercado(celulas: list[dict]):
     """Tocar abre a tela do gráfico; as séries só são buscadas para a que estiver aberta."""

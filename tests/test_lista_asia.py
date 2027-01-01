@@ -12,9 +12,9 @@ from utils import guardados, lista_asia
 
 def test_faixa_da_asia_so_na_lista_da_asia():
     f = _carregar_funcao("_do_mercado")
-    f.__globals__.update(utils=utils)
+    f.__globals__.update(utils=utils, tela=tela)
     assert [n for _, n in f(list(lista_asia.ACOES))] == ["Japão", "Coreia", "Taiwan", "China", "Hong Kong"]
-    assert [n for _, n in f(["2330.TW", "PETR4.SA"])] == ["Ibovespa", "Dólar"]          # na lista da pessoa, uma da Ásia não traz os índices dos EUA
+    assert [n for _, n in f(["2330.TW", "PETR4.SA"])] == ["Ibovespa", "Brent", "Dólar"]          # na lista da pessoa, uma da Ásia não traz os índices dos EUA
 
 
 def test_preco_na_moeda_da_bolsa():
