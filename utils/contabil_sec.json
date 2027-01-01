@@ -40,7 +40,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "03/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "soma_trimestres": 8.97,
     "ttm_regra": "ano fiscal completo: LPA anual oficial do 10-K",
     "nota_ttm": "Soma dos 4 trimestres = 8.97; LPA anual oficial do 10-K = 8.98 (diferença 0.01). Ano fiscal completo: vale o anual oficial, não a soma.",
@@ -153,7 +153,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -513,7 +513,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído de operações contínuas (GAAP)",
     "data": "18/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "tem_descontinuadas": true,
     "lpa_12m_total": 2.26,
     "nota": "Tem operações descontinuadas: LPA total (GAAP) 2.26 só como nota.",
@@ -629,7 +629,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -1011,7 +1011,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "03/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 0.94,
     "q4_release": null,
     "q4_usado": 0.94,
@@ -1120,7 +1120,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -1941,7 +1941,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "30/10/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 1.95,
     "q4_release": null,
     "q4_usado": 1.95,
@@ -2050,7 +2050,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -8036,7 +8036,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "29/10/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 2.82,
     "q4_release": null,
     "q4_usado": 2.82,
@@ -8145,7 +8145,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -9098,7 +9098,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "03/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 0.85,
     "q4_release": null,
     "q4_usado": 0.85,
@@ -9207,7 +9207,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -12178,7 +12178,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "22/10/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 8.87,
     "q4_release": null,
     "q4_usado": 8.87,
@@ -12287,7 +12287,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -12753,7 +12753,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "28/10/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 4.81,
     "q4_release": null,
     "q4_usado": 4.81,
@@ -12862,7 +12862,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -12907,7 +12907,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "02/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": -42.94,
     "q4_release": -42.93,
     "q4_usado": -42.93,
@@ -13010,7 +13010,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26",
     "last_updated": "16/12/2026 às 11:00",
@@ -13528,26 +13528,37 @@
     "trimestres_gaap": 4,
     "fonte": "Releases de resultados da NIKE (RI e SEC 8-K Ex. 99.1), lucro por ação diluído (GAAP)",
     "data": "17/12/2026",
-    "atualizado": "21/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 0.72,
-    "q4_release": 0.72,
+    "q4_release": null,
     "q4_usado": 0.72,
-    "q4_fonte": "NIKE 8-K Ex. 99.1, release 4T FY2026: Q4 diluted $0.72 (ano $2.10, 9 meses $1.38)",
-    "q4_url": "https://www.sec.gov/Archives/edgar/data/0000320187/000032018726000076/q4fy26exhibit991er.htm",
+    "q4_fonte": null,
+    "q4_url": null,
     "q4_fim": "31/05/2026",
-    "atualizado_em": "21/12 10:30",
-    "trimestre_ref": "4T26",
-    "trimestre_data": "nov/26",
-    "last_updated": "21/12/2026 às 10:30",
-    "updated_by": "robo-claude-10h",
-    "source_date": "17/12/2026",
     "trimestre_ano_antes": {
       "fim": "30/11/2025",
       "lpa": 0.53,
       "tipo": "GAAP",
-      "fonte": "NIKE, Inc., comunicado de resultados de 17/12/2026 (SEC 8-K Exhibit 99.1, GAAP), coluna do ano anterior",
-      "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
-      "data": "17/12/2026"
+      "fonte": "SEC 10-Q (GAAP)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/",
+      "data": "30/12/2026"
+    },
+    "lucro_limpo": {
+      "antes_imposto": 793000000.0,
+      "antes_imposto_antes": 999000000.0,
+      "fim": "30/11/2026",
+      "fim_antes": "30/11/2025",
+      "fonte": "SEC 10-Q/10-K, lucro antes do imposto (IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/",
+      "url_antes": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/",
+      "operacional": 820000000.0,
+      "operacional_antes": 1006000000.0
+    },
+    "lucro_12m_total": {
+      "valor": 2844000000.0,
+      "fim": "30/11/2026",
+      "fonte": "SEC 10-Q/10-K, lucro líquido (NetIncomeLoss)",
+      "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/"
     },
     "trimestres_anteriores": [
       {
@@ -13582,29 +13593,18 @@
         "lpa": 0.53,
         "tipo": "GAAP",
         "fonte": "SEC 10-Q (GAAP)",
-        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018725000151/",
-        "accn": "0000320187-25-000151",
-        "data": "30/12/2025"
+        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/",
+        "accn": "0000320187-26-000235",
+        "data": "30/12/2026"
       }
     ],
-    "lucro_limpo": {
-      "antes_imposto": 793000000.0,
-      "antes_imposto_antes": 999000000.0,
-      "fim": "30/11/2026",
-      "fim_antes": "30/11/2025",
-      "fonte": "SEC 8-K Ex. 99.1, lucro antes do imposto (Income before income taxes), leitura manual de 29/12/2026",
-      "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
-      "url_antes": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
-      "operacional": 820000000.0,
-      "operacional_antes": 1006000000.0
-    },
     "receita_trimestres": [
       {
         "fim": "30/11/2025",
         "valor": 12427000000.0,
         "form": "10-Q",
-        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018725000151/",
-        "data": "30/12/2025"
+        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/",
+        "data": "30/12/2026"
       },
       {
         "fim": "28/02/2026",
@@ -13631,12 +13631,18 @@
       {
         "fim": "30/11/2026",
         "valor": 11023000000.0,
-        "form": "8-K",
-        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000222/q2fy27exhibit991er.htm",
-        "data": "17/12/2026"
+        "form": "10-Q",
+        "url": "https://www.sec.gov/Archives/edgar/data/320187/000032018726000235/",
+        "data": "30/12/2026"
       }
     ],
-    "receita_fonte": "SEC 10-Q/10-K e 8-K Exhibit 99.1 (último trimestre), receita (RevenueFromContractWithCustomerExcludingAssessedTax)"
+    "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
+    "atualizado_em": "31/12 09:20",
+    "trimestre_ref": "4T26",
+    "trimestre_data": "nov/26",
+    "last_updated": "21/12/2026 às 10:30",
+    "updated_by": "robo-claude-10h",
+    "source_date": "17/12/2026"
   },
   "NU": {
     "status": "ok",
@@ -13830,7 +13836,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "17/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 1.76,
     "q4_release": null,
     "q4_usado": 1.76,
@@ -13939,7 +13945,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (Revenues)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "4T26",
     "trimestre_data": "out/26",
     "last_updated": "15/12/2026 às 22:34",
@@ -14298,7 +14304,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "19/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": -0.39,
     "q4_release": -0.35,
     "q4_usado": -0.35,
@@ -14407,7 +14413,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "4T26",
     "trimestre_data": "out/26"
   },
@@ -15704,7 +15710,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "10/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": -0.05,
     "q4_release": null,
     "q4_usado": -0.05,
@@ -15807,7 +15813,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerIncludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
@@ -17720,7 +17726,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "25/11/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 2.29,
     "q4_release": 2.3,
     "q4_usado": 2.3,
@@ -17831,7 +17837,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "4T26",
     "trimestre_data": "out/26",
     "last_updated": "27/11/2026 às 10:30",
@@ -18033,7 +18039,7 @@
     "trimestres_gaap": 4,
     "fonte": "SEC 10-Q/10-K, lucro por ação diluído (GAAP)",
     "data": "22/10/2026",
-    "atualizado": "30/12/2026",
+    "atualizado": "31/12/2026",
     "q4_calculado": 0.24,
     "q4_release": null,
     "q4_usado": 0.24,
@@ -18142,7 +18148,7 @@
       }
     ],
     "receita_fonte": "SEC 10-Q/10-K, receita (RevenueFromContractWithCustomerExcludingAssessedTax)",
-    "atualizado_em": "30/12 08:54",
+    "atualizado_em": "31/12 09:20",
     "trimestre_ref": "3T26",
     "trimestre_data": "set/26"
   },
