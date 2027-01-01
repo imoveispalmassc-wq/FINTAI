@@ -1316,6 +1316,16 @@ def _titulo_grafico(titulo: str, legenda: str) -> None:
     """Título e unidade na mesma linha: os três gráficos do Crescimento cabem juntos na tela do celular (27/12/2026, pedido do usuário)."""
     st.subheader(f"{titulo} :small[{legenda}]".replace("$", r"\$"))
 
+def _proximo_pagamento(ticker: str) -> dict | None:
+    """Próximo dividendo da ação aberta. Falha ou data que ainda não chegou: a linha não aparece."""
+    try:
+        if ticker.endswith(".SA"):
+            return utils.agenda.proximo_pagamento(ticker, _hoje_brasilia(), [*utils.novidades._resumos(), *((_noticias_agora() or {}).get("resumos") or [])])
+        return utils.agenda.proximo_pagamento(ticker, _hoje_brasilia(), salvo=(_datas_da_lista((ticker,), espera=2) or {}).get(ticker))
+    except Exception:
+        logging.getLogger("fintai").warning("próximo dividendo de %s não veio", ticker, exc_info=True)
+        return None
+
 def _pontos_lpa_grafico(dados: dict) -> list[dict]:
     lpa_anos = dados.get("lpaAnos") or []
     # os anos da janela do PEG (até 5, fonte oficial); sem ela, os 3 anos do card (27/12/2026, pedido do usuário: barras no lugar da lista)
@@ -1509,6 +1519,8 @@ def painel(ticker: str):
         with st.container(key=f"dividendos_bloco_{curto(ticker)}"):
             _titulo_grafico("Dividendos", f"por ação, em cada ano ({dados['moeda']})")
             components.lpa_chart.render_lpa_chart([{"ano": f"{p['ano']}\naté hoje" if p["emCurso"] else str(p["ano"]), "valor": p["valor"]} for p in por_ano])
+            if lista := utils.agenda.dividendos_em_html(dados.get("ultimosDividendos") or [], _proximo_pagamento(ticker), dados["moeda"]):
+                st.html(lista)
     tela_detalhe_fundo(data={"dados": dados}, key=f"tela_fundo_{ticker}")
     with st.container(key=f"retorno_bloco_{curto(ticker)}"):
         _retorno_bloco(dados, ticker)

@@ -76,3 +76,30 @@ def test_datas_salvas_no_dia_da_bolsa_e_com_validade():
 
 def test_agenda_nao_conta_como_numero_que_o_yahoo_deixou_de_mandar():
     assert "agenda" not in numeros_yahoo.grupos_vazios({})
+
+
+def test_ultimos_dividendos_e_proximo_pagamento_da_acao():
+    """01/01/2027 (pedido do usuário): abaixo das barras de dividendos, quem teve direito, o valor e o próximo pagamento."""
+    import datetime as dt
+    import pandas as pd
+    from calculos import ultimos_dividendos
+    from utils import agenda
+    dias = pd.bdate_range("2026-01-02", "2026-12-30", tz="America/Sao_Paulo")
+    h = pd.DataFrame({"Close": 10.0, "Dividends": 0.0}, index=dias)
+    assert ultimos_dividendos(h) == [] and ultimos_dividendos(None) == [] and ultimos_dividendos(h[["Close"]]) == []
+    for dia, v in (("2026-02-02", 1), ("2026-04-06", .5), ("2026-06-01", .25), ("2026-09-01", .30), ("2026-12-22", 1.187328)):
+        h.loc[pd.Timestamp(dia, tz="America/Sao_Paulo"), "Dividends"] = v
+    u = ultimos_dividendos(h)
+    assert [x["dia"] for x in u] == ["21/12/2026", "31/08/2026", "29/05/2026", "03/04/2026"] and u[0]["valor"] == 1.1873      # o pregão anterior à data ex
+    assert len(ultimos_dividendos(h.drop(h.index[(h.index >= "2026-08-10") & (h.index < "2026-09-01")]))) == 1       # com buraco antes da data ex, para ali
+    hoje = dt.date(2027, 1, 1)
+    r = [{"ticker": "RENT3", "titulo": "JCP", "resumo": "R$ 0,5810 por ação. Pagamento em 17/02/2027."},
+         {"ticker": "RENT3", "titulo": "JCP", "resumo": "R$ 0,5 por ação. Pagamento em 10/12/2026."}]
+    p = agenda.proximo_pagamento("RENT3.SA", hoje, r)
+    assert p == {"dia": dt.date(2027, 2, 17), "ate": False, "prevista": False}
+    assert agenda.proximo_pagamento("PETR4.SA", hoje, r) is None
+    fora = agenda.proximo_pagamento("MU", hoje, r, {"pagamento": "2027-01-13"})
+    assert fora["prevista"] and agenda.proximo_pagamento("MU", hoje, r, {"pagamento": "2026-10-20"}) is None
+    tela = agenda.dividendos_em_html(u, p, "R$")
+    assert "17/02/2027" in tela and "R$ 1,1873" in tela and "R$ 0,30" in tela and "prevista" not in tela and "Yahoo Finance e CVM" in tela
+    assert "(prevista)" in agenda.dividendos_em_html([], fora, "US$") and agenda.dividendos_em_html([], None, "R$") == ""

@@ -348,6 +348,8 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   "Lucro e Preço vs Lucro". Lucro, médias, previsão e a fonte ficam no Crescimento; P/L atual e médio, nos Indicadores; "Dividendos" é
   bloco próprio, com barras por ano (até 5 anos do calendário, data ex, Yahoo; `calculos.dividendos_por_ano`; ano em curso "até hoje") e as
   linhas de 12 meses abaixo. Com prejuízo em 12 meses, o P/L diz "Não se aplica".
+  Abaixo das barras (01/01/2027, pedido do usuário): os 4 últimos dividendos (`calculos.ultimos_dividendos`: dia = pregão anterior à data ex do
+  Yahoo; valor antes do imposto, até 4 casas) e o próximo pagamento (`utils.agenda.proximo_pagamento`, as regras da Agenda). Sem dado, a linha some.
 - Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
   diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
 - PN que recebe 10% a mais que a ON (BRAP4, USIM5, BBDC4; na BBDC3 a ON recebe menos): LPA e P/L são os do papel, pela proporção do próprio

@@ -13,6 +13,8 @@ import json
 import re
 from pathlib import Path
 
+from utils.formato import num
+
 PASTA = Path(__file__).parent
 JANELA = 60          # dias
 DIAS = ("seg", "ter", "qua", "qui", "sex", "sáb", "dom")
@@ -97,6 +99,41 @@ def da_lista(tickers: list[str], hoje: dt.date, resumos: list[dict] = (), salvos
         itens += pagos.values()
     ate = hoje + dt.timedelta(days=JANELA)
     return sorted((x for x in itens if hoje <= x["dia"] <= ate), key=lambda x: (x["dia"], not x.get("geral"), x["titulo"]))
+
+
+def proximo_pagamento(ticker: str, hoje: dt.date, resumos: list[dict] = (), salvo: dict | None = None) -> dict | None:
+    """O pagamento de dividendo mais perto desta ação, com as mesmas regras da Agenda: {"dia", "ate", "prevista"}."""
+    if not ticker.endswith(".SA"):
+        datas = [(d, False, True)] if (d := _data((salvo or {}).get("pagamento"))) else []
+    else:
+        datas = [(*p, False) for r in resumos if r["ticker"][:4] == ticker[:4] and (p := pagamento(r["resumo"], r.get("titulo") or ""))]
+    datas = sorted(d for d in datas if d[0] >= hoje)
+    return dict(zip(("dia", "ate", "prevista"), datas[0])) if datas else None
+
+
+CSS_DIVIDENDOS = """<style>
+.divs { font-size:15px; color:#f1f5f9; } .divs > div { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid #1f2a3d; }
+.divs b { font-weight:600; font-variant-numeric:tabular-nums; } .divs .cab { font-size:13px; color:#94a3b8; padding-top:0; }
+.divs .prox { background:#161e31; border:0; border-radius:10px; padding:11px 12px; margin-bottom:12px; } .divs p { margin:8px 0 0; font-size:12px; color:#94a3b8; }
+</style>"""
+
+
+def dividendos_em_html(ultimos: list[dict], proximo: dict | None, moeda: str) -> str:
+    """Abaixo das barras de dividendos por ano: o próximo pagamento e os últimos, com quem teve direito e o valor por ação."""
+    if not ultimos and not proximo:
+        return ""
+    def valor(v):
+        duas = round(v, 2) == v
+        return num(v, 2 if duas else 4)
+    partes = []
+    if proximo:
+        quando = f"{'até ' if proximo['ate'] else ''}{proximo['dia']:%d/%m/%Y}{' (prevista)' if proximo['prevista'] else ''}"
+        partes.append(f"<div class='prox'><span>Próximo pagamento</span><b>{quando}</b></div>")
+    if ultimos:
+        partes.append("<div class='cab'><span>Quem tinha a ação em</span><span>Valor por ação</span></div>")
+        partes += [f"<div><span>{x['dia']}</span><b>{html.escape(moeda)} {valor(x['valor'])}</b></div>" for x in ultimos]
+    fontes = (["Yahoo Finance"] if ultimos or proximo["prevista"] else []) + (["CVM"] if proximo and not proximo["prevista"] else [])
+    return f"{CSS_DIVIDENDOS}<div class='divs'>{''.join(partes)}<p>Antes do imposto. Fonte: {' e '.join(fontes)}.</p></div>"
 
 
 CSS = """<style>
