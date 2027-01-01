@@ -801,6 +801,16 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
 - `utils/calendario_cvm.py` (30/12/2026, pedido do usuário; semanal, em `fixos-cvm.yml`, sempre por PR): lê o formulário por regra fixa, sem IA. Só entra o
   calendário lido por inteiro (balanço anual e 3 trimestres, em ordem e no ano certo); dúvida: nada entra e vai ao relatório. Falha nunca apaga o gravado.
 
+### 5.3.4 Avisos por e-mail (30/12/2026, pedido do usuário, `utils/avisos.py`)
+- Janela "Avisos" na Minha lista: um e-mail por dia útil, no começo da noite, só com documento novo da lista; sem novidade, sem e-mail. Remetente: FINTAI
+  (conta do projeto, pelo n8n). Só existe com o Secret `CADASTRO_URL` (mesmo endereço, com "-avisos" no fim).
+- Nascem ligados no cadastro do Beta (01/01/2027, pedido do usuário), que diz isso antes do aceite. O primeiro e-mail é o de boas-vindas; todos trazem
+  "Cancelar os avisos", e abrir o link não cancela: só o toque no botão. Quem cancelou só volta pela janela, nunca por um cadastro novo.
+  Quem se cadastrou antes dessa data não é ligado sozinho: a janela oferece.
+- E-mail e lista ficam só na tabela privada do n8n. O cookie `fintai_avisos` leva um código sorteado e a marca da lista, nunca o e-mail. Cancelar apaga e-mail e lista no n8n; fica só uma marca (sha256) para não religar.
+- Ações de fora: só entram nas próximas datas do e-mail (ainda sem documentos), e a janela diz isso.
+- O cookie é gravado depois do rerun (`gravar_avisos_pendentes`), pela mesma regra da lista (5.3).
+
 ### 5.4 Bloco "Banco" (`utils/banco.py`, seção `#banco` em `tela/detalhe_fundo.*`)
 - Aparece SÓ para banco, pela indústria do Yahoo (`industry` começando com "Banks"); nunca por
   lista de tickers. Não banco (ex.: PETR4, B3SA3): `d.banco = None`, nada aparece.

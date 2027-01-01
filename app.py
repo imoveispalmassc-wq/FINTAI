@@ -36,6 +36,7 @@ import tela.alerta_fundamentos
 import tela.dados
 import tela.montagem_js
 import utils.acesso
+import utils.avisos
 import utils.balanco_cvm
 import utils.banco
 import utils.base_acoes
@@ -79,7 +80,7 @@ import utils.seo
 import utils.signals
 import utils.simons
 
-for _modulo in (utils.isolamento, utils.acesso, utils.lista_asia, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
+for _modulo in (utils.isolamento, utils.acesso, utils.avisos, utils.lista_asia, utils.segundo_plano, utils.trava_acoes, utils.guardados, utils.base_acoes, utils.lpa_por_classe, utils.falha_passageira, utils.fila_github, utils.busca_nome, utils.formato, utils.juros_eua, utils.banco, utils.biblioteca, utils.banco_biblioteca, utils.percentile, utils.signals,
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
@@ -149,6 +150,25 @@ def gravar_passe_pendente() -> None:
     except Exception:  # noqa: BLE001, S110 - sem o cookie, a entrada só aparece de novo na próxima visita
         pass
 
+def _guardar_avisos(valor: str) -> None:
+    st.session_state["_avisos"] = st.session_state["_avisos_pendente"] = valor
+
+
+def gravar_avisos_pendentes() -> None:
+    """No aparelho, por 1 ano; vazio apaga. Pelo mesmo caminho da lista: gravar logo antes de um rerun perde o cookie.
+    Sem ele, os avisos continuam e são desligados pelo próprio e-mail."""
+    if "_avisos_pendente" not in st.session_state:
+        return
+    valor = st.session_state.pop("_avisos_pendente")
+    try:
+        if valor:
+            cookie.set(utils.avisos.COOKIE, valor, expires_at=dt.datetime.now() + dt.timedelta(days=365), key=f"set_avisos_{time.time_ns()}")
+        else:
+            cookie.delete(utils.avisos.COOKIE, key=f"del_avisos_{time.time_ns()}")
+    except Exception:  # noqa: BLE001, S110
+        pass
+
+
 utils.seo.aplicar_meta_og()
 
 def _versao_deploy() -> str:
@@ -208,7 +228,7 @@ html[data-fintai-barra] .st-key-abas_lista [role="tablist"] { display:none; }
    que foi digitado. Os painéis ficam sem altura, e não com display:none, porque a barra de baixo mora dentro deles. Sem barra, nada some.
    flex:none: sem ele o Streamlit estica o bloco de volta e sobra um vazio embaixo da tabela (27/12/2026). */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-lista_bloco { display:none; }
-html[data-fintai-barra][data-fintai-tela="acao"] :is(.st-key-novidades, .st-key-agenda) { display:none; }
+html[data-fintai-barra][data-fintai-tela="acao"] :is(.st-key-novidades, .st-key-agenda, .st-key-avisos) { display:none; }
 /* na tela da ação, o bloco da lista e este ficam vazios entre os botões e o nome da ação: as folgas dos dois viravam um vão (29/12/2026) */
 html[data-fintai-barra][data-fintai-tela="acao"] .st-key-manter_aba { margin-top:-32px; }
 /* na tela da lista, o topo enxuto dá lugar a mais ações: o exemplo dentro do campo já diz o que digitar (29/12/2026) */
@@ -307,7 +327,8 @@ def _cadastro_beta(chave: str, venceu: dt.date | None) -> None:
         st.markdown(f"Seus 30 dias terminaram em {venceu:%d/%m/%Y}" if venceu else "30 dias grátis, com tudo liberado")
         nome = st.text_input("Nome", autocomplete="name", max_chars=80)
         email = st.text_input("E-mail", autocomplete="email", max_chars=120)
-        aceite = st.checkbox("Aceito que o FINTAI guarde meu nome e e-mail para liberar o acesso.")
+        st.markdown("**Avisos por e-mail** quando sair documento das suas ações. Você cancela quando quiser, com um toque.")
+        aceite = st.checkbox("Aceito que o FINTAI guarde meu nome, e-mail e lista para liberar o acesso e enviar os avisos.")
         enviou = st.form_submit_button("Entrar" if venceu else "Começar os 30 dias", type="primary", width="stretch")
     if not enviou:
         return
@@ -324,6 +345,10 @@ def _cadastro_beta(chave: str, venceu: dt.date | None) -> None:
     else:
         if r["novo"] and not salva_cookie and "w" in st.query_params:
             del st.query_params["w"]      # link copiado da barra do navegador traz a lista de quem enviou: quem é novo começa com a sua vazia
+        with st.spinner("Liberando..."):      # avisos já nascem ligados (01/01/2027, pedido do usuário); a lista vai quando a pessoa abrir a dela
+            codigo = utils.avisos.ligar(utils.avisos.endereco(st.secrets), email, [], st.context.url.split("?")[0], cadastro=True)
+        if codigo:
+            _guardar_avisos(utils.avisos.cartao(codigo, []))
         _liberar(r["ate"], chave)
 
 
@@ -342,6 +367,7 @@ def entrada_do_app() -> None:
         st.session_state["_acesso"] = acesso
         with st.container():
             gravar_passe_pendente()
+            gravar_avisos_pendentes()
         return
     with st.container(key="entrada"):
         _cadastro_beta(chave, acesso["ate"] if acesso else None)      # prazo esticado na tabela: o mesmo e-mail entra de novo
@@ -1851,6 +1877,55 @@ def mostrar_agenda(lugar, tickers: list[str], espera: float = 0) -> bool:
             st.html(utils.agenda.em_html(itens))
     return pronta
 
+def _avisos_do_aparelho() -> str:
+    return st.session_state.get("_avisos", _cookies.get(utils.avisos.COOKIE) or "")
+
+
+def avisos_seguem_a_lista(url: str, lista: list[str]) -> None:
+    """Lista mudou: o n8n fica com a nova. Uma tentativa por lista em cada visita."""
+    valor = _avisos_do_aparelho()
+    if not utils.avisos.mudou(valor, lista) or st.session_state.get("_avisos_tentou") == lista:
+        return
+    st.session_state["_avisos_tentou"] = list(lista)
+    codigo = utils.avisos.ler_cartao(valor)[0]
+    if utils.avisos.trocar_lista(url, codigo, lista):
+        _guardar_avisos(utils.avisos.cartao(codigo, lista))
+
+
+@st.fragment
+def mostrar_avisos(url: str, lista: list[str]) -> None:
+    """Avisos por e-mail (utils/avisos.py): só esta janela reage, a lista não é refeita."""
+    gravar_avisos_pendentes()
+    if ligado := utils.avisos.ler_cartao(_avisos_do_aparelho()):
+        st.markdown("**Avisos por e-mail ligados**  \nUm resumo no começo da noite quando sair documento da sua lista. Sem novidade, sem e-mail.")
+        st.caption(utils.avisos.so_datas(lista) or "Mudou a sua lista? O aviso acompanha.")
+        if st.button("Cancelar os avisos", key="avisos_desligar"):
+            if utils.avisos.desligar(url, ligado[0]):
+                _guardar_avisos("")
+                st.rerun(scope="fragment")
+            st.error("Não deu certo agora. Tente de novo em alguns minutos.")
+        return
+    with st.form("avisos_form", border=False):
+        st.markdown("**Receba os documentos da sua lista por e-mail**  \nUm resumo por dia útil, no começo da noite. Sem novidade, sem e-mail.")
+        if nota := utils.avisos.so_datas(lista):
+            st.caption(nota)
+        email = st.text_input("E-mail", autocomplete="email", max_chars=120)
+        aceite = st.checkbox("Aceito que o FINTAI guarde meu e-mail e a minha lista para enviar os avisos.")
+        enviou = st.form_submit_button("Ligar avisos", type="primary", width="stretch")
+    if not enviou:
+        return
+    if falta := utils.avisos.conferir(email, aceite, lista):
+        st.error(falta)
+        return
+    with st.spinner("Ligando..."):
+        codigo = utils.avisos.ligar(url, email, lista, st.context.url.split("?")[0])
+    if not codigo:
+        st.error("Não deu certo agora. Tente de novo em alguns minutos.")
+        return
+    _guardar_avisos(utils.avisos.cartao(codigo, lista))
+    st.rerun(scope="fragment")
+
+
 def mostrar_fatos_relevantes() -> None:
     """Tela inicial, por último: os de todas as empresas acompanhadas (30/12/2026, pedido do usuário). Sem nada, não aparece."""
     try:
@@ -2133,6 +2208,9 @@ if _aberta == "minha":           # só na lista da pessoa: nas FINTAI, tocar em 
         with st.container(key="agenda", width="content"):
             _lugar_agenda = st.empty()
         _agenda_pronta = mostrar_agenda(_lugar_agenda, st.session_state["lista"])
+        if _url_avisos := utils.avisos.endereco(st.secrets):
+            with st.container(key="avisos", width="content"), st.popover("Avisos"):
+                mostrar_avisos(_url_avisos, st.session_state["lista"])
         if len(_da_lista) > 1:          # por último: aparece e some sem tirar os outros do lugar
             st.button("Desfazer", on_click=minha_ordem, key="minha_ordem")
 
@@ -2196,4 +2274,7 @@ if _aberta == "minha" and not _novidades_prontas:
     mostrar_novidades(_lugar_novidades, st.session_state["lista"], espera=8)
 if _aberta == "minha" and not _agenda_pronta:
     mostrar_agenda(_lugar_agenda, st.session_state["lista"], espera=8)
+if _aberta == "minha" and (_url_avisos := utils.avisos.endereco(st.secrets)):      # no fim: a tela não espera pelo n8n
+    avisos_seguem_a_lista(_url_avisos, st.session_state["lista"])
+    gravar_avisos_pendentes()
 terminar_atualizacao(_prontos, _refazendo, _hora, _aviso)
