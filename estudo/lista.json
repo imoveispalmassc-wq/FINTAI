@@ -1,8 +1,10 @@
 {
  "eua": {
-  "pregao": "2026-12-30",
+  "pregao": "2026-12-31",
   "tickers": [
    "SNDK",
+   "NVDA",
+   "VRT",
    "LRCX",
    "AMAT",
    "CIEN",
@@ -10,11 +12,9 @@
    "SMCI",
    "ALAB",
    "DELL",
-   "NVDA",
    "AVGO",
    "PLTR",
    "CLS",
-   "VRT",
    "STX",
    "ANET",
    "APP",
