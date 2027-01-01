@@ -76,6 +76,7 @@ import utils.registro_estudo
 import utils.risco_pdf_ri
 import utils.sec_eps_trimestre
 import utils.segundo_plano
+import utils.setores
 import utils.seo
 import utils.signals
 import utils.simons
@@ -84,7 +85,7 @@ for _modulo in (utils.isolamento, utils.acesso, utils.avisos, utils.lista_asia, 
                 utils.benchmarks, utils.juros_br, utils.lynch, utils.lista_fintai, utils.override,
                 utils.simons, utils.sec_eps_trimestre, utils.guidance_padroes, utils.outlook_trimestral_eua,
                 utils.contabil_br_leitura, utils.lucro_do_comunicado, utils.fetch_guidance, utils.dados_fixos, utils.fixos_cvm, utils.lucro_anual_cvm, utils.trimestre_cvm, utils.balanco_cvm, components.lpa_chart,
-                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
+                components.retorno_chart, calculos, utils.fechamentos, utils.registro_estudo, utils.novidades, utils.previa, utils.numeros_yahoo, utils.agenda, utils.setores, utils.escala_preco, tela.series, tela.mercado, tela.quedas_indice, tela.estudo, tela.estudo_visual, tela.saude, tela.modos, tela.alerta_fundamentos,
                 tela.dados, tela.montagem_js):
     importlib.reload(_modulo)
 
@@ -196,20 +197,22 @@ CSS = """
 /* Quantitativo sem os gráficos que já estão nas outras abas; quem marca a aba ativa é tela/detalhe_fundo.js */
 html[data-fintai-modo="simons"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-trimestres_bloco_"],
+html[data-fintai-modo="simons"] [class*="st-key-setor_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-retorno_bloco_"],
 html[data-fintai-modo="simons"] [class*="st-key-dividendos_bloco_"],
 /* lucro só no Crescimento, retorno só no Conservador (26/12/2026, pedido do usuário) */
 html[data-fintai-modo="graham"] [class*="st-key-lpa_evolucao_bloco_"],
 html[data-fintai-modo="graham"] [class*="st-key-trimestres_bloco_"],
+html[data-fintai-modo="graham"] [class*="st-key-setor_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-dividendos_bloco_"],
 html[data-fintai-modo="lynch"] [class*="st-key-retorno_bloco_"] { display: none; }
 /* títulos dos gráficos nativos do mesmo tamanho dos títulos das outras seções (.sec > h2 de tela/detalhe.css) */
 /* os gráficos do Crescimento sem folga entre eles, para caberem num print */
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) { gap: 18px; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 { padding-bottom: 2px !important; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
-.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) { gap: 18px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 { padding-bottom: 2px !important; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) h3 span[style*="0.875rem"] { font:400 13px Inter, sans-serif; color:#8c99b0; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"]) [data-testid="stElementContainer"]:has([data-testid="stVegaLiteChart"]) { margin-bottom:-12px; }
+.stApp :is([class*="st-key-trimestres_bloco_"], [class*="st-key-setor_bloco_"], [class*="st-key-lpa_evolucao_bloco_"], [class*="st-key-dividendos_bloco_"], [class*="st-key-retorno_bloco_"]) h3 { font-family:'Space Grotesk', sans-serif;
   font-size:19px; font-weight:600; line-height:1.25; padding:0 0 8px; }
 #MainMenu, footer { visibility: hidden; }
 [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] { display:none !important; }
@@ -1316,6 +1319,14 @@ def _titulo_grafico(titulo: str, legenda: str) -> None:
     """Título e unidade na mesma linha: os três gráficos do Crescimento cabem juntos na tela do celular (27/12/2026, pedido do usuário)."""
     st.subheader(f"{titulo} :small[{legenda}]".replace("$", r"\$"))
 
+def _mesmo_setor(ticker: str, dados: dict) -> dict | None:
+    """Empresas do mesmo negócio (utils/setores.py). Falha, ou registro da noite que não chegou: o quadro não aparece."""
+    try:
+        return utils.setores.quadro(ticker, dados, _registro_da_noite(espera=3)) if utils.setores.grupo(ticker) else None
+    except Exception:
+        logging.getLogger("fintai").warning("mesmo setor de %s não veio", ticker, exc_info=True)
+        return None
+
 def _proximo_pagamento(ticker: str) -> dict | None:
     """Próximo dividendo da ação aberta. Falha ou data que ainda não chegou: a linha não aparece."""
     try:
@@ -1514,6 +1525,10 @@ def painel(ticker: str):
             lynch = dados.get("lynch") or {}
             if lynch.get("trimestreFim") and lynch.get("trimestreFonte"):
                 st.caption(f"Último trimestre: até {lynch['trimestreFim']}. Fonte: {lynch['trimestreFonte']}.")
+    if setor := _mesmo_setor(ticker, dados):
+        with st.container(key=f"setor_bloco_{curto(ticker)}"):
+            _titulo_grafico("Mesmo setor", setor["setor"])
+            st.html(utils.setores.em_html(setor))
     por_ano = dados.get("dividendosAno") or []
     if por_ano:
         with st.container(key=f"dividendos_bloco_{curto(ticker)}"):
