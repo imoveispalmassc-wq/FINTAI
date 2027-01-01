@@ -40,13 +40,11 @@ def mudou(valor: str | None, lista: list[str]) -> bool:
 
 
 def so_datas(lista: list[str]) -> str | None:
-    """Ações de fora: ainda sem os documentos, só as datas. None: a lista só tem ações da B3."""
+    """O que os avisos ainda não trazem das ações de fora. None: a lista só tem ações da B3."""
     fora = [t for t in lista if not t.endswith(".SA")]
-    if not fora:
-        return None
-    if len(fora) == len(lista):
-        return "Por enquanto, os avisos são só de ações da B3. Sua lista ainda não tem nenhuma."
-    return "Documentos: só das ações da B3, por enquanto. As de fora entram nas próximas datas."
+    partes = (["Dos EUA: documentos das empresas da FINTAI EUA. Das outras, só as próximas datas."] if any("." not in t for t in fora) else [])
+    partes += ["As da Ásia ainda não têm avisos."] if any("." in t for t in fora) else []
+    return " ".join(partes) or None
 
 
 def conferir(email: str, aceite: bool, lista: list[str]) -> str | None:

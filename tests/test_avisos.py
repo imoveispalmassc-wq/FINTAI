@@ -31,9 +31,10 @@ def test_pede_e_mail_aceite_e_lista():
     assert "caixa" in avisos.conferir("ana@site.com", False, LISTA)
 
 
-def test_diz_que_acao_de_fora_so_tem_datas():
+def test_diz_o_que_ainda_falta_das_acoes_de_fora():
     assert avisos.so_datas(["PETR4.SA"]) is None and avisos.so_datas([]) is None
-    assert "próximas datas" in avisos.so_datas(LISTA) and "nenhuma" in avisos.so_datas(["MU"])
+    assert "FINTAI EUA" in avisos.so_datas(LISTA) and "Ásia" not in avisos.so_datas(LISTA)
+    assert avisos.so_datas(["PETR4.SA", "2330.TW"]) == "As da Ásia ainda não têm avisos."
 
 
 def test_ligar_trocar_e_desligar(monkeypatch):
