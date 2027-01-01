@@ -1322,7 +1322,12 @@ def _titulo_grafico(titulo: str, legenda: str) -> None:
 def _mesmo_setor(ticker: str, dados: dict) -> dict | None:
     """Empresas do mesmo negócio (utils/setores.py). Falha, ou registro da noite que não chegou: o quadro não aparece."""
     try:
-        return utils.setores.quadro(ticker, dados, _registro_da_noite(espera=3)) if utils.setores.grupo(ticker) else None
+        if not utils.setores.grupo(ticker):
+            return None
+        hoje = _hoje_brasilia()
+        salvas = _segundo_plano(VERSAO_CALCULO).ler("setores", lambda: utils.setores.buscar(hoje), serve=bool, espera=3, validade=3 * 3600) or {}
+        pregao = dt.datetime.strptime(dados["data"], "%d/%m/%Y").date().isoformat()
+        return utils.setores.quadro(ticker, utils.setores.resumo(dados, tela.estudo.avaliar(dados), pregao), salvas)
     except Exception:
         logging.getLogger("fintai").warning("mesmo setor de %s não veio", ticker, exc_info=True)
         return None

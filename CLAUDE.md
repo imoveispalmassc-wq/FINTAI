@@ -350,10 +350,11 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   linhas de 12 meses abaixo. Com prejuízo em 12 meses, o P/L diz "Não se aplica".
   Abaixo das barras (01/01/2027, pedido do usuário): os 4 últimos dividendos (`calculos.ultimos_dividendos`: dia = pregão anterior à data ex do
   Yahoo; valor antes do imposto, até 4 casas) e o próximo pagamento (`utils.agenda.proximo_pagamento`, as regras da Agenda). Sem dado, a linha some.
-- Mesmo setor (01/01/2027, pedido do usuário, `utils/setores.py` + `setores.json`): no Crescimento, a empresa aberta e até 4 do mesmo negócio, com
-  P/L, lucro e receita do trimestre contra um ano antes. Grupos montados à mão (o setor do Yahoo separa CYRE3 de CURY3); uma ação por empresa; sem
-  par, sem quadro. Da aberta valem os números da tela; das outras, os gravados pelo robô da noite, com o dia escrito. Acima de 300% "+ de 300%";
-  lucro que virou perda, "prejuízo". Banco e seguradora sem receita. Nunca ordena por número nem diz qual é melhor.
+- Mesmo setor (01/01/2027, pedido do usuário, `utils/setores.py` + `setores.json`): no Crescimento, a empresa aberta e outras do mesmo negócio (até 5
+  linhas). Classificação pelas NOSSAS regras, `tela.estudo.ordenar`, a das Listas FINTAI: etapas, sem ressalva, fora de alerta e o desempate do país; o
+  setor inteiro é classificado e a aberta aparece sempre. P/L é o real; lucro é o limpo (o que decide a etapa), na falta o oficial, com o nome na nota;
+  receita só fora de banco e seguradora. Acima de 300%, "+ de 300%". Grupos montados à mão (o Yahoo separa CYRE3 de CURY3), uma ação por empresa; sem
+  par, sem quadro. Números das outras: resumo do robô da noite (`estudo/setores.json` no ramo `dados-estudo`), com o dia escrito; mais de 7 dias, somem.
 - Consenso com menos de 3 analistas: avisar que é pouco confiável e não desenhar a barra no gráfico de lucro. Consenso em moeda
   diferente da cotação (o Yahoo informa em `currency`: XP em reais, BABA em yuan) ou com zero analistas: não aparece (24/12/2026).
 - PN que recebe 10% a mais que a ON (BRAP4, USIM5, BBDC4; na BBDC3 a ON recebe menos): LPA e P/L são os do papel, pela proporção do próprio
