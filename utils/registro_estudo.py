@@ -19,7 +19,7 @@ import time
 import types
 from pathlib import Path
 
-from utils import fechamentos, lista_fintai
+from utils import fechamentos, lista_fintai, setores
 
 RAIZ = Path(__file__).resolve().parent.parent
 CAMPOS = ["pregao", "ticker", "passa", "crescimento", "conservador", "quantitativo", "falta", "preco", "moeda", "lpa_12m", "pl", "peg",
@@ -122,6 +122,17 @@ def gravar_lista(pasta: Path, avaliadas: list[dict], total: int) -> bool:
     return True
 
 
+def gravar_setores(pasta: Path, avaliadas: list[dict]) -> int:
+    """Resumo de cada ação para o quadro "Mesmo setor" (utils/setores.py). A que não foi lida hoje fica com o resumo de antes; a tela confere a idade."""
+    arq = pasta / "setores.json"
+    salvos = json.loads(arq.read_text(encoding="utf-8")) if arq.exists() else {}
+    salvos |= {a["ticker"]: a["setor"] for a in avaliadas if a.get("setor")}
+    if salvos:
+        linhas = ",\n".join(f"{json.dumps(t)}: {json.dumps(x, ensure_ascii=False)}" for t, x in sorted(salvos.items()))
+        arq.write_text("{\n" + linhas + "\n}\n", encoding="utf-8")
+    return len(salvos)
+
+
 def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO, avaliadas: list[dict] | None = None) -> tuple[list[dict], dict[str, str]]:
     """`avaliadas` recebe o que a Lista FINTAI precisa de cada ação lida."""
     import tela.estudo
@@ -137,7 +148,8 @@ def ler(tickers: list[str], app, agora: dt.datetime, prazo: float = PRAZO, avali
         r = linha(t, p, avaliado, app.VERSAO_CALCULO[:8])
         if avaliadas is not None:
             avaliadas.append({"ticker": t, "pregao": r["pregao"], "passa": avaliado["passa"], "ordem": tela.estudo.dados_de_ordem(p, avaliado),
-                              "bolsa": p.get("bolsa"), "giro": lista_fintai.giro(p)})
+                              "bolsa": p.get("bolsa"), "giro": lista_fintai.giro(p),
+                              "setor": setores.resumo(p, avaliado, r["pregao"]) if setores.grupo(t) else None})
         return r
 
     linhas, fora = [], {}
@@ -180,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     texto = relatorio(len(tickers), linhas, acrescentar(Path(a.pasta), linhas), fora)
     if not a.tickers:
         texto += f"- Listas FINTAI: {'atualizadas' if gravar_lista(Path(a.pasta), avaliadas, len(tickers)) else 'não trocadas hoje (leitura incompleta)'}\n"
+        texto += f"- Quadro Mesmo setor: {gravar_setores(Path(a.pasta), avaliadas)} ações\n"
     print(texto)
     if a.relatorio:
         with open(a.relatorio, "a", encoding="utf-8") as f:
