@@ -255,7 +255,7 @@ html:not([data-fintai-barra]) .st-key-abas_lista [role="tablist"] { display:flex
 /* barrinha do Streamlit (buscar, baixar, tela cheia...) cobria o botão Estudo ao tocar na tabela: fora, a pedido do usuário */
 /* Tocar numa célula já selecionada abria uma caixa com o valor bruto ("1" no Ticker), que ficava na frente e engolia o toque (30/12/2026) */
 #portal [id^="gdg-overlay"] { display:none !important; }
-.st-key-abas_lista [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
+.st-key-abas_lista [data-testid^="stElementToolbar"], [class*="st-key-precos_bloco_"] [data-testid^="stElementToolbar"], .st-key-lista_espera [data-testid^="stElementToolbar"] { display:none !important; }
 /* os 3 botões da lista cabem numa linha no celular; "Desfazer" é da tabela: só aparece com ela fora da sequência salva (tela/abrir_aba.js) e some no Estudo e na tela da ação */
 .st-key-botoes_lista, .st-key-escolher_lista { gap:8px; }
 .st-key-escolher_lista { flex-wrap:nowrap !important; } .st-key-escolher_lista > * { flex:1 1 auto !important; min-width:0 !important; }
@@ -921,7 +921,7 @@ def _sobre_a_empresa(ticker: str, d: dict, dados: dict, fixos: dict | None, irma
 def pacote(ticker: str, versao: str = "") -> dict:
     # a SEC (lucro anual e dados fixos) é lida enquanto o Yahoo responde
     anual_sec, fixos_sec = em_paralelo(lpa_anual_eua, ticker), em_paralelo(dados_fixos_fonte, codigo_dos_dados(ticker))
-    irma = em_paralelo(_um_ano_de_preco, outra) if (outra := utils.sobre.outra_classe(ticker)) else None      # ON e PN têm preços diferentes
+    irma = em_paralelo(_precos, outra) if (outra := utils.sobre.outra_classe(ticker)) else None      # ON e PN têm preços diferentes
     d = baixar(ticker)
     sec_anual, sec_motivo = anual_sec.result()
     if sec_anual:
@@ -1352,10 +1352,10 @@ def _mesmo_setor(ticker: str, dados: dict) -> dict | None:
         return None
 
 @st.cache_data(ttl=900, max_entries=200, show_spinner=False)
-def _um_ano_de_preco(ticker: str) -> pd.DataFrame:
-    """Fechamentos de pouco mais de 1 ano; Yahoo fora: os salvos na biblioteca."""
+def _precos(ticker: str, anos: int = 1) -> pd.DataFrame:
+    """Fechamentos de pouco mais de `anos`; Yahoo fora: os salvos na biblioteca."""
     try:
-        h = yf.Ticker(ticker).history(start=(pd.Timestamp.now() - pd.Timedelta(days=380)).date(), interval="1d", auto_adjust=False)
+        h = yf.Ticker(ticker).history(start=(pd.Timestamp.now() - pd.Timedelta(days=366 * anos + 14)).date(), interval="1d", auto_adjust=False)
         if h is not None and not h.empty:
             return h[["Close", "Adj Close"]]
     except Exception:
@@ -1371,29 +1371,36 @@ def preco_com_o_setor(ticker: str, serie: dict, moeda: str, opcoes: list[str]) -
     """Tocar numa empresa do setor põe ou tira a linha dela (utils/preco_setor.py). Só este quadro é refeito, e o preço das outras só é pedido
     depois do toque. Com dividendos: ligado de início na B3, desligado nos EUA (01/01/2027, pedido do usuário)."""
     ps, grafico = utils.preco_setor, components.preco_chart
-    _titulo_grafico("Últimos 12 meses", "toque para comparar no setor")
+    _titulo_grafico("Comparar no setor", "toque para adicionar")
     escolhidas = st.pills("Comparar com", opcoes, selection_mode="multi", default=[o for o in opcoes if o == ps.BRENT], key=f"precos_{ticker}",
                           format_func=lambda o: "Brent" if o == ps.BRENT else curto(o), label_visibility="collapsed") or []
-    dividendos = st.toggle("Com dividendos", value=ticker.endswith(".SA"), key=f"precos_div_{ticker}")
+    with st.container(horizontal=True, vertical_alignment="center"):
+        periodo = st.segmented_control("Período", list(ps.PERIODOS), default="1A", key=f"precos_tempo_{ticker}", label_visibility="collapsed") or "1A"
+        dividendos = st.toggle("Com dividendos", value=ticker.endswith(".SA"), key=f"precos_div_{ticker}")
+    anos = max(1, ps.PERIODOS[periodo] // 12)
     def buscar(o):
         try:
-            return _indice_diario(tela.mercado.BRENT) if o == ps.BRENT else _um_ano_de_preco(o)
+            return _indice_diario(tela.mercado.BRENT) if o == ps.BRENT else _precos(o, anos)
         except Exception:
             return None
     entram = escolhidas[:ps.MAIS]
-    propria = em_paralelo(buscar, ticker) if dividendos and not serie.get("acao") else None
+    pedida = em_paralelo(buscar, ticker) if anos > 1 or (dividendos and not serie.get("acao")) else None
     outras = {o if o == ps.BRENT else curto(o): p.result() for o, p in [(o, em_paralelo(buscar, o)) for o in entram]}
-    c = ps.comparar(serie, curto(ticker), moeda, outras, dividendos, propria.result() if propria else None)
+    propria = pedida.result() if pedida else None
+    if not (no_tempo := ps.no_periodo(serie, periodo, propria)):
+        st.caption(f"{periodo} não veio agora. Mostrando 1A.")
+        periodo, no_tempo = "1A", serie
+    c = ps.comparar(no_tempo, curto(ticker), moeda, outras, dividendos, propria, minimo=5)
     if not c:      # sem os dividendos da ação aberta: volta para o preço, e a nota diz
         st.caption("Os dividendos não vieram agora. Mostrando só o preço.")
-        c = ps.comparar(serie, curto(ticker), moeda, outras)
+        c = ps.comparar(no_tempo, curto(ticker), moeda, outras, minimo=5)
     cor = grafico.cores(curto(ticker), [o if o == ps.BRENT else curto(o) for o in opcoes], ps.BRENT)
     st.html(ps.quadros_em_html(c, cor))
-    grafico.render_preco_chart(c, cor)
+    grafico.render_preco_chart(c, cor, dia_a_dia=periodo == "1M")
     if len(escolhidas) > ps.MAIS:
         st.caption(f"Até {ps.MAIS} de cada vez. Tire uma para entrar outra.")
     if c["sem"]:
-        st.caption(f"Sem dados dos 12 meses: {', '.join(c['sem'])}.")
+        st.caption(f"Sem preço desde {c['desde']}: {', '.join(c['sem'])}.")
     st.caption(ps.nota(c).replace("$", r"\$"))
 
 

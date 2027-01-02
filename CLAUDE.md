@@ -359,7 +359,7 @@ corrigido em `tela/detalhe.js`, bloco do gráfico dos modos Conservador/Lynch).
   empresa faz e o valor de mercado. Frase nova só com aprovação do usuário, até 95 letras, sem juízo; sem frase cadastrada, não aparece. Valor = todas as ações x
   preço: na B3, total emitido da CVM (tesouraria incluída), ON e PN cada uma com o seu preço, unit em units; nunca o `marketCap` do Yahoo (TAEE11 saía 3x maior).
   EUA e BDR: total de todas as classes do Yahoo. Sem a quantidade ou o preço da outra classe, a linha some.
-- Últimos 12 meses (01/01/2027, pedido do usuário, `utils/preco_setor.py`): no Crescimento, a variação em % da ação aberta, desde o mesmo dia; a pessoa toca nas
+- Comparar no setor (01/01/2027, pedido do usuário, `utils/preco_setor.py`): no Crescimento, a variação em % da ação aberta, desde o mesmo dia, em 1M, 6M, 1A (padrão) ou 5A; a pessoa toca nas
   empresas do setor (`setores.json`) e vai adicionando, até 4. Petroleira já abre com o Brent (em dólar, sem conversão). Botão "Com dividendos": ligado de início
   na B3, desligado nos EUA; é a mesma conta do Retorno (reinvestidos, antes do imposto), com o "só o preço" junto.
   Linhas nativas (Altair), sem afirmar que um puxa o outro. Sem preço desde o começo, a empresa não vira linha: a tela diz qual. Sem par, sem quadro.

@@ -1,4 +1,4 @@
-"""Últimos 12 meses da ação aberta com outras do mesmo setor (01/01/2027, pedido do usuário): a pessoa toca e vai adicionando.
+"""A ação aberta no tempo (1 mês a 5 anos) com outras do mesmo setor (01/01/2027, pedido do usuário): a pessoa toca e vai adicionando.
 
 Variação em % desde o mesmo dia, com ou sem dividendos, cada um na sua moeda, sem conversão. Nas petroleiras entra também o Brent.
 Não é previsão nem diz que um puxa o outro.
@@ -13,6 +13,7 @@ from utils.formato import num, pct
 MINIMO = 120      # pregões: com menos que isso, não são 12 meses
 MAIS = 4          # outras linhas ao mesmo tempo, além da ação aberta
 BRENT = "Petróleo Brent"
+PERIODOS = {"1M": 1, "6M": 6, "1A": 12, "5A": 60}      # meses; o 1A é o da tela (o mesmo do gráfico e do Retorno)
 
 
 def opcoes(ticker: str) -> list[str]:
@@ -40,8 +41,30 @@ def _coluna(df: pd.DataFrame | None, nome: str) -> pd.Series | None:
     return s[~s.index.duplicated(keep="last")].sort_index()
 
 
-def comparar(serie: dict | None, nome: str, moeda: str, outras: dict[str, pd.DataFrame | None], dividendos: bool = False, propria: pd.DataFrame | None = None) -> dict | None:
-    """`serie`: a de 12 meses da tela ("t" em ms, "c" fechamento). As outras entram no dia da ação, ou no último antes dele (até 5 dias);
+def no_periodo(serie: dict | None, periodo: str, historico: pd.DataFrame | None = None) -> dict | None:
+    """A série da ação aberta no período tocado, a partir do último pregão até N meses atrás. 1M e 6M saem da série de 12 meses da tela; 5A, do
+    `historico`. Ação com menos tempo de bolsa começa no primeiro preço dela, e a nota mostra a data."""
+    if not serie or periodo == "1A":
+        return serie
+    def corte(dias):
+        antes = [i for i, d in enumerate(dias) if d <= dias[-1] - pd.DateOffset(months=PERIODOS[periodo])]
+        return antes[-1] if antes else 0
+    if PERIODOS[periodo] < 12:
+        i = corte(pd.to_datetime(serie["t"], unit="ms").normalize())
+        saida = {"t": serie["t"][i:], "c": serie["c"][i:]}
+        if (acao := serie.get("acao")) and acao[i] is not None:
+            saida["acao"] = [None if v is None else ((1 + v / 100) / (1 + acao[i] / 100) - 1) * 100 for v in acao[i:]]
+        return saida
+    preco = _coluna(historico, "Close")
+    if preco is None:
+        return None
+    preco = preco[corte(preco.index):]
+    return {"t": [int(d.timestamp() * 1000) for d in preco.index], "c": preco.tolist()}
+
+
+def comparar(serie: dict | None, nome: str, moeda: str, outras: dict[str, pd.DataFrame | None], dividendos: bool = False, propria: pd.DataFrame | None = None,
+             minimo: int = MINIMO) -> dict | None:
+    """`serie`: a do período, de `no_periodo` ("t" em ms, "c" fechamento). As outras entram no dia da ação, ou no último antes dele (até 5 dias);
     quem não tem preço desde o começo fica em `sem`, e não numa linha que começa depois.
     `dividendos`: a variação com eles reinvestidos (fechamento ajustado), a mesma conta do Retorno. A da ação aberta já vem na série da tela
     ("acao", nas da B3); nas outras, sai de `propria`. Quem não tem o ajustado também fica em `sem`. O Brent não paga nada."""
@@ -50,14 +73,16 @@ def comparar(serie: dict | None, nome: str, moeda: str, outras: dict[str, pd.Dat
     dias = pd.to_datetime(serie["t"], unit="ms").normalize()
     acao = pd.Series(serie["c"], index=dias, dtype="float64").dropna()
     acao = acao[~acao.index.duplicated(keep="last")]
-    if len(acao) < MINIMO or acao.iloc[0] <= 0:
+    if len(acao) < minimo or acao.iloc[0] <= 0:
         return None
     def no_calendario(s):
         s = s.reindex(acao.index, method="ffill", tolerance=pd.Timedelta(days=5)) if s is not None else None
-        return None if s is None or pd.isna(s.iloc[0]) or s.iloc[0] <= 0 or s.notna().sum() < MINIMO else s.dropna()
+        return None if s is None or pd.isna(s.iloc[0]) or s.iloc[0] <= 0 or s.notna().sum() < min(MINIMO, len(acao) / 2) else s.dropna()
     def variacao(s):
         return None if s is None else (s / s.iloc[0] - 1) * 100
     linhas, pontos, sem = [], [], []
+    # 5 anos: um ponto por semana no desenho, com o primeiro e o último dia; as contas usam todos os dias
+    desenho = set(acao.index[::-5]) | {acao.index[0]} if len(acao) > 400 else set(acao.index)
     for n, df in {nome: None, **outras}.items():
         preco = acao if n == nome else no_calendario(_coluna(df, "Close"))
         var = variacao(preco)
@@ -71,7 +96,7 @@ def comparar(serie: dict | None, nome: str, moeda: str, outras: dict[str, pd.Dat
             continue
         linhas.append({"nome": n, "moeda": "US$" if n == BRENT else moeda, "de": float(preco.iloc[0]), "ate": float(preco.iloc[-1]),
                        "pct": float(var.iloc[-1]), "soPreco": float(variacao(preco).iloc[-1])})
-        pontos += [{"dia": d, "nome": n, "valor": float(v)} for d, v in var.items()]
+        pontos += [{"dia": d, "nome": n, "valor": float(v)} for d, v in var.items() if d in desenho]
     if nome in sem:
         return None
     return {"desde": acao.index[0].strftime("%d/%m/%Y"), "fim": acao.index[-1].strftime("%d/%m/%Y"), "linhas": linhas, "sem": sem, "pontos": pontos, "dividendos": dividendos}
