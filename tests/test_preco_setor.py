@@ -57,3 +57,24 @@ def test_dividendos_da_acao_dos_eua_vem_do_proprio_historico():
     df = _df(30, 40).assign(**{"Adj Close": [28 + i * 12 / 199 for i in range(200)]})
     assert round(ps.comparar(SERIE, "KO", "US$", {}, True, df)["linhas"][0]["pct"], 1) == 42.9
     assert ps.comparar(SERIE, "KO", "US$", {}, True) is None      # não veio: a tela volta para o preço
+
+
+def test_botoes_de_tempo_recortam_e_recomecam_do_zero():
+    serie = {**SERIE, "acao": [i * 50 / 199 for i in range(200)]}
+    um = ps.no_periodo(serie, "1M")
+    fim = pd.Timestamp(um["t"][-1], unit="ms")
+    assert pd.Timestamp(um["t"][0], unit="ms") <= fim - pd.DateOffset(months=1) < pd.Timestamp(um["t"][1], unit="ms")
+    assert um["acao"][0] == 0 and um["acao"][-1] == pytest.approx((150 / (100 + serie["acao"][200 - len(um["t"])]) - 1) * 100)
+    c = ps.comparar(um, "X", "R$", {"Y": _df(50, 60)}, minimo=5)
+    assert len(c["linhas"]) == 2 and c["linhas"][0]["ate"] == 40 and ps.no_periodo(serie, "1A") is serie
+
+
+def test_cinco_anos_vem_do_historico_e_desenha_um_ponto_por_semana():
+    dias = pd.bdate_range("2020-01-01", "2026-12-30")
+    df = pd.DataFrame({"Close": range(100, 100 + len(dias)), "Adj Close": range(50, 50 + len(dias))}, index=dias)
+    s = ps.no_periodo(SERIE, "5A", df)
+    c = ps.comparar(s, "X", "R$", {"NOVA3": df.iloc[-300:]}, True, df, minimo=5)
+    assert c["desde"] == "30/12/2021" and c["fim"] == "30/12/2026" and c["sem"] == ["NOVA3"]
+    assert c["pontos"][0]["valor"] == 0 and c["pontos"][-1]["valor"] == c["linhas"][0]["pct"] and len(c["pontos"]) < 300
+    assert ps.no_periodo(SERIE, "5A", None) is None
+    assert len(ps.no_periodo(SERIE, "5A", df.iloc[-300:])["t"]) == 300      # pouco tempo de bolsa: começa no primeiro preço
