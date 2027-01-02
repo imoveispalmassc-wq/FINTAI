@@ -1038,26 +1038,34 @@ def dados_da_tela(ticker: str) -> dict:
     return st.session_state.get("_guardados_da_vez", {}).get(ticker) or pacote_novo(ticker)
 
 def terminar_atualizacao(prontos: dict, refazendo: dict, hora: dt.datetime | None, aviso) -> None:
-    """Fim da página, com tudo já desenhado: espera os dados novos e, se algo mudou, redesenha uma vez."""
-    if refazendo:
-        texto = f"Dados de {hora.astimezone(utils.fetch_guidance.BRASILIA):%d/%m às %H:%M}. "
-        limite = time.monotonic() + 60
-        while not all(f.done() for f in refazendo.values()) and time.monotonic() < limite:
-            aviso.caption(texto + "Atualizando agora...")      # a cada volta: é aqui que o Streamlit atende um toque da pessoa
-            time.sleep(0.25)
-    st.session_state["_guardados_da_vez"] = {}
+    """Fim da página, com tudo já desenhado: se há dados novos a caminho, quem espera é `_conferir_atualizacao`. A página termina na hora: enquanto
+    ela roda, o Streamlit deixa na fila o toque em qualquer st.fragment (Comparar no setor não respondia por até 60 s, 01/01/2027)."""
     if not refazendo:
+        st.session_state["_guardados_da_vez"] = {}
         return
+    with aviso.container():
+        _conferir_atualizacao(prontos, refazendo, hora, {"limite": time.monotonic() + 60})
+
+@st.fragment(run_every=2)
+def _conferir_atualizacao(prontos: dict, refazendo: dict, hora: dt.datetime, volta: dict) -> None:
+    """A cada 2 s, sem segurar a página: chegaram os dados novos? Se algo mudou, redesenha uma vez. `volta` guarda o texto final."""
+    if "fim" in volta:
+        st.caption(volta["fim"])
+        return
+    texto = f"Dados de {hora.astimezone(utils.fetch_guidance.BRASILIA):%d/%m às %H:%M}. "
+    if not all(f.done() for f in refazendo.values()) and time.monotonic() < volta["limite"]:
+        st.caption(texto + "Atualizando agora...")
+        return
+    st.session_state["_guardados_da_vez"] = {}
     novos = {t: f.result() for t, f in refazendo.items() if f.done() and not f.exception()}
     novos = {t: d for t, d in novos.items() if not d.get("soBiblioteca")}
-    if len(novos) == len(refazendo):       # a linha do aviso fica, com a hora nova: se sumisse, a tela pularia enquanto a pessoa lê
-        st.session_state["_atualizado_as"] = f"Dados atualizados às {dt.datetime.now(utils.fetch_guidance.BRASILIA):%H:%M}."
+    completo = len(novos) == len(refazendo)
+    volta["fim"] = f"Dados atualizados às {dt.datetime.now(utils.fetch_guidance.BRASILIA):%H:%M}." if completo else texto + "O Yahoo Finance não respondeu agora."
     if any(utils.guardados.mudou(prontos[t], d) for t, d in novos.items()):
+        if completo:       # a linha do aviso fica, com a hora nova: se sumisse, a tela pularia enquanto a pessoa lê
+            st.session_state["_atualizado_as"] = volta["fim"]
         st.rerun()
-    if len(novos) == len(refazendo):
-        aviso.caption(st.session_state.pop("_atualizado_as"))
-    else:
-        aviso.caption(texto + "O Yahoo Finance não respondeu agora.")
+    st.caption(volta["fim"])
 
 ARQ_GUIDANCE_TICKERS = Path(__file__).parent / "utils" / "guidance_tickers.json"
 ARQ_NAO_VALIDADO = Path(__file__).parent / "utils" / "queue_nao_validado.json"

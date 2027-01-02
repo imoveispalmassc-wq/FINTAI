@@ -82,7 +82,7 @@ def test_espera_dos_dados_novos_so_depois_da_tela_pronta():
     assert all("dados_da_tela(ticker)" in FUNCOES[f] for f in ("painel", "cotacao_viva"))
 
 
-def _terminar(antes, depois=None, erro=None):
+def _terminar(antes, depois=None, erro=None, chegou=True, limite=60):
     """Roda o fim da página com um Streamlit de mentira. Devolve (redesenhou, último aviso)."""
     import time
     import types
@@ -91,13 +91,26 @@ def _terminar(antes, depois=None, erro=None):
     import utils.fetch_guidance
     import utils.guardados
     f, avisos, redesenhos = Future(), [], []
-    f.set_exception(erro) if erro else f.set_result(depois)
+    if chegou:
+        f.set_exception(erro) if erro else f.set_result(depois)
     estado = {"_guardados_da_vez": {"MU": antes}}
-    ns = {"time": time, "dt": dt, "utils": utils, "st": types.SimpleNamespace(session_state=estado, rerun=lambda: redesenhos.append(1))}
-    exec("from __future__ import annotations\n" + FUNCOES["terminar_atualizacao"], ns)
-    ns["terminar_atualizacao"]({"MU": antes}, {"MU": f}, utc(22, 17, 32), types.SimpleNamespace(caption=avisos.append))
-    assert estado["_guardados_da_vez"] == {}            # daqui em diante, só dado novo
+    ns = {"time": time, "dt": dt, "utils": utils, "st": types.SimpleNamespace(
+        session_state=estado, rerun=lambda: redesenhos.append(1), caption=avisos.append, fragment=lambda **k: lambda g: g)}
+    exec("from __future__ import annotations\n" + FUNCOES["_conferir_atualizacao"], ns)
+    volta = {"limite": time.monotonic() + limite}
+    for _ in range(2):      # a 2ª volta, com tudo terminado, só repete o aviso
+        ns["_conferir_atualizacao"]({"MU": antes}, {"MU": f}, utc(22, 17, 32), volta)
+    assert len(redesenhos) <= 1 and avisos[-1] == avisos[-2]
+    esperando = not chegou and limite > 0
+    assert estado["_guardados_da_vez"] == ({"MU": antes} if esperando else {})            # terminou: daqui em diante, só dado novo
     return bool(redesenhos), avisos[-1]
+
+
+def test_espera_nao_segura_a_pagina():
+    """01/01/2027: com um laço de espera no fim da página, o toque em Comparar no setor (st.fragment) ficava até 60 s na fila."""
+    assert "sleep" not in FUNCOES["terminar_atualizacao"] + FUNCOES["_conferir_atualizacao"] and "while" not in FUNCOES["_conferir_atualizacao"]
+    assert _terminar({"preco": 1}, chegou=False) == (False, "Dados de 22/12 às 14:32. Atualizando agora...")
+    assert _terminar({"preco": 1}, chegou=False, limite=0) == (False, "Dados de 22/12 às 14:32. O Yahoo Finance não respondeu agora.")
 
 
 def test_dado_novo_redesenha_e_igual_so_troca_o_aviso():

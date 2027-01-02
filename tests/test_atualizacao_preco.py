@@ -90,7 +90,8 @@ def test_ficha_pela_metade_usa_o_setor_salvo():
 
 def test_so_a_cotacao_roda_de_tempo_em_tempo():
     """Pedido do usuário, 23/12/2026: a volta de 60 s refazia o painel inteiro (a tela esmaecia e voltava ao topo)."""
-    assert re.findall(r"run_every=60\)\ndef (\w+)", FONTE) == ["cotacao_viva", "mostrar_comparativo"] and FONTE.count("run_every=") == 2 and "@st.fragment\ndef painel(" in FONTE
+    assert re.findall(r"run_every=60\)\ndef (\w+)", FONTE) == ["cotacao_viva", "mostrar_comparativo"] and FONTE.count("run_every=") == 3 and "@st.fragment\ndef painel(" in FONTE
+    assert "@st.fragment(run_every=2)\ndef _conferir_atualizacao(" in FONTE      # só a linha "Dados de ... Atualizando agora..." (01/01/2027)
     corpo = FONTE[FONTE.index("def cotacao_viva("):FONTE.index("def painel(")]
     assert "tela_detalhe" not in corpo and "st.spinner" not in corpo
 
